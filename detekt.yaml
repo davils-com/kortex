@@ -1,0 +1,383 @@
+#
+# Copyright 2026 Davils
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
+config:
+  validation: true
+  warningsAsErrors: true
+
+# Applied with allRules and buildUponDefaultConfig, next to the Kreate and libraries rule sets. This file only
+# records deliberate deviations from the defaults, each with its reason.
+
+comments:
+  # Kreate's test suites live in src/<suite> and, in a multiplatform project, in src/common<Suite> and
+  # src/jvm<Suite>, which the default test exclusions of Detekt do not know. The integration harness in
+  # kortex-fixture is never published and serves the integration tests only, so it counts as test code. The JMH
+  # benchmarks in src/benchmarks are public because JMH needs them to be, but they are no API.
+  UndocumentedPublicClass:
+    active: true
+    excludes: &testSources
+      - '**/test/**'
+      - '**/unitTest/**'
+      - '**/integrationTest/**'
+      - '**/commonUnitTest/**'
+      - '**/jvmUnitTest/**'
+      - '**/commonIntegrationTest/**'
+      - '**/jvmIntegrationTest/**'
+      - '**/kortex-fixture/**'
+      - '**/benchmarks/**'
+    searchInNestedClass: true
+    searchInInnerClass: true
+    searchInInnerObject: true
+    searchInInnerInterface: true
+  UndocumentedPublicFunction:
+    active: true
+    excludes: *testSources
+  UndocumentedPublicProperty:
+    active: true
+    excludes: *testSources
+  KDocReferencesNonPublicProperty:
+    active: true
+    excludes: *testSources
+  OutdatedDocumentation:
+    active: true
+    allowParamOnConstructorProperties: true
+  DocumentationOverPrivateFunction:
+    active: true
+  DocumentationOverPrivateProperty:
+    active: true
+  # Detekt 2.0.0-alpha.6 reads the template inline only; kreateLicenseHeaderCheck covers the files Detekt never reads.
+  AbsentOrWrongFileLicense:
+    active: true
+    licenseTemplateIsRegex: false
+    licenseTemplate: |
+      /*
+       * Copyright 2026 Davils
+       *
+       * Licensed under the Apache License, Version 2.0 (the "License");
+       * you may not use this file except in compliance with the License.
+       * You may obtain a copy of the License at
+       *
+       *     http://www.apache.org/licenses/LICENSE-2.0
+       *
+       * Unless required by applicable law or agreed to in writing, software
+       * distributed under the License is distributed on an "AS IS" BASIS,
+       * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+       * See the License for the specific language governing permissions and
+       * limitations under the License.
+       */
+
+kreate:
+  # Protected members of public abstract classes, such as the declarations of Parameters, are API.
+  KDocOnNonPublicDeclaration:
+    allowProtected: true
+  ForbiddenBlockComment:
+    licenseHeaderPattern: 'Copyright 2026 Davils\s+\*\s+\*\s+Licensed under the Apache License, Version 2\.0'
+
+libraries:
+  # Explicit API mode decides what is public; this rule would report every public type of a library.
+  LibraryEntitiesShouldNotBePublic:
+    active: false
+  ForbiddenPublicDataClass:
+    active: true
+  # The compiler rejects an explicit Unit return type as redundant under warnings as errors.
+  LibraryCodeMustSpecifyReturnType:
+    active: true
+    allowOmitUnit: true
+
+ktlint:
+  # Assignments and supertypes stay on the declaration line, such as `class Spec : FunSpec({`, which these rules
+  # would wrap; Kotest test names are sentences, which FunctionName would refuse.
+  ClassSignature:
+    active: false
+  FunctionName:
+    active: false
+  MultilineExpressionWrapping:
+    active: false
+
+potential-bugs:
+  # Tests keep clients, connections and servers open on purpose, to inspect them after the act.
+  # The plugins of Postgres and Redis own the database and the client for the life of the service; its shutdown drains
+  # and closes them, so they are never used in a block. The clients of kortex-client own their HTTP clients and engines
+  # the same way and close them in the shutdown.
+  MissingUseCall:
+    active: true
+    excludes:
+      - '**/test/**'
+      - '**/unitTest/**'
+      - '**/integrationTest/**'
+      - '**/commonUnitTest/**'
+      - '**/jvmUnitTest/**'
+      - '**/commonIntegrationTest/**'
+      - '**/jvmIntegrationTest/**'
+      - '**/kortex-fixture/**'
+      - '**/benchmarks/**'
+      - '**/kortex/postgres/Postgres.kt'
+      - '**/kortex/redis/Redis.kt'
+      - '**/kortex/client/ServiceClients.kt'
+      - '**/kortex/client/internal/ServiceEngine.kt'
+  # Tests cast public collections to MutableList on purpose, to prove that they cannot be changed.
+  DontDowncastCollectionTypes:
+    active: true
+    excludes: *testSources
+  # Tests included: a test never needs lateinit either.
+  LateinitUsage:
+    active: true
+    excludes: []
+  UnnamedParameterUse:
+    active: true
+
+style:
+  ForbiddenComment:
+    active: true
+    comments:
+      - value: 'FIXME:'
+        reason: 'Track work in the issue tracker instead of the source.'
+      - value: 'TODO:'
+        reason: 'Track work in the issue tracker instead of the source.'
+      - value: 'STOPSHIP:'
+        reason: 'Track work in the issue tracker instead of the source.'
+  # Explicit API mode requires the modifier, which this rule would report as redundant.
+  RedundantVisibilityModifier:
+    active: false
+  # A public class may not be a data class (ForbiddenPublicDataClass), so the public values of Kortex write equals,
+  # hashCode and toString by hand, which this rule takes for classes without functionality.
+  UseDataClass:
+    active: true
+    excludes:
+      - '**/core/ServiceEvent.kt'
+      - '**/core/StartFailure.kt'
+      - '**/core/plugin/Plugin.kt'
+      - '**/core/plugin/ContributionKey.kt'
+      - '**/core/health/IndicatorContribution.kt'
+      - '**/server/RouteContribution.kt'
+      - '**/server/internal/listener/Serving.kt'
+      - '**/agent/internal/Assembly.kt'
+      - '**/agent/internal/Advertised.kt'
+      - '**/agent/fixture/Member.kt'
+      - '**/agent/internal/Material.kt'
+      - '**/agent/internal/Listing.kt'
+      - '**/agent/internal/Source.kt'
+      - '**/agent/internal/Seen.kt'
+      - '**/server/internal/listener/NetworkEndpoint.kt'
+      - '**/core/internal/plugin/Need.kt'
+      - '**/core/internal/plugin/Problem.kt'
+      - '**/core/internal/plugin/Slot.kt'
+      - '**/core/fixture/Watched.kt'
+      - '**/client/Endpoint.kt'
+      - '**/client/internal/Ejection.kt'
+      - '**/store/KeyRange.kt'
+      - '**/store/StoreFailure.kt'
+      - '**/store/WatchEvent.kt'
+      - '**/store/internal/LeaseRecord.kt'
+      - '**/store/internal/Opening.kt'
+      - '**/raft/MembershipChange.kt'
+      - '**/raft/Payload.kt'
+      - '**/raft/RaftFailure.kt'
+      - '**/raft/RaftStorage.kt'
+      - '**/raft/core/AppendResult.kt'
+      - '**/raft/core/CoreSettings.kt'
+      - '**/raft/core/ReadRequest.kt'
+      - '**/raft/core/ReadState.kt'
+      - '**/raft/internal/Event.kt'
+      - '**/raft/internal/PendingRead.kt'
+      - '**/raft/internal/transport/Delivery.kt'
+      - '**/raft/internal/PendingForward.kt'
+      - '**/raft/core/Forward.kt'
+      - '**/store/internal/replication/Command.kt'
+      - '**/store/internal/replication/Wire*.kt'
+      - '**/store/fixture/Member.kt'
+      - '**/authority/Enrolled.kt'
+      - '**/authority/JoinToken.kt'
+      - '**/authority/internal/Material.kt'
+      - '**/authority/internal/enrollment/Prepared.kt'
+      - '**/authority/internal/state/Wire*.kt'
+      - '**/authority/fixture/Root.kt'
+      - '**/authority/fixture/Parts.kt'
+      - '**/controlplane/internal/access/Caller.kt'
+      - '**/controlplane/internal/registry/Change.kt'
+      - '**/controlplane/internal/registry/Listed.kt'
+      - '**/controlplane/internal/registry/Stored.kt'
+      - '**/controlplane/internal/api/Writes.kt'
+      - '**/controlplane/internal/api/Deletes.kt'
+      - '**/raft/internal/wire/WireBatch.kt'
+      - '**/raft/internal/wire/WireChunk.kt'
+      - '**/raft/internal/wire/WireEntry.kt'
+      - '**/raft/internal/wire/WireMessage.kt'
+      - '**/raft/fixture/Member.kt'
+      - '**/fixture/raft/Operation.kt'
+
+  # The compiler rejects an explicit Unit return type as redundant under warnings as errors.
+  OptionalUnit:
+    active: false
+  MaxLineLength:
+    maxLineLength: 120
+    excludeCommentStatements: false
+  ForbiddenMethodCall:
+    active: true
+    methods:
+      - value: 'kotlin.io.print'
+        reason: 'A library never writes to the standard streams. Return the result and let the caller decide where it goes.'
+      - value: 'kotlin.io.println'
+        reason: 'A library never writes to the standard streams. Return the result and let the caller decide where it goes.'
+      - value: 'java.lang.Runtime.addShutdownHook'
+        reason: 'A library never manages the lifetime of the process it runs in.'
+      - value: 'java.lang.Runtime.removeShutdownHook'
+        reason: 'A library never manages the lifetime of the process it runs in.'
+      - value: 'java.lang.Thread.setDefaultUncaughtExceptionHandler'
+        reason: 'A library never replaces the failure handling of the process it runs in.'
+      - value: 'java.lang.System.exit'
+        reason: 'A library never ends the process it runs in.'
+      - value: 'java.lang.Runtime.exit'
+        reason: 'A library never ends the process it runs in.'
+      - value: 'java.lang.Runtime.halt'
+        reason: 'A library never ends the process it runs in.'
+      - value: 'kotlin.system.exitProcess'
+        reason: 'A library never ends the process it runs in.'
+      - value: 'java.lang.System.getenv'
+        reason: 'Kortex reads no process state. Every setting is configured through the DSL.'
+      - value: 'java.lang.System.getProperty'
+        reason: 'Kortex reads no process state. Every setting is configured through the DSL.'
+      - value: 'java.lang.System.getProperties'
+        reason: 'Kortex reads no process state. Every setting is configured through the DSL.'
+      - value: 'java.lang.Thread.sleep'
+        reason: 'Kortex never blocks a thread. Suspend with delay on the dispatcher of the caller.'
+      - value: 'kotlinx.coroutines.runBlocking'
+        reason: 'Kortex never blocks a thread. Every operation is a suspend function.'
+      - value: 'java.lang.Math.random'
+        reason: 'Predictable randomness. Use the SecureRandom-backed generators of Kore or java.security.SecureRandom behind a seam.'
+      - value: 'java.lang.StrictMath.random'
+        reason: 'Predictable randomness. Use the SecureRandom-backed generators of Kore or java.security.SecureRandom behind a seam.'
+      - value: 'kotlin.collections.random'
+        reason: 'Predictable randomness. Use the SecureRandom-backed generators of Kore or java.security.SecureRandom behind a seam.'
+      - value: 'kotlin.collections.randomOrNull'
+        reason: 'Predictable randomness. Use the SecureRandom-backed generators of Kore or java.security.SecureRandom behind a seam.'
+      - value: 'kotlin.collections.shuffled'
+        reason: 'Predictable randomness. Use the SecureRandom-backed generators of Kore or java.security.SecureRandom behind a seam.'
+      - value: 'kotlin.collections.shuffle'
+        reason: 'Predictable randomness. Use the SecureRandom-backed generators of Kore or java.security.SecureRandom behind a seam.'
+      - value: 'kotlin.ranges.random'
+        reason: 'Predictable randomness. Use the SecureRandom-backed generators of Kore or java.security.SecureRandom behind a seam.'
+      - value: 'kotlin.ranges.randomOrNull'
+        reason: 'Predictable randomness. Use the SecureRandom-backed generators of Kore or java.security.SecureRandom behind a seam.'
+      - value: 'kotlin.text.random'
+        reason: 'Predictable randomness. Use the SecureRandom-backed generators of Kore or java.security.SecureRandom behind a seam.'
+      - value: 'kotlin.text.randomOrNull'
+        reason: 'Predictable randomness. Use the SecureRandom-backed generators of Kore or java.security.SecureRandom behind a seam.'
+      - value: 'java.util.Collections.shuffle'
+        reason: 'Predictable randomness. Use the SecureRandom-backed generators of Kore or java.security.SecureRandom behind a seam.'
+      - value: 'java.util.Random.<init>'
+        reason: 'Predictable randomness. Use the SecureRandom-backed generators of Kore or java.security.SecureRandom behind a seam.'
+      - value: 'java.util.concurrent.ThreadLocalRandom.current'
+        reason: 'Predictable randomness. Use the SecureRandom-backed generators of Kore or java.security.SecureRandom behind a seam.'
+  # The TLS bridge of kortex-server is the one place that hands an SSLEngine of krypt-tls to Netty and reads the
+  # SSLSession of a call; the TLS client of kortex-client is the one place that hands the SSLContext to the JDK.
+  ForbiddenImport:
+    active: true
+    excludes:
+      - '**/kortex-server/src/*/kotlin/com/davils/kortex/server/internal/tls/**'
+      - '**/kortex-client/src/*/kotlin/com/davils/kortex/client/internal/tls/**'
+      - '**/kortex-fixture/src/main/kotlin/com/davils/kortex/fixture/tls/**'
+    forbiddenImports:
+      - value: 'java.util.Random'
+        reason: 'java.util.Random is predictable. Use the cryptographically secure randomness of kotlin.uuid or java.security.SecureRandom behind a seam.'
+      - value: 'kotlin.random.Random'
+        reason: 'kotlin.random.Random is predictable. Use the cryptographically secure randomness of kotlin.uuid or java.security.SecureRandom behind a seam.'
+      - value: 'java.util.concurrent.ThreadLocalRandom'
+        reason: 'ThreadLocalRandom is predictable. Use the cryptographically secure randomness of kotlin.uuid or java.security.SecureRandom behind a seam.'
+      - value: 'java.util.Timer'
+        reason: 'A library starts no threads of its own. Take a scope or a dispatcher from the caller instead.'
+      - value: 'java.util.TimerTask'
+        reason: 'A library starts no threads of its own. Take a scope or a dispatcher from the caller instead.'
+      - value: 'java.util.concurrent.ScheduledExecutorService'
+        reason: 'A library starts no threads of its own. Take a scope or a dispatcher from the caller instead.'
+      - value: 'java.util.concurrent.ScheduledThreadPoolExecutor'
+        reason: 'A library starts no threads of its own. Take a scope or a dispatcher from the caller instead.'
+      - value: 'java.io.ObjectInputStream'
+        reason: 'Java deserialization of untrusted data executes code. Parse a typed format instead.'
+      - value: 'java.text.NumberFormat'
+        reason: 'A formatter of the JDK depends on the default locale of the process. Write the canonical form explicitly.'
+      - value: 'java.text.DecimalFormat'
+        reason: 'A formatter of the JDK depends on the default locale of the process. Write the canonical form explicitly.'
+      - value: 'java.text.MessageFormat'
+        reason: 'A formatter of the JDK depends on the default locale of the process. Write the canonical form explicitly.'
+      - value: 'java.text.DateFormat'
+        reason: 'A formatter of the JDK depends on the default locale of the process. Write the canonical form explicitly.'
+      - value: 'java.text.SimpleDateFormat'
+        reason: 'A formatter of the JDK depends on the default locale of the process. Write the canonical form explicitly.'
+      - value: 'java.io.File'
+        reason: 'Kortex never touches the file system. Take the material from memory or through an interface the application implements.'
+      - value: 'java.io.FileInputStream'
+        reason: 'Kortex never touches the file system. Take the material from memory or through an interface the application implements.'
+      - value: 'java.io.FileOutputStream'
+        reason: 'Kortex never touches the file system. Take the material from memory or through an interface the application implements.'
+      - value: 'java.io.FileReader'
+        reason: 'Kortex never touches the file system. Take the material from memory or through an interface the application implements.'
+      - value: 'java.io.FileWriter'
+        reason: 'Kortex never touches the file system. Take the material from memory or through an interface the application implements.'
+      - value: 'java.io.RandomAccessFile'
+        reason: 'Kortex never touches the file system. Take the material from memory or through an interface the application implements.'
+      - value: 'java.nio.file.*'
+        reason: 'Kortex never touches the file system. Take the material from memory or through an interface the application implements.'
+      - value: 'java.nio.channels.FileChannel'
+        reason: 'Kortex never touches the file system. Take the material from memory or through an interface the application implements.'
+      - value: 'kotlinx.io.files.*'
+        reason: 'Kortex never touches the file system. Take the material from memory or through an interface the application implements.'
+      - value: 'javax.net.ssl.*'
+        reason: 'TLS comes from krypt-tls. Only the TLS bridges of kortex-server and kortex-client touch the JSSE types.'
+      - value: 'java.security.KeyStore'
+        reason: 'Key material comes from krypt. A key store of the JDK reads files and system properties.'
+
+naming:
+  FunctionNameMinLength:
+    minimumFunctionNameLength: 2
+
+complexity:
+  # DSL builders and the factories of value types are wide by design: one function per option or overload.
+  TooManyFunctions:
+    allowedFunctionsPerFile: 25
+    allowedFunctionsPerClass: 25
+    allowedFunctionsPerInterface: 25
+    allowedFunctionsPerObject: 25
+    allowedFunctionsPerEnum: 25
+  # Value types such as a parameter violation or a snippet carry many properties, each a named constructor parameter.
+  # An exhaustive when over a sealed type maps each of its cases in one expression, which is as simple as a table.
+  CyclomaticComplexMethod:
+    ignoreSimpleWhenEntries: true
+  # A message of Raft goes over the wire as one flat record, so that every kind of message shares one schema.
+  LongParameterList:
+    allowedFunctionParameters: 8
+    allowedConstructorParameters: 10
+    excludes:
+      - '**/raft/internal/wire/WireMessage.kt'
+      - '**/raft/internal/wire/Messages.kt'
+      - '**/authority/AuthorityConfiguration.kt'
+      - '**/agent/AgentConfiguration.kt'
+  LabeledExpression:
+    active: true
+    ignoredLabels:
+      - 'forEach'
+      - 'apply'
+      - 'run'
+      - 'let'
+      - 'also'
+      - 'with'
+      - 'configure'
+
+exceptions:
+  TooGenericExceptionCaught:
+    active: true
+  SwallowedException:
+    active: true

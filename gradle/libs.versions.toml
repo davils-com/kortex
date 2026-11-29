@@ -1,0 +1,108 @@
+[versions]
+kotlin = "2.4.21"
+kreate = "5.6.3"
+coroutines = "1.11.0"
+serialization = "1.13.0"
+kotlinx-io = "0.9.3"
+kore = "2.5.0"
+konfetti = "1.1.1"
+kollect = "1.1.0"
+kontinuity = "1.2.0"
+konnect = "1.2.0"
+knot = "1.3.0"
+krypt = "1.2.0"
+kheck = "1.0.3"
+kapi = "1.2.0"
+kostgres = "1.0.0"
+kredis = "1.0.0"
+ktor = "3.6.1"
+# The Netty of Ktor; only the classes of its native transports are on the class path, never their libraries.
+netty = "4.2.17.Final"
+testcontainers = "2.0.5"
+# The benchmark runtime is released together with the kotlinx-benchmark plugin that Kreate brings along.
+kotlinx-benchmark = "0.5.0"
+jmh = "1.37"
+# Floors for the classpaths of build tools, raised past known vulnerabilities.
+tooling-jackson = "2.23.0"
+tooling-bouncycastle = "1.87"
+
+[libraries]
+kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+kotlin-serialization-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-serialization", version.ref = "kotlin" }
+kreate-gradle-plugin = { module = "com.davils.kreate:com.davils.kreate.gradle.plugin", version.ref = "kreate" }
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
+kotlinx-io-core = { module = "org.jetbrains.kotlinx:kotlinx-io-core", version.ref = "kotlinx-io" }
+kotlinx-io-bytestring = { module = "org.jetbrains.kotlinx:kotlinx-io-bytestring", version.ref = "kotlinx-io" }
+kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "serialization" }
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
+kotlinx-serialization-cbor = { module = "org.jetbrains.kotlinx:kotlinx-serialization-cbor", version.ref = "serialization" }
+kotlinx-serialization-protobuf = { module = "org.jetbrains.kotlinx:kotlinx-serialization-protobuf", version.ref = "serialization" }
+kore-core = { module = "com.davils:kore-core", version.ref = "kore" }
+kore-testing = { module = "com.davils:kore-testing", version.ref = "kore" }
+konfetti-core = { module = "com.davils:konfetti-core", version.ref = "konfetti" }
+konfetti-testing = { module = "com.davils:konfetti-testing", version.ref = "konfetti" }
+kollect-core = { module = "com.davils:kollect-core", version.ref = "kollect" }
+kontinuity-core = { module = "com.davils:kontinuity-core", version.ref = "kontinuity" }
+kontinuity-retry = { module = "com.davils:kontinuity-retry", version.ref = "kontinuity" }
+kontinuity-circuit-breaker = { module = "com.davils:kontinuity-circuit-breaker", version.ref = "kontinuity" }
+kontinuity-bulkhead = { module = "com.davils:kontinuity-bulkhead", version.ref = "kontinuity" }
+kontinuity-rate-limiter = { module = "com.davils:kontinuity-rate-limiter", version.ref = "kontinuity" }
+kontinuity-time-limiter = { module = "com.davils:kontinuity-time-limiter", version.ref = "kontinuity" }
+kontinuity-cache = { module = "com.davils:kontinuity-cache", version.ref = "kontinuity" }
+kontinuity-policy = { module = "com.davils:kontinuity-policy", version.ref = "kontinuity" }
+kontinuity-testing = { module = "com.davils:kontinuity-testing", version.ref = "kontinuity" }
+konnect-core = { module = "com.davils:konnect-core", version.ref = "konnect" }
+konnect-internet-protocol = { module = "com.davils:konnect-internet-protocol", version.ref = "konnect" }
+konnect-ipc-core = { module = "com.davils:konnect-ipc-core", version.ref = "konnect" }
+konnect-ipc-client = { module = "com.davils:konnect-ipc-client", version.ref = "konnect" }
+konnect-ipc-server = { module = "com.davils:konnect-ipc-server", version.ref = "konnect" }
+konnect-ipc-shutdown = { module = "com.davils:konnect-ipc-shutdown", version.ref = "konnect" }
+konnect-testing = { module = "com.davils:konnect-testing", version.ref = "konnect" }
+knot-shutdown = { module = "com.davils:knot-shutdown", version.ref = "knot" }
+knot-environment = { module = "com.davils:knot-environment", version.ref = "knot" }
+knot-platform = { module = "com.davils:knot-platform", version.ref = "knot" }
+knot-telemetry = { module = "com.davils:knot-telemetry", version.ref = "knot" }
+knot-failure = { module = "com.davils:knot-failure", version.ref = "knot" }
+knot-testing = { module = "com.davils:knot-testing", version.ref = "knot" }
+krypt-core = { module = "com.davils:krypt-core", version.ref = "krypt" }
+krypt-primitive = { module = "com.davils:krypt-primitive", version.ref = "krypt" }
+krypt-tls = { module = "com.davils:krypt-tls", version.ref = "krypt" }
+krypt-x509 = { module = "com.davils:krypt-x509", version.ref = "krypt" }
+krypt-authority = { module = "com.davils:krypt-authority", version.ref = "krypt" }
+krypt-keystore = { module = "com.davils:krypt-keystore", version.ref = "krypt" }
+krypt-spiffe = { module = "com.davils:krypt-spiffe", version.ref = "krypt" }
+krypt-ocsp = { module = "com.davils:krypt-ocsp", version.ref = "krypt" }
+krypt-testing = { module = "com.davils:krypt-testing", version.ref = "krypt" }
+kheck-api = { module = "com.davils:kheck-api", version.ref = "kheck" }
+kheck-testing = { module = "com.davils:kheck-testing", version.ref = "kheck" }
+kapi-codegen-gradle = { module = "com.davils:kapi-codegen-gradle", version.ref = "kapi" }
+kapi-runtime-core = { module = "com.davils:kapi-runtime-core", version.ref = "kapi" }
+kapi-runtime-client = { module = "com.davils:kapi-runtime-client", version.ref = "kapi" }
+kapi-runtime-server = { module = "com.davils:kapi-runtime-server", version.ref = "kapi" }
+kapi-runtime-server-tls = { module = "com.davils:kapi-runtime-server-tls", version.ref = "kapi" }
+kapi-runtime-server-ipc = { module = "com.davils:kapi-runtime-server-ipc", version.ref = "kapi" }
+kapi-runtime-testing = { module = "com.davils:kapi-runtime-testing", version.ref = "kapi" }
+kostgres-core = { module = "com.davils:kostgres-core", version.ref = "kostgres" }
+kostgres-shutdown = { module = "com.davils:kostgres-shutdown", version.ref = "kostgres" }
+kostgres-kheck = { module = "com.davils:kostgres-kheck", version.ref = "kostgres" }
+kostgres-testing = { module = "com.davils:kostgres-testing", version.ref = "kostgres" }
+kredis-core = { module = "com.davils:kredis-core", version.ref = "kredis" }
+kredis-shutdown = { module = "com.davils:kredis-shutdown", version.ref = "kredis" }
+kredis-kheck = { module = "com.davils:kredis-kheck", version.ref = "kredis" }
+ktor-server-core = { module = "io.ktor:ktor-server-core", version.ref = "ktor" }
+ktor-server-netty = { module = "io.ktor:ktor-server-netty", version.ref = "ktor" }
+ktor-server-test-host = { module = "io.ktor:ktor-server-test-host", version.ref = "ktor" }
+netty-transport-classes-epoll = { module = "io.netty:netty-transport-classes-epoll", version.ref = "netty" }
+netty-transport-classes-kqueue = { module = "io.netty:netty-transport-classes-kqueue", version.ref = "netty" }
+ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
+ktor-client-java = { module = "io.ktor:ktor-client-java", version.ref = "ktor" }
+testcontainers = { module = "org.testcontainers:testcontainers", version.ref = "testcontainers" }
+
+[bundles]
+build-logic = [
+    "kotlin-gradle-plugin",
+    "kotlin-serialization-gradle-plugin",
+    "kreate-gradle-plugin",
+    "kapi-codegen-gradle"
+]

@@ -1,0 +1,170 @@
+#
+# Copyright 2026 Davils
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
+# What the pipeline of Kortex does. Every key overrides a default of
+# actions/plan/defaults.yml in davils-com/kotlin-workflow; a key that is not there stops the run.
+version: 1
+gradle:
+  args: ["--stacktrace"]
+
+check:
+  tasks: [check]
+  reproducible:
+    clean-tasks:
+      - ":kortex-core:clean"
+      - ":kortex-server:clean"
+      - ":kortex-client:clean"
+      - ":kortex-store:clean"
+      - ":kortex-raft:clean"
+      - ":kortex-authority:clean"
+      - ":kortex-control-plane:clean"
+      - ":kortex-agent:clean"
+      - ":kortex-testing:clean"
+      - ":kortex-postgres:clean"
+      - ":kortex-redis:clean"
+      - ":kortex-kheck:clean"
+    tasks:
+      - ":kortex-core:jar"
+      - ":kortex-server:jar"
+      - ":kortex-client:jar"
+      - ":kortex-store:jar"
+      - ":kortex-raft:jar"
+      - ":kortex-authority:jar"
+      - ":kortex-control-plane:jar"
+      - ":kortex-agent:jar"
+      - ":kortex-testing:jar"
+      - ":kortex-postgres:jar"
+      - ":kortex-redis:jar"
+      - ":kortex-kheck:jar"
+    artifacts:
+      - "kortex-core/build/libs/*.jar"
+      - "kortex-server/build/libs/*.jar"
+      - "kortex-client/build/libs/*.jar"
+      - "kortex-store/build/libs/*.jar"
+      - "kortex-raft/build/libs/*.jar"
+      - "kortex-authority/build/libs/*.jar"
+      - "kortex-control-plane/build/libs/*.jar"
+      - "kortex-agent/build/libs/*.jar"
+      - "kortex-testing/build/libs/*.jar"
+      - "kortex-postgres/build/libs/*.jar"
+      - "kortex-redis/build/libs/*.jar"
+      - "kortex-kheck/build/libs/*.jar"
+
+policy:
+  push-develop:
+    stages: [check, snapshot]
+    overrides:
+      check:
+        reproducible: { enabled: true }
+  push-main:
+    overrides:
+      check:
+        reproducible: { enabled: true }
+
+security:
+  gradle:
+    tasks: ["kreateAssurance"]
+  dependency-submission:
+    enabled: false
+
+publish:
+  build-tasks: [assemble]
+  tasks:
+    - ":kortex-core:publishAllPublicationsToDavilsRepository"
+    - ":kortex-server:publishAllPublicationsToDavilsRepository"
+    - ":kortex-client:publishAllPublicationsToDavilsRepository"
+    - ":kortex-store:publishAllPublicationsToDavilsRepository"
+    - ":kortex-raft:publishAllPublicationsToDavilsRepository"
+    - ":kortex-authority:publishAllPublicationsToDavilsRepository"
+    - ":kortex-control-plane:publishAllPublicationsToDavilsRepository"
+    - ":kortex-agent:publishAllPublicationsToDavilsRepository"
+    - ":kortex-testing:publishAllPublicationsToDavilsRepository"
+    - ":kortex-postgres:publishAllPublicationsToDavilsRepository"
+    - ":kortex-redis:publishAllPublicationsToDavilsRepository"
+    - ":kortex-kheck:publishAllPublicationsToDavilsRepository"
+    - ":kortex-bom:publishAllPublicationsToDavilsRepository"
+
+snapshot:
+  # Kortex's own build makes every build without a release tag a snapshot.
+  kreate-snapshot: false
+
+release:
+  publications:
+    discovery: explicit
+    list:
+      - path: com/davils/kortex-core
+        artifact: kortex-core
+        task: ":kortex-core:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kortex-server
+        artifact: kortex-server
+        task: ":kortex-server:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kortex-client
+        artifact: kortex-client
+        task: ":kortex-client:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kortex-store
+        artifact: kortex-store
+        task: ":kortex-store:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kortex-raft
+        artifact: kortex-raft
+        task: ":kortex-raft:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kortex-authority
+        artifact: kortex-authority
+        task: ":kortex-authority:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kortex-control-plane
+        artifact: kortex-control-plane
+        task: ":kortex-control-plane:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kortex-agent
+        artifact: kortex-agent
+        task: ":kortex-agent:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kortex-testing
+        artifact: kortex-testing
+        task: ":kortex-testing:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kortex-postgres
+        artifact: kortex-postgres
+        task: ":kortex-postgres:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kortex-redis
+        artifact: kortex-redis
+        task: ":kortex-redis:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kortex-kheck
+        artifact: kortex-kheck
+        task: ":kortex-kheck:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kortex-bom
+        artifact: kortex-bom
+        task: ":kortex-bom:publishMavenPublicationToDavilsRepository"
+  attest:
+    subjects:
+      - "kortex-core/build/libs/*.jar"
+      - "kortex-server/build/libs/*.jar"
+      - "kortex-client/build/libs/*.jar"
+      - "kortex-store/build/libs/*.jar"
+      - "kortex-raft/build/libs/*.jar"
+      - "kortex-authority/build/libs/*.jar"
+      - "kortex-control-plane/build/libs/*.jar"
+      - "kortex-agent/build/libs/*.jar"
+      - "kortex-testing/build/libs/*.jar"
+      - "kortex-postgres/build/libs/*.jar"
+      - "kortex-redis/build/libs/*.jar"
+      - "kortex-kheck/build/libs/*.jar"
+  github-release:
+    enabled: false
+
+# How a pull request of Dependabot repairs itself, see CONTRIBUTING.md, "Changing a Dependency".
+dependencies:
+  lock:
+    invocations:
+      - ["kreateResolveAndLockAll", "--write-locks", "--no-configuration-cache"]
+  verification:
+    tasks: [check]

@@ -1,0 +1,217 @@
+{
+    "schemaVersion": 1,
+    "standards": [
+        {
+            "id": "github:oai/openapi-specification",
+            "reviewedOn": "2026-11-28",
+            "note": "Declared when the repository of kortex was set up, before any implementation; reviewed again by the milestone that first implements each standard.",
+            "snapshot": {
+                "title": "oai/openapi-specification",
+                "revision": "3.2.1",
+                "published": "2026-09-10",
+                "withdrawn": false,
+                "replacedBy": [],
+                "updatedBy": [],
+                "errata": {}
+            }
+        },
+        {
+            "id": "github:spiffe/spiffe",
+            "reviewedOn": "2026-11-28",
+            "note": "Declared when the repository of kortex was set up, before any implementation; reviewed again by the milestone that first implements each standard.",
+            "snapshot": {
+                "title": "spiffe/spiffe",
+                "withdrawn": false,
+                "replacedBy": [],
+                "updatedBy": [],
+                "errata": {}
+            }
+        },
+        {
+            "id": "rfc:5280",
+            "reviewedOn": "2026-11-28",
+            "note": "Erratum 9259 noted. Kortex never parses or validates X.509 itself: certificates, paths and revocation come from krypt, which owns that review; kortex only issues through krypt-authority and verifies through krypt-tls.",
+            "snapshot": {
+                "title": "Internet X.509 Public Key Infrastructure Certificate and Certificate Revocation List (CRL) Profile",
+                "status": "PROPOSED STANDARD",
+                "published": "May 2008",
+                "withdrawn": false,
+                "replacedBy": [],
+                "updatedBy": [
+                    "RFC10007",
+                    "RFC6818",
+                    "RFC8398",
+                    "RFC8399",
+                    "RFC9549",
+                    "RFC9598",
+                    "RFC9608",
+                    "RFC9618",
+                    "RFC9925"
+                ],
+                "errata": {
+                    "1774": "REJECTED",
+                    "3085": "REJECTED",
+                    "3200": "HELD",
+                    "3466": "HELD",
+                    "3579": "VERIFIED",
+                    "3674": "HELD",
+                    "3693": "REJECTED",
+                    "3754": "HELD",
+                    "3986": "HELD",
+                    "4274": "HELD",
+                    "4847": "HELD",
+                    "5802": "VERIFIED",
+                    "5876": "HELD",
+                    "5938": "VERIFIED",
+                    "5967": "REJECTED",
+                    "5997": "HELD",
+                    "6414": "VERIFIED",
+                    "6830": "REJECTED",
+                    "7164": "REJECTED",
+                    "7634": "HELD",
+                    "7658": "VERIFIED",
+                    "7661": "VERIFIED",
+                    "8561": "HELD",
+                    "9259": "VERIFIED"
+                }
+            }
+        },
+        {
+            "id": "rfc:6066",
+            "reviewedOn": "2026-11-28",
+            "note": "Declared when the repository of kortex was set up, before any implementation; reviewed again by the milestone that first implements each standard.",
+            "snapshot": {
+                "title": "Transport Layer Security (TLS) Extensions: Extension Definitions",
+                "status": "PROPOSED STANDARD",
+                "published": "January 2011",
+                "withdrawn": false,
+                "replacedBy": [],
+                "updatedBy": [
+                    "RFC8446",
+                    "RFC8449",
+                    "RFC9325",
+                    "RFC9846"
+                ],
+                "errata": {
+                    "3283": "VERIFIED",
+                    "4817": "VERIFIED",
+                    "5658": "REPORTED"
+                }
+            }
+        },
+        {
+            "id": "rfc:7301",
+            "reviewedOn": "2026-11-28",
+            "note": "Declared when the repository of kortex was set up, before any implementation; reviewed again by the milestone that first implements each standard.",
+            "snapshot": {
+                "title": "Transport Layer Security (TLS) Application-Layer Protocol Negotiation Extension",
+                "status": "PROPOSED STANDARD",
+                "published": "July 2014",
+                "withdrawn": false,
+                "replacedBy": [],
+                "updatedBy": [
+                    "RFC8447"
+                ],
+                "errata": {
+                    "5176": "REJECTED"
+                }
+            }
+        },
+        {
+            "id": "rfc:9110",
+            "reviewedOn": "2026-11-28",
+            "note": "Declared when the repository of kortex was set up, before any implementation; reviewed again by the milestone that first implements each standard.",
+            "snapshot": {
+                "title": "HTTP Semantics",
+                "status": "INTERNET STANDARD",
+                "published": "June 2022",
+                "withdrawn": false,
+                "replacedBy": [],
+                "updatedBy": [],
+                "errata": {
+                    "7105": "VERIFIED",
+                    "7107": "REJECTED",
+                    "7109": "VERIFIED",
+                    "7138": "VERIFIED",
+                    "7306": "VERIFIED",
+                    "7419": "VERIFIED",
+                    "7530": "REJECTED",
+                    "7599": "REJECTED",
+                    "7870": "REJECTED",
+                    "8138": "REJECTED",
+                    "8268": "VERIFIED",
+                    "8459": "REJECTED",
+                    "9162": "REJECTED",
+                    "9164": "REJECTED"
+                }
+            }
+        },
+        {
+            "id": "rfc:9113",
+            "reviewedOn": "2026-11-28",
+            "note": "Declared when the repository of kortex was set up, before any implementation; reviewed again by the milestone that first implements each standard.",
+            "snapshot": {
+                "title": "HTTP/2",
+                "status": "PROPOSED STANDARD",
+                "published": "June 2022",
+                "withdrawn": false,
+                "replacedBy": [],
+                "updatedBy": [],
+                "errata": {
+                    "7013": "VERIFIED",
+                    "9175": "HELD"
+                }
+            }
+        },
+        {
+            "id": "rfc:9457",
+            "reviewedOn": "2026-11-28",
+            "note": "Declared when the repository of kortex was set up, before any implementation; reviewed again by the milestone that first implements each standard.",
+            "snapshot": {
+                "title": "Problem Details for HTTP APIs",
+                "status": "PROPOSED STANDARD",
+                "published": "August 2023",
+                "withdrawn": false,
+                "replacedBy": [],
+                "updatedBy": [],
+                "errata": {
+                    "7731": "HELD",
+                    "8858": "REPORTED"
+                }
+            }
+        },
+        {
+            "id": "rfc:9846",
+            "reviewedOn": "2026-11-28",
+            "note": "Declared when the repository of kortex was set up, before any implementation; reviewed again by the milestone that first implements each standard.",
+            "snapshot": {
+                "title": "The Transport Layer Security (TLS) Protocol Version 1.3",
+                "status": "PROPOSED STANDARD",
+                "published": "July 2026",
+                "withdrawn": false,
+                "replacedBy": [],
+                "updatedBy": [],
+                "errata": {
+                    "9040": "VERIFIED",
+                    "9042": "REPORTED",
+                    "9043": "REPORTED",
+                    "9157": "REPORTED",
+                    "9161": "REPORTED"
+                }
+            }
+        },
+        {
+            "id": "unicode:ucd",
+            "reviewedOn": "2026-11-28",
+            "note": "Declared when the repository of kortex was set up, before any implementation; reviewed again by the milestone that first implements each standard.",
+            "snapshot": {
+                "title": "Unicode Character Database",
+                "revision": "18.0.0",
+                "withdrawn": false,
+                "replacedBy": [],
+                "updatedBy": [],
+                "errata": {}
+            }
+        }
+    ]
+}
