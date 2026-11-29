@@ -1,0 +1,473 @@
+public final class com/davils/kortex/server/BootstrapListener : com/davils/kore/core/validation/Validatable {
+	public final fun getContext ()Lcom/davils/krypt/tls/TlsContext;
+	public final fun getHandshakeTimeout-UwyO8pc ()J
+	public final fun getHost ()Ljava/lang/String;
+	public final fun getPort-KoCe0UA ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/server/BootstrapListenerBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public static final field Companion Lcom/davils/kortex/server/BootstrapListenerBuilder$Companion;
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kortex/server/BootstrapListener;
+	public final fun getHandshakeTimeout-UwyO8pc ()J
+	public final fun getHost ()Ljava/lang/String;
+	public final fun getPort-KoCe0UA ()I
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun getTls ()Lcom/davils/krypt/tls/TlsContext;
+	public final fun setHandshakeTimeout-LRDsOJo (J)V
+	public final fun setHost (Ljava/lang/String;)V
+	public final fun setPort-nxrjWs4 (I)V
+	public final fun setTls (Lcom/davils/krypt/tls/TlsContext;)V
+}
+
+public final class com/davils/kortex/server/BootstrapListenerBuilder$Companion {
+	public final fun getDEFAULT_PORT-KoCe0UA ()I
+}
+
+public final class com/davils/kortex/server/Exposure : java/lang/Enum {
+	public static final field Bootstrap Lcom/davils/kortex/server/Exposure;
+	public static final field Ipc Lcom/davils/kortex/server/Exposure;
+	public static final field Mesh Lcom/davils/kortex/server/Exposure;
+	public static final field Public Lcom/davils/kortex/server/Exposure;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kortex/server/Exposure;
+	public static fun values ()[Lcom/davils/kortex/server/Exposure;
+}
+
+public final class com/davils/kortex/server/HttpListener : com/davils/kore/core/validation/Validatable {
+	public final fun getHandshakeTimeout-UwyO8pc ()J
+	public final fun getHost ()Ljava/lang/String;
+	public final fun getPort-KoCe0UA ()I
+	public final fun getTls ()Lcom/davils/krypt/tls/TlsContext;
+	public final fun isTlsDisabled ()Z
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/server/HttpListenerBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public static final field Companion Lcom/davils/kortex/server/HttpListenerBuilder$Companion;
+	public static final field DEFAULT_HOST Ljava/lang/String;
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kortex/server/HttpListener;
+	public final fun getHandshakeTimeout-UwyO8pc ()J
+	public final fun getHost ()Ljava/lang/String;
+	public final fun getPort-KoCe0UA ()I
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun getTls ()Lcom/davils/krypt/tls/TlsContext;
+	public final fun isTlsDisabled ()Z
+	public final fun setHandshakeTimeout-LRDsOJo (J)V
+	public final fun setHost (Ljava/lang/String;)V
+	public final fun setPort-nxrjWs4 (I)V
+	public final fun setTls (Lcom/davils/krypt/tls/TlsContext;)V
+	public final fun setTlsDisabled (Z)V
+}
+
+public final class com/davils/kortex/server/HttpListenerBuilder$Companion {
+	public final fun getDEFAULT_HANDSHAKE_TIMEOUT-UwyO8pc ()J
+	public final fun getDEFAULT_PORT-KoCe0UA ()I
+	public final fun getMAX_HANDSHAKE_TIMEOUT-UwyO8pc ()J
+}
+
+public final class com/davils/kortex/server/IpcListener : com/davils/kore/core/validation/Validatable {
+	public final fun getAccess ()Lcom/davils/konnect/ipc/core/access/IpcAccess;
+	public final fun getListenAddress ()Lcom/davils/konnect/ipc/core/address/IpcAddress;
+	public final fun getMaxConnections ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/server/IpcListenerBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public static final field Companion Lcom/davils/kortex/server/IpcListenerBuilder$Companion;
+	public static final field DEFAULT_MAX_CONNECTIONS I
+	public static final field MAX_CONNECTIONS I
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kortex/server/IpcListener;
+	public final fun getAccess ()Lcom/davils/konnect/ipc/core/access/IpcAccess;
+	public final fun getAddress ()Lcom/davils/konnect/ipc/core/address/IpcAddress;
+	public final fun getMaxConnections ()I
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun setAccess (Lcom/davils/konnect/ipc/core/access/IpcAccess;)V
+	public final fun setAddress (Lcom/davils/konnect/ipc/core/address/IpcAddress;)V
+	public final fun setMaxConnections (I)V
+}
+
+public final class com/davils/kortex/server/IpcListenerBuilder$Companion {
+}
+
+public final class com/davils/kortex/server/Listeners {
+	public final fun getBootstrapPort ()Ljava/lang/Integer;
+	public final fun getHttpPort ()Ljava/lang/Integer;
+	public final fun getIpcAddress ()Lcom/davils/konnect/ipc/core/address/IpcAddress;
+	public final fun getMeshPort ()Ljava/lang/Integer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kortex/server/MeshAuthorizer {
+	public abstract fun allows (Lcom/davils/kore/core/principal/Principal;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/davils/kortex/server/MeshListener : com/davils/kore/core/validation/Validatable {
+	public final fun getContext ()Lcom/davils/krypt/tls/TlsContext;
+	public final fun getHandshakeTimeout-UwyO8pc ()J
+	public final fun getHost ()Ljava/lang/String;
+	public final fun getPort-KoCe0UA ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/server/MeshListenerBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public static final field Companion Lcom/davils/kortex/server/MeshListenerBuilder$Companion;
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kortex/server/MeshListener;
+	public final fun getHandshakeTimeout-UwyO8pc ()J
+	public final fun getHost ()Ljava/lang/String;
+	public final fun getPort-KoCe0UA ()I
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun getTls ()Lcom/davils/krypt/tls/TlsContext;
+	public final fun setHandshakeTimeout-LRDsOJo (J)V
+	public final fun setHost (Ljava/lang/String;)V
+	public final fun setPort-nxrjWs4 (I)V
+	public final fun setTls (Lcom/davils/krypt/tls/TlsContext;)V
+}
+
+public final class com/davils/kortex/server/MeshListenerBuilder$Companion {
+	public final fun getDEFAULT_PORT-KoCe0UA ()I
+}
+
+public final class com/davils/kortex/server/RouteContribution {
+	public fun <init> (Ljava/util/Set;Lkotlin/jvm/functions/Function1;)V
+	public final fun getExposures ()Ljava/util/Set;
+	public final fun getMount ()Lkotlin/jvm/functions/Function1;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/server/ServerBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public static final field Companion Lcom/davils/kortex/server/ServerBuilder$Companion;
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kortex/server/ServerConfiguration;
+	public final fun bootstrap (Lkotlin/jvm/functions/Function1;)V
+	public final fun getDrainTimeout-UwyO8pc ()J
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun http (Lkotlin/jvm/functions/Function1;)V
+	public final fun ipc (Lkotlin/jvm/functions/Function1;)V
+	public final fun mesh (Lkotlin/jvm/functions/Function1;)V
+	public final fun setDrainTimeout-LRDsOJo (J)V
+}
+
+public final class com/davils/kortex/server/ServerBuilder$Companion {
+	public final fun getDEFAULT_DRAIN_TIMEOUT-UwyO8pc ()J
+	public final fun getMAX_DRAIN_TIMEOUT-UwyO8pc ()J
+}
+
+public final class com/davils/kortex/server/ServerConfiguration : com/davils/kore/core/validation/Validatable {
+	public final fun getBootstrap ()Lcom/davils/kortex/server/BootstrapListener;
+	public final fun getDrainTimeout-UwyO8pc ()J
+	public final fun getHttp ()Lcom/davils/kortex/server/HttpListener;
+	public final fun getIpc ()Lcom/davils/kortex/server/IpcListener;
+	public final fun getMesh ()Lcom/davils/kortex/server/MeshListener;
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/server/ServerContributionsKt {
+	public static final fun getMeshAuthorizers ()Lcom/davils/kortex/core/plugin/ContributionKey;
+	public static final fun getRoutes ()Lcom/davils/kortex/core/plugin/ContributionKey;
+}
+
+public final class com/davils/kortex/server/ServerKt {
+	public static final fun getServer ()Lcom/davils/kortex/core/plugin/Plugin;
+}
+
+public final class com/davils/kortex/server/ViolationCodes {
+	public static final field INSTANCE Lcom/davils/kortex/server/ViolationCodes;
+	public final fun getINVALID_ADDRESS-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_DURATION-J_S2PC0 ()Ljava/lang/String;
+	public final fun getMISSING_ADDRESS-J_S2PC0 ()Ljava/lang/String;
+	public final fun getNO_EXPOSURE-J_S2PC0 ()Ljava/lang/String;
+	public final fun getNO_LISTENER-J_S2PC0 ()Ljava/lang/String;
+	public final fun getTLS_DISABLED-J_S2PC0 ()Ljava/lang/String;
+	public final fun getTLS_MISMATCH-J_S2PC0 ()Ljava/lang/String;
+	public final fun getTLS_REQUIRED-J_S2PC0 ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/server/standard/EndpointBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kortex/server/standard/EndpointConfiguration;
+	public final fun getExposures ()Ljava/util/Set;
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun setExposures (Ljava/util/Set;)V
+}
+
+public final class com/davils/kortex/server/standard/EndpointConfiguration : com/davils/kore/core/validation/Validatable {
+	public final fun getExposures ()Ljava/util/Set;
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/server/standard/HealthBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kortex/server/standard/HealthConfiguration;
+	public final fun getExposures ()Ljava/util/Set;
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun isDetailed ()Z
+	public final fun setDetailed (Z)V
+	public final fun setExposures (Ljava/util/Set;)V
+}
+
+public final class com/davils/kortex/server/standard/HealthConfiguration : com/davils/kore/core/validation/Validatable {
+	public final fun getExposures ()Ljava/util/Set;
+	public final fun isDetailed ()Z
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/server/standard/HealthKt {
+	public static final fun getHealth ()Lcom/davils/kortex/core/plugin/Plugin;
+}
+
+public final class com/davils/kortex/server/standard/HealthReports {
+	public final fun liveness (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun readiness (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun startup (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/server/standard/InfoKt {
+	public static final fun getInfo ()Lcom/davils/kortex/core/plugin/Plugin;
+}
+
+public final class com/davils/kortex/server/standard/MetricsKt {
+	public static final fun getMetrics ()Lcom/davils/kortex/core/plugin/Plugin;
+}
+
+public final class com/davils/kortex/server/standard/StandardsKt {
+	public static final fun server (Lcom/davils/kortex/core/ServiceBuilder;Lkotlin/jvm/functions/Function1;)V
+}
+
+public final class com/davils/kortex/server/system/model/SystemCheck : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/server/system/model/SystemCheck$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy-iuT-vDA (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/davils/kortex/server/system/model/SystemCheck;
+	public static synthetic fun copy-iuT-vDA$default (Lcom/davils/kortex/server/system/model/SystemCheck;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/server/system/model/SystemCheck;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getComponentType ()Ljava/lang/String;
+	public final fun getOutput ()Ljava/lang/String;
+	public final fun getStatus-xMcZO1c ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/server/system/model/SystemCheck$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/server/system/model/SystemHealth : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/server/system/model/SystemHealth$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy-Uc7Miq8 (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)Lcom/davils/kortex/server/system/model/SystemHealth;
+	public static synthetic fun copy-Uc7Miq8$default (Lcom/davils/kortex/server/system/model/SystemHealth;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Lcom/davils/kortex/server/system/model/SystemHealth;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChecks ()Ljava/util/Map;
+	public final fun getReleaseId ()Ljava/lang/String;
+	public final fun getServiceId ()Ljava/lang/String;
+	public final fun getStatus-xMcZO1c ()Ljava/lang/String;
+	public final fun getVersion ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/server/system/model/SystemHealth$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/server/system/model/SystemInfo : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/server/system/model/SystemInfo$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/davils/kortex/server/system/model/SystemInfo;
+	public static synthetic fun copy$default (Lcom/davils/kortex/server/system/model/SystemInfo;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/server/system/model/SystemInfo;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInstance ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getVersion ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/server/system/model/SystemInfo$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/server/system/model/SystemStatus {
+	public static final field Companion Lcom/davils/kortex/server/system/model/SystemStatus$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lcom/davils/kortex/server/system/model/SystemStatus;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public static final fun isKnown-impl (Ljava/lang/String;)Z
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/server/system/model/SystemStatus$Companion {
+	public final fun getEntries ()Ljava/util/List;
+	public final fun getFAIL-xMcZO1c ()Ljava/lang/String;
+	public final fun getPASS-xMcZO1c ()Ljava/lang/String;
+	public final fun getWARN-xMcZO1c ()Ljava/lang/String;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface com/davils/kortex/server/system/operation/SystemInfoResponse {
+}
+
+public final class com/davils/kortex/server/system/operation/SystemInfoResponse$Ok : com/davils/kortex/server/system/operation/SystemInfoResponse {
+	public fun <init> (Lcom/davils/kortex/server/system/model/SystemInfo;)V
+	public final fun component1 ()Lcom/davils/kortex/server/system/model/SystemInfo;
+	public final fun copy (Lcom/davils/kortex/server/system/model/SystemInfo;)Lcom/davils/kortex/server/system/operation/SystemInfoResponse$Ok;
+	public static synthetic fun copy$default (Lcom/davils/kortex/server/system/operation/SystemInfoResponse$Ok;Lcom/davils/kortex/server/system/model/SystemInfo;ILjava/lang/Object;)Lcom/davils/kortex/server/system/operation/SystemInfoResponse$Ok;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/server/system/model/SystemInfo;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kortex/server/system/operation/SystemLiveResponse {
+}
+
+public final class com/davils/kortex/server/system/operation/SystemLiveResponse$Ok : com/davils/kortex/server/system/operation/SystemLiveResponse {
+	public fun <init> (Lcom/davils/kortex/server/system/model/SystemHealth;)V
+	public final fun component1 ()Lcom/davils/kortex/server/system/model/SystemHealth;
+	public final fun copy (Lcom/davils/kortex/server/system/model/SystemHealth;)Lcom/davils/kortex/server/system/operation/SystemLiveResponse$Ok;
+	public static synthetic fun copy$default (Lcom/davils/kortex/server/system/operation/SystemLiveResponse$Ok;Lcom/davils/kortex/server/system/model/SystemHealth;ILjava/lang/Object;)Lcom/davils/kortex/server/system/operation/SystemLiveResponse$Ok;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/server/system/model/SystemHealth;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/server/system/operation/SystemLiveResponse$ServiceUnavailable : com/davils/kortex/server/system/operation/SystemLiveResponse {
+	public fun <init> (Lcom/davils/kortex/server/system/model/SystemHealth;)V
+	public final fun component1 ()Lcom/davils/kortex/server/system/model/SystemHealth;
+	public final fun copy (Lcom/davils/kortex/server/system/model/SystemHealth;)Lcom/davils/kortex/server/system/operation/SystemLiveResponse$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/server/system/operation/SystemLiveResponse$ServiceUnavailable;Lcom/davils/kortex/server/system/model/SystemHealth;ILjava/lang/Object;)Lcom/davils/kortex/server/system/operation/SystemLiveResponse$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/server/system/model/SystemHealth;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kortex/server/system/operation/SystemMetricsResponse {
+}
+
+public final class com/davils/kortex/server/system/operation/SystemMetricsResponse$Ok : com/davils/kortex/server/system/operation/SystemMetricsResponse {
+	public fun <init> (Lkotlinx/io/bytestring/ByteString;)V
+	public final fun component1 ()Lkotlinx/io/bytestring/ByteString;
+	public final fun copy (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kortex/server/system/operation/SystemMetricsResponse$Ok;
+	public static synthetic fun copy$default (Lcom/davils/kortex/server/system/operation/SystemMetricsResponse$Ok;Lkotlinx/io/bytestring/ByteString;ILjava/lang/Object;)Lcom/davils/kortex/server/system/operation/SystemMetricsResponse$Ok;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlinx/io/bytestring/ByteString;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/server/system/operation/SystemMetricsResponse$ServiceUnavailable : com/davils/kortex/server/system/operation/SystemMetricsResponse {
+	public fun <init> (Lkotlinx/io/bytestring/ByteString;)V
+	public final fun component1 ()Lkotlinx/io/bytestring/ByteString;
+	public final fun copy (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kortex/server/system/operation/SystemMetricsResponse$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/server/system/operation/SystemMetricsResponse$ServiceUnavailable;Lkotlinx/io/bytestring/ByteString;ILjava/lang/Object;)Lcom/davils/kortex/server/system/operation/SystemMetricsResponse$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlinx/io/bytestring/ByteString;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kortex/server/system/operation/SystemReadyResponse {
+}
+
+public final class com/davils/kortex/server/system/operation/SystemReadyResponse$Ok : com/davils/kortex/server/system/operation/SystemReadyResponse {
+	public fun <init> (Lcom/davils/kortex/server/system/model/SystemHealth;)V
+	public final fun component1 ()Lcom/davils/kortex/server/system/model/SystemHealth;
+	public final fun copy (Lcom/davils/kortex/server/system/model/SystemHealth;)Lcom/davils/kortex/server/system/operation/SystemReadyResponse$Ok;
+	public static synthetic fun copy$default (Lcom/davils/kortex/server/system/operation/SystemReadyResponse$Ok;Lcom/davils/kortex/server/system/model/SystemHealth;ILjava/lang/Object;)Lcom/davils/kortex/server/system/operation/SystemReadyResponse$Ok;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/server/system/model/SystemHealth;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/server/system/operation/SystemReadyResponse$ServiceUnavailable : com/davils/kortex/server/system/operation/SystemReadyResponse {
+	public fun <init> (Lcom/davils/kortex/server/system/model/SystemHealth;)V
+	public final fun component1 ()Lcom/davils/kortex/server/system/model/SystemHealth;
+	public final fun copy (Lcom/davils/kortex/server/system/model/SystemHealth;)Lcom/davils/kortex/server/system/operation/SystemReadyResponse$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/server/system/operation/SystemReadyResponse$ServiceUnavailable;Lcom/davils/kortex/server/system/model/SystemHealth;ILjava/lang/Object;)Lcom/davils/kortex/server/system/operation/SystemReadyResponse$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/server/system/model/SystemHealth;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kortex/server/system/operation/SystemStartupResponse {
+}
+
+public final class com/davils/kortex/server/system/operation/SystemStartupResponse$Ok : com/davils/kortex/server/system/operation/SystemStartupResponse {
+	public fun <init> (Lcom/davils/kortex/server/system/model/SystemHealth;)V
+	public final fun component1 ()Lcom/davils/kortex/server/system/model/SystemHealth;
+	public final fun copy (Lcom/davils/kortex/server/system/model/SystemHealth;)Lcom/davils/kortex/server/system/operation/SystemStartupResponse$Ok;
+	public static synthetic fun copy$default (Lcom/davils/kortex/server/system/operation/SystemStartupResponse$Ok;Lcom/davils/kortex/server/system/model/SystemHealth;ILjava/lang/Object;)Lcom/davils/kortex/server/system/operation/SystemStartupResponse$Ok;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/server/system/model/SystemHealth;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/server/system/operation/SystemStartupResponse$ServiceUnavailable : com/davils/kortex/server/system/operation/SystemStartupResponse {
+	public fun <init> (Lcom/davils/kortex/server/system/model/SystemHealth;)V
+	public final fun component1 ()Lcom/davils/kortex/server/system/model/SystemHealth;
+	public final fun copy (Lcom/davils/kortex/server/system/model/SystemHealth;)Lcom/davils/kortex/server/system/operation/SystemStartupResponse$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/server/system/operation/SystemStartupResponse$ServiceUnavailable;Lcom/davils/kortex/server/system/model/SystemHealth;ILjava/lang/Object;)Lcom/davils/kortex/server/system/operation/SystemStartupResponse$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/server/system/model/SystemHealth;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/server/system/server/SystemHealthRoutes : com/davils/kapi/runtime/server/operation/Routes {
+	public fun <init> (Lcom/davils/kortex/server/system/server/SystemHealthService;)V
+	public fun getOperations ()Ljava/util/List;
+}
+
+public abstract interface com/davils/kortex/server/system/server/SystemHealthService {
+	public abstract fun live (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun ready (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun startup (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/davils/kortex/server/system/server/SystemInfoRoutes : com/davils/kapi/runtime/server/operation/Routes {
+	public fun <init> (Lcom/davils/kortex/server/system/server/SystemInfoService;)V
+	public fun getOperations ()Ljava/util/List;
+}
+
+public abstract interface com/davils/kortex/server/system/server/SystemInfoService {
+	public abstract fun info (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/davils/kortex/server/system/server/SystemMetricsRoutes : com/davils/kapi/runtime/server/operation/Routes {
+	public fun <init> (Lcom/davils/kortex/server/system/server/SystemMetricsService;)V
+	public fun getOperations ()Ljava/util/List;
+}
+
+public abstract interface com/davils/kortex/server/system/server/SystemMetricsService {
+	public abstract fun metrics (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+

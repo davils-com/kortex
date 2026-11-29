@@ -1,0 +1,143 @@
+/*
+ * Copyright 2026 Davils
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.davils.kortex.server
+
+import com.davils.kore.core.annotation.DavilsDsl
+import com.davils.kore.core.dsl.ValidatingBuilder
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+
+/**
+ * Describes the listeners of a service and how they drain when it stops.
+ *
+ * ```
+ * install(Server) {
+ *     http {
+ *         port = Port(8443)
+ *         tls = serverContext
+ *     }
+ *     ipc { address = IpcAddress.Named(IpcName("orders")) }
+ * }
+ * ```
+ *
+ * At least one listener is required. Not thread-safe: a builder is filled by one caller and sealed by its evaluation,
+ * after which every setter throws.
+ *
+ * @since 1.0.0
+ */
+@DavilsDsl
+public class ServerBuilder internal constructor() : ValidatingBuilder<ServerConfiguration>() {
+    private var http: HttpListener? = null
+    private var ipc: IpcListener? = null
+    private var mesh: MeshListener? = null
+    private var bootstrap: BootstrapListener? = null
+    private var isListenerDeclared: Boolean = false
+
+    override val subject: String get() = "server"
+
+    /**
+     * How long the listeners let calls that already arrived finish once the shutdown drains, before they stop; at
+     * most [MAX_DRAIN_TIMEOUT]. New calls are refused with 503 from the moment the drain begins.
+     *
+     * @throws IllegalStateException when the builder was already evaluated.
+     * @since 1.0.0
+     */
+    public var drainTimeout: Duration = DEFAULT_DRAIN_TIMEOUT
+        set(value) {
+            checkOpen()
+            field = value
+        }
+
+    /**
+     * Describes the public listener; at most once.
+     *
+     * @param block the description.
+     * @throws IllegalStateException when the builder was already evaluated.
+     * @since 1.0.0
+     */
+    public fun http(block: HttpListenerBuilder.() -> Unit) {
+        isListenerDeclared = true
+        http = nested(HttpListenerBuilder(), ::http, block)
+    }
+
+    /**
+     * Describes the mesh listener, with mutual TLS; at most once.
+     *
+     * @param block the description.
+     * @throws IllegalStateException when the builder was already evaluated.
+     * @since 1.0.0
+     */
+    public fun mesh(block: MeshListenerBuilder.() -> Unit) {
+        isListenerDeclared = true
+        mesh = nested(MeshListenerBuilder(), ::mesh, block)
+    }
+
+    /**
+     * Describes the IPC listener; at most once.
+     *
+     * @param block the description.
+     * @throws IllegalStateException when the builder was already evaluated.
+     * @since 1.0.0
+     */
+    public fun ipc(block: IpcListenerBuilder.() -> Unit) {
+        isListenerDeclared = true
+        ipc = nested(IpcListenerBuilder(), ::ipc, block)
+    }
+
+    /**
+     * Describes the bootstrap listener, over TLS without client certificates, on which services enroll with the
+     * authority; at most once.
+     *
+     * @param block the listener.
+     * @throws IllegalStateException when the builder was already evaluated.
+     * @since 1.0.0
+     */
+    public fun bootstrap(block: BootstrapListenerBuilder.() -> Unit) {
+        isListenerDeclared = true
+        bootstrap = nested(BootstrapListenerBuilder(), ::bootstrap, block)
+    }
+
+    override fun assemble(): ServerConfiguration = ServerConfiguration(
+        http = http,
+        ipc = ipc,
+        mesh = mesh,
+        bootstrap = bootstrap,
+        drainTimeout = drainTimeout,
+        isListenerDeclared = isListenerDeclared,
+    )
+
+    /**
+     * The defaults and limits of a server.
+     *
+     * @since 1.0.0
+     */
+    public companion object {
+        /**
+         * The drain timeout unless another one is set.
+         *
+         * @since 1.0.0
+         */
+        public val DEFAULT_DRAIN_TIMEOUT: Duration = 10.seconds
+
+        /**
+         * The longest drain timeout.
+         *
+         * @since 1.0.0
+         */
+        public val MAX_DRAIN_TIMEOUT: Duration = 300.seconds
+    }
+}

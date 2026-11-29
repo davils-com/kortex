@@ -1,0 +1,189 @@
+#
+# Copyright 2026 Davils
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
+openapi: 3.2.0
+info:
+  title: Kortex System API
+  version: 1.0.0
+  summary: The APIs every service of Kortex carries.
+  description: >-
+    Every service of Kortex serves these operations on each of its listeners, so that an orchestrator, a load balancer
+    or the agent of the mesh can tell whether the service lives, whether it has started, whether it is ready for
+    traffic, who it is and how it is doing. The health documents follow the health check response format for HTTP
+    APIs; a probe answers 200 while the service passes or only warns and 503 once it fails.
+  license:
+    name: Apache License 2.0
+    identifier: Apache-2.0
+tags:
+  - name: health
+    summary: Health
+    description: The probes of liveness, readiness and startup.
+  - name: info
+    summary: Info
+    description: Who the service is.
+  - name: metrics
+    summary: Metrics
+    description: The meters of the service.
+paths:
+  /health/live:
+    get:
+      operationId: live
+      tags: [health]
+      summary: Whether the service lives.
+      description: >-
+        Fails only when the service can no longer recover by itself, such as after a fatal failure, so that it is
+        restarted. A service that is merely not ready still lives.
+      responses:
+        '200':
+          $ref: '#/components/responses/Passing'
+        '503':
+          $ref: '#/components/responses/Failing'
+  /health/ready:
+    get:
+      operationId: ready
+      tags: [health]
+      summary: Whether the service is ready for traffic.
+      description: >-
+        Passes once every plugin started and every critical dependency is healthy, and fails again as soon as the
+        service begins to shut down, so that no new traffic reaches it while it drains.
+      responses:
+        '200':
+          $ref: '#/components/responses/Passing'
+        '503':
+          $ref: '#/components/responses/Failing'
+  /health/startup:
+    get:
+      operationId: startup
+      tags: [health]
+      summary: Whether the service has started.
+      description: Fails until every plugin of the service started, and passes from then on.
+      responses:
+        '200':
+          $ref: '#/components/responses/Passing'
+        '503':
+          $ref: '#/components/responses/Failing'
+  /info:
+    get:
+      operationId: info
+      tags: [info]
+      summary: Who the service is.
+      responses:
+        '200':
+          description: The identity of the service.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Info'
+  /metrics:
+    get:
+      operationId: metrics
+      tags: [metrics]
+      summary: The meters of the service.
+      description: The meters in the text exposition format of Prometheus.
+      responses:
+        '200':
+          description: The meters.
+          content:
+            text/plain:
+              schema:
+                type: string
+                maxLength: 16777216
+        '503':
+          description: The meters exceed the limits of the exposition, which names the limit.
+          content:
+            text/plain:
+              schema:
+                type: string
+                maxLength: 1024
+components:
+  responses:
+    Passing:
+      description: The service passes or only warns.
+      content:
+        application/health+json:
+          schema:
+            $ref: '#/components/schemas/Health'
+    Failing:
+      description: The service fails.
+      content:
+        application/health+json:
+          schema:
+            $ref: '#/components/schemas/Health'
+  schemas:
+    Status:
+      type: string
+      enum: [pass, warn, fail]
+      description: Whether a service or a check passes, only warns or fails.
+    Health:
+      type: object
+      required: [status]
+      additionalProperties: false
+      properties:
+        status:
+          $ref: '#/components/schemas/Status'
+        version:
+          type: string
+          maxLength: 128
+          description: The version of the service.
+        serviceId:
+          type: string
+          maxLength: 63
+          description: The name of the service.
+        releaseId:
+          type: string
+          maxLength: 36
+          description: The instance of the service.
+        checks:
+          type: object
+          maxProperties: 256
+          description: The checks behind the status, by the name of their component.
+          additionalProperties:
+            type: array
+            maxItems: 16
+            items:
+              $ref: '#/components/schemas/Check'
+    Check:
+      type: object
+      required: [status]
+      additionalProperties: false
+      properties:
+        status:
+          $ref: '#/components/schemas/Status'
+        componentType:
+          type: string
+          maxLength: 64
+          description: What kind of component was checked, such as a datastore.
+        output:
+          type: string
+          maxLength: 256
+          description: The stable reason of a status other than pass.
+    Info:
+      type: object
+      required: [name, version, instance]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          maxLength: 63
+          description: The name of the service, shared by all its instances.
+        version:
+          type: string
+          maxLength: 128
+          description: The semantic version of the service.
+        instance:
+          type: string
+          format: uuid
+          description: The instance of the service, new for every start.
