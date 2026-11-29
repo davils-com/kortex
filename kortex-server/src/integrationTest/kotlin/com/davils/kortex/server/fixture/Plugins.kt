@@ -118,3 +118,21 @@ internal fun guarded(vararg allowed: String): Plugin<UnconfiguredBuilder, Unconf
         )
         start { BROKEN_AUTHORIZER }
     }
+
+internal const val LINGERING_PATH: String = "/lingering"
+
+internal fun lingering(gates: Gates): Plugin<UnconfiguredBuilder, Unconfigured, Gates> = createPlugin(
+    name = "lingering",
+) {
+    contribute(
+        Routes,
+        RouteContribution(setOf(Exposure.Ipc)) {
+            get(LINGERING_PATH) {
+                gates.entered.complete(Unit)
+                gates.release.await()
+                call.respondText("late")
+            }
+        },
+    )
+    start { gates }
+}

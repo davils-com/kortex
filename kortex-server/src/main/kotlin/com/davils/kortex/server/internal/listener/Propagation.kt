@@ -19,10 +19,15 @@ package com.davils.kortex.server.internal.listener
 import com.davils.kortex.core.deadline.CallDeadline
 import com.davils.kortex.core.trace.TraceContext
 import io.ktor.http.Headers
+import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCallPipeline
+import io.ktor.server.application.PipelineCall
 import io.ktor.server.application.call
+import io.ktor.server.response.respond
+import io.ktor.util.pipeline.PipelineContext
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.time.TimeSource
@@ -31,8 +36,17 @@ internal fun Application.propagate(isDeadlineHonored: Boolean, timeSource: TimeS
     intercept(ApplicationCallPipeline.Setup) {
         val headers = call.request.headers
         val deadline = deadlineOf(headers, timeSource).takeIf { isDeadlineHonored }
-        withContext(contextOf(traceOf(headers), deadline)) { proceed() }
+        withContext(contextOf(traceOf(headers), deadline)) { bounded(context = this@intercept, deadline = deadline) }
     }
+}
+
+private suspend fun bounded(context: PipelineContext<Unit, PipelineCall>, deadline: CallDeadline?) {
+    if (deadline == null) return context.proceed()
+    val finished = withTimeoutOrNull(deadline.remaining) { context.proceed() }
+    val call = context.call
+    if (finished != null || call.response.isCommitted) return
+    call.respond(HttpStatusCode.GatewayTimeout)
+    context.finish()
 }
 
 private fun contextOf(trace: TraceContext?, deadline: CallDeadline?): CoroutineContext {

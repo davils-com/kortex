@@ -26,6 +26,8 @@ import com.davils.kortex.server.fixture.BOOTSTRAPPED_PATH
 import com.davils.kortex.server.fixture.BOUNDED
 import com.davils.kortex.server.fixture.BROKEN_AUTHORIZER
 import com.davils.kortex.server.fixture.Gates
+import com.davils.kortex.server.fixture.HTTP_1_1
+import com.davils.kortex.server.fixture.LINGERING_PATH
 import com.davils.kortex.server.fixture.LOOPBACK
 import com.davils.kortex.server.fixture.NOBODY
 import com.davils.kortex.server.fixture.SLOW_PATH
@@ -38,6 +40,7 @@ import com.davils.kortex.server.fixture.failingDatabase
 import com.davils.kortex.server.fixture.guarded
 import com.davils.kortex.server.fixture.ipcAddress
 import com.davils.kortex.server.fixture.ipcClientOf
+import com.davils.kortex.server.fixture.lingering
 import com.davils.kortex.server.fixture.meshClientOf
 import com.davils.kortex.server.fixture.plainClient
 import com.davils.kortex.server.fixture.publicContext
@@ -84,9 +87,33 @@ private const val STATE: String = "vendor=value"
 private const val SERVICE: String = "payments"
 private const val CALLER: String = "orders"
 private const val DEADLINE_MILLIS: String = "5000"
+private const val SHORT_DEADLINE: String = "200"
+private const val LINGERING_URL: String = "http://kortex$LINGERING_PATH"
 private const val IPC_TRACED: String = "http://kortex$TRACED_PATH"
 private const val POLL_MILLIS: Int = 20
 private const val MAX_POLLS: Int = 250
+private const val CRLF: String = "\r\n"
+
+private val h2cUpgrade: String = listOf(
+    "GET $LIVE HTTP/1.1",
+    "Host: $LOOPBACK",
+    "Connection: Upgrade, HTTP2-Settings",
+    "Upgrade: h2c",
+    "HTTP2-Settings: AAMAAABkAAQAAP__",
+    "",
+    "",
+).joinToString(CRLF)
+
+private fun statusLineOf(pki: TestPki, port: Int, request: String): String {
+    val context = pki.context(role = TlsRole.Client) { applicationProtocols = listOf(HTTP_1_1) }
+    val factory = context.socketFactory()
+    return factory.createSocket(LOOPBACK, port).use { socket ->
+        val output = socket.getOutputStream()
+        output.write(request.encodeToByteArray())
+        val reader = socket.getInputStream().bufferedReader()
+        reader.readLine()
+    }
+}
 
 private fun jsonOf(text: String): JsonObject = Json.parseToJsonElement(text).jsonObject
 
@@ -129,6 +156,23 @@ class ServerIntegrationTest : FunSpec({
                         TestServiceDefaults.INSTANCE.toString()
                     client.get(urlOf(port, METRICS)).status shouldBe HttpStatusCode.NotFound
                 }
+            }
+        }
+
+        test("answers a request for an upgrade to h2c over TLS in HTTP/1.1 instead of switching protocols") {
+            val pki = TestPki.create()
+            val tls = publicContext(pki)
+            withTestService(configure = {
+                server {
+                    http {
+                        host = LOOPBACK
+                        port = Port(0)
+                        this.tls = tls
+                    }
+                }
+            }) { tested ->
+                val port = checkNotNull(checkNotNull(tested.plugin(Server)).httpPort)
+                statusLineOf(pki = pki, port = port, request = h2cUpgrade) shouldStartWith "HTTP/1.1 200"
             }
         }
 
@@ -321,6 +365,25 @@ class ServerIntegrationTest : FunSpec({
                         shownOf(trace.traceId, STATE, BOUNDED)
                     tracedOf(client = client, url = IPC_TRACED, sent = emptyMap()) shouldBe
                         shownOf(UNTRACED, "", UNBOUNDED)
+                }
+            }
+        }
+
+        test("end a call that outlives its deadline with 504, and one whose deadline passed before any work") {
+            val address = ipcAddress()
+            val gates = Gates()
+            withTestService(configure = {
+                install(Server) { ipc { this.address = address } }
+                install(lingering(gates))
+            }) { _ ->
+                ipcClientOf(address).use { client ->
+                    val late = client.get(LINGERING_URL) { header(key = CallDeadline.HEADER, value = SHORT_DEADLINE) }
+                    late.status shouldBe HttpStatusCode.GatewayTimeout
+                    gates.entered.isCompleted shouldBe true
+                    val gone = client.get(LINGERING_URL) { header(key = CallDeadline.HEADER, value = "0") }
+                    gone.status shouldBe HttpStatusCode.GatewayTimeout
+                    gates.release.complete(Unit)
+                    client.get(LINGERING_URL).bodyAsText() shouldBe "late"
                 }
             }
         }

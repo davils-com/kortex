@@ -20,6 +20,7 @@ import com.davils.krypt.tls.TlsContext
 import com.davils.krypt.tls.TlsRole
 import io.ktor.server.netty.NettyApplicationEngine
 import io.netty.channel.ChannelPipeline
+import io.netty.handler.codec.http.HttpServerCodec
 import io.netty.handler.ssl.SslHandler
 import java.util.concurrent.Executor
 import kotlin.time.Duration
@@ -44,9 +45,12 @@ internal class SecureChannel(
         val handler = SslHandler(context.createEngine(), executor)
         handler.setHandshakeTimeoutMillis(handshakeTimeout.inWholeMilliseconds)
         pipeline.addFirst(HANDLER_NAME, handler)
+        val codec = pipeline.context(HttpServerCodec::class.java) ?: return
+        pipeline.addAfter(codec.name(), UPGRADE_HANDLER_NAME, NoCleartextUpgrade())
     }
 
     companion object {
         const val HANDLER_NAME: String = "kortex-tls"
+        const val UPGRADE_HANDLER_NAME: String = "kortex-no-h2c-upgrade"
     }
 }
