@@ -1,0 +1,703 @@
+#
+# Copyright 2026 Davils
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+openapi: 3.2.0
+info:
+  title: Kortex Store API
+  version: 1.0.0
+  summary: The key-value store of Kortex in the manner of etcd.
+  description: >-
+    Every write makes a new revision, every read sees one revision as a whole, transactions compare and write at
+    once, watches see every change from a revision on, and keys bound to a lease end with it. The API is served only
+    on the mesh, where every peer authenticates with its SPIFFE identity over mutual TLS, and on IPC, where a peer is
+    the user of its process. A peer may do only what the grants of the store permit. Keys and values are bytes,
+    written in base64.
+  license:
+    name: Apache License 2.0
+    identifier: Apache-2.0
+tags:
+  - name: kv
+    summary: Keys
+    description: Ranges, writes, deletes, transactions and compaction.
+  - name: watch
+    summary: Watch
+    description: The changes of a range as they happen.
+  - name: leases
+    summary: Leases
+    description: Leases that end the keys bound to them.
+  - name: status
+    summary: Status
+    description: The state of the store as a whole.
+paths:
+  /store/range:
+    post:
+      operationId: range
+      tags: [kv]
+      summary: Reads the keys of a range.
+      x-kapi-idempotent: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RangeRequest'
+      responses:
+        '200':
+          description: What the range holds.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RangeResult'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /store/put:
+    post:
+      operationId: put
+      tags: [kv]
+      summary: Writes a value under a key.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PutRequest'
+      responses:
+        '200':
+          description: What was written.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PutResult'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+        '507':
+          $ref: '#/components/responses/Full'
+  /store/delete:
+    post:
+      operationId: delete
+      tags: [kv]
+      summary: Deletes the keys of a range.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeleteRequest'
+      responses:
+        '200':
+          description: What was deleted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteResult'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /store/txn:
+    post:
+      operationId: txn
+      tags: [kv]
+      summary: Runs a transaction.
+      description: >-
+        When every comparison holds, the operations of success run, otherwise those of failure, all at one new
+        revision and in their order. A transaction must not write one key twice.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TxnRequest'
+      responses:
+        '200':
+          description: What the transaction did.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TxnResult'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+        '507':
+          $ref: '#/components/responses/Full'
+  /store/compact:
+    post:
+      operationId: compact
+      tags: [kv]
+      summary: Drops the history before a revision.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompactRequest'
+      responses:
+        '200':
+          description: The revision the history now starts at.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompactResult'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /store/watch:
+    get:
+      operationId: watch
+      tags: [watch]
+      summary: Watches the keys of a range.
+      description: >-
+        Sends every change of the range from the start revision on, or from the next write without one, as server-sent
+        events. The stream ends with an event of the type cancelled when the store refuses or ends the watch, such as
+        for a peer that may not read the range, a compacted start revision or a reader that fell behind.
+      parameters:
+        - name: kind
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/RangeKind'
+        - name: key
+          in: query
+          schema:
+            $ref: '#/components/schemas/KeyBytes'
+        - name: end
+          in: query
+          schema:
+            $ref: '#/components/schemas/KeyBytes'
+        - name: startRevision
+          in: query
+          schema:
+            $ref: '#/components/schemas/Revision'
+        - name: previous
+          in: query
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: The changes of the range.
+          content:
+            text/event-stream:
+              itemSchema:
+                $ref: '#/components/schemas/WatchEvent'
+        '400':
+          $ref: '#/components/responses/Invalid'
+  /store/leases:
+    post:
+      operationId: grantLease
+      tags: [leases]
+      summary: Grants a lease.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaseRequest'
+      responses:
+        '200':
+          description: The lease.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lease'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /store/leases/{lease}:
+    parameters:
+      - name: lease
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/LeaseId'
+    get:
+      operationId: lease
+      tags: [leases]
+      summary: Reads a lease.
+      x-kapi-idempotent: true
+      responses:
+        '200':
+          description: The lease.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lease'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    delete:
+      operationId: revokeLease
+      tags: [leases]
+      summary: Revokes a lease and deletes every key bound to it.
+      responses:
+        '200':
+          description: The revision of the store afterwards.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompactResult'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /store/leases/{lease}/keepalive:
+    parameters:
+      - name: lease
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/LeaseId'
+    post:
+      operationId: keepAliveLease
+      tags: [leases]
+      summary: Keeps a lease alive for its time to live from now.
+      x-kapi-idempotent: true
+      responses:
+        '200':
+          description: The lease.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lease'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /store/status:
+    get:
+      operationId: status
+      tags: [status]
+      summary: Reads the state of the store.
+      x-kapi-idempotent: true
+      responses:
+        '200':
+          description: The state of the store.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Status'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+components:
+  responses:
+    Invalid:
+      description: The request breaks a rule of the store, such as a key written twice or a time to live out of range.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Denied:
+      description: The peer may not do what it asked for.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Missing:
+      description: The lease does not exist, or belongs to another peer.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: The revision asked for was compacted away or does not exist yet.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unavailable:
+      description: The store holds as many leases or watches as it may, or was closed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Full:
+      description: The write would make the store keep more than its quota.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    KeyBytes:
+      type: string
+      description: A key of 1 to 4096 bytes in base64.
+      contentEncoding: base64
+      minLength: 4
+      maxLength: 5464
+    ValueBytes:
+      type: string
+      description: A value of at most 1 MiB in base64.
+      contentEncoding: base64
+      maxLength: 1398104
+    Revision:
+      type: integer
+      format: int64
+      minimum: 0
+    LeaseId:
+      type: integer
+      format: int64
+      minimum: 1
+    RangeKind:
+      type: string
+      enum: [single, prefix, between, from, all]
+      description: >-
+        Which keys a range covers: the key alone, every key that starts with it, every key from the key up to the
+        end, every key from the key on, or every key.
+    KeyRange:
+      type: object
+      required: [kind]
+      additionalProperties: false
+      properties:
+        kind:
+          $ref: '#/components/schemas/RangeKind'
+        key:
+          $ref: '#/components/schemas/KeyBytes'
+        end:
+          $ref: '#/components/schemas/KeyBytes'
+    KeyValue:
+      type: object
+      required: [key, value, createRevision, modRevision, version]
+      additionalProperties: false
+      properties:
+        key:
+          $ref: '#/components/schemas/KeyBytes'
+        value:
+          $ref: '#/components/schemas/ValueBytes'
+        createRevision:
+          $ref: '#/components/schemas/Revision'
+        modRevision:
+          $ref: '#/components/schemas/Revision'
+        version:
+          type: integer
+          format: int64
+          minimum: 1
+        lease:
+          $ref: '#/components/schemas/LeaseId'
+    RangeRequest:
+      type: object
+      required: [range]
+      additionalProperties: false
+      properties:
+        range:
+          $ref: '#/components/schemas/KeyRange'
+        limit:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 10000
+        revision:
+          $ref: '#/components/schemas/Revision'
+        keysOnly:
+          type: boolean
+        countOnly:
+          type: boolean
+    RangeResult:
+      type: object
+      required: [revision, values, count, more]
+      additionalProperties: false
+      properties:
+        revision:
+          $ref: '#/components/schemas/Revision'
+        values:
+          type: array
+          maxItems: 10000
+          items:
+            $ref: '#/components/schemas/KeyValue'
+        count:
+          type: integer
+          format: int64
+          minimum: 0
+        more:
+          type: boolean
+    PutRequest:
+      type: object
+      required: [key, value]
+      additionalProperties: false
+      properties:
+        key:
+          $ref: '#/components/schemas/KeyBytes'
+        value:
+          $ref: '#/components/schemas/ValueBytes'
+        lease:
+          $ref: '#/components/schemas/LeaseId'
+        previous:
+          type: boolean
+    PutResult:
+      type: object
+      required: [revision]
+      additionalProperties: false
+      properties:
+        revision:
+          $ref: '#/components/schemas/Revision'
+        previous:
+          $ref: '#/components/schemas/KeyValue'
+    DeleteRequest:
+      type: object
+      required: [range]
+      additionalProperties: false
+      properties:
+        range:
+          $ref: '#/components/schemas/KeyRange'
+        previous:
+          type: boolean
+    DeleteResult:
+      type: object
+      required: [revision, deleted, previous]
+      additionalProperties: false
+      properties:
+        revision:
+          $ref: '#/components/schemas/Revision'
+        deleted:
+          type: integer
+          format: int64
+          minimum: 0
+        previous:
+          type: array
+          maxItems: 10000
+          items:
+            $ref: '#/components/schemas/KeyValue'
+    CompareTarget:
+      type: string
+      enum: [value, version, createRevision, modRevision, lease]
+    Comparison:
+      type: string
+      enum: [equal, notEqual, greater, less]
+    Compare:
+      type: object
+      required: [key, target, comparison]
+      additionalProperties: false
+      description: >-
+        A condition on one key: value names the bytes for the target value, number the version, the revision or the
+        lease for the others, where 0 stands for none.
+      properties:
+        key:
+          $ref: '#/components/schemas/KeyBytes'
+        target:
+          $ref: '#/components/schemas/CompareTarget'
+        comparison:
+          $ref: '#/components/schemas/Comparison'
+        value:
+          $ref: '#/components/schemas/ValueBytes'
+        number:
+          type: integer
+          format: int64
+          minimum: 0
+    Operation:
+      type: object
+      additionalProperties: false
+      description: Exactly one of range, put and delete.
+      properties:
+        range:
+          $ref: '#/components/schemas/RangeRequest'
+        put:
+          $ref: '#/components/schemas/PutRequest'
+        delete:
+          $ref: '#/components/schemas/DeleteRequest'
+    TxnRequest:
+      type: object
+      required: [compares, success]
+      additionalProperties: false
+      properties:
+        compares:
+          type: array
+          maxItems: 128
+          items:
+            $ref: '#/components/schemas/Compare'
+        success:
+          type: array
+          maxItems: 128
+          items:
+            $ref: '#/components/schemas/Operation'
+        failure:
+          type: array
+          maxItems: 128
+          items:
+            $ref: '#/components/schemas/Operation'
+    OperationResult:
+      type: object
+      additionalProperties: false
+      description: The result of one operation, under the name of its kind.
+      properties:
+        range:
+          $ref: '#/components/schemas/RangeResult'
+        put:
+          $ref: '#/components/schemas/PutResult'
+        delete:
+          $ref: '#/components/schemas/DeleteResult'
+    TxnResult:
+      type: object
+      required: [revision, succeeded, results]
+      additionalProperties: false
+      properties:
+        revision:
+          $ref: '#/components/schemas/Revision'
+        succeeded:
+          type: boolean
+        results:
+          type: array
+          maxItems: 128
+          items:
+            $ref: '#/components/schemas/OperationResult'
+    CompactRequest:
+      type: object
+      required: [revision]
+      additionalProperties: false
+      properties:
+        revision:
+          $ref: '#/components/schemas/Revision'
+    CompactResult:
+      type: object
+      required: [revision]
+      additionalProperties: false
+      properties:
+        revision:
+          $ref: '#/components/schemas/Revision'
+    WatchEventType:
+      type: string
+      enum: [put, delete, cancelled]
+    WatchEvent:
+      type: object
+      required: [type]
+      additionalProperties: false
+      description: >-
+        A change: put carries the key-value pair as written, delete the key and the revision that deleted it, both
+        what the change replaced when it was asked for; cancelled ends the stream and names why.
+      properties:
+        type:
+          $ref: '#/components/schemas/WatchEventType'
+        value:
+          $ref: '#/components/schemas/KeyValue'
+        key:
+          $ref: '#/components/schemas/KeyBytes'
+        revision:
+          $ref: '#/components/schemas/Revision'
+        previous:
+          $ref: '#/components/schemas/KeyValue'
+        error:
+          $ref: '#/components/schemas/Error'
+    LeaseRequest:
+      type: object
+      required: [ttlSeconds]
+      additionalProperties: false
+      properties:
+        ttlSeconds:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 86400
+    Lease:
+      type: object
+      required: [id, ttlSeconds, remainingMillis, keys]
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/LeaseId'
+        ttlSeconds:
+          type: integer
+          format: int32
+          minimum: 1
+        remainingMillis:
+          type: integer
+          format: int64
+          minimum: 0
+        keys:
+          type: integer
+          format: int32
+          minimum: 0
+    Status:
+      type: object
+      required: [revision, compacted, usedBytes, quotaBytes, keys, leases, watchers]
+      additionalProperties: false
+      properties:
+        revision:
+          $ref: '#/components/schemas/Revision'
+        compacted:
+          $ref: '#/components/schemas/Revision'
+        usedBytes:
+          type: integer
+          format: int64
+          minimum: 0
+        quotaBytes:
+          type: integer
+          format: int64
+          minimum: 0
+        keys:
+          type: integer
+          format: int64
+          minimum: 0
+        leases:
+          type: integer
+          format: int32
+          minimum: 0
+        watchers:
+          type: integer
+          format: int32
+          minimum: 0
+    ErrorCode:
+      type: string
+      enum:
+        - invalidRequest
+        - duplicateKey
+        - invalidTtl
+        - permissionDenied
+        - leaseNotFound
+        - compacted
+        - futureRevision
+        - tooManyLeases
+        - tooManyWatchers
+        - watchOverflowed
+        - closed
+        - quotaExceeded
+        - unavailable
+        - indeterminate
+        - tooLarge
+    Error:
+      type: object
+      required: [code]
+      additionalProperties: false
+      description: Why the store refused a request; revision names the compacted or the newest revision where it matters.
+      properties:
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        revision:
+          $ref: '#/components/schemas/Revision'
