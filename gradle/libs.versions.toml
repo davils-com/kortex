@@ -15,9 +15,9 @@ kheck = "1.0.3"
 kapi = "1.2.0"
 kostgres = "1.0.0"
 kredis = "1.0.0"
-ktor = "3.6.1"
+ktor = "3.6.2"
 # The Netty of Ktor; only the classes of its native transports are on the class path, never their libraries.
-netty = "4.2.17.Final"
+netty = "4.2.21.Final"
 testcontainers = "2.0.5"
 # The benchmark runtime is released together with the kotlinx-benchmark plugin that Kreate brings along.
 kotlinx-benchmark = "0.5.0"
