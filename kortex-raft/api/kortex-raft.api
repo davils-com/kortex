@@ -1,0 +1,850 @@
+public final class com/davils/kortex/raft/Entry {
+	public synthetic fun <init> (JJLcom/davils/kortex/raft/Payload;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getIndex-ZrTmiIU ()J
+	public final fun getPayload ()Lcom/davils/kortex/raft/Payload;
+	public final fun getSize ()J
+	public final fun getTerm-iItk56c ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/HardState {
+	public static final field Companion Lcom/davils/kortex/raft/HardState$Companion;
+	public synthetic fun <init> (JLcom/davils/kortex/raft/NodeId;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCommit-ZrTmiIU ()J
+	public final fun getTerm-iItk56c ()J
+	public final fun getVote-NewK4Wk ()Lcom/davils/kortex/raft/NodeId;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/HardState$Companion {
+	public final fun getINITIAL ()Lcom/davils/kortex/raft/HardState;
+}
+
+public abstract interface com/davils/kortex/raft/HardStateStore {
+	public abstract fun read (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun write (Lcom/davils/kortex/raft/HardState;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/davils/kortex/raft/Limits {
+	public static final field INSTANCE Lcom/davils/kortex/raft/Limits;
+	public static final field MAX_APPEND_BYTES J
+	public static final field MAX_APPEND_ENTRIES I
+	public static final field MAX_CONTEXT_BYTES I
+	public static final field MAX_ENTRY_BYTES I
+	public static final field MAX_INFLIGHT I
+	public static final field MAX_MEMBERS I
+	public static final field MAX_SNAPSHOT_BYTES J
+}
+
+public final class com/davils/kortex/raft/LogIndex : java/lang/Comparable {
+	public static final field Companion Lcom/davils/kortex/raft/LogIndex$Companion;
+	public static final synthetic fun box-impl (J)Lcom/davils/kortex/raft/LogIndex;
+	public synthetic fun compareTo (Ljava/lang/Object;)I
+	public fun compareTo-gmZ1iM4 (J)I
+	public static fun compareTo-gmZ1iM4 (JJ)I
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public final fun getValue ()J
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class com/davils/kortex/raft/LogIndex$Companion {
+	public final fun getZERO-ZrTmiIU ()J
+}
+
+public abstract interface com/davils/kortex/raft/LogStore {
+	public abstract fun compact-cxqsp0A (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun read (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun write (Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/davils/kortex/raft/Membership {
+	public static final field Companion Lcom/davils/kortex/raft/Membership$Companion;
+	public fun <init> (Ljava/util/Set;Ljava/util/Set;)V
+	public synthetic fun <init> (Ljava/util/Set;Ljava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun accepts (Lcom/davils/kortex/raft/MembershipChange;)Z
+	public final fun after (Lcom/davils/kortex/raft/MembershipChange;)Lcom/davils/kortex/raft/Membership;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLearners ()Ljava/util/Set;
+	public final fun getMembers ()Ljava/util/Set;
+	public final fun getQuorum ()I
+	public final fun getVoters ()Ljava/util/Set;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/Membership$Companion {
+	public final fun getEMPTY ()Lcom/davils/kortex/raft/Membership;
+}
+
+public abstract interface com/davils/kortex/raft/MembershipChange {
+	public abstract fun getNode-gpM1H5w ()J
+}
+
+public final class com/davils/kortex/raft/MembershipChange$AddLearner : com/davils/kortex/raft/MembershipChange {
+	public synthetic fun <init> (JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getNode-gpM1H5w ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/MembershipChange$Promote : com/davils/kortex/raft/MembershipChange {
+	public synthetic fun <init> (JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getNode-gpM1H5w ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/MembershipChange$Remove : com/davils/kortex/raft/MembershipChange {
+	public synthetic fun <init> (JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getNode-gpM1H5w ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kortex/raft/Message {
+	public abstract fun getFrom-gpM1H5w ()J
+	public abstract fun getTerm-iItk56c ()J
+	public abstract fun getTo-gpM1H5w ()J
+}
+
+public final class com/davils/kortex/raft/Message$Append : com/davils/kortex/raft/Message {
+	public synthetic fun <init> (JJJJJLjava/util/List;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCommit-ZrTmiIU ()J
+	public final fun getEntries ()Ljava/util/List;
+	public fun getFrom-gpM1H5w ()J
+	public final fun getPrevIndex-ZrTmiIU ()J
+	public final fun getPrevTerm-iItk56c ()J
+	public fun getTerm-iItk56c ()J
+	public fun getTo-gpM1H5w ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/Message$AppendResponse : com/davils/kortex/raft/Message {
+	public synthetic fun <init> (JJJZJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getFrom-gpM1H5w ()J
+	public final fun getHint-ZrTmiIU ()J
+	public final fun getIndex-ZrTmiIU ()J
+	public fun getTerm-iItk56c ()J
+	public fun getTo-gpM1H5w ()J
+	public fun hashCode ()I
+	public final fun isRejected ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/Message$Heartbeat : com/davils/kortex/raft/Message {
+	public synthetic fun <init> (JJJJLkotlinx/io/bytestring/ByteString;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCommit-ZrTmiIU ()J
+	public final fun getContext ()Lkotlinx/io/bytestring/ByteString;
+	public fun getFrom-gpM1H5w ()J
+	public fun getTerm-iItk56c ()J
+	public fun getTo-gpM1H5w ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/Message$HeartbeatResponse : com/davils/kortex/raft/Message {
+	public synthetic fun <init> (JJJLkotlinx/io/bytestring/ByteString;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContext ()Lkotlinx/io/bytestring/ByteString;
+	public fun getFrom-gpM1H5w ()J
+	public fun getTerm-iItk56c ()J
+	public fun getTo-gpM1H5w ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/Message$InstallSnapshot : com/davils/kortex/raft/Message {
+	public synthetic fun <init> (JJJLcom/davils/kortex/raft/Snapshot;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getFrom-gpM1H5w ()J
+	public final fun getSnapshot ()Lcom/davils/kortex/raft/Snapshot;
+	public fun getTerm-iItk56c ()J
+	public fun getTo-gpM1H5w ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/Message$PreVote : com/davils/kortex/raft/Message {
+	public synthetic fun <init> (JJJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getFrom-gpM1H5w ()J
+	public final fun getLastIndex-ZrTmiIU ()J
+	public final fun getLastTerm-iItk56c ()J
+	public fun getTerm-iItk56c ()J
+	public fun getTo-gpM1H5w ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/Message$PreVoteResponse : com/davils/kortex/raft/Message {
+	public synthetic fun <init> (JJJZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getFrom-gpM1H5w ()J
+	public fun getTerm-iItk56c ()J
+	public fun getTo-gpM1H5w ()J
+	public fun hashCode ()I
+	public final fun isGranted ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/Message$Propose : com/davils/kortex/raft/Message {
+	public synthetic fun <init> (JJJLkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCommand ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getContext ()Lkotlinx/io/bytestring/ByteString;
+	public fun getFrom-gpM1H5w ()J
+	public fun getTerm-iItk56c ()J
+	public fun getTo-gpM1H5w ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/Message$ProposeResponse : com/davils/kortex/raft/Message {
+	public synthetic fun <init> (JJJLkotlinx/io/bytestring/ByteString;JZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContext ()Lkotlinx/io/bytestring/ByteString;
+	public fun getFrom-gpM1H5w ()J
+	public final fun getIndex-ZrTmiIU ()J
+	public fun getTerm-iItk56c ()J
+	public fun getTo-gpM1H5w ()J
+	public fun hashCode ()I
+	public final fun isRejected ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/Message$ReadIndex : com/davils/kortex/raft/Message {
+	public synthetic fun <init> (JJJLkotlinx/io/bytestring/ByteString;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContext ()Lkotlinx/io/bytestring/ByteString;
+	public fun getFrom-gpM1H5w ()J
+	public fun getTerm-iItk56c ()J
+	public fun getTo-gpM1H5w ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/Message$ReadIndexResponse : com/davils/kortex/raft/Message {
+	public synthetic fun <init> (JJJLkotlinx/io/bytestring/ByteString;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContext ()Lkotlinx/io/bytestring/ByteString;
+	public fun getFrom-gpM1H5w ()J
+	public final fun getIndex-ZrTmiIU ()J
+	public fun getTerm-iItk56c ()J
+	public fun getTo-gpM1H5w ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/Message$TimeoutNow : com/davils/kortex/raft/Message {
+	public synthetic fun <init> (JJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getFrom-gpM1H5w ()J
+	public fun getTerm-iItk56c ()J
+	public fun getTo-gpM1H5w ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/Message$Vote : com/davils/kortex/raft/Message {
+	public synthetic fun <init> (JJJJJZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getFrom-gpM1H5w ()J
+	public final fun getLastIndex-ZrTmiIU ()J
+	public final fun getLastTerm-iItk56c ()J
+	public fun getTerm-iItk56c ()J
+	public fun getTo-gpM1H5w ()J
+	public fun hashCode ()I
+	public final fun isTransfer ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/Message$VoteResponse : com/davils/kortex/raft/Message {
+	public synthetic fun <init> (JJJZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getFrom-gpM1H5w ()J
+	public fun getTerm-iItk56c ()J
+	public fun getTo-gpM1H5w ()J
+	public fun hashCode ()I
+	public final fun isGranted ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/NodeId : java/lang/Comparable {
+	public static final synthetic fun box-impl (J)Lcom/davils/kortex/raft/NodeId;
+	public synthetic fun compareTo (Ljava/lang/Object;)I
+	public fun compareTo-_QApx24 (J)I
+	public static fun compareTo-_QApx24 (JJ)I
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public final fun getValue ()J
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public abstract interface com/davils/kortex/raft/Payload {
+}
+
+public final class com/davils/kortex/raft/Payload$Change : com/davils/kortex/raft/Payload {
+	public fun <init> (Lcom/davils/kortex/raft/MembershipChange;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChange ()Lcom/davils/kortex/raft/MembershipChange;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/Payload$Command : com/davils/kortex/raft/Payload {
+	public fun <init> (Lkotlinx/io/bytestring/ByteString;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getData ()Lkotlinx/io/bytestring/ByteString;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/Payload$Empty : com/davils/kortex/raft/Payload {
+	public static final field INSTANCE Lcom/davils/kortex/raft/Payload$Empty;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/Payload$Members : com/davils/kortex/raft/Payload {
+	public fun <init> (Lcom/davils/kortex/raft/Membership;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMembership ()Lcom/davils/kortex/raft/Membership;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/RaftBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public static final field Companion Lcom/davils/kortex/raft/RaftBuilder$Companion;
+	public static final field DEFAULT_ELECTION_TICKS I
+	public static final field DEFAULT_INBOX I
+	public static final field DEFAULT_SNAPSHOT_EVERY J
+	public static final field MAX_ELECTION_TICKS I
+	public static final field MAX_INBOX I
+	public static final field MAX_SNAPSHOT_EVERY J
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kortex/raft/RaftConfiguration;
+	public final fun getElectionTicks ()I
+	public final fun getHeartbeatTicks ()I
+	public final fun getId-NewK4Wk ()Lcom/davils/kortex/raft/NodeId;
+	public final fun getInboxCapacity ()I
+	public final fun getMachine ()Lcom/davils/kortex/raft/StateMachine;
+	public final fun getMembers ()Lcom/davils/kortex/raft/Membership;
+	public final fun getSnapshotEvery ()J
+	public final fun getStorage ()Lcom/davils/kortex/raft/RaftStorage;
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun getTick-UwyO8pc ()J
+	public final fun getTransport ()Lcom/davils/kortex/raft/RaftTransport;
+	public final fun setElectionTicks (I)V
+	public final fun setHeartbeatTicks (I)V
+	public final fun setId-bO62FAg (Lcom/davils/kortex/raft/NodeId;)V
+	public final fun setInboxCapacity (I)V
+	public final fun setMachine (Lcom/davils/kortex/raft/StateMachine;)V
+	public final fun setMembers (Lcom/davils/kortex/raft/Membership;)V
+	public final fun setSnapshotEvery (J)V
+	public final fun setStorage (Lcom/davils/kortex/raft/RaftStorage;)V
+	public final fun setTick-LRDsOJo (J)V
+	public final fun setTransport (Lcom/davils/kortex/raft/RaftTransport;)V
+}
+
+public final class com/davils/kortex/raft/RaftBuilder$Companion {
+	public final fun getDEFAULT_TICK-UwyO8pc ()J
+	public final fun getMAX_TICK-UwyO8pc ()J
+	public final fun getMIN_TICK-UwyO8pc ()J
+}
+
+public final class com/davils/kortex/raft/RaftConfiguration : com/davils/kore/core/validation/Validatable {
+	public final fun getElectionTicks ()I
+	public final fun getHeartbeatTicks ()I
+	public final fun getId-gpM1H5w ()J
+	public final fun getInboxCapacity ()I
+	public final fun getMachine ()Lcom/davils/kortex/raft/StateMachine;
+	public final fun getMembers ()Lcom/davils/kortex/raft/Membership;
+	public final fun getSnapshotEvery ()J
+	public final fun getStorage ()Lcom/davils/kortex/raft/RaftStorage;
+	public final fun getTick-UwyO8pc ()J
+	public final fun getTransport ()Lcom/davils/kortex/raft/RaftTransport;
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/raft/RaftContributionsKt {
+	public static final fun getRaftMachines ()Lcom/davils/kortex/core/plugin/ContributionKey;
+}
+
+public abstract interface com/davils/kortex/raft/RaftFailure {
+}
+
+public final class com/davils/kortex/raft/RaftFailure$ChangePending : com/davils/kortex/raft/RaftFailure {
+	public static final field INSTANCE Lcom/davils/kortex/raft/RaftFailure$ChangePending;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/RaftFailure$Dropped : com/davils/kortex/raft/RaftFailure {
+	public static final field INSTANCE Lcom/davils/kortex/raft/RaftFailure$Dropped;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/RaftFailure$Failed : com/davils/kortex/raft/RaftFailure {
+	public fun <init> (Ljava/lang/String;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCause ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/RaftFailure$Indeterminate : com/davils/kortex/raft/RaftFailure {
+	public static final field INSTANCE Lcom/davils/kortex/raft/RaftFailure$Indeterminate;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/RaftFailure$InvalidChange : com/davils/kortex/raft/RaftFailure {
+	public static final field INSTANCE Lcom/davils/kortex/raft/RaftFailure$InvalidChange;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/RaftFailure$NotLeader : com/davils/kortex/raft/RaftFailure {
+	public synthetic fun <init> (Lcom/davils/kortex/raft/NodeId;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLeader-NewK4Wk ()Lcom/davils/kortex/raft/NodeId;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/RaftFailure$Stopped : com/davils/kortex/raft/RaftFailure {
+	public static final field INSTANCE Lcom/davils/kortex/raft/RaftFailure$Stopped;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/RaftFailure$TooLarge : com/davils/kortex/raft/RaftFailure {
+	public static final field INSTANCE Lcom/davils/kortex/raft/RaftFailure$TooLarge;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/RaftFailure$TransferInProgress : com/davils/kortex/raft/RaftFailure {
+	public static final field INSTANCE Lcom/davils/kortex/raft/RaftFailure$TransferInProgress;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/RaftGroupBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public static final field Companion Lcom/davils/kortex/raft/RaftGroupBuilder$Companion;
+	public static final field DEFAULT_BATCH_BYTES J
+	public static final field DEFAULT_CHUNK_BYTES I
+	public static final field MAX_BATCH_BYTES J
+	public static final field MAX_CHUNK_BYTES I
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kortex/raft/RaftGroupConfiguration;
+	public final fun getBatchBytes ()J
+	public final fun getChunkBytes ()I
+	public final fun getOutbox ()I
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun getTimeout-UwyO8pc ()J
+	public final fun node (Lkotlin/jvm/functions/Function1;)V
+	public final fun peer-OT8y7r8 (JLjava/lang/String;Ljava/lang/String;)V
+	public final fun setBatchBytes (J)V
+	public final fun setChunkBytes (I)V
+	public final fun setOutbox (I)V
+	public final fun setTimeout-LRDsOJo (J)V
+}
+
+public final class com/davils/kortex/raft/RaftGroupBuilder$Companion {
+	public final fun getDEFAULT_TIMEOUT-UwyO8pc ()J
+	public final fun getMAX_TIMEOUT-UwyO8pc ()J
+}
+
+public final class com/davils/kortex/raft/RaftGroupConfiguration : com/davils/kore/core/validation/Validatable {
+	public final fun getBatchBytes ()J
+	public final fun getChunkBytes ()I
+	public final fun getOutbox ()I
+	public final fun getPeers ()Ljava/util/Map;
+	public final fun getTimeout-UwyO8pc ()J
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/raft/RaftKt {
+	public static final fun getRaft ()Lcom/davils/kortex/core/plugin/Plugin;
+}
+
+public final class com/davils/kortex/raft/RaftNode {
+	public final fun change (Lcom/davils/kortex/raft/MembershipChange;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getConfiguration ()Lcom/davils/kortex/raft/RaftConfiguration;
+	public final fun getId-gpM1H5w ()J
+	public final fun getStatus ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun propose (Lkotlinx/io/bytestring/ByteString;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun read (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun receive (Lcom/davils/kortex/raft/Message;)Z
+	public final fun start (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun stop (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun toString ()Ljava/lang/String;
+	public final fun transfer-kyE69O8 (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/davils/kortex/raft/RaftPeer : com/davils/kore/core/validation/Validatable {
+	public final fun getNode-gpM1H5w ()J
+	public final fun getPrincipal ()Ljava/lang/String;
+	public final fun getVia ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/raft/RaftStatus {
+	public static final field Companion Lcom/davils/kortex/raft/RaftStatus$Companion;
+	public synthetic fun <init> (Lcom/davils/kortex/raft/Role;JLcom/davils/kortex/raft/NodeId;JJLcom/davils/kortex/raft/Membership;Lcom/davils/kortex/raft/RaftFailure;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getApplied-ZrTmiIU ()J
+	public final fun getCommit-ZrTmiIU ()J
+	public final fun getFailure ()Lcom/davils/kortex/raft/RaftFailure;
+	public final fun getLeader-NewK4Wk ()Lcom/davils/kortex/raft/NodeId;
+	public final fun getMembership ()Lcom/davils/kortex/raft/Membership;
+	public final fun getRole ()Lcom/davils/kortex/raft/Role;
+	public final fun getTerm-iItk56c ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/RaftStatus$Companion {
+	public final fun getSTOPPED ()Lcom/davils/kortex/raft/RaftStatus;
+}
+
+public final class com/davils/kortex/raft/RaftStorage {
+	public fun <init> (Lcom/davils/kortex/raft/LogStore;Lcom/davils/kortex/raft/HardStateStore;Lcom/davils/kortex/raft/SnapshotStore;)V
+	public final fun getHardState ()Lcom/davils/kortex/raft/HardStateStore;
+	public final fun getLog ()Lcom/davils/kortex/raft/LogStore;
+	public final fun getSnapshots ()Lcom/davils/kortex/raft/SnapshotStore;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/RaftStoragesKt {
+	public static final fun memoryStorage ()Lcom/davils/kortex/raft/RaftStorage;
+}
+
+public abstract interface com/davils/kortex/raft/RaftTransport {
+	public abstract fun send (Lcom/davils/kortex/raft/Message;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/davils/kortex/raft/RaftsKt {
+	public static final fun raftNode (Lkotlinx/coroutines/CoroutineScope;Lkotlinx/coroutines/CoroutineDispatcher;Lcom/davils/kore/core/random/Entropy;Lkotlin/jvm/functions/Function1;)Lcom/davils/kortex/raft/RaftNode;
+}
+
+public final class com/davils/kortex/raft/Role : java/lang/Enum {
+	public static final field Candidate Lcom/davils/kortex/raft/Role;
+	public static final field Follower Lcom/davils/kortex/raft/Role;
+	public static final field Leader Lcom/davils/kortex/raft/Role;
+	public static final field PreCandidate Lcom/davils/kortex/raft/Role;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kortex/raft/Role;
+	public static fun values ()[Lcom/davils/kortex/raft/Role;
+}
+
+public final class com/davils/kortex/raft/Snapshot {
+	public synthetic fun <init> (JJLcom/davils/kortex/raft/Membership;Lkotlinx/io/bytestring/ByteString;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getData ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getIndex-ZrTmiIU ()J
+	public final fun getMembership ()Lcom/davils/kortex/raft/Membership;
+	public final fun getTerm-iItk56c ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kortex/raft/SnapshotStore {
+	public abstract fun read (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun write (Lcom/davils/kortex/raft/Snapshot;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface com/davils/kortex/raft/StateMachine {
+	public abstract fun apply-F4kHCP8 (JLkotlinx/io/bytestring/ByteString;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun restore (Lkotlinx/io/bytestring/ByteString;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun snapshot (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/davils/kortex/raft/Term : java/lang/Comparable {
+	public static final field Companion Lcom/davils/kortex/raft/Term$Companion;
+	public static final synthetic fun box-impl (J)Lcom/davils/kortex/raft/Term;
+	public synthetic fun compareTo (Ljava/lang/Object;)I
+	public fun compareTo-RMII4O8 (J)I
+	public static fun compareTo-RMII4O8 (JJ)I
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public final fun getValue ()J
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class com/davils/kortex/raft/Term$Companion {
+	public final fun getZERO-iItk56c ()J
+}
+
+public final class com/davils/kortex/raft/ViolationCodes {
+	public static final field INSTANCE Lcom/davils/kortex/raft/ViolationCodes;
+	public final fun getMISSING-J_S2PC0 ()Ljava/lang/String;
+	public final fun getOUT_OF_RANGE-J_S2PC0 ()Ljava/lang/String;
+	public final fun getSELF-J_S2PC0 ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/api/client/RaftPeersClient {
+	public fun <init> (Lcom/davils/kapi/runtime/client/ApiClient;)V
+	public final fun deliver (Lkotlinx/io/bytestring/ByteString;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun deliverChunk (Lkotlinx/io/bytestring/ByteString;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface com/davils/kortex/raft/api/operation/RaftDeliverChunkResponse {
+}
+
+public final class com/davils/kortex/raft/api/operation/RaftDeliverChunkResponse$NoContent : com/davils/kortex/raft/api/operation/RaftDeliverChunkResponse {
+	public static final field INSTANCE Lcom/davils/kortex/raft/api/operation/RaftDeliverChunkResponse$NoContent;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kortex/raft/api/operation/RaftDeliverChunkResult {
+}
+
+public final class com/davils/kortex/raft/api/operation/RaftDeliverChunkResult$Failed : com/davils/kortex/raft/api/operation/RaftDeliverChunkResult {
+	public fun <init> (Lcom/davils/kapi/runtime/client/call/CallFailure;)V
+	public final fun component1 ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public final fun copy (Lcom/davils/kapi/runtime/client/call/CallFailure;)Lcom/davils/kortex/raft/api/operation/RaftDeliverChunkResult$Failed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/raft/api/operation/RaftDeliverChunkResult$Failed;Lcom/davils/kapi/runtime/client/call/CallFailure;ILjava/lang/Object;)Lcom/davils/kortex/raft/api/operation/RaftDeliverChunkResult$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFailure ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/api/operation/RaftDeliverChunkResult$Malformed : com/davils/kortex/raft/api/operation/RaftDeliverChunkResult {
+	public fun <init> (ILjava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;)Lcom/davils/kortex/raft/api/operation/RaftDeliverChunkResult$Malformed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/raft/api/operation/RaftDeliverChunkResult$Malformed;ILjava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/raft/api/operation/RaftDeliverChunkResult$Malformed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/api/operation/RaftDeliverChunkResult$NoContent : com/davils/kortex/raft/api/operation/RaftDeliverChunkResult {
+	public fun <init> (Lkotlinx/io/bytestring/ByteString;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lkotlinx/io/bytestring/ByteString;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lkotlinx/io/bytestring/ByteString;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/raft/api/operation/RaftDeliverChunkResult$NoContent;
+	public static synthetic fun copy$default (Lcom/davils/kortex/raft/api/operation/RaftDeliverChunkResult$NoContent;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/raft/api/operation/RaftDeliverChunkResult$NoContent;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/api/operation/RaftDeliverChunkResult$Unexpected : com/davils/kortex/raft/api/operation/RaftDeliverChunkResult {
+	public fun <init> (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)V
+	public final fun component1 ()I
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun component3 ()Lkotlinx/io/bytestring/ByteString;
+	public final fun copy (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kortex/raft/api/operation/RaftDeliverChunkResult$Unexpected;
+	public static synthetic fun copy$default (Lcom/davils/kortex/raft/api/operation/RaftDeliverChunkResult$Unexpected;ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;ILjava/lang/Object;)Lcom/davils/kortex/raft/api/operation/RaftDeliverChunkResult$Unexpected;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kortex/raft/api/operation/RaftDeliverResponse {
+}
+
+public final class com/davils/kortex/raft/api/operation/RaftDeliverResponse$NoContent : com/davils/kortex/raft/api/operation/RaftDeliverResponse {
+	public static final field INSTANCE Lcom/davils/kortex/raft/api/operation/RaftDeliverResponse$NoContent;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kortex/raft/api/operation/RaftDeliverResult {
+}
+
+public final class com/davils/kortex/raft/api/operation/RaftDeliverResult$Failed : com/davils/kortex/raft/api/operation/RaftDeliverResult {
+	public fun <init> (Lcom/davils/kapi/runtime/client/call/CallFailure;)V
+	public final fun component1 ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public final fun copy (Lcom/davils/kapi/runtime/client/call/CallFailure;)Lcom/davils/kortex/raft/api/operation/RaftDeliverResult$Failed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/raft/api/operation/RaftDeliverResult$Failed;Lcom/davils/kapi/runtime/client/call/CallFailure;ILjava/lang/Object;)Lcom/davils/kortex/raft/api/operation/RaftDeliverResult$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFailure ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/api/operation/RaftDeliverResult$Malformed : com/davils/kortex/raft/api/operation/RaftDeliverResult {
+	public fun <init> (ILjava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;)Lcom/davils/kortex/raft/api/operation/RaftDeliverResult$Malformed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/raft/api/operation/RaftDeliverResult$Malformed;ILjava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/raft/api/operation/RaftDeliverResult$Malformed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/api/operation/RaftDeliverResult$NoContent : com/davils/kortex/raft/api/operation/RaftDeliverResult {
+	public fun <init> (Lkotlinx/io/bytestring/ByteString;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lkotlinx/io/bytestring/ByteString;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lkotlinx/io/bytestring/ByteString;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/raft/api/operation/RaftDeliverResult$NoContent;
+	public static synthetic fun copy$default (Lcom/davils/kortex/raft/api/operation/RaftDeliverResult$NoContent;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/raft/api/operation/RaftDeliverResult$NoContent;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/api/operation/RaftDeliverResult$Unexpected : com/davils/kortex/raft/api/operation/RaftDeliverResult {
+	public fun <init> (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)V
+	public final fun component1 ()I
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun component3 ()Lkotlinx/io/bytestring/ByteString;
+	public final fun copy (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kortex/raft/api/operation/RaftDeliverResult$Unexpected;
+	public static synthetic fun copy$default (Lcom/davils/kortex/raft/api/operation/RaftDeliverResult$Unexpected;ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;ILjava/lang/Object;)Lcom/davils/kortex/raft/api/operation/RaftDeliverResult$Unexpected;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/api/server/RaftPeersRoutes : com/davils/kapi/runtime/server/operation/Routes {
+	public fun <init> (Lcom/davils/kortex/raft/api/server/RaftPeersService;)V
+	public fun getOperations ()Ljava/util/List;
+}
+
+public abstract interface com/davils/kortex/raft/api/server/RaftPeersService {
+	public abstract fun deliver (Lkotlinx/io/bytestring/ByteString;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun deliverChunk (Lkotlinx/io/bytestring/ByteString;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/davils/kortex/raft/core/CoreSettings {
+	public fun <init> ()V
+	public fun <init> (IIIIJ)V
+	public synthetic fun <init> (IIIIJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getElectionTicks ()I
+	public final fun getHeartbeatTicks ()I
+	public final fun getMaxAppendBytes ()J
+	public final fun getMaxAppendEntries ()I
+	public final fun getMaxInflight ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/core/Forward {
+	public synthetic fun <init> (Lkotlinx/io/bytestring/ByteString;JJZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getContext ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getIndex-ZrTmiIU ()J
+	public final fun getTerm-iItk56c ()J
+	public final fun isRejected ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/core/RaftCore {
+	public synthetic fun <init> (JLcom/davils/kortex/raft/core/CoreSettings;Lcom/davils/kore/core/random/Entropy;Lcom/davils/kortex/raft/core/Restored;Lcom/davils/kortex/raft/Membership;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun advance (Lcom/davils/kortex/raft/core/Ready;)V
+	public final fun compact (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kortex/raft/Snapshot;
+	public final fun forward (Lkotlinx/io/bytestring/ByteString;Lcom/davils/kortex/raft/Payload$Command;)Lcom/davils/kortex/raft/core/Refusal;
+	public final fun getApplied-ZrTmiIU ()J
+	public final fun getCommit-ZrTmiIU ()J
+	public final fun getHasReady ()Z
+	public final fun getId-gpM1H5w ()J
+	public final fun getLastIndex-ZrTmiIU ()J
+	public final fun getLeader-NewK4Wk ()Lcom/davils/kortex/raft/NodeId;
+	public final fun getMembership ()Lcom/davils/kortex/raft/Membership;
+	public final fun getRole ()Lcom/davils/kortex/raft/Role;
+	public final fun getSnapshot ()Lcom/davils/kortex/raft/Snapshot;
+	public final fun getSnapshotIndex-ZrTmiIU ()J
+	public final fun getTerm-iItk56c ()J
+	public final fun propose (Lcom/davils/kortex/raft/Payload;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun read (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kortex/raft/core/Refusal;
+	public final fun ready ()Lcom/davils/kortex/raft/core/Ready;
+	public final fun step (Lcom/davils/kortex/raft/Message;)Z
+	public final fun tick ()V
+	public fun toString ()Ljava/lang/String;
+	public final fun transfer-_QApx24 (J)Lcom/davils/kortex/raft/core/Refusal;
+}
+
+public final class com/davils/kortex/raft/core/ReadState {
+	public synthetic fun <init> (Lkotlinx/io/bytestring/ByteString;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getContext ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getIndex-ZrTmiIU ()J
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/core/Ready {
+	public fun <init> (Lcom/davils/kortex/raft/HardState;Ljava/util/List;Lcom/davils/kortex/raft/Snapshot;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public final fun getCommitted ()Ljava/util/List;
+	public final fun getEntries ()Ljava/util/List;
+	public final fun getForwards ()Ljava/util/List;
+	public final fun getHardState ()Lcom/davils/kortex/raft/HardState;
+	public final fun getMessages ()Ljava/util/List;
+	public final fun getReads ()Ljava/util/List;
+	public final fun getSnapshot ()Lcom/davils/kortex/raft/Snapshot;
+	public final fun isEmpty ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/core/Refusal : java/lang/Enum {
+	public static final field ChangePending Lcom/davils/kortex/raft/core/Refusal;
+	public static final field InvalidChange Lcom/davils/kortex/raft/core/Refusal;
+	public static final field InvalidIndex Lcom/davils/kortex/raft/core/Refusal;
+	public static final field NotLeader Lcom/davils/kortex/raft/core/Refusal;
+	public static final field TooLarge Lcom/davils/kortex/raft/core/Refusal;
+	public static final field TransferInProgress Lcom/davils/kortex/raft/core/Refusal;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kortex/raft/core/Refusal;
+	public static fun values ()[Lcom/davils/kortex/raft/core/Refusal;
+}
+
+public final class com/davils/kortex/raft/core/Restored {
+	public static final field Companion Lcom/davils/kortex/raft/core/Restored$Companion;
+	public fun <init> (Lcom/davils/kortex/raft/HardState;Lcom/davils/kortex/raft/Snapshot;Ljava/util/List;)V
+	public final fun getEntries ()Ljava/util/List;
+	public final fun getHardState ()Lcom/davils/kortex/raft/HardState;
+	public final fun getSnapshot ()Lcom/davils/kortex/raft/Snapshot;
+	public final fun isEmpty ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/raft/core/Restored$Companion {
+	public final fun getEMPTY ()Lcom/davils/kortex/raft/core/Restored;
+}
+
