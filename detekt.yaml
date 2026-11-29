@@ -167,6 +167,7 @@ style:
       - '**/agent/internal/Assembly.kt'
       - '**/agent/internal/Advertised.kt'
       - '**/agent/fixture/Member.kt'
+      - '**/agent/fixture/Cluster.kt'
       - '**/agent/internal/Material.kt'
       - '**/agent/internal/Listing.kt'
       - '**/agent/internal/Source.kt'

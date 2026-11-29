@@ -30,6 +30,8 @@ import com.davils.kortex.authority.ownIdentity
 import com.davils.kortex.client.Clients
 import com.davils.kortex.controlplane.ControlPlane
 import com.davils.kortex.core.Service
+import com.davils.kortex.core.ServiceBuilder
+import com.davils.kortex.raft.Raft
 import com.davils.kortex.server.Server
 import com.davils.kortex.store.Store
 import com.davils.kortex.testing.withTestService
@@ -62,35 +64,45 @@ internal const val AUTHORITY: String = "authority"
 internal const val LOOPBACK: String = "127.0.0.1"
 
 private const val ROOT_DAYS: Int = 30
+private const val SERVICE_SEGMENT: String = "service"
 private val protocols: List<String> = listOf("h2", "http/1.1")
 
 internal fun <T> Outcome<T, *>.value(): T = checkNotNull(getOrNull()) { "Expected a success, got $this" }
 
-internal class Root private constructor(
-    val crypto: Crypto,
-    val certificate: Certificate,
-    val signer: Signer,
-    val own: Identity,
-) {
+internal class Root private constructor(val crypto: Crypto, val certificate: Certificate, val signer: Signer) {
     val trustDomain: TrustDomain = TrustDomain.of(TRUST_DOMAIN)
 
     private val bundles: BundleSet =
         BundleSet(listOf(TrustBundle(trustDomain = trustDomain, x509Authorities = listOf(certificate))))
 
-    fun meshServer(): TlsContext = context(TlsRole.Server) {
+    suspend fun identityOf(name: String): Identity = ownIdentity(
+        crypto = crypto,
+        certificate = certificate,
+        signer = signer,
+        subject = trustDomain.idOf(SERVICE_SEGMENT, name),
+    )
+
+    fun meshServer(identity: Identity): TlsContext = context(TlsRole.Server, identity) {
         clientAuthentication = ClientAuthentication.Required
         authorizer = SpiffeAuthorizer.trustDomains(bundles, trustDomain)
     }
 
-    fun bootstrapServer(): TlsContext = context(TlsRole.Server) { clientAuthentication = ClientAuthentication.None }
+    fun meshClient(identity: Identity): TlsContext = context(TlsRole.Client, identity) {
+        isHostnameVerified = false
+        authorizer = SpiffeAuthorizer.trustDomains(bundles, trustDomain)
+    }
 
-    private fun context(role: TlsRole, configure: TlsConfigurationBuilder.() -> Unit): TlsContext {
+    fun bootstrapServer(identity: Identity): TlsContext = context(TlsRole.Server, identity) {
+        clientAuthentication = ClientAuthentication.None
+    }
+
+    private fun context(role: TlsRole, identity: Identity, configure: TlsConfigurationBuilder.() -> Unit): TlsContext {
         val configuration = tls(role, crypto) {
             trust {
                 anchors = listOf(TrustAnchor.of(certificate))
                 revocation = RevocationMode.Off
             }
-            identities = listOf(own)
+            identities = listOf(identity)
             applicationProtocols = protocols
             configure()
         }
@@ -102,58 +114,74 @@ internal class Root private constructor(
         return enroll(crypto) {
             host = LOOPBACK
             port = Port(checkNotNull(node.listeners.bootstrapPort))
-            this.service = CONTROL_PLANE
+            this.service = node.name
             trustDomain = TRUST_DOMAIN
             anchors = listOf(certificate)
             this.token = token.text
         }.value()
     }
 
-    suspend fun <R> withControlPlane(validity: Duration, block: suspend (ControlPlaneNode) -> R): R =
-        withTestService(name = CONTROL_PLANE, configure = {
-            install(Server) {
-                drainTimeout = 1.seconds
-                mesh {
-                    host = LOOPBACK
-                    port = Port(0)
-                    tls = meshServer()
-                }
-                bootstrap {
-                    host = LOOPBACK
-                    port = Port(0)
-                    tls = bootstrapServer()
-                }
-            }
+    suspend fun <R> withControlPlane(validity: Duration, block: suspend (ControlPlaneNode) -> R): R {
+        val identity = identityOf(CONTROL_PLANE)
+        return withTestService(name = CONTROL_PLANE, configure = {
+            controlPlane(identity = identity, validity = validity, recorded = listOf(identity))
             install(Store) { }
-            install(Authority) {
-                crypto = this@Root.crypto
-                certificate = this@Root.certificate
-                signer = this@Root.signer
-                trustDomain = TRUST_DOMAIN
-                this.validity = validity
-                record(own.certificate)
+        }) { tested -> block(nodeOf(CONTROL_PLANE, tested)) }
+    }
+
+    fun ServiceBuilder.controlPlane(identity: Identity, validity: Duration, recorded: List<Identity>) {
+        install(Server) {
+            drainTimeout = 1.seconds
+            mesh {
+                host = LOOPBACK
+                port = Port(0)
+                tls = meshServer(identity)
             }
-            install(ControlPlane) {
-                trustDomain = TRUST_DOMAIN
-                leadership = 1.seconds
+            bootstrap {
+                host = LOOPBACK
+                port = Port(0)
+                tls = bootstrapServer(identity)
             }
-        }) { tested ->
-            val node = ControlPlaneNode(
-                authority = checkNotNull(tested.plugin(Authority)),
-                registry = checkNotNull(tested.plugin(ControlPlane)),
-                listeners = checkNotNull(tested.plugin(Server)),
-            )
-            block(node)
         }
+        install(Authority) {
+            crypto = this@Root.crypto
+            certificate = this@Root.certificate
+            signer = this@Root.signer
+            trustDomain = TRUST_DOMAIN
+            this.validity = validity
+            recorded.forEach { found -> record(found.certificate) }
+        }
+        install(ControlPlane) {
+            trustDomain = TRUST_DOMAIN
+            leadership = 1.seconds
+        }
+    }
+
+    fun nodeOf(name: String, tested: Service): ControlPlaneNode = ControlPlaneNode(
+        name = name,
+        service = tested,
+        authority = checkNotNull(tested.plugin(Authority)),
+        registry = checkNotNull(tested.plugin(ControlPlane)),
+        listeners = checkNotNull(tested.plugin(Server)),
+        raft = tested.plugin(Raft),
+    )
 
     suspend fun <R> withMember(
         service: String,
         node: ControlPlaneNode,
         member: Member = Member(),
         block: suspend (Service) -> R,
+    ): R = withMember(service = service, nodes = listOf(node), member = member, block = block)
+
+    suspend fun <R> withMember(
+        service: String,
+        nodes: List<ControlPlaneNode>,
+        member: Member = Member(),
+        block: suspend (Service) -> R,
     ): R {
-        val credentials = MeshCredentials.of(crypto, enrolled(node, member.subject ?: service))
+        val credentials = MeshCredentials.of(crypto, enrolled(nodes.first(), member.subject ?: service))
         val found = MeshDiscovery().takeIf { member.isDiscovering }
+        val ports = nodes.map { node -> node.meshPort }
         return withTestService(name = service, instance = UuidV7.random(), configure = {
             install(Server) {
                 drainTimeout = 1.seconds
@@ -167,8 +195,8 @@ internal class Root private constructor(
             install(Clients) {
                 tls = credentials.client
                 discovery = found
-                target(CONTROL_PLANE) { mesh(host = LOOPBACK, port = node.meshPort) }
-                target(AUTHORITY) { mesh(host = LOOPBACK, port = node.meshPort) }
+                target(CONTROL_PLANE) { ports.forEach { port -> mesh(host = LOOPBACK, port = port) } }
+                target(AUTHORITY) { ports.forEach { port -> mesh(host = LOOPBACK, port = port) } }
             }
             install(Agent) {
                 crypto = this@Root.crypto
@@ -194,9 +222,7 @@ internal class Root private constructor(
                 subject = distinguishedName { commonName("kortex-agent-test") },
                 validity = ROOT_DAYS.days,
             )
-            val subject = TrustDomain.of(TRUST_DOMAIN).idOf("service", CONTROL_PLANE)
-            val own = ownIdentity(crypto = crypto, certificate = root, signer = signer, subject = subject)
-            return Root(crypto = crypto, certificate = root, signer = signer, own = own)
+            return Root(crypto = crypto, certificate = root, signer = signer)
         }
     }
 }
