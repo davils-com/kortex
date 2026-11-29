@@ -38,7 +38,8 @@ Kortex guarantees:
 - **No network listener and no client without TLS 1.3**, unless the application switches TLS off explicitly for a
   public listener behind its own termination. The mesh and the bootstrap listener can never run without TLS. Trust
   comes from the krypt material the application or the authority hands in; a configuration that includes the trust
-  store of the JDK is refused.
+  store of the JDK is refused. A listener with TLS never upgrades a connection to h2c, so that a request to upgrade
+  cannot carry other requests past a proxy in front of it.
 - **Every peer of the mesh is authenticated and authorized.** A connection without a certificate of the trust domain
   is refused during the handshake, and every operation is checked against the role bindings of the control plane.
 - **A client of the mesh authorizes the server it reaches.** The clients of `kortex-client` speak TLS 1.3 with a client
@@ -47,7 +48,8 @@ Kortex guarantees:
   destinations of its kapi client allow that service alone, and its host is replaced by an endpoint of the
   configuration or the discovery.
 - **A public caller cannot stretch or shorten the work of a service.** A trace a caller sends is kept; a
-  `kortex-deadline` is honoured only on the mesh, IPC and bootstrap listeners.
+  `kortex-deadline` is honoured only on the mesh, IPC and bootstrap listeners: a call still running when its deadline
+  passes is cancelled and answered with 504, and one whose deadline passed before it arrived does no work.
 - **The store permits nothing by default.** A peer of the store may do only what a grant for its principal names; a
   lease is visible only to the principal that granted it. Every key, value, range, transaction, lease and watch is
   checked against the limits of the store before any work, and its memory is bounded by its quota and its retention.

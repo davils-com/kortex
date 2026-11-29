@@ -28,11 +28,13 @@ License 2.0 and is built for critical infrastructure, with security and correctn
 | `kortex-testing` | `com.davils:kortex-testing` | Test support for services: `withTestService`, a service started for one test with a deterministic instance and stopped afterwards |
 | `kortex-fixture` | - | The one test harness of this repository: a public key infrastructure in memory that issues SPIFFE identities and TLS contexts, Postgres and Redis, and the deterministic simulation of Raft with dropped, repeated and reordered messages, partitions, crashes and a check of linearizability; never published |
 | `kortex-agent` | `com.davils:kortex-agent` | The plugin `Agent`, which runs in every service of a mesh like a kubelet: `MeshCredentials` with the TLS contexts of the mesh from an enrollment, renewed at half of their remaining life; the instance registered with the control plane, kept alive by heartbeats and reported ready from the watches and `Health`; `MeshDiscovery` for the clients, filled from a watch of the endpoint slices; a `MeshAuthorizer` of the access policies on the mesh listener; deregistration while the service announces its shutdown |
+| `kortex-benchmark` | - | Throughput benchmarks with JMH: the local store, Raft in the deterministic simulation and calls between two services over mutual TLS and IPC; never published |
 | `kortex-bom` | `com.davils:kortex-bom` | The bill of materials: one version for every published Kortex module |
 | `build-logic` | - | One convention plugin per Kreate concern, composed by `kortex.jvm-library` for a library module, `kortex.fixture` for the harness, `kortex.benchmark` for the benchmarks, `kortex.bom` for the BOM and `kortex.root` for the root project; they hold nothing but `plugins { }` and `kreate { }` |
 
-The module still to come is `kortex-benchmark`. A module enters `settings.gradle.kts`, the table above, `README.md`, the BOM and `.github/kotlin-workflow.yml` in the commit that
-creates its folder.
+A new module enters `settings.gradle.kts`, the table above, `README.md`, the BOM and `.github/kotlin-workflow.yml` in
+the commit that creates its folder; the modules that are never published, `kortex-fixture` and `kortex-benchmark`,
+stay out of the BOM and the workflow.
 
 Every module builds on `kortex-core`. Knot, konfetti, kollect and Kore are direct dependencies of the core; kostgres,
 kredis and kheck are reached only through their optional modules. Kortex has no integration with kontext. Postgres

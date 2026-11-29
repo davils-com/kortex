@@ -162,7 +162,8 @@ service it names: over IPC when an instance runs on the same host, otherwise on 
 events and upgrades over the mesh only. It balances by the power of two choices or round robin, leaves out an
 instance whose calls failed several times in a row for a while, unless it is the last one, and sends the trace and
 the deadline of the calling coroutine along as `traceparent`, `tracestate` and `kortex-deadline`, which the listeners
-put into the coroutine context of the call. `api(service)` builds a client of kapi for the generated operations of a
+put into the coroutine context of the call; the mesh and IPC listeners cancel a call when its deadline passes and
+answer it with 504. `api(service)` builds a client of kapi for the generated operations of a
 service with the meters, the tracer and the default retries and circuit breaker of kapi. Until the control plane
 arrives, the endpoints are static or come from a `Discovery` of the application.
 
@@ -415,6 +416,13 @@ Kortex assumes that every request, peer, certificate, token and message may come
 
 It needs JDK 25 and network access. [AGENTS.md](AGENTS.md) holds the rules every change follows and
 [CONTRIBUTING.md](CONTRIBUTING.md) how a change gets in.
+
+```bash
+./gradlew :kortex-benchmark:benchmark
+```
+
+runs the throughput benchmarks of `kortex-benchmark` with JMH: the local store, Raft in its deterministic simulation,
+and calls between two services over mutual TLS and over IPC. `smokeBenchmark` runs them briefly.
 
 ## License
 

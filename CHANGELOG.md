@@ -15,7 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`kortex-server`, TLS of krypt in Netty.** A listener terminates TLS 1.3 with a `TlsContext` of krypt in front of
   the HTTP/2 and HTTP/1.1 pipeline of Ktor on Netty, negotiates h2 or http/1.1 by ALPN, refuses plain text, runs the
   delegated work of the handshake on the dispatcher of the caller, and hands the verified session of every call to
-  the peer checks of kapi; a rotated identity reaches every new connection without a restart.
+  the peer checks of kapi; a rotated identity reaches every new connection without a restart. A request to upgrade
+  to h2c inside TLS is answered in HTTP/1.1, so that no proxy in front can be used to smuggle requests past it.
 - **The system API.** `kortex-server/src/main/openapi/openapi.yaml`, an OpenAPI 3.2 document of the probes of
   liveness, readiness and startup, the identity and the meters of a service, generated into
   `com.davils.kortex.server.system` by kapi.
@@ -51,7 +52,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the certificate of every peer and an authorizer, such as by SPIFFE ids, and serves the routes of `Exposure.Mesh`.
 - **`kortex-server`, trace and deadline of a caller.** Every listener puts the `traceparent` and `tracestate` a
   caller sent into the coroutine context of the call; the mesh, IPC and bootstrap listeners also honour its
-  `kortex-deadline`. A header that breaks its format is ignored.
+  `kortex-deadline`: a call still running when the deadline passes is cancelled and answered with 504, and a call
+  whose deadline already passed does no work. A header that breaks its format is ignored.
 - **`kortex-client`.** The plugin `Clients` and its instance `ServiceClients` call the other services: `http(service)`
   and `api(service)` send each call to one instance, over IPC on the same host when preferred and otherwise on the
   mesh with a client `TlsContext` of krypt, balanced by the power of two choices or round robin with outlier
@@ -110,6 +112,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   names it.
 - **`MeshAuthorizers` in `kortex-server`.** A plugin may contribute a `MeshAuthorizer`; the mesh listener then answers
   every call with 403 that not every authorizer allows, and an authorizer that fails denies.
+- **Hardening of the mesh.** A chaos test checks the linearizability of a store replicated on three services while its
+  leadership moves and its leader crashes under load, and a failover test runs services with their agents through
+  the loss of the leader of a control plane of three nodes. The authority records the certificates issued before its
+  store in the background, so that the first member of a replicated control plane starts before its group has a
+  leader.
+- **`kortex-benchmark`.** Throughput benchmarks with JMH of the local store, of Raft in its deterministic simulation
+  and of calls between two services over mutual TLS and over IPC.
 - **`kortex-fixture`, the simulation of Raft.** A seeded cluster that drops, repeats and reorders messages,
   partitions and crashes its members, checks the safety of Raft at every step and the linearizability of every
   history.
