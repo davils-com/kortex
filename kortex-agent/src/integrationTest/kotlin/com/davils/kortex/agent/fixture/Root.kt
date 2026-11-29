@@ -1,0 +1,202 @@
+/*
+ * Copyright 2026 Davils
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.davils.kortex.agent.fixture
+
+import com.davils.konnect.core.port.Port
+import com.davils.kore.core.identity.UuidV7
+import com.davils.kore.core.outcome.Outcome
+import com.davils.kore.core.outcome.getOrNull
+import com.davils.kortex.agent.Agent
+import com.davils.kortex.agent.MeshCredentials
+import com.davils.kortex.agent.MeshDiscovery
+import com.davils.kortex.authority.Authority
+import com.davils.kortex.authority.Enrolled
+import com.davils.kortex.authority.enroll
+import com.davils.kortex.authority.ownIdentity
+import com.davils.kortex.client.Clients
+import com.davils.kortex.controlplane.ControlPlane
+import com.davils.kortex.core.Service
+import com.davils.kortex.server.Server
+import com.davils.kortex.store.Store
+import com.davils.kortex.testing.withTestService
+import com.davils.krypt.authority.CertificateAuthority
+import com.davils.krypt.core.algorithm.KeyType
+import com.davils.krypt.keystore.Identity
+import com.davils.krypt.primitive.Crypto
+import com.davils.krypt.primitive.signature.Signer
+import com.davils.krypt.spiffe.TrustDomain
+import com.davils.krypt.spiffe.bundle.BundleSet
+import com.davils.krypt.spiffe.bundle.TrustBundle
+import com.davils.krypt.tls.ClientAuthentication
+import com.davils.krypt.tls.TlsConfigurationBuilder
+import com.davils.krypt.tls.TlsContext
+import com.davils.krypt.tls.TlsRole
+import com.davils.krypt.tls.peer.SpiffeAuthorizer
+import com.davils.krypt.tls.tls
+import com.davils.krypt.tls.trust.RevocationMode
+import com.davils.krypt.x509.Certificate
+import com.davils.krypt.x509.name.distinguishedName
+import com.davils.krypt.x509.path.TrustAnchor
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+
+internal const val TRUST_DOMAIN: String = "kortex.test"
+internal const val CONTROL_PLANE: String = "control-plane"
+internal const val AUTHORITY: String = "authority"
+internal const val LOOPBACK: String = "127.0.0.1"
+
+private const val ROOT_DAYS: Int = 30
+private val protocols: List<String> = listOf("h2", "http/1.1")
+
+internal fun <T> Outcome<T, *>.value(): T = checkNotNull(getOrNull()) { "Expected a success, got $this" }
+
+internal class Root private constructor(
+    val crypto: Crypto,
+    val certificate: Certificate,
+    val signer: Signer,
+    val own: Identity,
+) {
+    val trustDomain: TrustDomain = TrustDomain.of(TRUST_DOMAIN)
+
+    private val bundles: BundleSet =
+        BundleSet(listOf(TrustBundle(trustDomain = trustDomain, x509Authorities = listOf(certificate))))
+
+    fun meshServer(): TlsContext = context(TlsRole.Server) {
+        clientAuthentication = ClientAuthentication.Required
+        authorizer = SpiffeAuthorizer.trustDomains(bundles, trustDomain)
+    }
+
+    fun bootstrapServer(): TlsContext = context(TlsRole.Server) { clientAuthentication = ClientAuthentication.None }
+
+    private fun context(role: TlsRole, configure: TlsConfigurationBuilder.() -> Unit): TlsContext {
+        val configuration = tls(role, crypto) {
+            trust {
+                anchors = listOf(TrustAnchor.of(certificate))
+                revocation = RevocationMode.Off
+            }
+            identities = listOf(own)
+            applicationProtocols = protocols
+            configure()
+        }
+        return TlsContext(configuration)
+    }
+
+    suspend fun enrolled(node: ControlPlaneNode, service: String): Enrolled {
+        val token = node.authority.token(service).value()
+        return enroll(crypto) {
+            host = LOOPBACK
+            port = Port(checkNotNull(node.listeners.bootstrapPort))
+            this.service = CONTROL_PLANE
+            trustDomain = TRUST_DOMAIN
+            anchors = listOf(certificate)
+            this.token = token.text
+        }.value()
+    }
+
+    suspend fun <R> withControlPlane(validity: Duration, block: suspend (ControlPlaneNode) -> R): R =
+        withTestService(name = CONTROL_PLANE, configure = {
+            install(Server) {
+                drainTimeout = 1.seconds
+                mesh {
+                    host = LOOPBACK
+                    port = Port(0)
+                    tls = meshServer()
+                }
+                bootstrap {
+                    host = LOOPBACK
+                    port = Port(0)
+                    tls = bootstrapServer()
+                }
+            }
+            install(Store) { }
+            install(Authority) {
+                crypto = this@Root.crypto
+                certificate = this@Root.certificate
+                signer = this@Root.signer
+                trustDomain = TRUST_DOMAIN
+                this.validity = validity
+                record(own.certificate)
+            }
+            install(ControlPlane) {
+                trustDomain = TRUST_DOMAIN
+                leadership = 1.seconds
+            }
+        }) { tested ->
+            val node = ControlPlaneNode(
+                authority = checkNotNull(tested.plugin(Authority)),
+                registry = checkNotNull(tested.plugin(ControlPlane)),
+                listeners = checkNotNull(tested.plugin(Server)),
+            )
+            block(node)
+        }
+
+    suspend fun <R> withMember(
+        service: String,
+        node: ControlPlaneNode,
+        member: Member = Member(),
+        block: suspend (Service) -> R,
+    ): R {
+        val credentials = MeshCredentials.of(crypto, enrolled(node, member.subject ?: service))
+        val found = MeshDiscovery().takeIf { member.isDiscovering }
+        return withTestService(name = service, instance = UuidV7.random(), configure = {
+            install(Server) {
+                drainTimeout = 1.seconds
+                mesh {
+                    host = LOOPBACK
+                    port = Port(0)
+                    tls = credentials.server
+                }
+                member.server(this)
+            }
+            install(Clients) {
+                tls = credentials.client
+                discovery = found
+                target(CONTROL_PLANE) { mesh(host = LOOPBACK, port = node.meshPort) }
+                target(AUTHORITY) { mesh(host = LOOPBACK, port = node.meshPort) }
+            }
+            install(Agent) {
+                crypto = this@Root.crypto
+                this.credentials = credentials
+                discovery = found
+                host = LOOPBACK
+                heartbeat = 200.milliseconds
+                instanceTtl = 2.seconds
+                member.agent(this)
+            }
+            member.extra(this)
+        }, block = block)
+    }
+
+    companion object {
+        suspend fun create(): Root {
+            val crypto = Crypto()
+            val pair = crypto.keys.generate(KeyType.P256)
+            val signer = crypto.signatures.signer(pair.privateKey)
+            val root = CertificateAuthority.createRoot(
+                crypto = crypto,
+                signer = signer,
+                subject = distinguishedName { commonName("kortex-agent-test") },
+                validity = ROOT_DAYS.days,
+            )
+            val subject = TrustDomain.of(TRUST_DOMAIN).idOf("service", CONTROL_PLANE)
+            val own = ownIdentity(crypto = crypto, certificate = root, signer = signer, subject = subject)
+            return Root(crypto = crypto, certificate = root, signer = signer, own = own)
+        }
+    }
+}

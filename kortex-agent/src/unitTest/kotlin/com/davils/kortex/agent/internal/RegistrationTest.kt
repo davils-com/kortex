@@ -1,0 +1,102 @@
+/*
+ * Copyright 2026 Davils
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.davils.kortex.agent.internal
+
+import com.davils.kortex.agent.fixture.FakeInstances
+import com.davils.kortex.agent.fixture.withFakes
+import com.davils.kortex.controlplane.api.client.ControlPlaneInstancesClient
+import com.davils.kortex.controlplane.api.model.ControlPlaneEndpoint
+import com.davils.kortex.controlplane.api.model.ControlPlaneInstance
+import com.davils.kortex.controlplane.api.model.ControlPlaneInstanceSpec
+import com.davils.kortex.controlplane.api.model.ControlPlaneInstanceStatus
+import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+
+private const val NAME: String = "0193f0a0-0000-7000-8000-000000000001"
+private const val BUMPED: Long = 10L
+private const val SPEC_TIMEOUT: Long = 60_000L
+
+private fun describedAs(isReady: Boolean): ControlPlaneInstance = ControlPlaneInstance(
+    metadata = ControlPlaneMetadata(name = NAME),
+    spec = ControlPlaneInstanceSpec(service = "orders", version = "1.0.0", endpoint = ControlPlaneEndpoint(NAME)),
+    status = ControlPlaneInstanceStatus(ready = isReady),
+)
+
+class RegistrationTest : FunSpec({
+    timeout = SPEC_TIMEOUT
+
+    context("the registration of an instance") {
+        test("registers, beats, registers again when lost, catches up on a conflict and deregisters") {
+            val fake = FakeInstances()
+            withFakes(instances = fake) { api ->
+                var isReady = false
+                var isBroken = false
+                val registration = Registration(
+                    client = ControlPlaneInstancesClient(api),
+                    name = NAME,
+                    describe = ::describedAs,
+                    readiness = {
+                        check(!isBroken) { "broken" }
+                        isReady
+                    },
+                    interval = 50.milliseconds,
+                )
+                registration.isRegistered shouldBe false
+                registration.step()
+                registration.isRegistered shouldBe true
+                registration.isReported shouldBe false
+                registration.step()
+                fake.heartbeats shouldBe 1
+                fake.stored = null
+                registration.step()
+                registration.isRegistered shouldBe false
+                registration.step()
+                registration.isRegistered shouldBe true
+                fake.bump(BUMPED)
+                isReady = true
+                registration.step()
+                registration.isReported shouldBe null
+                registration.step()
+                registration.isReported shouldBe true
+                checkNotNull(fake.stored).metadata.resourceVersion shouldBe BUMPED + 1
+                isBroken = true
+                registration.step()
+                registration.isReported shouldBe false
+                fake.stored = null
+                isBroken = false
+                registration.step()
+                registration.isRegistered shouldBe false
+                registration.step()
+                registration.isRegistered shouldBe true
+                registration.deregister()
+                registration.isRegistered shouldBe false
+                fake.deletes shouldBe 1
+                val running = launch { registration.run() }
+                withTimeout(10.seconds) {
+                    while (!registration.isRegistered) delay(20.milliseconds)
+                }
+                running.cancel()
+            }
+        }
+    }
+})

@@ -1,0 +1,88 @@
+/*
+ * Copyright 2026 Davils
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.davils.kortex.agent.fixture
+
+import com.davils.kortex.controlplane.api.model.ControlPlaneError
+import com.davils.kortex.controlplane.api.model.ControlPlaneErrorCode
+import com.davils.kortex.controlplane.api.model.ControlPlaneInstance
+import com.davils.kortex.controlplane.api.operation.ControlPlaneDeleteInstanceResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlaneGetInstanceResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlaneHeartbeatInstanceResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlaneListInstancesResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlanePutInstanceResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlaneWatchInstancesResponse
+import com.davils.kortex.controlplane.api.server.ControlPlaneInstancesService
+
+private val denied: ControlPlaneError = ControlPlaneError(ControlPlaneErrorCode.DENIED)
+private val missing: ControlPlaneError = ControlPlaneError(ControlPlaneErrorCode.MISSING)
+private val conflict: ControlPlaneError = ControlPlaneError(ControlPlaneErrorCode.CONFLICT)
+
+internal class FakeInstances : ControlPlaneInstancesService {
+    @Volatile
+    var stored: ControlPlaneInstance? = null
+
+    @Volatile
+    var puts: Int = 0
+
+    @Volatile
+    var heartbeats: Int = 0
+
+    @Volatile
+    var deletes: Int = 0
+
+    private var next: Long = 0L
+
+    fun bump(version: Long) {
+        val found = checkNotNull(stored)
+        stored = found.copy(metadata = found.metadata.copy(resourceVersion = version))
+        next = version
+    }
+
+    override suspend fun putInstance(name: String, body: ControlPlaneInstance): ControlPlanePutInstanceResponse {
+        puts += 1
+        val known = stored?.metadata
+        val isFitting = known?.resourceVersion == body.metadata.resourceVersion
+        if (!isFitting) return ControlPlanePutInstanceResponse.Conflict(conflict)
+        next += 1
+        val written = body.copy(metadata = body.metadata.copy(resourceVersion = next))
+        stored = written
+        return ControlPlanePutInstanceResponse.Ok(written)
+    }
+
+    override suspend fun heartbeatInstance(name: String): ControlPlaneHeartbeatInstanceResponse {
+        heartbeats += 1
+        if (stored == null) return ControlPlaneHeartbeatInstanceResponse.NotFound(missing)
+        return ControlPlaneHeartbeatInstanceResponse.NoContent
+    }
+
+    override suspend fun getInstance(name: String): ControlPlaneGetInstanceResponse {
+        val found = stored ?: return ControlPlaneGetInstanceResponse.NotFound(missing)
+        return ControlPlaneGetInstanceResponse.Ok(found)
+    }
+
+    override suspend fun deleteInstance(name: String, resourceVersion: Long?): ControlPlaneDeleteInstanceResponse {
+        deletes += 1
+        stored = null
+        return ControlPlaneDeleteInstanceResponse.NoContent
+    }
+
+    override suspend fun listInstances(): ControlPlaneListInstancesResponse =
+        ControlPlaneListInstancesResponse.Forbidden(denied)
+
+    override suspend fun watchInstances(resourceVersion: Long?): ControlPlaneWatchInstancesResponse =
+        ControlPlaneWatchInstancesResponse.Forbidden(denied)
+}

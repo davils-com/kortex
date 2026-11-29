@@ -1,0 +1,90 @@
+/*
+ * Copyright 2026 Davils
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.davils.kortex.agent.internal
+
+import com.davils.kortex.agent.fixture.FakeInstances
+import com.davils.kortex.agent.fixture.withFakes
+import com.davils.kortex.controlplane.api.client.ControlPlaneInstancesClient
+import com.davils.kortex.controlplane.api.model.ControlPlaneEndpoint
+import com.davils.kortex.controlplane.api.model.ControlPlaneInstance
+import com.davils.kortex.controlplane.api.model.ControlPlaneInstanceSpec
+import com.davils.kortex.controlplane.api.model.ControlPlaneInstanceStatus
+import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeout
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+
+private const val NAME: String = "0193f0a0-0000-7000-8000-000000000002"
+private const val SPEC_TIMEOUT: Long = 60_000L
+
+private fun testDispatcher(dispatcher: CoroutineDispatcher = Dispatchers.Default): CoroutineDispatcher = dispatcher
+
+private fun describedAs(isReady: Boolean): ControlPlaneInstance = ControlPlaneInstance(
+    metadata = ControlPlaneMetadata(name = NAME),
+    spec = ControlPlaneInstanceSpec(service = "orders", version = "1.0.0", endpoint = ControlPlaneEndpoint(NAME)),
+    status = ControlPlaneInstanceStatus(ready = isReady),
+)
+
+class TasksTest : FunSpec({
+    timeout = SPEC_TIMEOUT
+
+    context("the tasks of an agent") {
+        test("deregister without having begun, run until stopped and deregister after the heartbeats") {
+            val fake = FakeInstances()
+            val dispatcher = testDispatcher()
+            withFakes(instances = fake) { api ->
+                val registration = Registration(
+                    client = ControlPlaneInstancesClient(api),
+                    name = NAME,
+                    describe = ::describedAs,
+                    readiness = { true },
+                    interval = 50.milliseconds,
+                )
+                val renewal = Renewal(
+                    renewing = { "renewed" },
+                    expiry = { Clock.System.now() + 1.hours },
+                    rotate = { },
+                    clock = Clock.System,
+                    floor = 50.milliseconds,
+                )
+                val tasks = Tasks(registration = registration, informers = emptyList(), renewal = renewal)
+                tasks.isSynced shouldBe true
+                tasks.withdraw()
+                fake.deletes shouldBe 1
+                val scope = CoroutineScope(SupervisorJob() + dispatcher)
+                tasks.begin(scope, dispatcher)
+                withTimeout(10.seconds) {
+                    while (!registration.isRegistered) delay(20.milliseconds)
+                }
+                tasks.withdraw()
+                registration.isRegistered shouldBe false
+                tasks.stop()
+                scope.cancel()
+            }
+        }
+    }
+})
