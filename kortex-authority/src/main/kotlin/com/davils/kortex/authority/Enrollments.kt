@@ -1,0 +1,89 @@
+/*
+ * Copyright 2026 Davils
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.davils.kortex.authority
+
+import com.davils.kore.core.outcome.Outcome
+import com.davils.kortex.authority.api.client.AuthorityCertificatesClient
+import com.davils.kortex.authority.api.client.AuthorityEnrollmentClient
+import com.davils.kortex.authority.api.model.AuthorityEnrollmentRequest
+import com.davils.kortex.authority.api.model.AuthorityRenewalRequest
+import com.davils.kortex.authority.internal.enrollment.Requests
+import com.davils.kortex.authority.internal.enrollment.bootstrapClient
+import com.davils.kortex.client.ServiceClients
+import com.davils.krypt.core.algorithm.KeyType
+import com.davils.krypt.primitive.Crypto
+
+/**
+ * Enrolls a service without a certificate with the authority of its mesh: it makes a new key, sends a certification
+ * request with the join token to the bootstrap listener of the authority over TLS that trusts only the anchors and only
+ * the SPIFFE id of the authority, and returns the issued certificate with its key. The token is consumed, whatever the
+ * answer; it is revealed only for the one request.
+ *
+ * @param crypto the primitives of krypt.
+ * @param configure where the authority is, the token and the anchors.
+ * @return the key with its certificate, or why the authority did not issue one.
+ * @throws com.davils.kore.core.validation.report.ValidationException when the description is invalid.
+ * @since 1.0.0
+ */
+public suspend fun enroll(
+    crypto: Crypto,
+    configure: EnrollmentBuilder.() -> Unit,
+): Outcome<Enrolled, EnrollmentFailure> {
+    val builder = EnrollmentBuilder()
+    builder.configure()
+    val settings = builder.build()
+    val requests = Requests(crypto = crypto, keyType = settings.keyType)
+    val prepared = requests.prepare()
+    return bootstrapClient(crypto = crypto, settings = settings).use { client ->
+        val token = settings.tokenOrThrow()
+        val body = token.reveal { chars ->
+            AuthorityEnrollmentRequest(
+                token = String(chars),
+                request = prepared.request,
+            )
+        }
+        requests.enrolled(prepared = prepared, result = AuthorityEnrollmentClient(client.api).enroll(body))
+    }
+}
+
+/**
+ * Renews the certificate of a service over the mesh: it makes a new key and asks the authority, through the target
+ * [service] of [clients], for a certificate of the SPIFFE id the service calls as. Hand the result to the TLS contexts
+ * of the service with `TlsContext.rotate`.
+ *
+ * @param clients the clients of the service, which reach the authority with the current certificate.
+ * @param crypto the primitives of krypt.
+ * @param service the name of the service of the authority.
+ * @param keyType the type of the new key.
+ * @return the new key with its certificate, or why the authority did not issue one.
+ * @since 1.0.0
+ */
+public suspend fun renew(
+    clients: ServiceClients,
+    crypto: Crypto,
+    service: String = EnrollmentBuilder.DEFAULT_SERVICE,
+    keyType: KeyType = KeyType.P256,
+): Outcome<Enrolled, EnrollmentFailure> {
+    val requests = Requests(crypto = crypto, keyType = keyType)
+    val prepared = requests.prepare()
+    val api = clients.api(service) {
+        isDefaultResilience = false
+        isDefaultProtection = false
+    }
+    val result = AuthorityCertificatesClient(api).renew(AuthorityRenewalRequest(request = prepared.request))
+    return requests.renewed(prepared = prepared, result = result)
+}

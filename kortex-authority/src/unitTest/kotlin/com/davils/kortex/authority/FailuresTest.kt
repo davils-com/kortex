@@ -1,0 +1,232 @@
+/*
+ * Copyright 2026 Davils
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.davils.kortex.authority
+
+import com.davils.kapi.runtime.core.response.Headers
+import com.davils.kore.core.outcome.failureOrNull
+import com.davils.kore.core.outcome.getOrNull
+import com.davils.kore.core.principal.principal
+import com.davils.kore.core.principal.withPrincipal
+import com.davils.kortex.authority.api.model.AuthorityEnrollmentRequest
+import com.davils.kortex.authority.api.model.AuthorityRenewalRequest
+import com.davils.kortex.authority.api.operation.AuthorityEnrollResponse
+import com.davils.kortex.authority.api.operation.AuthorityEnrollResult
+import com.davils.kortex.authority.api.operation.AuthorityRenewResponse
+import com.davils.kortex.authority.api.operation.AuthorityRevocationsResponse
+import com.davils.kortex.authority.fixture.Broken
+import com.davils.kortex.authority.fixture.ORDERS
+import com.davils.kortex.authority.fixture.Parts
+import com.davils.kortex.authority.fixture.TRUST_DOMAIN
+import com.davils.kortex.authority.fixture.rootOf
+import com.davils.kortex.authority.fixture.value
+import com.davils.kortex.authority.internal.api.CertificatesApi
+import com.davils.kortex.authority.internal.api.EnrollmentApi
+import com.davils.kortex.authority.internal.api.TrustApi
+import com.davils.kortex.authority.internal.enrollment.Requests
+import com.davils.kortex.authority.internal.issuance.Issuer
+import com.davils.kortex.authority.internal.issuance.Publisher
+import com.davils.kortex.authority.internal.state.Paths
+import com.davils.kortex.authority.internal.state.StoreRepository
+import com.davils.kortex.authority.internal.state.Tokens
+import com.davils.kortex.store.Store
+import com.davils.kortex.store.get
+import com.davils.kortex.store.put
+import com.davils.kortex.testing.withTestService
+import com.davils.krypt.asn1.DerInteger
+import com.davils.krypt.authority.CertificateAuthority
+import com.davils.krypt.authority.store.Revocation
+import com.davils.krypt.core.algorithm.KeyType
+import com.davils.krypt.spiffe.TrustDomain
+import com.davils.krypt.x509.request.CertificationRequests
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
+import kotlinx.io.bytestring.ByteString
+import kotlinx.io.bytestring.encodeToByteString
+import kotlin.io.encoding.Base64
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlin.time.TimeSource
+
+private const val SPEC_TIMEOUT: Long = 60_000L
+private const val NUMBERS: Int = 8
+private const val REVOKED: Long = 5L
+private const val PAGE: Int = 2
+
+private val patience = 20.seconds
+private val poll = 100.milliseconds
+private val outage = 2_500.milliseconds
+
+private suspend fun <R> withParts(block: suspend (Parts) -> R): R {
+    val root = rootOf()
+    return withTestService(configure = { install(Store) { } }) { tested ->
+        val store = checkNotNull(tested.plugin(Store))
+        val broken = Broken(store.client)
+        val builder = AuthorityBuilder()
+        builder.crypto = root.crypto
+        builder.certificate = root.certificate
+        builder.signer = root.signer
+        builder.trustDomain = TRUST_DOMAIN
+        builder.crlInterval = 1.seconds
+        builder.leadership = 1.seconds
+        val configuration = builder.build()
+        val ca = CertificateAuthority(
+            crypto = root.crypto,
+            certificate = root.certificate,
+            signer = root.signer,
+            repository = StoreRepository(client = broken, crypto = root.crypto),
+        )
+        val authority = IssuingAuthority(
+            configuration = configuration,
+            trustDomain = TrustDomain.of(TRUST_DOMAIN),
+            authority = ca,
+            issuer = Issuer(crypto = root.crypto, authority = ca, chain = emptyList(), validity = 1.seconds * 60),
+            tokens = Tokens(client = broken, crypto = root.crypto, entropy = { System.nanoTime() }),
+        )
+        block(Parts(root = root, broken = broken, store = store, authority = authority, ca = ca))
+    }
+}
+
+class FailuresTest : FunSpec({
+    timeout = SPEC_TIMEOUT
+
+    context("an authority whose store fails") {
+        test("answers that it cannot act now, on every operation and every API") {
+            withParts { parts ->
+                val authority = parts.authority
+                val requests = Requests(crypto = parts.root.crypto, keyType = KeyType.P256)
+                val prepared = requests.prepare()
+                val token = authority.token(ORDERS).value()
+                val text = token.text.reveal { chars -> String(chars) }
+                parts.broken.isBroken = true
+                authority.token(ORDERS).failureOrNull() shouldBe AuthorityFailure.Unavailable
+                val subject = token.subject
+                val der = ByteString(Base64.Default.decode(prepared.request))
+                val decoder = CertificationRequests(parts.root.crypto)
+                val request = decoder.decode(der).value()
+                val checked2 = authority
+                    .issue(
+                        request = request,
+                        subject = subject,
+                    )
+                checked2.failureOrNull() shouldBe AuthorityFailure.Unavailable
+                authority.revoke(DerInteger.of(1L)).failureOrNull() shouldBe AuthorityFailure.Unavailable
+                val enrollment = EnrollmentApi { authority }
+                val unavailable = enrollment.enroll(
+                    AuthorityEnrollmentRequest(token = text, request = prepared.request),
+                )
+                unavailable.shouldBeInstanceOf<AuthorityEnrollResponse.ServiceUnavailable>()
+                withPrincipal(principal(subject.text)) {
+                    CertificatesApi { authority }.renew(AuthorityRenewalRequest(request = prepared.request))
+                }.shouldBeInstanceOf<AuthorityRenewResponse.ServiceUnavailable>()
+                val repository = StoreRepository(client = parts.broken, crypto = parts.root.crypto)
+                shouldThrow<IllegalStateException> { repository.find(DerInteger.of(1L)) }
+                parts.broken.isBroken = false
+                val answered = enrollment.enroll(AuthorityEnrollmentRequest(token = text, request = prepared.request))
+                val body = answered.shouldBeInstanceOf<AuthorityEnrollResponse.Ok>().body
+                val enrolled = requests.enrolled(prepared, AuthorityEnrollResult.Ok(body, Headers.Empty)).value()
+                enrolled.toString() shouldContain subject.text
+                withPrincipal(principal(subject.text)) {
+                    CertificatesApi { authority }.renew(AuthorityRenewalRequest(request = "!!!!"))
+                }.shouldBeInstanceOf<AuthorityRenewResponse.BadRequest>()
+                val checked1 = CertificatesApi { authority }
+                    .renew(
+                        AuthorityRenewalRequest(request = "!!!!"),
+                    )
+                checked1.shouldBeInstanceOf<AuthorityRenewResponse.Forbidden>()
+            }
+        }
+
+        test("serves no revocation list before one is published and none while its store fails") {
+            withParts { parts ->
+                val trust = TrustApi(authority = { parts.authority }, store = { parts.broken })
+                trust.revocations().shouldBeInstanceOf<AuthorityRevocationsResponse.NotFound>()
+                parts.store.client.put(Paths.crl, "list".encodeToByteString())
+                trust.revocations().shouldBeInstanceOf<AuthorityRevocationsResponse.Ok>()
+                parts.broken.isBroken = true
+                trust.revocations().shouldBeInstanceOf<AuthorityRevocationsResponse.ServiceUnavailable>()
+                parts.broken.isBroken = false
+            }
+        }
+
+        test("hands the leadership of the revocation lists to one member at a time and takes it back after an outage") {
+            withParts { parts ->
+                val configuration = parts.authority.configuration
+
+                fun publisher(name: String) = Publisher(
+                    client = parts.broken,
+                    authority = parts.ca,
+                    configuration = configuration,
+                    timeSource = TimeSource.Monotonic,
+                    member = name.encodeToByteString(),
+                )
+                coroutineScope {
+                    val running = listOf(launch { publisher("a").run() }, launch { publisher("b").run() })
+                    withTimeout(patience) {
+                        while (parts.store.client
+                                .get(Paths.crl)
+                                .getOrNull() == null
+                        ) {
+                            delay(poll)
+                        }
+                    }
+                    parts.broken.isBroken = true
+                    delay(outage)
+                    parts.broken.isBroken = false
+                    parts.store.client.put(Paths.leader, "intruder".encodeToByteString())
+                    delay(outage)
+                    withTimeout(patience) {
+                        while (parts.store.client
+                                .get(Paths.leader)
+                                .getOrNull() == null
+                        ) {
+                            delay(poll)
+                        }
+                    }
+                    running.forEach { job -> job.cancel() }
+                }
+            }
+        }
+
+        test("numbers its revocation lists without a gap or a repeat and pages through its revocations") {
+            withParts { parts ->
+                val repository = StoreRepository(
+                    client = parts.store.client,
+                    crypto = parts.root.crypto,
+                    pageSize = PAGE,
+                )
+                val numbers = coroutineScope { (1..NUMBERS).map { async { repository.nextCrlNumber() } }.awaitAll() }
+                numbers.sorted() shouldBe (1L..NUMBERS).toList()
+                for (serial in 1L..REVOKED) {
+                    repository.revoke(
+                        Revocation(serialNumber = DerInteger.of(serial), revokedAt = Instant.fromEpochSeconds(1L)),
+                    )
+                }
+                repository.revocations().size shouldBe REVOKED.toInt()
+            }
+        }
+    }
+})

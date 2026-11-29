@@ -1,0 +1,109 @@
+/*
+ * Copyright 2026 Davils
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.davils.kortex.authority.internal.enrollment
+
+import com.davils.kore.core.failure.contained
+import com.davils.kore.core.outcome.Outcome
+import com.davils.kore.core.outcome.getOrNull
+import com.davils.kortex.authority.Enrolled
+import com.davils.kortex.authority.EnrollmentFailure
+import com.davils.kortex.authority.api.model.AuthorityIssued
+import com.davils.kortex.authority.api.operation.AuthorityEnrollResult
+import com.davils.kortex.authority.api.operation.AuthorityRenewResult
+import com.davils.krypt.core.algorithm.KeyType
+import com.davils.krypt.keystore.Identities
+import com.davils.krypt.primitive.Crypto
+import com.davils.krypt.spiffe.SpiffeId
+import com.davils.krypt.x509.Certificate
+import com.davils.krypt.x509.Certificates
+import com.davils.krypt.x509.name.GeneralName
+import com.davils.krypt.x509.request.CertificationRequests
+import kotlinx.io.bytestring.ByteString
+import kotlin.io.encoding.Base64
+
+internal class Requests(private val crypto: Crypto, private val keyType: KeyType) {
+    private val certificates: Certificates = Certificates(crypto)
+
+    suspend fun prepare(): Prepared {
+        val pair = crypto.keys.generate(keyType)
+        val signer = crypto.signatures.signer(pair.privateKey)
+        val request = CertificationRequests(crypto).create(signer) { }
+        return Prepared(pair = pair, request = Base64.Default.encode(request.encoded.toByteArray()))
+    }
+
+    suspend fun enrolled(prepared: Prepared, result: AuthorityEnrollResult): Outcome<Enrolled, EnrollmentFailure> =
+        when (result) {
+            is AuthorityEnrollResult.Ok -> issuedOf(prepared, result.body)
+
+            is AuthorityEnrollResult.Unauthorized -> Outcome.Failure(EnrollmentFailure.Refused)
+
+            is AuthorityEnrollResult.BadRequest -> Outcome.Failure(EnrollmentFailure.Denied)
+
+            is AuthorityEnrollResult.ServiceUnavailable -> Outcome.Failure(EnrollmentFailure.Unavailable)
+
+            is AuthorityEnrollResult.Failed -> Outcome.Failure(EnrollmentFailure.Unreachable)
+
+            is AuthorityEnrollResult.Unexpected, is AuthorityEnrollResult.Malformed -> Outcome.Failure(
+                EnrollmentFailure.Malformed,
+            )
+        }
+
+    suspend fun renewed(prepared: Prepared, result: AuthorityRenewResult): Outcome<Enrolled, EnrollmentFailure> =
+        when (result) {
+            is AuthorityRenewResult.Ok -> issuedOf(prepared, result.body)
+
+            is AuthorityRenewResult.Forbidden, is AuthorityRenewResult.BadRequest -> Outcome.Failure(
+                EnrollmentFailure.Denied,
+            )
+
+            is AuthorityRenewResult.ServiceUnavailable -> Outcome.Failure(EnrollmentFailure.Unavailable)
+
+            is AuthorityRenewResult.Failed -> Outcome.Failure(EnrollmentFailure.Unreachable)
+
+            is AuthorityRenewResult.Unexpected, is AuthorityRenewResult.Malformed -> Outcome.Failure(
+                EnrollmentFailure.Malformed,
+            )
+        }
+
+    private suspend fun issuedOf(prepared: Prepared, issued: AuthorityIssued): Outcome<Enrolled, EnrollmentFailure> {
+        val chain = issued.certificates.map(::certificateOf)
+        val anchors = issued.authorities.map(::certificateOf)
+        val isRead = chain.none { found -> found == null } && anchors.none { found -> found == null }
+        val made = Identities(crypto).of(prepared.pair.privateKey, chain.filterNotNull())
+        val identity = made.getOrNull()?.takeIf { isRead }
+        val subject = identity?.let { found -> subjectOf(found.certificate) }
+        val enrolled = subject?.let { named ->
+            Enrolled(
+                identity = identity,
+                subject = named,
+                anchors = anchors.filterNotNull(),
+            )
+        }
+        return enrolled?.let { found -> Outcome.Success(found) } ?: Outcome.Failure(EnrollmentFailure.Malformed)
+    }
+
+    private fun certificateOf(text: String): Certificate? {
+        val der = contained { Base64.Default.decode(text) }.getOrNull() ?: return null
+        return certificates.decode(ByteString(der)).getOrNull()
+    }
+
+    private fun subjectOf(certificate: Certificate): SpiffeId? {
+        val names = certificate.extensions.subjectAlternativeNames
+        val uri = names.filterIsInstance<GeneralName.Uri>().singleOrNull() ?: return null
+        return SpiffeId.of(uri).getOrNull()
+    }
+}

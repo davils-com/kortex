@@ -1,0 +1,826 @@
+public final class com/davils/kortex/authority/AuthorityBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public static final field Companion Lcom/davils/kortex/authority/AuthorityBuilder$Companion;
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kortex/authority/AuthorityConfiguration;
+	public final fun getAnchors ()Ljava/util/List;
+	public final fun getCertificate ()Lcom/davils/krypt/x509/Certificate;
+	public final fun getCrlInterval-UwyO8pc ()J
+	public final fun getCrlValidity-UwyO8pc ()J
+	public final fun getCrypto ()Lcom/davils/krypt/primitive/Crypto;
+	public final fun getIntermediates ()Ljava/util/List;
+	public final fun getLeadership-UwyO8pc ()J
+	public final fun getSigner ()Lcom/davils/krypt/primitive/signature/Signer;
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun getTokenTtl-UwyO8pc ()J
+	public final fun getTrustDomain ()Ljava/lang/String;
+	public final fun getValidity-UwyO8pc ()J
+	public final fun record ([Lcom/davils/krypt/x509/Certificate;)V
+	public final fun setAnchors (Ljava/util/List;)V
+	public final fun setCertificate (Lcom/davils/krypt/x509/Certificate;)V
+	public final fun setCrlInterval-LRDsOJo (J)V
+	public final fun setCrlValidity-LRDsOJo (J)V
+	public final fun setCrypto (Lcom/davils/krypt/primitive/Crypto;)V
+	public final fun setIntermediates (Ljava/util/List;)V
+	public final fun setLeadership-LRDsOJo (J)V
+	public final fun setSigner (Lcom/davils/krypt/primitive/signature/Signer;)V
+	public final fun setTokenTtl-LRDsOJo (J)V
+	public final fun setTrustDomain (Ljava/lang/String;)V
+	public final fun setValidity-LRDsOJo (J)V
+}
+
+public final class com/davils/kortex/authority/AuthorityBuilder$Companion {
+	public final fun getDEFAULT_CRL_INTERVAL-UwyO8pc ()J
+	public final fun getDEFAULT_CRL_VALIDITY-UwyO8pc ()J
+	public final fun getDEFAULT_LEADERSHIP-UwyO8pc ()J
+	public final fun getDEFAULT_TOKEN_TTL-UwyO8pc ()J
+	public final fun getDEFAULT_VALIDITY-UwyO8pc ()J
+	public final fun getMAX_CRL_INTERVAL-UwyO8pc ()J
+	public final fun getMAX_LEADERSHIP-UwyO8pc ()J
+	public final fun getMAX_TOKEN_TTL-UwyO8pc ()J
+	public final fun getMAX_VALIDITY-UwyO8pc ()J
+	public final fun getMIN_CRL_INTERVAL-UwyO8pc ()J
+	public final fun getMIN_LEADERSHIP-UwyO8pc ()J
+	public final fun getMIN_TOKEN_TTL-UwyO8pc ()J
+}
+
+public final class com/davils/kortex/authority/AuthorityConfiguration : com/davils/kore/core/validation/Validatable {
+	public final fun getAnchors ()Ljava/util/List;
+	public final fun getCrlInterval-UwyO8pc ()J
+	public final fun getCrlValidity-UwyO8pc ()J
+	public final fun getIntermediates ()Ljava/util/List;
+	public final fun getLeadership-UwyO8pc ()J
+	public final fun getRecorded ()Ljava/util/List;
+	public final fun getTokenTtl-UwyO8pc ()J
+	public final fun getTrustDomain ()Lcom/davils/krypt/spiffe/TrustDomain;
+	public final fun getValidity-UwyO8pc ()J
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public abstract interface com/davils/kortex/authority/AuthorityFailure {
+}
+
+public final class com/davils/kortex/authority/AuthorityFailure$Denied : com/davils/kortex/authority/AuthorityFailure {
+	public static final field INSTANCE Lcom/davils/kortex/authority/AuthorityFailure$Denied;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/AuthorityFailure$InvalidRequest : com/davils/kortex/authority/AuthorityFailure {
+	public static final field INSTANCE Lcom/davils/kortex/authority/AuthorityFailure$InvalidRequest;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/AuthorityFailure$InvalidToken : com/davils/kortex/authority/AuthorityFailure {
+	public static final field INSTANCE Lcom/davils/kortex/authority/AuthorityFailure$InvalidToken;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/AuthorityFailure$InvalidTtl : com/davils/kortex/authority/AuthorityFailure {
+	public static final field INSTANCE Lcom/davils/kortex/authority/AuthorityFailure$InvalidTtl;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/AuthorityFailure$NotRevocable : com/davils/kortex/authority/AuthorityFailure {
+	public static final field INSTANCE Lcom/davils/kortex/authority/AuthorityFailure$NotRevocable;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/AuthorityFailure$Unavailable : com/davils/kortex/authority/AuthorityFailure {
+	public static final field INSTANCE Lcom/davils/kortex/authority/AuthorityFailure$Unavailable;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/AuthorityKt {
+	public static final fun getAuthority ()Lcom/davils/kortex/core/plugin/Plugin;
+}
+
+public final class com/davils/kortex/authority/Enrolled {
+	public final fun getAnchors ()Ljava/util/List;
+	public final fun getIdentity ()Lcom/davils/krypt/keystore/Identity;
+	public final fun getSubject ()Lcom/davils/krypt/spiffe/SpiffeId;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/EnrollmentBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public static final field Companion Lcom/davils/kortex/authority/EnrollmentBuilder$Companion;
+	public static final field DEFAULT_SERVICE Ljava/lang/String;
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kortex/authority/EnrollmentConfiguration;
+	public final fun getAnchors ()Ljava/util/List;
+	public final fun getHost ()Ljava/lang/String;
+	public final fun getKeyType ()Lcom/davils/krypt/core/algorithm/KeyType;
+	public final fun getPort-KoCe0UA ()I
+	public final fun getService ()Ljava/lang/String;
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun getToken ()Lcom/davils/krypt/core/SecretText;
+	public final fun getTrustDomain ()Ljava/lang/String;
+	public final fun setAnchors (Ljava/util/List;)V
+	public final fun setHost (Ljava/lang/String;)V
+	public final fun setKeyType (Lcom/davils/krypt/core/algorithm/KeyType;)V
+	public final fun setPort-nxrjWs4 (I)V
+	public final fun setService (Ljava/lang/String;)V
+	public final fun setToken (Lcom/davils/krypt/core/SecretText;)V
+	public final fun setTrustDomain (Ljava/lang/String;)V
+}
+
+public final class com/davils/kortex/authority/EnrollmentBuilder$Companion {
+	public final fun getDEFAULT_PORT-KoCe0UA ()I
+}
+
+public final class com/davils/kortex/authority/EnrollmentConfiguration : com/davils/kore/core/validation/Validatable {
+	public final fun getAnchors ()Ljava/util/List;
+	public final fun getHost ()Ljava/lang/String;
+	public final fun getKeyType ()Lcom/davils/krypt/core/algorithm/KeyType;
+	public final fun getPort-KoCe0UA ()I
+	public final fun getService ()Ljava/lang/String;
+	public final fun getTrustDomain ()Lcom/davils/krypt/spiffe/TrustDomain;
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public abstract interface com/davils/kortex/authority/EnrollmentFailure {
+}
+
+public final class com/davils/kortex/authority/EnrollmentFailure$Denied : com/davils/kortex/authority/EnrollmentFailure {
+	public static final field INSTANCE Lcom/davils/kortex/authority/EnrollmentFailure$Denied;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/EnrollmentFailure$Malformed : com/davils/kortex/authority/EnrollmentFailure {
+	public static final field INSTANCE Lcom/davils/kortex/authority/EnrollmentFailure$Malformed;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/EnrollmentFailure$Refused : com/davils/kortex/authority/EnrollmentFailure {
+	public static final field INSTANCE Lcom/davils/kortex/authority/EnrollmentFailure$Refused;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/EnrollmentFailure$Unavailable : com/davils/kortex/authority/EnrollmentFailure {
+	public static final field INSTANCE Lcom/davils/kortex/authority/EnrollmentFailure$Unavailable;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/EnrollmentFailure$Unreachable : com/davils/kortex/authority/EnrollmentFailure {
+	public static final field INSTANCE Lcom/davils/kortex/authority/EnrollmentFailure$Unreachable;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/EnrollmentsKt {
+	public static final fun enroll (Lcom/davils/krypt/primitive/Crypto;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun renew (Lcom/davils/kortex/client/ServiceClients;Lcom/davils/krypt/primitive/Crypto;Ljava/lang/String;Lcom/davils/krypt/core/algorithm/KeyType;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun renew$default (Lcom/davils/kortex/client/ServiceClients;Lcom/davils/krypt/primitive/Crypto;Ljava/lang/String;Lcom/davils/krypt/core/algorithm/KeyType;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class com/davils/kortex/authority/IssuingAuthority {
+	public final fun getAnchors ()Ljava/util/List;
+	public final fun getConfiguration ()Lcom/davils/kortex/authority/AuthorityConfiguration;
+	public final fun getTrustDomain ()Lcom/davils/krypt/spiffe/TrustDomain;
+	public final fun issue (Lcom/davils/krypt/x509/request/CertificationRequest;Lcom/davils/krypt/spiffe/SpiffeId;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun revoke (Lcom/davils/krypt/asn1/DerInteger;Lcom/davils/krypt/x509/RevocationReason;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun revoke$default (Lcom/davils/kortex/authority/IssuingAuthority;Lcom/davils/krypt/asn1/DerInteger;Lcom/davils/krypt/x509/RevocationReason;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun toString ()Ljava/lang/String;
+	public final fun token-8Mi8wO0 (Lcom/davils/krypt/spiffe/SpiffeId;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun token-8Mi8wO0 (Ljava/lang/String;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun token-8Mi8wO0$default (Lcom/davils/kortex/authority/IssuingAuthority;Ljava/lang/String;JLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class com/davils/kortex/authority/JoinToken {
+	public final fun getId ()Ljava/lang/String;
+	public final fun getSubject ()Lcom/davils/krypt/spiffe/SpiffeId;
+	public final fun getText ()Lcom/davils/krypt/core/SecretText;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/OwnIdentitiesKt {
+	public static final fun ownIdentity-TUY-ock (Lcom/davils/krypt/primitive/Crypto;Lcom/davils/krypt/x509/Certificate;Lcom/davils/krypt/primitive/signature/Signer;Lcom/davils/krypt/spiffe/SpiffeId;JLcom/davils/krypt/core/algorithm/KeyType;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun ownIdentity-TUY-ock$default (Lcom/davils/krypt/primitive/Crypto;Lcom/davils/krypt/x509/Certificate;Lcom/davils/krypt/primitive/signature/Signer;Lcom/davils/krypt/spiffe/SpiffeId;JLcom/davils/krypt/core/algorithm/KeyType;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class com/davils/kortex/authority/ViolationCodes {
+	public static final field INSTANCE Lcom/davils/kortex/authority/ViolationCodes;
+	public final fun getMISMATCH-J_S2PC0 ()Ljava/lang/String;
+	public final fun getMISSING-J_S2PC0 ()Ljava/lang/String;
+	public final fun getOUT_OF_RANGE-J_S2PC0 ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/api/client/AuthorityCertificatesClient {
+	public fun <init> (Lcom/davils/kapi/runtime/client/ApiClient;)V
+	public final fun renew (Lcom/davils/kortex/authority/api/model/AuthorityRenewalRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/davils/kortex/authority/api/client/AuthorityEnrollmentClient {
+	public fun <init> (Lcom/davils/kapi/runtime/client/ApiClient;)V
+	public final fun enroll (Lcom/davils/kortex/authority/api/model/AuthorityEnrollmentRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/davils/kortex/authority/api/client/AuthorityTrustClient {
+	public fun <init> (Lcom/davils/kapi/runtime/client/ApiClient;)V
+	public final fun bundle (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun revocations (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/davils/kortex/authority/api/model/AuthorityBundle : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/authority/api/model/AuthorityBundle$Companion;
+	public fun <init> (Ljava/util/List;)V
+	public final fun copy (Ljava/util/List;)Lcom/davils/kortex/authority/api/model/AuthorityBundle;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/model/AuthorityBundle;Ljava/util/List;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/model/AuthorityBundle;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAuthorities ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/authority/api/model/AuthorityBundle$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/authority/api/model/AuthorityEnrollmentRequest : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/authority/api/model/AuthorityEnrollmentRequest$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lcom/davils/kortex/authority/api/model/AuthorityEnrollmentRequest;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/model/AuthorityEnrollmentRequest;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/model/AuthorityEnrollmentRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRequest ()Ljava/lang/String;
+	public final fun getToken ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/authority/api/model/AuthorityEnrollmentRequest$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/authority/api/model/AuthorityError : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/authority/api/model/AuthorityError$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy-3tWY_2s (Ljava/lang/String;)Lcom/davils/kortex/authority/api/model/AuthorityError;
+	public static synthetic fun copy-3tWY_2s$default (Lcom/davils/kortex/authority/api/model/AuthorityError;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/model/AuthorityError;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCode-mPSBFhY ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/authority/api/model/AuthorityError$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/authority/api/model/AuthorityErrorCode {
+	public static final field Companion Lcom/davils/kortex/authority/api/model/AuthorityErrorCode$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lcom/davils/kortex/authority/api/model/AuthorityErrorCode;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public static final fun isKnown-impl (Ljava/lang/String;)Z
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/api/model/AuthorityErrorCode$Companion {
+	public final fun getDENIED-mPSBFhY ()Ljava/lang/String;
+	public final fun getEntries ()Ljava/util/List;
+	public final fun getINVALID_REQUEST-mPSBFhY ()Ljava/lang/String;
+	public final fun getINVALID_TOKEN-mPSBFhY ()Ljava/lang/String;
+	public final fun getUNAVAILABLE-mPSBFhY ()Ljava/lang/String;
+	public final fun getUNPUBLISHED-mPSBFhY ()Ljava/lang/String;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/authority/api/model/AuthorityIssued : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/authority/api/model/AuthorityIssued$Companion;
+	public fun <init> (Ljava/util/List;Ljava/util/List;)V
+	public final fun copy (Ljava/util/List;Ljava/util/List;)Lcom/davils/kortex/authority/api/model/AuthorityIssued;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/model/AuthorityIssued;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/model/AuthorityIssued;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAuthorities ()Ljava/util/List;
+	public final fun getCertificates ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/authority/api/model/AuthorityIssued$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/authority/api/model/AuthorityRenewalRequest : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/authority/api/model/AuthorityRenewalRequest$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun copy (Ljava/lang/String;)Lcom/davils/kortex/authority/api/model/AuthorityRenewalRequest;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/model/AuthorityRenewalRequest;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/model/AuthorityRenewalRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRequest ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/authority/api/model/AuthorityRenewalRequest$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface com/davils/kortex/authority/api/operation/AuthorityBundleResponse {
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityBundleResponse$Ok : com/davils/kortex/authority/api/operation/AuthorityBundleResponse {
+	public fun <init> (Lcom/davils/kortex/authority/api/model/AuthorityBundle;)V
+	public final fun component1 ()Lcom/davils/kortex/authority/api/model/AuthorityBundle;
+	public final fun copy (Lcom/davils/kortex/authority/api/model/AuthorityBundle;)Lcom/davils/kortex/authority/api/operation/AuthorityBundleResponse$Ok;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityBundleResponse$Ok;Lcom/davils/kortex/authority/api/model/AuthorityBundle;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityBundleResponse$Ok;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/authority/api/model/AuthorityBundle;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kortex/authority/api/operation/AuthorityBundleResult {
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityBundleResult$Failed : com/davils/kortex/authority/api/operation/AuthorityBundleResult {
+	public fun <init> (Lcom/davils/kapi/runtime/client/call/CallFailure;)V
+	public final fun component1 ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public final fun copy (Lcom/davils/kapi/runtime/client/call/CallFailure;)Lcom/davils/kortex/authority/api/operation/AuthorityBundleResult$Failed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityBundleResult$Failed;Lcom/davils/kapi/runtime/client/call/CallFailure;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityBundleResult$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFailure ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityBundleResult$Malformed : com/davils/kortex/authority/api/operation/AuthorityBundleResult {
+	public fun <init> (ILjava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;)Lcom/davils/kortex/authority/api/operation/AuthorityBundleResult$Malformed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityBundleResult$Malformed;ILjava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityBundleResult$Malformed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityBundleResult$Ok : com/davils/kortex/authority/api/operation/AuthorityBundleResult {
+	public fun <init> (Lcom/davils/kortex/authority/api/model/AuthorityBundle;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/authority/api/model/AuthorityBundle;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/authority/api/model/AuthorityBundle;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/authority/api/operation/AuthorityBundleResult$Ok;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityBundleResult$Ok;Lcom/davils/kortex/authority/api/model/AuthorityBundle;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityBundleResult$Ok;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/authority/api/model/AuthorityBundle;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityBundleResult$Unexpected : com/davils/kortex/authority/api/operation/AuthorityBundleResult {
+	public fun <init> (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)V
+	public final fun component1 ()I
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun component3 ()Lkotlinx/io/bytestring/ByteString;
+	public final fun copy (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kortex/authority/api/operation/AuthorityBundleResult$Unexpected;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityBundleResult$Unexpected;ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityBundleResult$Unexpected;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kortex/authority/api/operation/AuthorityEnrollResponse {
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityEnrollResponse$BadRequest : com/davils/kortex/authority/api/operation/AuthorityEnrollResponse {
+	public fun <init> (Lcom/davils/kortex/authority/api/model/AuthorityError;)V
+	public final fun component1 ()Lcom/davils/kortex/authority/api/model/AuthorityError;
+	public final fun copy (Lcom/davils/kortex/authority/api/model/AuthorityError;)Lcom/davils/kortex/authority/api/operation/AuthorityEnrollResponse$BadRequest;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityEnrollResponse$BadRequest;Lcom/davils/kortex/authority/api/model/AuthorityError;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityEnrollResponse$BadRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/authority/api/model/AuthorityError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityEnrollResponse$Ok : com/davils/kortex/authority/api/operation/AuthorityEnrollResponse {
+	public fun <init> (Lcom/davils/kortex/authority/api/model/AuthorityIssued;)V
+	public final fun component1 ()Lcom/davils/kortex/authority/api/model/AuthorityIssued;
+	public final fun copy (Lcom/davils/kortex/authority/api/model/AuthorityIssued;)Lcom/davils/kortex/authority/api/operation/AuthorityEnrollResponse$Ok;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityEnrollResponse$Ok;Lcom/davils/kortex/authority/api/model/AuthorityIssued;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityEnrollResponse$Ok;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/authority/api/model/AuthorityIssued;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityEnrollResponse$ServiceUnavailable : com/davils/kortex/authority/api/operation/AuthorityEnrollResponse {
+	public fun <init> (Lcom/davils/kortex/authority/api/model/AuthorityError;)V
+	public final fun component1 ()Lcom/davils/kortex/authority/api/model/AuthorityError;
+	public final fun copy (Lcom/davils/kortex/authority/api/model/AuthorityError;)Lcom/davils/kortex/authority/api/operation/AuthorityEnrollResponse$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityEnrollResponse$ServiceUnavailable;Lcom/davils/kortex/authority/api/model/AuthorityError;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityEnrollResponse$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/authority/api/model/AuthorityError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityEnrollResponse$Unauthorized : com/davils/kortex/authority/api/operation/AuthorityEnrollResponse {
+	public fun <init> (Lcom/davils/kortex/authority/api/model/AuthorityError;)V
+	public final fun component1 ()Lcom/davils/kortex/authority/api/model/AuthorityError;
+	public final fun copy (Lcom/davils/kortex/authority/api/model/AuthorityError;)Lcom/davils/kortex/authority/api/operation/AuthorityEnrollResponse$Unauthorized;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityEnrollResponse$Unauthorized;Lcom/davils/kortex/authority/api/model/AuthorityError;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityEnrollResponse$Unauthorized;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/authority/api/model/AuthorityError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kortex/authority/api/operation/AuthorityEnrollResult {
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityEnrollResult$BadRequest : com/davils/kortex/authority/api/operation/AuthorityEnrollResult {
+	public fun <init> (Lcom/davils/kortex/authority/api/model/AuthorityError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/authority/api/model/AuthorityError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/authority/api/model/AuthorityError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/authority/api/operation/AuthorityEnrollResult$BadRequest;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityEnrollResult$BadRequest;Lcom/davils/kortex/authority/api/model/AuthorityError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityEnrollResult$BadRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/authority/api/model/AuthorityError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityEnrollResult$Failed : com/davils/kortex/authority/api/operation/AuthorityEnrollResult {
+	public fun <init> (Lcom/davils/kapi/runtime/client/call/CallFailure;)V
+	public final fun component1 ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public final fun copy (Lcom/davils/kapi/runtime/client/call/CallFailure;)Lcom/davils/kortex/authority/api/operation/AuthorityEnrollResult$Failed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityEnrollResult$Failed;Lcom/davils/kapi/runtime/client/call/CallFailure;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityEnrollResult$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFailure ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityEnrollResult$Malformed : com/davils/kortex/authority/api/operation/AuthorityEnrollResult {
+	public fun <init> (ILjava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;)Lcom/davils/kortex/authority/api/operation/AuthorityEnrollResult$Malformed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityEnrollResult$Malformed;ILjava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityEnrollResult$Malformed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityEnrollResult$Ok : com/davils/kortex/authority/api/operation/AuthorityEnrollResult {
+	public fun <init> (Lcom/davils/kortex/authority/api/model/AuthorityIssued;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/authority/api/model/AuthorityIssued;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/authority/api/model/AuthorityIssued;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/authority/api/operation/AuthorityEnrollResult$Ok;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityEnrollResult$Ok;Lcom/davils/kortex/authority/api/model/AuthorityIssued;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityEnrollResult$Ok;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/authority/api/model/AuthorityIssued;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityEnrollResult$ServiceUnavailable : com/davils/kortex/authority/api/operation/AuthorityEnrollResult {
+	public fun <init> (Lcom/davils/kortex/authority/api/model/AuthorityError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/authority/api/model/AuthorityError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/authority/api/model/AuthorityError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/authority/api/operation/AuthorityEnrollResult$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityEnrollResult$ServiceUnavailable;Lcom/davils/kortex/authority/api/model/AuthorityError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityEnrollResult$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/authority/api/model/AuthorityError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityEnrollResult$Unauthorized : com/davils/kortex/authority/api/operation/AuthorityEnrollResult {
+	public fun <init> (Lcom/davils/kortex/authority/api/model/AuthorityError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/authority/api/model/AuthorityError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/authority/api/model/AuthorityError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/authority/api/operation/AuthorityEnrollResult$Unauthorized;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityEnrollResult$Unauthorized;Lcom/davils/kortex/authority/api/model/AuthorityError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityEnrollResult$Unauthorized;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/authority/api/model/AuthorityError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityEnrollResult$Unexpected : com/davils/kortex/authority/api/operation/AuthorityEnrollResult {
+	public fun <init> (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)V
+	public final fun component1 ()I
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun component3 ()Lkotlinx/io/bytestring/ByteString;
+	public final fun copy (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kortex/authority/api/operation/AuthorityEnrollResult$Unexpected;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityEnrollResult$Unexpected;ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityEnrollResult$Unexpected;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kortex/authority/api/operation/AuthorityRenewResponse {
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityRenewResponse$BadRequest : com/davils/kortex/authority/api/operation/AuthorityRenewResponse {
+	public fun <init> (Lcom/davils/kortex/authority/api/model/AuthorityError;)V
+	public final fun component1 ()Lcom/davils/kortex/authority/api/model/AuthorityError;
+	public final fun copy (Lcom/davils/kortex/authority/api/model/AuthorityError;)Lcom/davils/kortex/authority/api/operation/AuthorityRenewResponse$BadRequest;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityRenewResponse$BadRequest;Lcom/davils/kortex/authority/api/model/AuthorityError;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityRenewResponse$BadRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/authority/api/model/AuthorityError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityRenewResponse$Forbidden : com/davils/kortex/authority/api/operation/AuthorityRenewResponse {
+	public fun <init> (Lcom/davils/kortex/authority/api/model/AuthorityError;)V
+	public final fun component1 ()Lcom/davils/kortex/authority/api/model/AuthorityError;
+	public final fun copy (Lcom/davils/kortex/authority/api/model/AuthorityError;)Lcom/davils/kortex/authority/api/operation/AuthorityRenewResponse$Forbidden;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityRenewResponse$Forbidden;Lcom/davils/kortex/authority/api/model/AuthorityError;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityRenewResponse$Forbidden;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/authority/api/model/AuthorityError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityRenewResponse$Ok : com/davils/kortex/authority/api/operation/AuthorityRenewResponse {
+	public fun <init> (Lcom/davils/kortex/authority/api/model/AuthorityIssued;)V
+	public final fun component1 ()Lcom/davils/kortex/authority/api/model/AuthorityIssued;
+	public final fun copy (Lcom/davils/kortex/authority/api/model/AuthorityIssued;)Lcom/davils/kortex/authority/api/operation/AuthorityRenewResponse$Ok;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityRenewResponse$Ok;Lcom/davils/kortex/authority/api/model/AuthorityIssued;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityRenewResponse$Ok;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/authority/api/model/AuthorityIssued;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityRenewResponse$ServiceUnavailable : com/davils/kortex/authority/api/operation/AuthorityRenewResponse {
+	public fun <init> (Lcom/davils/kortex/authority/api/model/AuthorityError;)V
+	public final fun component1 ()Lcom/davils/kortex/authority/api/model/AuthorityError;
+	public final fun copy (Lcom/davils/kortex/authority/api/model/AuthorityError;)Lcom/davils/kortex/authority/api/operation/AuthorityRenewResponse$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityRenewResponse$ServiceUnavailable;Lcom/davils/kortex/authority/api/model/AuthorityError;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityRenewResponse$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/authority/api/model/AuthorityError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kortex/authority/api/operation/AuthorityRenewResult {
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityRenewResult$BadRequest : com/davils/kortex/authority/api/operation/AuthorityRenewResult {
+	public fun <init> (Lcom/davils/kortex/authority/api/model/AuthorityError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/authority/api/model/AuthorityError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/authority/api/model/AuthorityError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/authority/api/operation/AuthorityRenewResult$BadRequest;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityRenewResult$BadRequest;Lcom/davils/kortex/authority/api/model/AuthorityError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityRenewResult$BadRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/authority/api/model/AuthorityError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityRenewResult$Failed : com/davils/kortex/authority/api/operation/AuthorityRenewResult {
+	public fun <init> (Lcom/davils/kapi/runtime/client/call/CallFailure;)V
+	public final fun component1 ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public final fun copy (Lcom/davils/kapi/runtime/client/call/CallFailure;)Lcom/davils/kortex/authority/api/operation/AuthorityRenewResult$Failed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityRenewResult$Failed;Lcom/davils/kapi/runtime/client/call/CallFailure;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityRenewResult$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFailure ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityRenewResult$Forbidden : com/davils/kortex/authority/api/operation/AuthorityRenewResult {
+	public fun <init> (Lcom/davils/kortex/authority/api/model/AuthorityError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/authority/api/model/AuthorityError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/authority/api/model/AuthorityError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/authority/api/operation/AuthorityRenewResult$Forbidden;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityRenewResult$Forbidden;Lcom/davils/kortex/authority/api/model/AuthorityError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityRenewResult$Forbidden;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/authority/api/model/AuthorityError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityRenewResult$Malformed : com/davils/kortex/authority/api/operation/AuthorityRenewResult {
+	public fun <init> (ILjava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;)Lcom/davils/kortex/authority/api/operation/AuthorityRenewResult$Malformed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityRenewResult$Malformed;ILjava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityRenewResult$Malformed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityRenewResult$Ok : com/davils/kortex/authority/api/operation/AuthorityRenewResult {
+	public fun <init> (Lcom/davils/kortex/authority/api/model/AuthorityIssued;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/authority/api/model/AuthorityIssued;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/authority/api/model/AuthorityIssued;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/authority/api/operation/AuthorityRenewResult$Ok;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityRenewResult$Ok;Lcom/davils/kortex/authority/api/model/AuthorityIssued;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityRenewResult$Ok;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/authority/api/model/AuthorityIssued;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityRenewResult$ServiceUnavailable : com/davils/kortex/authority/api/operation/AuthorityRenewResult {
+	public fun <init> (Lcom/davils/kortex/authority/api/model/AuthorityError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/authority/api/model/AuthorityError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/authority/api/model/AuthorityError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/authority/api/operation/AuthorityRenewResult$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityRenewResult$ServiceUnavailable;Lcom/davils/kortex/authority/api/model/AuthorityError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityRenewResult$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/authority/api/model/AuthorityError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityRenewResult$Unexpected : com/davils/kortex/authority/api/operation/AuthorityRenewResult {
+	public fun <init> (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)V
+	public final fun component1 ()I
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun component3 ()Lkotlinx/io/bytestring/ByteString;
+	public final fun copy (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kortex/authority/api/operation/AuthorityRenewResult$Unexpected;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityRenewResult$Unexpected;ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityRenewResult$Unexpected;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kortex/authority/api/operation/AuthorityRevocationsResponse {
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityRevocationsResponse$NotFound : com/davils/kortex/authority/api/operation/AuthorityRevocationsResponse {
+	public fun <init> (Lcom/davils/kortex/authority/api/model/AuthorityError;)V
+	public final fun component1 ()Lcom/davils/kortex/authority/api/model/AuthorityError;
+	public final fun copy (Lcom/davils/kortex/authority/api/model/AuthorityError;)Lcom/davils/kortex/authority/api/operation/AuthorityRevocationsResponse$NotFound;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityRevocationsResponse$NotFound;Lcom/davils/kortex/authority/api/model/AuthorityError;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityRevocationsResponse$NotFound;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/authority/api/model/AuthorityError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityRevocationsResponse$Ok : com/davils/kortex/authority/api/operation/AuthorityRevocationsResponse {
+	public fun <init> (Lkotlinx/io/bytestring/ByteString;)V
+	public final fun component1 ()Lkotlinx/io/bytestring/ByteString;
+	public final fun copy (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kortex/authority/api/operation/AuthorityRevocationsResponse$Ok;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityRevocationsResponse$Ok;Lkotlinx/io/bytestring/ByteString;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityRevocationsResponse$Ok;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlinx/io/bytestring/ByteString;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityRevocationsResponse$ServiceUnavailable : com/davils/kortex/authority/api/operation/AuthorityRevocationsResponse {
+	public fun <init> (Lcom/davils/kortex/authority/api/model/AuthorityError;)V
+	public final fun component1 ()Lcom/davils/kortex/authority/api/model/AuthorityError;
+	public final fun copy (Lcom/davils/kortex/authority/api/model/AuthorityError;)Lcom/davils/kortex/authority/api/operation/AuthorityRevocationsResponse$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityRevocationsResponse$ServiceUnavailable;Lcom/davils/kortex/authority/api/model/AuthorityError;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityRevocationsResponse$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/authority/api/model/AuthorityError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kortex/authority/api/operation/AuthorityRevocationsResult {
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityRevocationsResult$Failed : com/davils/kortex/authority/api/operation/AuthorityRevocationsResult {
+	public fun <init> (Lcom/davils/kapi/runtime/client/call/CallFailure;)V
+	public final fun component1 ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public final fun copy (Lcom/davils/kapi/runtime/client/call/CallFailure;)Lcom/davils/kortex/authority/api/operation/AuthorityRevocationsResult$Failed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityRevocationsResult$Failed;Lcom/davils/kapi/runtime/client/call/CallFailure;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityRevocationsResult$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFailure ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityRevocationsResult$Malformed : com/davils/kortex/authority/api/operation/AuthorityRevocationsResult {
+	public fun <init> (ILjava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;)Lcom/davils/kortex/authority/api/operation/AuthorityRevocationsResult$Malformed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityRevocationsResult$Malformed;ILjava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityRevocationsResult$Malformed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityRevocationsResult$NotFound : com/davils/kortex/authority/api/operation/AuthorityRevocationsResult {
+	public fun <init> (Lcom/davils/kortex/authority/api/model/AuthorityError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/authority/api/model/AuthorityError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/authority/api/model/AuthorityError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/authority/api/operation/AuthorityRevocationsResult$NotFound;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityRevocationsResult$NotFound;Lcom/davils/kortex/authority/api/model/AuthorityError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityRevocationsResult$NotFound;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/authority/api/model/AuthorityError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityRevocationsResult$Ok : com/davils/kortex/authority/api/operation/AuthorityRevocationsResult {
+	public fun <init> (Lkotlinx/io/bytestring/ByteString;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lkotlinx/io/bytestring/ByteString;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lkotlinx/io/bytestring/ByteString;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/authority/api/operation/AuthorityRevocationsResult$Ok;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityRevocationsResult$Ok;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityRevocationsResult$Ok;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityRevocationsResult$ServiceUnavailable : com/davils/kortex/authority/api/operation/AuthorityRevocationsResult {
+	public fun <init> (Lcom/davils/kortex/authority/api/model/AuthorityError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/authority/api/model/AuthorityError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/authority/api/model/AuthorityError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/authority/api/operation/AuthorityRevocationsResult$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityRevocationsResult$ServiceUnavailable;Lcom/davils/kortex/authority/api/model/AuthorityError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityRevocationsResult$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/authority/api/model/AuthorityError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/api/operation/AuthorityRevocationsResult$Unexpected : com/davils/kortex/authority/api/operation/AuthorityRevocationsResult {
+	public fun <init> (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)V
+	public final fun component1 ()I
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun component3 ()Lkotlinx/io/bytestring/ByteString;
+	public final fun copy (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kortex/authority/api/operation/AuthorityRevocationsResult$Unexpected;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/operation/AuthorityRevocationsResult$Unexpected;ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/operation/AuthorityRevocationsResult$Unexpected;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/authority/api/server/AuthorityCertificatesRoutes : com/davils/kapi/runtime/server/operation/Routes {
+	public fun <init> (Lcom/davils/kortex/authority/api/server/AuthorityCertificatesService;)V
+	public fun getOperations ()Ljava/util/List;
+}
+
+public abstract interface com/davils/kortex/authority/api/server/AuthorityCertificatesService {
+	public abstract fun renew (Lcom/davils/kortex/authority/api/model/AuthorityRenewalRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/davils/kortex/authority/api/server/AuthorityEnrollmentRoutes : com/davils/kapi/runtime/server/operation/Routes {
+	public fun <init> (Lcom/davils/kortex/authority/api/server/AuthorityEnrollmentService;)V
+	public fun getOperations ()Ljava/util/List;
+}
+
+public abstract interface com/davils/kortex/authority/api/server/AuthorityEnrollmentService {
+	public abstract fun enroll (Lcom/davils/kortex/authority/api/model/AuthorityEnrollmentRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/davils/kortex/authority/api/server/AuthorityTrustRoutes : com/davils/kapi/runtime/server/operation/Routes {
+	public fun <init> (Lcom/davils/kortex/authority/api/server/AuthorityTrustService;)V
+	public fun getOperations ()Ljava/util/List;
+}
+
+public abstract interface com/davils/kortex/authority/api/server/AuthorityTrustService {
+	public abstract fun bundle (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun revocations (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
