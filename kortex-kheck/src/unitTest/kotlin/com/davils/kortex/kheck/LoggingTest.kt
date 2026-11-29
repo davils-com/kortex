@@ -1,0 +1,109 @@
+/*
+ * Copyright 2026 Davils
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.davils.kortex.kheck
+
+import com.davils.kheck.api.LogLevel
+import com.davils.kheck.api.record.LogValue
+import com.davils.kheck.testing.RecordingLogger
+import com.davils.konfetti.testing.testEventBus
+import com.davils.kortex.core.ServiceEvent
+import com.davils.kortex.core.StartFailure
+import com.davils.kortex.core.serviceIdentity
+import com.davils.kortex.testing.TestServiceDefaults
+import com.davils.kortex.testing.withTestService
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
+
+private const val STARTED: String = "The service started"
+private const val STOPPING: String = "The service is stopping"
+private const val POLLS: Int = 200
+private const val POLL_MILLIS: Int = 10
+
+private fun scopeOf(dispatcher: CoroutineDispatcher = Dispatchers.Default): CoroutineScope =
+    CoroutineScope(SupervisorJob() + dispatcher)
+
+private suspend fun RecordingLogger.awaitMessage(message: String) {
+    var polls = 0
+    while (message !in messages && polls < POLLS) {
+        delay(POLL_MILLIS.milliseconds)
+        polls += 1
+    }
+}
+
+class LoggingTest : FunSpec({
+    context("a service with logging") {
+        test("logs its start and its shutdown with its identity") {
+            val logger = RecordingLogger()
+            withTestService(configure = { install(Logging) { this.logger = logger } }) { tested ->
+                tested.plugin(Logging) shouldBe logger
+                logger.awaitMessage(STARTED)
+                logger.messages shouldContain STARTED
+                val started = logger.events.first { event -> event.message == STARTED }
+                started.fields["service"] shouldBe LogValue.Text(TestServiceDefaults.NAME)
+                tested.stop()
+                logger.awaitMessage(STOPPING)
+                logger.messages shouldContain STOPPING
+            }
+        }
+
+        test("needs a logger") {
+            val builder = LoggingBuilder()
+            builder.logger shouldBe null
+            builder.validate().errors.map { violation -> violation.code } shouldBe
+                listOf(LoggingConfiguration.MISSING_LOGGER)
+            val configuration = LoggingConfiguration(null)
+            shouldThrow<IllegalStateException> { configuration.logger }
+            configuration.toString() shouldBe "LoggingConfiguration"
+        }
+    }
+
+    context("a failed start") {
+        test("is logged as an error") {
+            val logger = RecordingLogger()
+            val service = serviceIdentity {
+                name = "orders"
+                version = "1.0.0"
+            }
+            logger.log(ServiceEvent.StartFailed(service, StartFailure.AlreadyStarted))
+            logger.levels shouldBe listOf(LogLevel.Error)
+        }
+    }
+
+    context("a bus without the topic of services") {
+        test("gets the topic declared") {
+            val scope = scopeOf()
+            try {
+                val bus = testEventBus(scope)
+                bus.logServiceEvents(logger = RecordingLogger(), owner = scope)
+                (ServiceEvent.TOPIC in bus) shouldBe true
+                val second = bus.logServiceEvents(logger = RecordingLogger(), name = "second")
+                second.getOrThrow().detach()
+            } finally {
+                scope.cancel()
+            }
+        }
+    }
+})
