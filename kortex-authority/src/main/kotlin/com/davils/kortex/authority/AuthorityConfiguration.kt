@@ -41,7 +41,7 @@ import kotlin.time.Duration
  * @property crlInterval how often the elected leader publishes a revocation list.
  * @property crlValidity how long a published revocation list is valid.
  * @property leadership how long the leadership of the revocation lists outlives a leader that stopped answering.
- * @property recorded the certificates issued before the store existed, recorded once the authority starts.
+ * @property recorded the certificates issued before the store existed, recorded as soon as the store takes writes.
  * @since 1.0.0
  */
 public class AuthorityConfiguration internal constructor(

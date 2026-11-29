@@ -191,7 +191,9 @@ public class AuthorityBuilder internal constructor() : ValidatingBuilder<Authori
 
     /**
      * Names certificates the authority issued before its store existed, such as the own identity of a member of the
-     * control plane from [ownIdentity]; they are recorded once the authority starts, so that they can be revoked.
+     * control plane from [ownIdentity]; they are recorded after the authority started, as soon as its store takes
+     * writes, so that they can be revoked. A replicated store takes them once its group has a leader; until then the
+     * authority tries again every [leadership].
      *
      * @param certificates the certificates.
      * @throws IllegalStateException when the builder was already evaluated.

@@ -25,6 +25,7 @@ import com.davils.kortex.authority.internal.api.EnrollmentApi
 import com.davils.kortex.authority.internal.api.TrustApi
 import com.davils.kortex.authority.internal.issuance.Issuer
 import com.davils.kortex.authority.internal.issuance.Publisher
+import com.davils.kortex.authority.internal.state.Recording
 import com.davils.kortex.authority.internal.state.StoreRepository
 import com.davils.kortex.authority.internal.state.Tokens
 import com.davils.kortex.core.plugin.Plugin
@@ -82,7 +83,6 @@ public val Authority: Plugin<AuthorityBuilder, AuthorityConfiguration, IssuingAu
             val trustDomain = material.trustDomain
             val client = store.get().client
             val repository = StoreRepository(client = client, crypto = crypto)
-            settings.recorded.forEach { recorded -> repository.record(recorded) }
             val policy = issuancePolicy {
                 uriPrefixes(trustDomain.id.text + "/")
                 maximumValidity = settings.validity
@@ -118,6 +118,8 @@ public val Authority: Plugin<AuthorityBuilder, AuthorityConfiguration, IssuingAu
                 member = identity.instance.toString().encodeToByteString(),
             )
             scope.launch(dispatcher) { publisher.run() }
+            val recording = Recording(repository = repository, pause = settings.leadership)
+            scope.launch(dispatcher) { recording.run(settings.recorded) }
             started.complete(instance)
             instance
         }
