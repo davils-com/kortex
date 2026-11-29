@@ -78,6 +78,7 @@ internal class Replicated(private val mesh: Mesh, private val names: List<String
             mesh.started(name, tested)
             val member = Member(
                 name = name,
+                id = idOf(name),
                 service = tested,
                 node = checkNotNull(tested.plugin(Raft)),
                 store = checkNotNull(tested.plugin(Store)),

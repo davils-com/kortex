@@ -17,7 +17,14 @@
 package com.davils.kortex.store.fixture
 
 import com.davils.kortex.core.Service
+import com.davils.kortex.raft.NodeId
 import com.davils.kortex.raft.RaftNode
 import com.davils.kortex.store.KeyValueStore
 
-internal class Member(val name: String, val service: Service, val node: RaftNode, val store: KeyValueStore)
+internal class Member(
+    val name: String,
+    val id: NodeId,
+    val service: Service,
+    val node: RaftNode,
+    val store: KeyValueStore,
+)
