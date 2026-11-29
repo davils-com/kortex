@@ -1,0 +1,145 @@
+/*
+ * Copyright 2026 Davils
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+@file:OptIn(ExperimentalAtomicApi::class)
+
+package com.davils.kortex.client
+
+import com.davils.kapi.runtime.client.ApiClient
+import com.davils.kapi.runtime.client.ClientSettingsBuilder
+import com.davils.kapi.runtime.client.apiClient
+import com.davils.kapi.runtime.client.pipeline.CallPhase
+import com.davils.kapi.runtime.core.destination.destinationPolicy
+import com.davils.kortex.client.internal.Balancer
+import com.davils.kortex.client.internal.Ejection
+import com.davils.kortex.client.internal.Propagation
+import com.davils.kortex.client.internal.Resolution
+import com.davils.kortex.client.internal.ServiceEngine
+import com.davils.kortex.client.internal.isServiceName
+import com.davils.kortex.core.plugin.Pipeline
+import io.ktor.client.HttpClient
+import io.ktor.client.plugins.HttpTimeout
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+
+/**
+ * The clients of the services a service calls, the instance of the plugin [Clients].
+ *
+ * A client is created on its first use and kept until the service stops. Every call of a client is sent to one
+ * instance of its service: on the same host over IPC when [ClientsConfiguration.isIpcPreferred] and there is one,
+ * otherwise on the mesh with mutual TLS. Streams of server-sent events and upgrades go over the mesh only. An
+ * instance whose calls failed [ClientsConfiguration.ejectionFailures] times in a row is left out for
+ * [ClientsConfiguration.ejection], unless it is the last one.
+ *
+ * Thread-safe.
+ *
+ * @property configuration how the clients reach the services.
+ * @since 1.0.0
+ */
+public class ServiceClients internal constructor(
+    public val configuration: ClientsConfiguration,
+    private val pipeline: Pipeline,
+) {
+    private val resolution: Resolution = Resolution(configuration.targets, configuration.discovery)
+    private val clients: ConcurrentHashMap<String, HttpClient> = ConcurrentHashMap()
+    private val engines: ConcurrentHashMap<String, ServiceEngine> = ConcurrentHashMap()
+    private val closed: AtomicBoolean = AtomicBoolean(false)
+
+    /**
+     * Returns the HTTP client of [service], whose requests name the service as their host, such as
+     * `https://payments/orders`; the scheme, the host and the port are replaced by those of the chosen instance.
+     *
+     * A request that finds no instance fails with [UnreachableServiceException]. Prefer [api], whose generated
+     * operations return their failures as values.
+     *
+     * @param service the name of the service.
+     * @return the client, the same one for every call with the same name.
+     * @throws IllegalArgumentException when [service] is not the name of a service.
+     * @throws IllegalStateException when the clients were closed by the shutdown of the service.
+     * @since 1.0.0
+     */
+    public fun http(service: String): HttpClient {
+        require(isServiceName(service)) { "Not the name of a service: $service" }
+        check(!closed.load()) { "The clients of the service were closed" }
+        return clients.computeIfAbsent(service, ::clientOf)
+    }
+
+    /**
+     * Returns a client of kapi for the generated operations of [service], with the meters, the tracer, the events
+     * and the time source of the service, the default retries and circuit breaker of kapi, and the trace and the
+     * deadline of the calling coroutine sent along as `traceparent`, `tracestate` and `kortex-deadline`.
+     *
+     * Its base URL is `https://<service>`; its destinations allow only that host.
+     *
+     * @param service the name of the service.
+     * @param configure changes the settings, such as the resilience of the client.
+     * @return a new client on the HTTP client of [service].
+     * @throws IllegalArgumentException when [service] is not the name of a service.
+     * @throws IllegalStateException when the clients were closed by the shutdown of the service.
+     * @throws com.davils.kore.core.validation.ValidationException when the settings are invalid.
+     * @since 1.0.0
+     */
+    public fun api(service: String, configure: ClientSettingsBuilder.() -> Unit = {}): ApiClient {
+        val http = http(service)
+        return apiClient(http) {
+            name = service
+            baseUrl = SCHEME + service
+            destinations = destinationPolicy { hosts = setOf(service) }
+            meters = pipeline.meters
+            tracer = pipeline.tracer
+            events = pipeline.events
+            timeSource = pipeline.timeSource
+            intercept(CallPhase.Prepare, Propagation.NAME, Propagation)
+            configure()
+        }
+    }
+
+    override fun toString(): String = "ServiceClients(${clients.keys})"
+
+    internal fun close() {
+        if (!closed.compareAndSet(expectedValue = false, newValue = true)) return
+        clients.values.forEach(HttpClient::close)
+        engines.values.forEach(ServiceEngine::close)
+    }
+
+    private fun clientOf(service: String): HttpClient {
+        val balancer = Balancer(
+            balancing = configuration.balancing,
+            isIpcPreferred = configuration.isIpcPreferred,
+            entropy = pipeline.entropy,
+            timeSource = pipeline.timeSource,
+        )
+        val engine = ServiceEngine(
+            service = service,
+            discovery = resolution,
+            balancer = balancer,
+            ejection = Ejection(failures = configuration.ejectionFailures, duration = configuration.ejection),
+            tls = configuration.tlsOf(service),
+            ipcDispatcher = pipeline.dispatcher,
+        )
+        engines[service] = engine
+        return HttpClient(engine) {
+            followRedirects = false
+            expectSuccess = false
+            install(HttpTimeout)
+        }
+    }
+
+    private companion object {
+        private const val SCHEME: String = "https://"
+    }
+}
