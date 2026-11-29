@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## 1.0.0 - 2026-11-29
+
 ### Added
 
 - **`kortex-core`, the identity of a service.** `serviceIdentity { name; version }` describes a service by a name that

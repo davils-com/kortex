@@ -15,8 +15,6 @@ Kortex is built on [Kore](https://github.com/davils-com/kore), [krypt](https://g
 is built for critical infrastructure: TLS 1.3 is on, the mesh authenticates every peer, nothing blocks a thread and
 nothing is read from or written to the file system. It is published under the [Apache License 2.0](LICENSE).
 
-**Status:** in development. The modules below exist today.
-
 | Module | Artifact | What it holds |
 |---|---|---|
 | `kortex-core` | `com.davils:kortex-core` | The kernel: the service, its identity and lifecycle, plugins with dependencies and contributions, the pipeline, the coordinated shutdown, trace context and deadlines |
