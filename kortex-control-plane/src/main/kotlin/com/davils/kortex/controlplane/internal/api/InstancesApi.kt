@@ -1,0 +1,184 @@
+/*
+ * Copyright 2026 Davils
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.davils.kortex.controlplane.internal.api
+
+import com.davils.kore.core.outcome.Outcome
+import com.davils.kore.core.outcome.getOrNull
+import com.davils.kore.core.principal.currentPrincipal
+import com.davils.kortex.controlplane.ControlPlaneFailure
+import com.davils.kortex.controlplane.api.model.ControlPlaneInstance
+import com.davils.kortex.controlplane.api.model.ControlPlaneInstanceEvent
+import com.davils.kortex.controlplane.api.model.ControlPlaneInstanceList
+import com.davils.kortex.controlplane.api.model.ControlPlaneKind
+import com.davils.kortex.controlplane.api.model.ControlPlaneVerb
+import com.davils.kortex.controlplane.api.operation.ControlPlaneDeleteInstanceResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlaneGetInstanceResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlaneHeartbeatInstanceResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlaneListInstancesResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlanePutInstanceResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlaneWatchInstancesResponse
+import com.davils.kortex.controlplane.api.server.ControlPlaneInstancesService
+import com.davils.kortex.controlplane.internal.access.Caller
+import com.davils.kortex.controlplane.internal.registry.Kinds
+import com.davils.kortex.controlplane.internal.registry.Stored
+import com.davils.kortex.controlplane.internal.registry.failureOf
+import com.davils.kortex.store.LeaseId
+import kotlinx.coroutines.flow.map
+import kotlin.time.Duration.Companion.seconds
+
+internal class InstancesApi(private val parts: suspend () -> Parts) : ControlPlaneInstancesService {
+    override suspend fun listInstances(): ControlPlaneListInstancesResponse = listed(
+        outcome = parts().instanceDesk.list(),
+        ok = { found ->
+            ControlPlaneListInstancesResponse.Ok(
+                ControlPlaneInstanceList(items = found.items, resourceVersion = found.revision),
+            )
+        },
+        forbidden = ControlPlaneListInstancesResponse::Forbidden,
+        unavailable = ControlPlaneListInstancesResponse::ServiceUnavailable,
+    )
+
+    override suspend fun watchInstances(resourceVersion: Long?): ControlPlaneWatchInstancesResponse = watched(
+        outcome = parts().instanceDesk.watch(resourceVersion),
+        ok = { changes ->
+            ControlPlaneWatchInstancesResponse.Ok(
+                changes.map { change -> eventOf(Kinds.instances, change, ::ControlPlaneInstanceEvent) },
+            )
+        },
+        forbidden = ControlPlaneWatchInstancesResponse::Forbidden,
+    )
+
+    override suspend fun getInstance(name: String): ControlPlaneGetInstanceResponse = got(
+        outcome = owned(name = name, verb = ControlPlaneVerb.GET) { stored -> Outcome.Success(stored.resource) },
+        ok = ControlPlaneGetInstanceResponse::Ok,
+        forbidden = ControlPlaneGetInstanceResponse::Forbidden,
+        notFound = ControlPlaneGetInstanceResponse::NotFound,
+        unavailable = ControlPlaneGetInstanceResponse::ServiceUnavailable,
+    )
+
+    override suspend fun putInstance(name: String, body: ControlPlaneInstance): ControlPlanePutInstanceResponse =
+        written(
+            outcome = registered(name = name, instance = body),
+            ok = ControlPlanePutInstanceResponse::Ok,
+            writes = Writes(
+                badRequest = ControlPlanePutInstanceResponse::BadRequest,
+                forbidden = ControlPlanePutInstanceResponse::Forbidden,
+                conflict = ControlPlanePutInstanceResponse::Conflict,
+                unavailable = ControlPlanePutInstanceResponse::ServiceUnavailable,
+            ),
+        )
+
+    override suspend fun deleteInstance(name: String, resourceVersion: Long?): ControlPlaneDeleteInstanceResponse =
+        deleted(
+            outcome = owned(
+                name = name,
+                verb = ControlPlaneVerb.DELETE,
+            ) { _ -> parts().instances.delete(name, resourceVersion) },
+            done = ControlPlaneDeleteInstanceResponse.NoContent,
+            deletes = Deletes(
+                forbidden = ControlPlaneDeleteInstanceResponse::Forbidden,
+                notFound = ControlPlaneDeleteInstanceResponse::NotFound,
+                conflict = ControlPlaneDeleteInstanceResponse::Conflict,
+                unavailable = ControlPlaneDeleteInstanceResponse::ServiceUnavailable,
+            ),
+        )
+
+    override suspend fun heartbeatInstance(name: String): ControlPlaneHeartbeatInstanceResponse = got(
+        outcome = owned(name = name, verb = ControlPlaneVerb.PUT) { stored -> renewed(stored) },
+        ok = { _ -> ControlPlaneHeartbeatInstanceResponse.NoContent },
+        forbidden = ControlPlaneHeartbeatInstanceResponse::Forbidden,
+        notFound = ControlPlaneHeartbeatInstanceResponse::NotFound,
+        unavailable = ControlPlaneHeartbeatInstanceResponse::ServiceUnavailable,
+    )
+
+    private suspend fun registered(
+        name: String,
+        instance: ControlPlaneInstance,
+    ): Outcome<ControlPlaneInstance, ControlPlaneFailure> {
+        val found = parts()
+        val caller = found.authorizer.callerOf(currentPrincipal()?.id)
+        val isNamed = instance.metadata.name == name && instance.spec.endpoint.instance == name
+        val isAdmitted = isNamed &&
+            isAllowed(
+                caller = caller,
+                service = instance.spec.service,
+                verb = ControlPlaneVerb.PUT,
+            )
+        val existing = found.instances.get(name).getOrNull()
+        val isKept = existing == null ||
+            isAllowed(
+                caller = caller,
+                service = existing.resource.spec.service,
+                verb = ControlPlaneVerb.PUT,
+            )
+        val refusal =
+            ControlPlaneFailure.Invalid.takeUnless { isNamed }
+                ?: ControlPlaneFailure.Denied.takeUnless { isAdmitted && isKept }
+        if (refusal != null) return Outcome.Failure(refusal)
+        return existing?.lease?.let { lease ->
+            found.instances.put(
+                resource = instance,
+                lease = lease,
+            )
+        } ?: leased(instance)
+    }
+
+    private suspend fun leased(instance: ControlPlaneInstance): Outcome<ControlPlaneInstance, ControlPlaneFailure> {
+        val found = parts()
+        val ttl = instance.ttlSeconds?.seconds ?: found.instanceTtl
+        return when (val granted = found.client.grant(ttl)) {
+            is Outcome.Success -> found.instances.put(resource = instance, lease = granted.value.id)
+            is Outcome.Failure -> Outcome.Failure(failureOf(granted.failure))
+        }
+    }
+
+    private suspend fun renewed(stored: Stored<ControlPlaneInstance>): Outcome<Unit, ControlPlaneFailure> {
+        val lease: LeaseId = stored.lease ?: return Outcome.Failure(ControlPlaneFailure.Missing)
+        return when (val kept = parts().client.keepAlive(lease)) {
+            is Outcome.Success -> Outcome.Success(Unit)
+            is Outcome.Failure -> Outcome.Failure(failureOf(kept.failure))
+        }
+    }
+
+    private suspend fun <R> owned(
+        name: String,
+        verb: ControlPlaneVerb,
+        block: suspend (Stored<ControlPlaneInstance>) -> Outcome<R, ControlPlaneFailure>,
+    ): Outcome<R, ControlPlaneFailure> {
+        val found = parts()
+        val caller = found.authorizer.callerOf(currentPrincipal()?.id)
+        val isGranted = found.authorizer.allows(caller, ControlPlaneKind.INSTANCES, verb)
+        return when (val read = found.instances.get(name)) {
+            is Outcome.Success -> permitted(
+                isGranted || caller?.service == read.value.resource.spec.service,
+            ) { block(read.value) }
+
+            is Outcome.Failure -> Outcome.Failure(read.failure.takeIf { isGranted } ?: ControlPlaneFailure.Denied)
+        }
+    }
+
+    private suspend fun <R> permitted(
+        isAllowed: Boolean,
+        block: suspend () -> Outcome<R, ControlPlaneFailure>,
+    ): Outcome<R, ControlPlaneFailure> {
+        if (!isAllowed) return Outcome.Failure(ControlPlaneFailure.Denied)
+        return block()
+    }
+
+    private suspend fun isAllowed(caller: Caller?, service: String, verb: ControlPlaneVerb): Boolean =
+        caller?.service == service || parts().authorizer.allows(caller, ControlPlaneKind.INSTANCES, verb)
+}

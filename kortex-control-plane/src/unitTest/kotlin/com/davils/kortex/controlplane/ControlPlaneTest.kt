@@ -1,0 +1,144 @@
+/*
+ * Copyright 2026 Davils
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.davils.kortex.controlplane
+
+import com.davils.kore.core.outcome.failureOrNull
+import com.davils.kore.core.outcome.getOrNull
+import com.davils.kore.core.validation.report.ValidationException
+import com.davils.kortex.controlplane.api.model.ControlPlaneKind
+import com.davils.kortex.controlplane.api.model.ControlPlaneVerb
+import com.davils.kortex.controlplane.fixture.OPERATOR
+import com.davils.kortex.controlplane.fixture.ORDERS
+import com.davils.kortex.controlplane.fixture.TRUST_DOMAIN
+import com.davils.kortex.controlplane.fixture.bindingOf
+import com.davils.kortex.controlplane.fixture.policyOf
+import com.davils.kortex.controlplane.fixture.roleOf
+import com.davils.kortex.store.Store
+import com.davils.kortex.testing.withTestService
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+
+private fun refusalsOf(configure: ControlPlaneBuilder.() -> Unit): List<String> {
+    val builder = ControlPlaneBuilder()
+    builder.configure()
+    return builder.validate().errors.map { violation -> violation.path.toString() }
+}
+
+private const val SPEC_TIMEOUT: Long = 60_000L
+private const val OBSERVER: String = "observer"
+
+class ControlPlaneTest : FunSpec({
+    timeout = SPEC_TIMEOUT
+
+    context("the description of a control plane") {
+        test("needs a trust domain, admins of it and durations within their ranges") {
+            refusalsOf { } shouldBe listOf("trustDomain")
+            refusalsOf {
+                trustDomain = TRUST_DOMAIN
+                admin("spiffe://foreign.test/service/operator", "not an id")
+                instanceTtl = Duration.ZERO
+                leadership = ControlPlaneBuilder.MAX_LEADERSHIP + 1.milliseconds
+            } shouldContainExactlyInAnyOrder listOf("admins", "instanceTtl", "leadership")
+            refusalsOf {
+                trustDomain = TRUST_DOMAIN
+                admin(OPERATOR)
+                instanceTtl = ControlPlaneBuilder.MAX_INSTANCE_TTL
+                leadership = ControlPlaneBuilder.MIN_LEADERSHIP
+            } shouldBe emptyList()
+            refusalsOf {
+                trustDomain = TRUST_DOMAIN
+                instanceTtl = ControlPlaneBuilder.MAX_INSTANCE_TTL + 1.milliseconds
+                leadership = Duration.ZERO
+            } shouldContainExactlyInAnyOrder listOf("instanceTtl", "leadership")
+            val unvalidated = ControlPlaneConfiguration(
+                trustDomain = null,
+                admins = emptySet(),
+                instanceTtl = Duration.ZERO,
+                leadership = Duration.ZERO,
+            )
+            unvalidated.toString() shouldBe "ControlPlaneConfiguration(, admins=0)"
+            shouldThrow<IllegalStateException> { unvalidated.trustDomainOrThrow() }
+        }
+
+        test("hands out what it describes and refuses every change once evaluated") {
+            val builder = ControlPlaneBuilder()
+            builder.trustDomain = TRUST_DOMAIN
+            builder.admin(OPERATOR)
+            val configuration = builder.build()
+            listOf(configuration.instanceTtl, configuration.leadership) shouldBe
+                listOf(ControlPlaneBuilder.DEFAULT_INSTANCE_TTL, ControlPlaneBuilder.DEFAULT_LEADERSHIP)
+            configuration.toString() shouldBe "ControlPlaneConfiguration($TRUST_DOMAIN, admins=1)"
+            val described = ControlPlaneBuilder().validate()
+            described.errors.size shouldBe 1
+            shouldThrow<IllegalStateException> { builder.trustDomain = "" }
+            shouldThrow<IllegalStateException> { builder.instanceTtl = Duration.ZERO }
+            shouldThrow<IllegalStateException> { builder.leadership = Duration.ZERO }
+            shouldThrow<IllegalStateException> { builder.admin(OPERATOR) }
+        }
+    }
+
+    context("the plugin") {
+        test("needs a store and hands its service the registry to write the first resources with") {
+            shouldThrow<ValidationException> {
+                withTestService(
+                    configure = { install(ControlPlane) { trustDomain = TRUST_DOMAIN } },
+                ) { }
+            }
+            withTestService(configure = {
+                install(Store) { }
+                install(ControlPlane) { trustDomain = TRUST_DOMAIN }
+            }) { tested ->
+                val registry = checkNotNull(tested.plugin(ControlPlane))
+                registry.toString() shouldContain TRUST_DOMAIN
+                val checked2 = registry
+                    .put(
+                        roleOf(OBSERVER, ControlPlaneKind.INSTANCES, ControlPlaneVerb.LIST),
+                    )
+                checkNotNull(checked2.getOrNull()).metadata.name shouldBe OBSERVER
+                val checked1 = registry
+                    .put(
+                        bindingOf(name = "observe", role = OBSERVER, subject = OPERATOR),
+                    )
+                checked1.failureOrNull() shouldBe null
+                registry.put(policyOf("policy")).failureOrNull() shouldBe null
+                registry.endpoints(ORDERS).failureOrNull() shouldBe ControlPlaneFailure.Missing
+                registry.instances().getOrNull() shouldBe emptyList()
+                registry.configuration.trustDomain?.name shouldBe TRUST_DOMAIN
+            }
+        }
+    }
+
+    context("the failures") {
+        test("name themselves") {
+            val failures = listOf(
+                ControlPlaneFailure.Invalid,
+                ControlPlaneFailure.Denied,
+                ControlPlaneFailure.Missing,
+                ControlPlaneFailure.Conflict,
+                ControlPlaneFailure.Unavailable,
+            )
+            failures.map(
+                ControlPlaneFailure::toString,
+            ) shouldBe listOf("Invalid", "Denied", "Missing", "Conflict", "Unavailable")
+        }
+    }
+})

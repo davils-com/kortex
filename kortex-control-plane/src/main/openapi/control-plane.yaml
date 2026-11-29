@@ -1,0 +1,942 @@
+#
+# Copyright 2026 Davils
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+openapi: 3.2.0
+info:
+  title: Kortex Control Plane API
+  version: 1.0.0
+  summary: The registry of a mesh of Kortex in the manner of Kubernetes.
+  description: >-
+    The control plane keeps the resources of a mesh in its replicated store: the instances of its services, the
+    endpoints of each service that an elected controller derives from the ready instances, and the roles, role bindings
+    and access policies that say who may do what. Every resource has a resource version, the revision of the store it
+    was last written at; a write names it to replace exactly that version, and a list followed by a watch from its
+    revision sees every change. Every call is authorized for the SPIFFE id of the caller: an instance is written only by
+    the service it names, every service of the trust domain reads the endpoints and the access policies, and everything
+    else needs a role binding, so that the control plane denies by default. It is served on the mesh only.
+  license:
+    name: Apache License 2.0
+    identifier: Apache-2.0
+tags:
+  - name: instances
+    summary: Instances
+    description: The instances of the services, kept while they send heartbeats.
+  - name: endpoints
+    summary: Endpoints
+    description: The ready instances of every service.
+  - name: access
+    summary: Access
+    description: Who may do what in the control plane and on the mesh.
+paths:
+  /control-plane/instances:
+    get:
+      operationId: listInstances
+      tags: [instances]
+      summary: Lists every Instance with the revision it was read at.
+      responses:
+        '200':
+          description: The Instances.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstanceList'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /control-plane/instances/watch:
+    get:
+      operationId: watchInstances
+      tags: [instances]
+      summary: Sends every change of the Instances after a revision.
+      description: >-
+        Sends every change after the revision as server-sent events, from the next change without one. A list followed
+        by a watch from its revision sees every change. The stream ends with an event of the type cancelled when the
+        control plane refuses or ends the watch, such as for a compacted revision; the caller lists again then.
+      parameters:
+        - name: resourceVersion
+          in: query
+          schema:
+            $ref: '#/components/schemas/ResourceVersion'
+      responses:
+        '200':
+          description: The changes.
+          content:
+            text/event-stream:
+              itemSchema:
+                $ref: '#/components/schemas/InstanceEvent'
+        '403':
+          $ref: '#/components/responses/Denied'
+  /control-plane/instances/{name}:
+    parameters:
+      - $ref: '#/components/parameters/Name'
+    get:
+      operationId: getInstance
+      tags: [instances]
+      summary: Returns one Instance.
+      responses:
+        '200':
+          description: The Instance.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Instance'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    put:
+      operationId: putInstance
+      tags: [instances]
+      summary: Creates the Instance, or replaces it when its resource version is the current one.
+      description: >-
+        Without a resource version the Instance is created and the call fails with a conflict when it exists; with one it
+        replaces the Instance of exactly that version.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Instance'
+      responses:
+        '200':
+          description: The Instance as it was written, with its new resource version.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Instance'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    delete:
+      operationId: deleteInstance
+      tags: [instances]
+      summary: Deletes the Instance, only of the given resource version when one is named.
+      parameters:
+        - name: resourceVersion
+          in: query
+          schema:
+            $ref: '#/components/schemas/ResourceVersion'
+      responses:
+        '204':
+          description: The Instance was deleted.
+        '403':
+          $ref: '#/components/responses/Denied'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /control-plane/instances/{name}/heartbeat:
+    parameters:
+      - $ref: '#/components/parameters/Name'
+    post:
+      operationId: heartbeatInstance
+      tags: [instances]
+      summary: Keeps the instance for another time to live.
+      responses:
+        '204':
+          description: The instance is kept.
+        '403':
+          $ref: '#/components/responses/Denied'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /control-plane/endpointslices:
+    get:
+      operationId: listEndpointSlices
+      tags: [endpoints]
+      summary: Lists every EndpointSlice with the revision it was read at.
+      responses:
+        '200':
+          description: The EndpointSlices.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EndpointSliceList'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /control-plane/endpointslices/watch:
+    get:
+      operationId: watchEndpointSlices
+      tags: [endpoints]
+      summary: Sends every change of the EndpointSlices after a revision.
+      description: >-
+        Sends every change after the revision as server-sent events, from the next change without one. A list followed
+        by a watch from its revision sees every change. The stream ends with an event of the type cancelled when the
+        control plane refuses or ends the watch, such as for a compacted revision; the caller lists again then.
+      parameters:
+        - name: resourceVersion
+          in: query
+          schema:
+            $ref: '#/components/schemas/ResourceVersion'
+      responses:
+        '200':
+          description: The changes.
+          content:
+            text/event-stream:
+              itemSchema:
+                $ref: '#/components/schemas/EndpointSliceEvent'
+        '403':
+          $ref: '#/components/responses/Denied'
+  /control-plane/endpointslices/{name}:
+    parameters:
+      - $ref: '#/components/parameters/Name'
+    get:
+      operationId: getEndpointSlice
+      tags: [endpoints]
+      summary: Returns one EndpointSlice.
+      responses:
+        '200':
+          description: The EndpointSlice.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EndpointSlice'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /control-plane/roles:
+    get:
+      operationId: listRoles
+      tags: [access]
+      summary: Lists every Role with the revision it was read at.
+      responses:
+        '200':
+          description: The Roles.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleList'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /control-plane/roles/watch:
+    get:
+      operationId: watchRoles
+      tags: [access]
+      summary: Sends every change of the Roles after a revision.
+      description: >-
+        Sends every change after the revision as server-sent events, from the next change without one. A list followed
+        by a watch from its revision sees every change. The stream ends with an event of the type cancelled when the
+        control plane refuses or ends the watch, such as for a compacted revision; the caller lists again then.
+      parameters:
+        - name: resourceVersion
+          in: query
+          schema:
+            $ref: '#/components/schemas/ResourceVersion'
+      responses:
+        '200':
+          description: The changes.
+          content:
+            text/event-stream:
+              itemSchema:
+                $ref: '#/components/schemas/RoleEvent'
+        '403':
+          $ref: '#/components/responses/Denied'
+  /control-plane/roles/{name}:
+    parameters:
+      - $ref: '#/components/parameters/Name'
+    get:
+      operationId: getRole
+      tags: [access]
+      summary: Returns one Role.
+      responses:
+        '200':
+          description: The Role.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Role'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    put:
+      operationId: putRole
+      tags: [access]
+      summary: Creates the Role, or replaces it when its resource version is the current one.
+      description: >-
+        Without a resource version the Role is created and the call fails with a conflict when it exists; with one it
+        replaces the Role of exactly that version.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Role'
+      responses:
+        '200':
+          description: The Role as it was written, with its new resource version.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Role'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    delete:
+      operationId: deleteRole
+      tags: [access]
+      summary: Deletes the Role, only of the given resource version when one is named.
+      parameters:
+        - name: resourceVersion
+          in: query
+          schema:
+            $ref: '#/components/schemas/ResourceVersion'
+      responses:
+        '204':
+          description: The Role was deleted.
+        '403':
+          $ref: '#/components/responses/Denied'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /control-plane/rolebindings:
+    get:
+      operationId: listRoleBindings
+      tags: [access]
+      summary: Lists every RoleBinding with the revision it was read at.
+      responses:
+        '200':
+          description: The RoleBindings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleBindingList'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /control-plane/rolebindings/watch:
+    get:
+      operationId: watchRoleBindings
+      tags: [access]
+      summary: Sends every change of the RoleBindings after a revision.
+      description: >-
+        Sends every change after the revision as server-sent events, from the next change without one. A list followed
+        by a watch from its revision sees every change. The stream ends with an event of the type cancelled when the
+        control plane refuses or ends the watch, such as for a compacted revision; the caller lists again then.
+      parameters:
+        - name: resourceVersion
+          in: query
+          schema:
+            $ref: '#/components/schemas/ResourceVersion'
+      responses:
+        '200':
+          description: The changes.
+          content:
+            text/event-stream:
+              itemSchema:
+                $ref: '#/components/schemas/RoleBindingEvent'
+        '403':
+          $ref: '#/components/responses/Denied'
+  /control-plane/rolebindings/{name}:
+    parameters:
+      - $ref: '#/components/parameters/Name'
+    get:
+      operationId: getRoleBinding
+      tags: [access]
+      summary: Returns one RoleBinding.
+      responses:
+        '200':
+          description: The RoleBinding.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleBinding'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    put:
+      operationId: putRoleBinding
+      tags: [access]
+      summary: Creates the RoleBinding, or replaces it when its resource version is the current one.
+      description: >-
+        Without a resource version the RoleBinding is created and the call fails with a conflict when it exists; with one it
+        replaces the RoleBinding of exactly that version.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleBinding'
+      responses:
+        '200':
+          description: The RoleBinding as it was written, with its new resource version.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleBinding'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    delete:
+      operationId: deleteRoleBinding
+      tags: [access]
+      summary: Deletes the RoleBinding, only of the given resource version when one is named.
+      parameters:
+        - name: resourceVersion
+          in: query
+          schema:
+            $ref: '#/components/schemas/ResourceVersion'
+      responses:
+        '204':
+          description: The RoleBinding was deleted.
+        '403':
+          $ref: '#/components/responses/Denied'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /control-plane/accesspolicies:
+    get:
+      operationId: listAccessPolicies
+      tags: [access]
+      summary: Lists every AccessPolicy with the revision it was read at.
+      responses:
+        '200':
+          description: The AccessPolicies.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessPolicyList'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /control-plane/accesspolicies/watch:
+    get:
+      operationId: watchAccessPolicies
+      tags: [access]
+      summary: Sends every change of the AccessPolicies after a revision.
+      description: >-
+        Sends every change after the revision as server-sent events, from the next change without one. A list followed
+        by a watch from its revision sees every change. The stream ends with an event of the type cancelled when the
+        control plane refuses or ends the watch, such as for a compacted revision; the caller lists again then.
+      parameters:
+        - name: resourceVersion
+          in: query
+          schema:
+            $ref: '#/components/schemas/ResourceVersion'
+      responses:
+        '200':
+          description: The changes.
+          content:
+            text/event-stream:
+              itemSchema:
+                $ref: '#/components/schemas/AccessPolicyEvent'
+        '403':
+          $ref: '#/components/responses/Denied'
+  /control-plane/accesspolicies/{name}:
+    parameters:
+      - $ref: '#/components/parameters/Name'
+    get:
+      operationId: getAccessPolicy
+      tags: [access]
+      summary: Returns one AccessPolicy.
+      responses:
+        '200':
+          description: The AccessPolicy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessPolicy'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    put:
+      operationId: putAccessPolicy
+      tags: [access]
+      summary: Creates the AccessPolicy, or replaces it when its resource version is the current one.
+      description: >-
+        Without a resource version the AccessPolicy is created and the call fails with a conflict when it exists; with one it
+        replaces the AccessPolicy of exactly that version.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccessPolicy'
+      responses:
+        '200':
+          description: The AccessPolicy as it was written, with its new resource version.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessPolicy'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    delete:
+      operationId: deleteAccessPolicy
+      tags: [access]
+      summary: Deletes the AccessPolicy, only of the given resource version when one is named.
+      parameters:
+        - name: resourceVersion
+          in: query
+          schema:
+            $ref: '#/components/schemas/ResourceVersion'
+      responses:
+        '204':
+          description: The AccessPolicy was deleted.
+        '403':
+          $ref: '#/components/responses/Denied'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+components:
+  parameters:
+    Name:
+      name: name
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Name'
+  responses:
+    Invalid:
+      description: The resource breaks a rule, such as an instance of another service than the caller.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Denied:
+      description: The caller may not do this.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Missing:
+      description: The resource does not exist.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: The resource exists already or was written since the version the call names.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unavailable:
+      description: The control plane cannot act now, such as when its store has no leader.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Name:
+      type: string
+      description: The name of a resource, a label of the domain name system.
+      pattern: '^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$'
+      minLength: 1
+      maxLength: 63
+    ResourceVersion:
+      type: integer
+      format: int64
+      minimum: 1
+      description: The revision of the store a resource was last written at.
+    Labels:
+      type: object
+      maxProperties: 32
+      additionalProperties:
+        type: string
+        maxLength: 256
+    Metadata:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name:
+          $ref: '#/components/schemas/Name'
+        resourceVersion:
+          $ref: '#/components/schemas/ResourceVersion'
+        labels:
+          $ref: '#/components/schemas/Labels'
+    MeshEndpoint:
+      type: object
+      required: [host, port]
+      additionalProperties: false
+      properties:
+        host:
+          type: string
+          minLength: 1
+          maxLength: 253
+        port:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 65535
+    Endpoint:
+      type: object
+      required: [instance]
+      additionalProperties: false
+      description: One instance of a service, as the mesh and the same host reach it.
+      properties:
+        instance:
+          $ref: '#/components/schemas/Name'
+        mesh:
+          $ref: '#/components/schemas/MeshEndpoint'
+        ipc:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: The name of its IPC address, for services on the same host.
+        host:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: The host it runs on, so that a caller on the same host prefers IPC.
+    InstanceSpec:
+      type: object
+      required: [service, version, endpoint]
+      additionalProperties: false
+      properties:
+        service:
+          $ref: '#/components/schemas/Name'
+        version:
+          type: string
+          minLength: 1
+          maxLength: 128
+        endpoint:
+          $ref: '#/components/schemas/Endpoint'
+    InstanceStatus:
+      type: object
+      required: [ready]
+      additionalProperties: false
+      properties:
+        ready:
+          type: boolean
+    Instance:
+      type: object
+      required: [metadata, spec, status]
+      additionalProperties: false
+      description: >-
+        An instance of a service. Only the service it names may write it; it lives as long as the instance sends
+        heartbeats within its time to live.
+      properties:
+        metadata:
+          $ref: '#/components/schemas/Metadata'
+        spec:
+          $ref: '#/components/schemas/InstanceSpec'
+        status:
+          $ref: '#/components/schemas/InstanceStatus'
+        ttlSeconds:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 300
+    EndpointSlice:
+      type: object
+      required: [metadata, endpoints]
+      additionalProperties: false
+      description: The ready instances of the service the slice is named after.
+      properties:
+        metadata:
+          $ref: '#/components/schemas/Metadata'
+        endpoints:
+          type: array
+          maxItems: 1024
+          items:
+            $ref: '#/components/schemas/Endpoint'
+    Kind:
+      type: string
+      enum: [instances, endpointslices, roles, rolebindings, accesspolicies]
+    Verb:
+      type: string
+      enum: [get, list, watch, put, delete]
+    Rule:
+      type: object
+      required: [kinds, verbs]
+      additionalProperties: false
+      properties:
+        kinds:
+          type: array
+          minItems: 1
+          maxItems: 5
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Kind'
+        verbs:
+          type: array
+          minItems: 1
+          maxItems: 5
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Verb'
+    Role:
+      type: object
+      required: [metadata, rules]
+      additionalProperties: false
+      properties:
+        metadata:
+          $ref: '#/components/schemas/Metadata'
+        rules:
+          type: array
+          minItems: 1
+          maxItems: 32
+          items:
+            $ref: '#/components/schemas/Rule'
+    RoleBinding:
+      type: object
+      required: [metadata, role, subjects]
+      additionalProperties: false
+      properties:
+        metadata:
+          $ref: '#/components/schemas/Metadata'
+        role:
+          $ref: '#/components/schemas/Name'
+        subjects:
+          type: array
+          description: The SPIFFE ids that hold the role.
+          minItems: 1
+          maxItems: 64
+          items:
+            type: string
+            minLength: 1
+            maxLength: 2048
+    AccessPolicy:
+      type: object
+      required: [metadata, target, sources]
+      additionalProperties: false
+      description: The services that may call the target, and the operations they may call; none means every one.
+      properties:
+        metadata:
+          $ref: '#/components/schemas/Metadata'
+        target:
+          $ref: '#/components/schemas/Name'
+        sources:
+          type: array
+          minItems: 1
+          maxItems: 256
+          items:
+            $ref: '#/components/schemas/Name'
+        operations:
+          type: array
+          maxItems: 256
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+    EventType:
+      type: string
+      enum: [put, deleted, cancelled]
+    InstanceList:
+      type: object
+      required: [items, resourceVersion]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          maxItems: 10000
+          items:
+            $ref: '#/components/schemas/Instance'
+        resourceVersion:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The revision of the store the list was read at; a watch from it sees every later change.
+    InstanceEvent:
+      type: object
+      required: [type, resourceVersion]
+      additionalProperties: false
+      properties:
+        type:
+          $ref: '#/components/schemas/EventType'
+        resourceVersion:
+          type: integer
+          format: int64
+          minimum: 0
+        name:
+          $ref: '#/components/schemas/Name'
+        resource:
+          $ref: '#/components/schemas/Instance'
+    EndpointSliceList:
+      type: object
+      required: [items, resourceVersion]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          maxItems: 10000
+          items:
+            $ref: '#/components/schemas/EndpointSlice'
+        resourceVersion:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The revision of the store the list was read at; a watch from it sees every later change.
+    EndpointSliceEvent:
+      type: object
+      required: [type, resourceVersion]
+      additionalProperties: false
+      properties:
+        type:
+          $ref: '#/components/schemas/EventType'
+        resourceVersion:
+          type: integer
+          format: int64
+          minimum: 0
+        name:
+          $ref: '#/components/schemas/Name'
+        resource:
+          $ref: '#/components/schemas/EndpointSlice'
+    RoleList:
+      type: object
+      required: [items, resourceVersion]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          maxItems: 10000
+          items:
+            $ref: '#/components/schemas/Role'
+        resourceVersion:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The revision of the store the list was read at; a watch from it sees every later change.
+    RoleEvent:
+      type: object
+      required: [type, resourceVersion]
+      additionalProperties: false
+      properties:
+        type:
+          $ref: '#/components/schemas/EventType'
+        resourceVersion:
+          type: integer
+          format: int64
+          minimum: 0
+        name:
+          $ref: '#/components/schemas/Name'
+        resource:
+          $ref: '#/components/schemas/Role'
+    RoleBindingList:
+      type: object
+      required: [items, resourceVersion]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          maxItems: 10000
+          items:
+            $ref: '#/components/schemas/RoleBinding'
+        resourceVersion:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The revision of the store the list was read at; a watch from it sees every later change.
+    RoleBindingEvent:
+      type: object
+      required: [type, resourceVersion]
+      additionalProperties: false
+      properties:
+        type:
+          $ref: '#/components/schemas/EventType'
+        resourceVersion:
+          type: integer
+          format: int64
+          minimum: 0
+        name:
+          $ref: '#/components/schemas/Name'
+        resource:
+          $ref: '#/components/schemas/RoleBinding'
+    AccessPolicyList:
+      type: object
+      required: [items, resourceVersion]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          maxItems: 10000
+          items:
+            $ref: '#/components/schemas/AccessPolicy'
+        resourceVersion:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The revision of the store the list was read at; a watch from it sees every later change.
+    AccessPolicyEvent:
+      type: object
+      required: [type, resourceVersion]
+      additionalProperties: false
+      properties:
+        type:
+          $ref: '#/components/schemas/EventType'
+        resourceVersion:
+          type: integer
+          format: int64
+          minimum: 0
+        name:
+          $ref: '#/components/schemas/Name'
+        resource:
+          $ref: '#/components/schemas/AccessPolicy'
+    ErrorCode:
+      type: string
+      enum: [invalid, denied, missing, conflict, unavailable]
+    Error:
+      type: object
+      required: [code]
+      additionalProperties: false
+      description: Why the control plane refused a request.
+      properties:
+        code:
+          $ref: '#/components/schemas/ErrorCode'

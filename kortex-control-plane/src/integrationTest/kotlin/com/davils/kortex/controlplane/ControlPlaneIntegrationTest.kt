@@ -1,0 +1,192 @@
+/*
+ * Copyright 2026 Davils
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.davils.kortex.controlplane
+
+import com.davils.kapi.runtime.client.call.apiCall
+import com.davils.kapi.runtime.client.stream.StreamEvent
+import com.davils.kapi.runtime.client.stream.events
+import com.davils.konnect.core.port.Port
+import com.davils.kortex.client.ServiceClients
+import com.davils.kortex.controlplane.api.client.ControlPlaneAccessClient
+import com.davils.kortex.controlplane.api.client.ControlPlaneEndpointsClient
+import com.davils.kortex.controlplane.api.client.ControlPlaneInstancesClient
+import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSliceEvent
+import com.davils.kortex.controlplane.api.model.ControlPlaneKind
+import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
+import com.davils.kortex.controlplane.api.model.ControlPlaneRole
+import com.davils.kortex.controlplane.api.model.ControlPlaneRoleBinding
+import com.davils.kortex.controlplane.api.model.ControlPlaneRule
+import com.davils.kortex.controlplane.api.model.ControlPlaneVerb
+import com.davils.kortex.controlplane.api.operation.ControlPlaneGetEndpointSliceResult
+import com.davils.kortex.controlplane.api.operation.ControlPlaneHeartbeatInstanceResult
+import com.davils.kortex.controlplane.api.operation.ControlPlaneListEndpointSlicesResult
+import com.davils.kortex.controlplane.api.operation.ControlPlaneListInstancesResult
+import com.davils.kortex.controlplane.api.operation.ControlPlanePutInstanceResult
+import com.davils.kortex.controlplane.api.operation.ControlPlanePutRoleBindingResult
+import com.davils.kortex.controlplane.api.operation.ControlPlanePutRoleResult
+import com.davils.kortex.controlplane.fixture.CONTROL_PLANE
+import com.davils.kortex.controlplane.fixture.LOOPBACK
+import com.davils.kortex.controlplane.fixture.OPERATOR
+import com.davils.kortex.controlplane.fixture.ORDERS
+import com.davils.kortex.controlplane.fixture.PAYMENTS
+import com.davils.kortex.controlplane.fixture.instanceOf
+import com.davils.kortex.controlplane.fixture.withCaller
+import com.davils.kortex.fixture.pki.TestPki
+import com.davils.kortex.fixture.pki.meshServer
+import com.davils.kortex.server.Server
+import com.davils.kortex.store.Store
+import com.davils.kortex.testing.withTestService
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeout
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+
+private const val SPEC_TIMEOUT: Long = 120_000L
+private const val OBSERVER_ROLE: String = "observer"
+private const val FIRST: String = "0193f0a0-0000-7000-8000-000000000001"
+private const val SECOND: String = "0193f0a0-0000-7000-8000-000000000002"
+
+private val patience = 20.seconds
+private val poll = 100.milliseconds
+
+private suspend fun <R> withControlPlane(pki: TestPki, block: suspend (Int) -> R): R {
+    val tls = pki.meshServer(CONTROL_PLANE)
+    return withTestService(name = CONTROL_PLANE, configure = {
+        install(Server) {
+            drainTimeout = 1.seconds
+            mesh {
+                host = LOOPBACK
+                port = Port(0)
+                this.tls = tls
+            }
+        }
+        install(Store) { }
+        install(ControlPlane) {
+            trustDomain = pki.trustDomain.name
+            admin(pki.idOf(OPERATOR).text)
+            leadership = 1.seconds
+        }
+    }) { tested -> block(checkNotNull(checkNotNull(tested.plugin(Server)).meshPort)) }
+}
+
+private suspend fun ServiceClients.endpointsOf(service: String): List<String> {
+    val found = ControlPlaneEndpointsClient(api(CONTROL_PLANE)).getEndpointSlice(service)
+    val slice = found as? ControlPlaneGetEndpointSliceResult.Ok ?: return emptyList()
+    return slice.body.endpoints.map { endpoint -> endpoint.instance }
+}
+
+private suspend fun ServiceClients.awaitEndpoints(service: String, expected: List<String>) {
+    withTimeout(patience) {
+        while (endpointsOf(service) != expected) delay(poll)
+    }
+}
+
+class ControlPlaneIntegrationTest : FunSpec({
+    timeout = SPEC_TIMEOUT
+
+    context("a service of the mesh") {
+        test("registers its instances, finds the endpoints of the ready ones and may do nothing else by default") {
+            val pki = TestPki.create()
+            withControlPlane(pki) { port ->
+                pki.withCaller(ORDERS, port) { clients ->
+                    val instances = ControlPlaneInstancesClient(clients.api(CONTROL_PLANE))
+                    val endpoints = ControlPlaneEndpointsClient(clients.api(CONTROL_PLANE))
+                    val watch = apiCall(
+                        operation = "watchEndpointSlices",
+                        method = "GET",
+                    ) { path("/control-plane/endpointslices/watch") }
+                    val events = clients.api(CONTROL_PLANE).events(ControlPlaneEndpointSliceEvent.serializer(), watch)
+                    val first = async {
+                        events
+                            .filterIsInstance<StreamEvent.Item<ControlPlaneEndpointSliceEvent>>()
+                            .first()
+                            .value
+                    }
+                    val checked4 = instances
+                        .putInstance(
+                            FIRST,
+                            instanceOf(name = FIRST, service = ORDERS),
+                        )
+                    checked4.shouldBeInstanceOf<ControlPlanePutInstanceResult.Ok>()
+                    instances.putInstance(SECOND, instanceOf(name = SECOND, service = ORDERS, isReady = false))
+                    clients.awaitEndpoints(ORDERS, listOf(FIRST))
+                    withTimeout(patience) { first.await().name shouldBe ORDERS }
+                    val checked3 = instances
+                        .heartbeatInstance(
+                            FIRST,
+                        )
+                    checked3.shouldBeInstanceOf<ControlPlaneHeartbeatInstanceResult.NoContent>()
+                    val checked2 = instances
+                        .putInstance(
+                            PAYMENTS,
+                            instanceOf(name = PAYMENTS, service = PAYMENTS),
+                        )
+                    checked2.shouldBeInstanceOf<ControlPlanePutInstanceResult.Forbidden>()
+                    instances.listInstances().shouldBeInstanceOf<ControlPlaneListInstancesResult.Forbidden>()
+                    endpoints.listEndpointSlices().shouldBeInstanceOf<ControlPlaneListEndpointSlicesResult.Ok>()
+                    instances.deleteInstance(FIRST)
+                    clients.awaitEndpoints(ORDERS, emptyList())
+                }
+            }
+        }
+
+        test("may do what a binding of an admin lets it do, and loses an instance that sends no heartbeat") {
+            val pki = TestPki.create()
+            withControlPlane(pki) { port ->
+                pki.withCaller(OPERATOR, port) { operator ->
+                    val access = ControlPlaneAccessClient(operator.api(CONTROL_PLANE))
+                    val rule = ControlPlaneRule(
+                        kinds = listOf(ControlPlaneKind.INSTANCES),
+                        verbs = listOf(ControlPlaneVerb.LIST),
+                    )
+                    val role = ControlPlaneRole(
+                        metadata = ControlPlaneMetadata(name = OBSERVER_ROLE),
+                        rules = listOf(rule),
+                    )
+                    access.putRole(OBSERVER_ROLE, role).shouldBeInstanceOf<ControlPlanePutRoleResult.Ok>()
+                    val binding = ControlPlaneRoleBinding(
+                        metadata = ControlPlaneMetadata(name = "orders-observe"),
+                        role = OBSERVER_ROLE,
+                        subjects = listOf(pki.idOf(ORDERS).text),
+                    )
+                    val checked1 = access
+                        .putRoleBinding(
+                            "orders-observe",
+                            binding,
+                        )
+                    checked1.shouldBeInstanceOf<ControlPlanePutRoleBindingResult.Ok>()
+                }
+                pki.withCaller(ORDERS, port) { clients ->
+                    val instances = ControlPlaneInstancesClient(clients.api(CONTROL_PLANE))
+                    instances.putInstance(FIRST, instanceOf(name = FIRST, service = ORDERS, ttlSeconds = 1))
+                    val listed1 = instances
+                        .listInstances()
+                        .shouldBeInstanceOf<ControlPlaneListInstancesResult.Ok>()
+                    listed1.body.items.size shouldBe 1
+                    clients.awaitEndpoints(ORDERS, listOf(FIRST))
+                    clients.awaitEndpoints(ORDERS, emptyList())
+                }
+            }
+        }
+    }
+})

@@ -1,0 +1,357 @@
+/*
+ * Copyright 2026 Davils
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.davils.kortex.controlplane.internal.api
+
+import com.davils.kore.core.outcome.Outcome
+import com.davils.kore.core.outcome.getOrNull
+import com.davils.kore.core.principal.principal
+import com.davils.kore.core.principal.withPrincipal
+import com.davils.kortex.controlplane.api.model.ControlPlaneEventType
+import com.davils.kortex.controlplane.api.model.ControlPlaneKind
+import com.davils.kortex.controlplane.api.model.ControlPlaneVerb
+import com.davils.kortex.controlplane.api.operation.ControlPlaneDeleteAccessPolicyResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlaneDeleteInstanceResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlaneDeleteRoleBindingResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlaneDeleteRoleResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlaneGetAccessPolicyResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlaneGetEndpointSliceResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlaneGetInstanceResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlaneGetRoleBindingResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlaneGetRoleResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlaneHeartbeatInstanceResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlaneListAccessPoliciesResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlaneListEndpointSlicesResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlaneListInstancesResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlaneListRoleBindingsResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlaneListRolesResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlanePutAccessPolicyResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlanePutInstanceResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlanePutRoleBindingResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlanePutRoleResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlaneWatchAccessPoliciesResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlaneWatchEndpointSlicesResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlaneWatchInstancesResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlaneWatchRoleBindingsResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlaneWatchRolesResponse
+import com.davils.kortex.controlplane.fixture.FIRST
+import com.davils.kortex.controlplane.fixture.OPERATOR
+import com.davils.kortex.controlplane.fixture.ORDERS_ID
+import com.davils.kortex.controlplane.fixture.PAYMENTS
+import com.davils.kortex.controlplane.fixture.PAYMENTS_ID
+import com.davils.kortex.controlplane.fixture.SECOND
+import com.davils.kortex.controlplane.fixture.bindingOf
+import com.davils.kortex.controlplane.fixture.instanceOf
+import com.davils.kortex.controlplane.fixture.policyOf
+import com.davils.kortex.controlplane.fixture.roleOf
+import com.davils.kortex.controlplane.fixture.withParts
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.flow.first
+
+private const val OBSERVER: String = "observer"
+private const val WRITER: String = "writer"
+
+private suspend fun <R> asOperator(block: suspend () -> R): R = withPrincipal(principal(OPERATOR)) { block() }
+
+private suspend fun <R> asOrders(block: suspend () -> R): R = withPrincipal(principal(ORDERS_ID)) { block() }
+
+private suspend fun <R> asPayments(block: suspend () -> R): R = withPrincipal(principal(PAYMENTS_ID)) { block() }
+
+private const val SPEC_TIMEOUT: Long = 60_000L
+
+class ApiTest : FunSpec({
+    timeout = SPEC_TIMEOUT
+
+    context("the instances") {
+        test("are written, renewed and removed by their own service and refused to every other one") {
+            withParts { parts, broken ->
+                val api = InstancesApi { parts }
+                asOrders {
+                    api.putInstance(
+                        FIRST,
+                        instanceOf(FIRST),
+                    )
+                }.shouldBeInstanceOf<ControlPlanePutInstanceResponse.Ok>()
+                val written = asOrders {
+                    api.getInstance(
+                        FIRST,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneGetInstanceResponse.Ok>().body
+                asOrders { api.putInstance(FIRST, written) }.shouldBeInstanceOf<ControlPlanePutInstanceResponse.Ok>()
+                asOrders {
+                    api.putInstance(
+                        FIRST,
+                        written,
+                    )
+                }.shouldBeInstanceOf<ControlPlanePutInstanceResponse.Conflict>()
+                asOrders {
+                    api.putInstance(
+                        SECOND,
+                        instanceOf(FIRST),
+                    )
+                }.shouldBeInstanceOf<ControlPlanePutInstanceResponse.BadRequest>()
+                asPayments { api.putInstance(FIRST, instanceOf(FIRST, service = PAYMENTS)) }
+                    .shouldBeInstanceOf<ControlPlanePutInstanceResponse.Forbidden>()
+                asOrders { api.putInstance(PAYMENTS, instanceOf(PAYMENTS, service = PAYMENTS)) }
+                    .shouldBeInstanceOf<ControlPlanePutInstanceResponse.Forbidden>()
+                asPayments { api.getInstance(FIRST) }.shouldBeInstanceOf<ControlPlaneGetInstanceResponse.Forbidden>()
+                asPayments { api.getInstance(SECOND) }.shouldBeInstanceOf<ControlPlaneGetInstanceResponse.Forbidden>()
+                asOperator { api.getInstance(SECOND) }.shouldBeInstanceOf<ControlPlaneGetInstanceResponse.NotFound>()
+                asOrders {
+                    api.heartbeatInstance(
+                        FIRST,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneHeartbeatInstanceResponse.NoContent>()
+                asPayments {
+                    api.heartbeatInstance(
+                        FIRST,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneHeartbeatInstanceResponse.Forbidden>()
+                asOrders { api.listInstances() }.shouldBeInstanceOf<ControlPlaneListInstancesResponse.Forbidden>()
+                val listed1 = asOperator { api.listInstances() }
+                    .shouldBeInstanceOf<ControlPlaneListInstancesResponse.Ok>()
+                listed1.body.items.size shouldBe 1
+                asOrders { api.watchInstances(null) }.shouldBeInstanceOf<ControlPlaneWatchInstancesResponse.Forbidden>()
+                val watched = asOperator {
+                    api.watchInstances(
+                        0L,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneWatchInstancesResponse.Ok>()
+                watched.items.first().name shouldBe FIRST
+                broken.failing = setOf("grant")
+                asOrders {
+                    api.putInstance(
+                        SECOND,
+                        instanceOf(SECOND),
+                    )
+                }.shouldBeInstanceOf<ControlPlanePutInstanceResponse.ServiceUnavailable>()
+                broken.failing = setOf("keepAlive")
+                asOrders {
+                    api.heartbeatInstance(
+                        FIRST,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneHeartbeatInstanceResponse.ServiceUnavailable>()
+                broken.failing = setOf("range")
+                asOperator { api.listInstances() }
+                    .shouldBeInstanceOf<ControlPlaneListInstancesResponse.ServiceUnavailable>()
+                asOperator {
+                    api.getInstance(
+                        FIRST,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneGetInstanceResponse.ServiceUnavailable>()
+                broken.failing = emptySet()
+                asPayments {
+                    api.deleteInstance(
+                        FIRST,
+                        null,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneDeleteInstanceResponse.Forbidden>()
+                asOrders {
+                    api.deleteInstance(
+                        FIRST,
+                        1L,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneDeleteInstanceResponse.Conflict>()
+                asOrders {
+                    api.deleteInstance(
+                        FIRST,
+                        null,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneDeleteInstanceResponse.NoContent>()
+                asOperator {
+                    api.deleteInstance(
+                        FIRST,
+                        null,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneDeleteInstanceResponse.NotFound>()
+                val checked2 = parts.instances
+                    .put(
+                        instanceOf(SECOND),
+                    )
+                checked2.shouldBeInstanceOf<Outcome.Success<*>>()
+                asOrders {
+                    api.heartbeatInstance(
+                        SECOND,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneHeartbeatInstanceResponse.NotFound>()
+                asOrders {
+                    api.putInstance(
+                        SECOND,
+                        instanceOf(SECOND),
+                    )
+                }.shouldBeInstanceOf<ControlPlanePutInstanceResponse.Conflict>()
+                val kept = asOrders {
+                    api.getInstance(
+                        SECOND,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneGetInstanceResponse.Ok>().body
+                asOrders { api.putInstance(SECOND, kept) }.shouldBeInstanceOf<ControlPlanePutInstanceResponse.Ok>()
+                val checked1 = api
+                    .putInstance(
+                        FIRST,
+                        instanceOf(FIRST),
+                    )
+                checked1.shouldBeInstanceOf<ControlPlanePutInstanceResponse.Forbidden>()
+                api.getInstance(SECOND).shouldBeInstanceOf<ControlPlaneGetInstanceResponse.Forbidden>()
+                api.getInstance(FIRST).shouldBeInstanceOf<ControlPlaneGetInstanceResponse.Forbidden>()
+                val current = checkNotNull(parts.client.status().getOrNull()).revision
+                parts.client.compact(current)
+                val cancelled = asOperator {
+                    api.watchInstances(
+                        0L,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneWatchInstancesResponse.Ok>()
+                cancelled.items.first().type shouldBe ControlPlaneEventType.CANCELLED
+                broken.isBroken = true
+                asOperator {
+                    api.deleteInstance(
+                        SECOND,
+                        null,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneDeleteInstanceResponse.ServiceUnavailable>()
+            }
+        }
+    }
+
+    context("the endpoints") {
+        test("are read by every service of the trust domain and by nobody else") {
+            withParts { parts, broken ->
+                val api = EndpointsApi { parts }
+                api.listEndpointSlices().shouldBeInstanceOf<ControlPlaneListEndpointSlicesResponse.Forbidden>()
+                asOrders { api.listEndpointSlices() }.shouldBeInstanceOf<ControlPlaneListEndpointSlicesResponse.Ok>()
+                asOrders {
+                    api.getEndpointSlice(
+                        PAYMENTS,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneGetEndpointSliceResponse.NotFound>()
+                asOrders {
+                    api.watchEndpointSlices(
+                        null,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneWatchEndpointSlicesResponse.Ok>()
+                withPrincipal(principal("spiffe://foreign.test/service/orders")) { api.watchEndpointSlices(null) }
+                    .shouldBeInstanceOf<ControlPlaneWatchEndpointSlicesResponse.Forbidden>()
+                broken.isBroken = true
+                asOrders { api.listEndpointSlices() }
+                    .shouldBeInstanceOf<ControlPlaneListEndpointSlicesResponse.ServiceUnavailable>()
+            }
+        }
+    }
+
+    context("the roles, bindings and policies") {
+        test("are written by an admin, let a bound service do what its role names and are read by nobody else") {
+            withParts { parts, broken ->
+                val api = AccessApi { parts }
+                val role = roleOf(OBSERVER, ControlPlaneKind.ROLES, ControlPlaneVerb.LIST)
+                asOrders { api.putRole(OBSERVER, role) }.shouldBeInstanceOf<ControlPlanePutRoleResponse.Forbidden>()
+                asOperator { api.putRole(OBSERVER, role) }.shouldBeInstanceOf<ControlPlanePutRoleResponse.Ok>()
+                asOperator { api.putRole(OBSERVER, role) }.shouldBeInstanceOf<ControlPlanePutRoleResponse.Conflict>()
+                asOperator { api.putRole("other", role) }.shouldBeInstanceOf<ControlPlanePutRoleResponse.BadRequest>()
+                asOrders { api.listRoles() }.shouldBeInstanceOf<ControlPlaneListRolesResponse.Forbidden>()
+                val binding = bindingOf(name = OBSERVER, role = OBSERVER, subject = ORDERS_ID)
+                asOperator {
+                    api.putRoleBinding(
+                        OBSERVER,
+                        binding,
+                    )
+                }.shouldBeInstanceOf<ControlPlanePutRoleBindingResponse.Ok>()
+                val listed2 = asOrders { api.listRoles() }.shouldBeInstanceOf<ControlPlaneListRolesResponse.Ok>()
+                listed2.body.items.size shouldBe 1
+                asOrders { api.getRole(OBSERVER) }.shouldBeInstanceOf<ControlPlaneGetRoleResponse.Forbidden>()
+                asOperator { api.getRole(OBSERVER) }.shouldBeInstanceOf<ControlPlaneGetRoleResponse.Ok>()
+                asOperator { api.watchRoles(null) }.shouldBeInstanceOf<ControlPlaneWatchRolesResponse.Ok>()
+                asOperator { api.listRoleBindings() }.shouldBeInstanceOf<ControlPlaneListRoleBindingsResponse.Ok>()
+                asOperator { api.getRoleBinding(OBSERVER) }.shouldBeInstanceOf<ControlPlaneGetRoleBindingResponse.Ok>()
+                asOperator {
+                    api.watchRoleBindings(
+                        null,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneWatchRoleBindingsResponse.Ok>()
+                val policy = policyOf(OBSERVER)
+                asOperator {
+                    api.putAccessPolicy(
+                        OBSERVER,
+                        policy,
+                    )
+                }.shouldBeInstanceOf<ControlPlanePutAccessPolicyResponse.Ok>()
+                asPayments { api.listAccessPolicies() }.shouldBeInstanceOf<ControlPlaneListAccessPoliciesResponse.Ok>()
+                asPayments {
+                    api.getAccessPolicy(
+                        OBSERVER,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneGetAccessPolicyResponse.Ok>()
+                asPayments {
+                    api.watchAccessPolicies(
+                        null,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneWatchAccessPoliciesResponse.Ok>()
+                asPayments {
+                    api.deleteAccessPolicy(
+                        OBSERVER,
+                        null,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneDeleteAccessPolicyResponse.Forbidden>()
+                asOperator {
+                    api.deleteAccessPolicy(
+                        OBSERVER,
+                        null,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneDeleteAccessPolicyResponse.NoContent>()
+                asOperator {
+                    api.deleteRoleBinding(
+                        OBSERVER,
+                        null,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneDeleteRoleBindingResponse.NoContent>()
+                asOperator {
+                    api.deleteRole(
+                        OBSERVER,
+                        null,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneDeleteRoleResponse.NoContent>()
+                asOperator {
+                    api.deleteRole(
+                        OBSERVER,
+                        null,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneDeleteRoleResponse.NotFound>()
+                val writer = roleOf(WRITER, ControlPlaneKind.ROLES, ControlPlaneVerb.PUT)
+                asOperator { api.putRole(WRITER, writer) }
+                asOperator {
+                    api.putRoleBinding(
+                        WRITER,
+                        bindingOf(name = WRITER, role = WRITER, subject = ORDERS_ID),
+                    )
+                }
+                asOrders { api.listRoles() }.shouldBeInstanceOf<ControlPlaneListRolesResponse.Forbidden>()
+                asOrders { api.listRoleBindings() }.shouldBeInstanceOf<ControlPlaneListRoleBindingsResponse.Forbidden>()
+                broken.rangesBeforeFailure = 1
+                asOrders { api.listRoles() }.shouldBeInstanceOf<ControlPlaneListRolesResponse.Forbidden>()
+                broken.rangesBeforeFailure = 0
+                asOrders { api.listRoles() }.shouldBeInstanceOf<ControlPlaneListRolesResponse.Forbidden>()
+                broken.rangesBeforeFailure = Int.MAX_VALUE
+                val callers = listOf(
+                    "spiffe://kortex.test/agent/a",
+                    "spiffe://kortex.test/service/a/b",
+                    "spiffe://kortex.test/x/y",
+                )
+                callers.map { id -> parts.authorizer.callerOf(id)?.service } shouldBe listOf(null, null, null)
+            }
+        }
+    }
+})
