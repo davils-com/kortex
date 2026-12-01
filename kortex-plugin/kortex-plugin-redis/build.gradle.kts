@@ -16,6 +16,7 @@
 
 plugins {
     id("kortex.jvm-library")
+    id("kortex.serialization")
 }
 
 kreate {
@@ -28,6 +29,7 @@ kreate {
 dependencies {
     api(project(":kortex-core"))
     api(libs.kredis.core)
+    api(project(":kortex-configuration"))
     implementation(libs.kredis.shutdown)
 }
 

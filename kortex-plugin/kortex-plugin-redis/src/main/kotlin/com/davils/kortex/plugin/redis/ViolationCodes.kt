@@ -44,4 +44,32 @@ public object ViolationCodes {
      * @since 1.0.0
      */
     public val INVALID_NAME: ViolationCode = ViolationCode("kortex.plugin.redis.invalid-name")
+
+    /**
+     * The section `redis` names no host.
+     *
+     * @since 1.0.0
+     */
+    public val MISSING_HOST: ViolationCode = ViolationCode("kortex.plugin.redis.missing-host")
+
+    /**
+     * The port of the section `redis` is outside 1 to 65535.
+     *
+     * @since 1.0.0
+     */
+    public val INVALID_PORT: ViolationCode = ViolationCode("kortex.plugin.redis.invalid-port")
+
+    /**
+     * The database of the section `redis` is negative.
+     *
+     * @since 1.0.0
+     */
+    public val INVALID_DATABASE: ViolationCode = ViolationCode("kortex.plugin.redis.invalid-database")
+
+    /**
+     * The section `redis` names a user without a password.
+     *
+     * @since 1.0.0
+     */
+    public val MISSING_PASSWORD: ViolationCode = ViolationCode("kortex.plugin.redis.missing-password")
 }

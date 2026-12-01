@@ -29,14 +29,99 @@ public final class com/davils/kortex/plugin/redis/RedisConfiguration : com/davil
 	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
 }
 
+public final class com/davils/kortex/plugin/redis/RedisEndpoint : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/plugin/redis/RedisEndpoint$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;II)V
+	public synthetic fun <init> (Ljava/lang/String;IIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDatabase ()I
+	public final fun getHost ()Ljava/lang/String;
+	public final fun getPort ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/plugin/redis/RedisEndpoint$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class com/davils/kortex/plugin/redis/RedisKt {
 	public static final fun getRedis ()Lcom/davils/kortex/core/plugin/Plugin;
 }
 
+public final class com/davils/kortex/plugin/redis/RedisModel : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/plugin/redis/RedisModel$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (Lcom/davils/kortex/plugin/redis/RedisEndpoint;Ljava/lang/String;Lcom/davils/knot/configuration/core/secret/Secret;Lcom/davils/kortex/configuration/TlsMaterial;ZLcom/davils/kortex/plugin/redis/RedisPool;Lcom/davils/kortex/plugin/redis/RedisTimeouts;ZJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lcom/davils/kortex/plugin/redis/RedisEndpoint;Ljava/lang/String;Lcom/davils/knot/configuration/core/secret/Secret;Lcom/davils/kortex/configuration/TlsMaterial;ZLcom/davils/kortex/plugin/redis/RedisPool;Lcom/davils/kortex/plugin/redis/RedisTimeouts;ZJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDrainTimeout-UwyO8pc ()J
+	public final fun getEndpoint ()Lcom/davils/kortex/plugin/redis/RedisEndpoint;
+	public final fun getPassword ()Lcom/davils/knot/configuration/core/secret/Secret;
+	public final fun getPool ()Lcom/davils/kortex/plugin/redis/RedisPool;
+	public final fun getTimeouts ()Lcom/davils/kortex/plugin/redis/RedisTimeouts;
+	public final fun getTls ()Lcom/davils/kortex/configuration/TlsMaterial;
+	public final fun getUser ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isConnectedOnStart ()Z
+	public final fun isPlaintext ()Z
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/plugin/redis/RedisModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/plugin/redis/RedisPool {
+	public static final field Companion Lcom/davils/kortex/plugin/redis/RedisPool$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (IIJJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (IIJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBorrowTimeout-UwyO8pc ()J
+	public final fun getMaxAge-UwyO8pc ()J
+	public final fun getMaxIdle-UwyO8pc ()J
+	public final fun getMaxSize ()I
+	public final fun getMinIdle ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/plugin/redis/RedisPool$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/plugin/redis/RedisSectionKt {
+	public static final fun getRedisSection ()Lcom/davils/kortex/configuration/Section;
+}
+
+public final class com/davils/kortex/plugin/redis/RedisTimeouts {
+	public static final field Companion Lcom/davils/kortex/plugin/redis/RedisTimeouts$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (JJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCommand-UwyO8pc ()J
+	public final fun getConnect-UwyO8pc ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/plugin/redis/RedisTimeouts$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class com/davils/kortex/plugin/redis/ViolationCodes {
 	public static final field INSTANCE Lcom/davils/kortex/plugin/redis/ViolationCodes;
+	public final fun getINVALID_DATABASE-J_S2PC0 ()Ljava/lang/String;
 	public final fun getINVALID_DURATION-J_S2PC0 ()Ljava/lang/String;
 	public final fun getINVALID_NAME-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_PORT-J_S2PC0 ()Ljava/lang/String;
 	public final fun getMISSING_CLIENT-J_S2PC0 ()Ljava/lang/String;
+	public final fun getMISSING_HOST-J_S2PC0 ()Ljava/lang/String;
+	public final fun getMISSING_PASSWORD-J_S2PC0 ()Ljava/lang/String;
 }
 
