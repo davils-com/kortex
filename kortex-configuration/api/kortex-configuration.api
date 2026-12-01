@@ -38,12 +38,14 @@ public final class com/davils/kortex/configuration/Materials {
 	public fun <init> (Lcom/davils/krypt/primitive/Crypto;Lcom/davils/krypt/keystore/material/MaterialSource;Lcom/davils/krypt/keystore/KeystoreLimits;)V
 	public synthetic fun <init> (Lcom/davils/krypt/primitive/Crypto;Lcom/davils/krypt/keystore/material/MaterialSource;Lcom/davils/krypt/keystore/KeystoreLimits;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun anchors (Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun certificates (Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun getCrypto ()Lcom/davils/krypt/primitive/Crypto;
 	public final fun identity (Lcom/davils/kortex/configuration/IdentityMaterial;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/davils/kortex/configuration/Preparing {
+	public final fun certificates (Ljava/util/List;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun configure (Lkotlin/jvm/functions/Function1;)V
 	public final fun context (Lcom/davils/krypt/tls/TlsRole;Lcom/davils/kortex/configuration/TlsMaterial;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun context$default (Lcom/davils/kortex/configuration/Preparing;Lcom/davils/krypt/tls/TlsRole;Lcom/davils/kortex/configuration/TlsMaterial;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
@@ -52,6 +54,7 @@ public final class com/davils/kortex/configuration/Preparing {
 	public final fun problem (Ljava/lang/String;Lcom/davils/krypt/keystore/material/MaterialFailure;)V
 	public final fun secretText (Lcom/davils/knot/configuration/core/secret/Secret;)Lcom/davils/krypt/core/SecretText;
 	public fun toString ()Ljava/lang/String;
+	public final fun unbound (Ljava/lang/String;)V
 }
 
 public final class com/davils/kortex/configuration/Section {
@@ -92,6 +95,14 @@ public final class com/davils/kortex/configuration/SectionProblem$Refused : com/
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getAt ()Ljava/lang/String;
 	public final fun getViolations ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/configuration/SectionProblem$Unbound : com/davils/kortex/configuration/SectionProblem {
+	public fun <init> (Ljava/lang/String;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getAt ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

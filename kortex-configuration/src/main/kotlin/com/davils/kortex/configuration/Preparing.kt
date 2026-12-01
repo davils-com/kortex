@@ -34,6 +34,7 @@ import com.davils.krypt.tls.TlsContext
 import com.davils.krypt.tls.TlsRole
 import com.davils.krypt.tls.peer.SpiffeAuthorizer
 import com.davils.krypt.tls.tls
+import com.davils.krypt.x509.Certificate
 import com.davils.krypt.x509.path.TrustAnchor
 
 private const val IDENTITY: String = "/identity"
@@ -130,6 +131,31 @@ public class Preparing<B> internal constructor(public val materials: Materials) 
             if (isServer) clientAuthentication = ClientAuthentication.Required
             authorizer = SpiffeAuthorizer.matching(bundles) { id -> id.trustDomain in allowed }
         }
+    }
+
+    /**
+     * Loads the certificates [names] name, in their order; a missing or broken one is recorded as a problem at [at]
+     * and gives no certificate, so that the remaining material of the section is still checked.
+     *
+     * @param names the names of the certificates.
+     * @param at the place of [names] in the section, such as `/anchors`.
+     * @return the certificates, or none if a problem was recorded.
+     * @since 1.0.0
+     */
+    public suspend fun certificates(names: List<String>, at: String): List<Certificate> {
+        val loaded = materials.certificates(names)
+        loaded.failureOrNull()?.let { failure -> problem(at = at, failure = failure) }
+        return loaded.getOrNull().orEmpty()
+    }
+
+    /**
+     * Records that the section names something at [at] the code did not bind, such as a job without an action.
+     *
+     * @param at the place in the section.
+     * @since 1.0.0
+     */
+    public fun unbound(at: String) {
+        found += SectionProblem.Unbound(at)
     }
 
     /**

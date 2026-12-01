@@ -28,6 +28,7 @@ import com.davils.krypt.keystore.material.MaterialLoader
 import com.davils.krypt.keystore.material.MaterialRef
 import com.davils.krypt.keystore.material.MaterialSource
 import com.davils.krypt.primitive.Crypto
+import com.davils.krypt.x509.Certificate
 import com.davils.krypt.x509.path.TrustAnchor
 
 private const val MAXIMUM_NAME: Int = 4_096
@@ -92,6 +93,26 @@ public class Materials(
     }
 
     /**
+     * Loads the certificates [names] name, in their order: every CERTIFICATE block of a PEM text or one certificate in
+     * DER.
+     *
+     * @param names the names of the certificates.
+     * @return the certificates, or why one of them could not be loaded.
+     * @since 1.0.0
+     */
+    public suspend fun certificates(names: List<String>): Outcome<List<Certificate>, MaterialFailure> {
+        val loaded = mutableListOf<Certificate>()
+        var failure: MaterialFailure? = null
+        val pending = names.iterator()
+        while (failure == null && pending.hasNext()) {
+            val outcome = certificatesOf(pending.next())
+            outcome.onSuccess { certificates -> loaded += certificates }
+            failure = outcome.failureOrNull()
+        }
+        return failure?.let { found -> Outcome.Failure(found) } ?: Outcome.Success(loaded.toList())
+    }
+
+    /**
      * Shows the crypto, never the material.
      *
      * @return the materials as text.
@@ -102,6 +123,11 @@ public class Materials(
     private suspend fun anchorsOf(name: String): Outcome<List<TrustAnchor>, MaterialFailure> {
         val ref = refOf(name) ?: return Outcome.Failure(MaterialFailure.Missing)
         return loader.anchors(ref)
+    }
+
+    private suspend fun certificatesOf(name: String): Outcome<List<Certificate>, MaterialFailure> {
+        val ref = refOf(name) ?: return Outcome.Failure(MaterialFailure.Missing)
+        return loader.certificates(ref)
     }
 
     private fun refOf(name: String): MaterialRef? {

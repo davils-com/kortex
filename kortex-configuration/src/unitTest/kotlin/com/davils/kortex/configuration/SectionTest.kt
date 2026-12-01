@@ -48,6 +48,7 @@ private const val FILE_PORT: Int = 8443
 private const val TLS: String = "/tls"
 private const val SECTION: String = "gateway"
 private const val IDENTITY_AT: String = "/tls/identity"
+private const val JOB_AT: String = "/jobs/cleanup"
 private const val ANCHORS_AT: String = "/tls/anchors"
 private const val LONG_NAME: Int = 4_097
 private const val HOST_LINE: String = "host: $HOST"
@@ -213,6 +214,29 @@ class SectionTest : FunSpec({
             unloaded.problems().map(SectionProblem::at) shouldBe listOf(IDENTITY_AT, ANCHORS_AT)
             isTrustDomain(TestPki.TRUST_DOMAIN) shouldBe true
             isTrustDomain("Not A Domain") shouldBe false
+        }
+    }
+
+    context("the certificates of a section") {
+        test("are loaded in their order and a missing one or an unbound name is a problem at its place") {
+            val (source, model) = prepared()
+            val loading = section<GatewayModel, GatewayBuilder>(GatewaySection.definition) { _ ->
+                val loaded = certificates(listOf(ANCHOR, CERTIFICATES), at = "/certificates")
+                loaded.size shouldBe 2
+                certificates(listOf("missing.pem"), at = "/missing") shouldBe emptyList()
+                unbound(at = JOB_AT)
+            }
+            val problems = loading.prepare(model, source.materials()).problems()
+            problems shouldBe listOf(
+                SectionProblem.Material(at = "/missing", failure = MaterialFailure.Missing),
+                SectionProblem.Unbound(at = JOB_AT),
+            )
+            val unbound = SectionProblem.Unbound(at = JOB_AT)
+            unbound.hashCode() shouldBe problems.last().hashCode()
+            unbound shouldNotBe TLS
+            unbound.toString() shouldBe """Unbound(at="/jobs/cleanup")"""
+            val blank = source.materials().certificates(listOf(" "))
+            blank.shouldBeInstanceOf<Outcome.Failure<MaterialFailure>>()
         }
     }
 

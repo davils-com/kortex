@@ -117,4 +117,39 @@ public sealed interface SectionProblem {
          */
         override fun toString(): String = "Refused(at=${SafeText.quoted(at)}, violations=${violations.size})"
     }
+
+    /**
+     * The section names something at [at] that the code did not bind, such as a job without an action.
+     *
+     * @property at the place in the section.
+     * @since 1.0.0
+     */
+    public class Unbound(override val at: String) : SectionProblem {
+        private val facts: List<Any> get() = listOf(at)
+
+        /**
+         * Compares the place.
+         *
+         * @param other the other object.
+         * @return `true` if [other] is the same problem.
+         * @since 1.0.0
+         */
+        override fun equals(other: Any?): Boolean = other is Unbound && facts == other.facts
+
+        /**
+         * Hashes the place.
+         *
+         * @return the hash code.
+         * @since 1.0.0
+         */
+        override fun hashCode(): Int = facts.hashCode()
+
+        /**
+         * Shows the place, escaped.
+         *
+         * @return the problem as text.
+         * @since 1.0.0
+         */
+        override fun toString(): String = "Unbound(at=${SafeText.quoted(at)})"
+    }
 }
