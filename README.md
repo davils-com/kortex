@@ -4,8 +4,9 @@ Kortex is the service framework of [Davils](https://davils.com) for Kotlin on th
 plugins in the manner of [Ktor](https://ktor.io): plugins depend on each other, take everything they need from the
 pipeline of their service and are validated together before anything starts. The same service runs alone as a
 monolith or as one of many in a mesh, where services find each other, scale horizontally and talk mutual TLS over the
-network or HTTP over local IPC. A control plane in the manner of Kubernetes keeps the state of the mesh in a store of
-its own on Raft, without Postgres or Redis, and an elected authority issues the certificates of the mesh. Every API is
+network or HTTP over local IPC. A control plane in the manner of Kubernetes keeps the state of the mesh in
+[etcd](https://etcd.io), reached through [kvant](https://github.com/davils-com/kvant), and an authority issues the
+certificates of the mesh; a mesh never runs without etcd, while a service on its own never needs it. Every API is
 generated from an OpenAPI 3.2 document by [kapi](https://github.com/davils-com/kapi).
 
 Kortex is built on [Kore](https://github.com/davils-com/kore), [krypt](https://github.com/davils-com/krypt),
@@ -20,14 +21,14 @@ nothing is read from or written to the file system. It is published under the [A
 | `kortex-core` | `com.davils:kortex-core` | The kernel: the service, its identity and lifecycle, plugins with dependencies and contributions, the pipeline, the coordinated shutdown, trace context and deadlines |
 | `kortex-server` | `com.davils:kortex-server` | `Server`: a public listener with TLS 1.3 of krypt and h2 or http/1.1, an IPC listener, a bootstrap listener for enrollment, drain; `Health`, `Info` and `Metrics` of `openapi.yaml` |
 | `kortex-client` | `com.davils:kortex-client` | `Clients`: calls to other services on the mesh with mutual TLS or over IPC, balanced across their instances, with retries, a circuit breaker and the trace and deadline of the caller |
-| `kortex-store` | `com.davils:kortex-store` | `Store`: a key-value store in the manner of etcd in memory, with revisions, transactions, watches and leases, served to the mesh and IPC under grants per principal, alone in one service or replicated on Raft across many |
-| `kortex-raft` | `com.davils:kortex-raft` | `RaftNode`: Raft with pre-vote, check-quorum, ReadIndex, learners, membership changes, snapshots and leadership transfer, over storage, transport and a state machine of the application; `Raft`: a member of a group in a service, speaking with its peers over the mesh or IPC |
+| `kortex-etcd` | `com.davils:kortex-etcd` | `Etcd`: the client of etcd through kvant over mutual TLS, with the telemetry of the service, checked by readiness and released on shutdown; required by the control plane and the authority |
 | `kortex-authority` | `com.davils:kortex-authority` | `Authority`: the certificate authority of a mesh, enrolling services with single-use join tokens and renewing their X.509-SVIDs over mutual TLS; `enroll` and `renew` |
-| `kortex-control-plane` | `com.davils:kortex-control-plane` | `ControlPlane`: the registry of a mesh with instances, endpoints, roles, role bindings and access policies, list and watch, denying by default |
-| `kortex-agent` | `com.davils:kortex-agent` | `Agent`: the agent in every service of a mesh, which renews its certificate, registers its instance with heartbeats and readiness, fills the discovery of the clients from the endpoint slices and lets only the callers the access policies allow through the mesh listener |
-| `kortex-postgres` | `com.davils:kortex-postgres` | `Postgres`: a database of [kostgres](https://github.com/davils-com/kostgres), reached on start, checked by readiness, drained on shutdown |
-| `kortex-redis` | `com.davils:kortex-redis` | `Redis`: a client of [kredis](https://github.com/davils-com/kredis), reached on start, checked by readiness, drained on shutdown |
-| `kortex-kheck` | `com.davils:kortex-kheck` | `Logging`: the events of the service as structured logs of [kheck](https://github.com/davils-com/kheck) |
+| `kortex-control-plane` | `com.davils:kortex-control-plane` | `ControlPlane`: the registry of a mesh in etcd with instances, endpoints, roles, role bindings and access policies, list and watch, denying by default, and the leases, claims and records that coordinate the instances of a service |
+| `kortex-agent` | `com.davils:kortex-agent` | `Agent`: the agent in every service of a mesh, which renews its certificate, registers its instance with heartbeats and readiness, fills the discovery of the clients from the endpoint slices, lets only the callers the access policies allow through the mesh listener and gives its service the coordination of the control plane |
+| `kortex-plugin/kortex-plugin-postgres` | `com.davils:kortex-plugin-postgres` | `Postgres`: a database of [kostgres](https://github.com/davils-com/kostgres), reached on start, checked by readiness, drained on shutdown |
+| `kortex-plugin/kortex-plugin-redis` | `com.davils:kortex-plugin-redis` | `Redis`: a client of [kredis](https://github.com/davils-com/kredis), reached on start, checked by readiness, drained on shutdown |
+| `kortex-plugin/kortex-plugin-kheck` | `com.davils:kortex-plugin-kheck` | `Logging`: the events of the service as structured logs of [kheck](https://github.com/davils-com/kheck) |
+| `kortex-plugin/kortex-plugin-kron` | `com.davils:kortex-plugin-kron` | `Scheduling`: a scheduler of [kron](https://github.com/davils-com/kron) with the clock and telemetry of the service, drained on shutdown and, in a mesh, running every coordinated fire on one instance at most once |
 | `kortex-testing` | `com.davils:kortex-testing` | `withTestService`: a service started for one test and stopped afterwards |
 | `kortex-bom` | `com.davils:kortex-bom` | The bill of materials of every module |
 
@@ -55,6 +56,7 @@ dependencyResolutionManagement {
 dependencies {
     implementation(platform("com.davils:kortex-bom:1.0.0"))
     implementation("com.davils:kortex-core")
+    implementation("com.davils:kortex-plugin-kron")
 }
 ```
 
@@ -165,62 +167,39 @@ answer it with 504. `api(service)` builds a client of kapi for the generated ope
 service with the meters, the tracer and the default retries and circuit breaker of kapi. Until the control plane
 arrives, the endpoints are static or come from a `Discovery` of the application.
 
-## A store
+## etcd
 
 ```kotlin
-val orders = service(scope = applicationScope, dispatcher = Dispatchers.IO) {
-    identity {
-        name = "orders"
-        version = "1.4.0"
-    }
-    server { ipc { address = IpcAddress.Named(IpcName("orders")) } }
-    install(Store) {
-        quotaBytes = 256L * 1_024 * 1_024
-        access {
-            allow("spiffe://prod.example/service/billing") { read(KeyRange.Prefix(Key.of("/orders/"))) }
+val controlPlane = service(scope = applicationScope, dispatcher = Dispatchers.IO) {
+    install(Etcd) {
+        tls = etcdClientContext
+        client {
+            endpoints("https://etcd-0.internal:2379", "https://etcd-1.internal:2379", "https://etcd-2.internal:2379")
+            timeouts {
+                call = 2.seconds
+                keepAliveTime = 10.seconds
+                keepAliveTimeout = 3.seconds
+            }
         }
     }
 }
-val store = checkNotNull(orders.plugin(Store)).client
-store.put(Key.of("/orders/42"), "open".encodeToByteString())
-val lease = store.grant(30.seconds)
-store.watch(KeyRange.Prefix(Key.of("/orders/"))).collect { event -> react(event) }
 ```
 
-`Store` keeps keys and values in the memory of the service in the manner of etcd: every write makes a new revision,
-a range reads one revision as a whole, a transaction compares and writes at once, a watch sees every change from a
-revision on, and the keys bound to a lease end with it. The history is compacted by itself once it outgrows its
-retention, and a write past the quota is refused. Every call returns its failures as values. The service itself
-may do everything through `client`; a peer may do only what a grant names, which by default is nothing, through the
-API of `kortex-store/src/main/openapi/store.yaml`, served on the mesh and IPC listeners and never on a public one.
+`Etcd` opens the `EtcdClient` of kvant for its service. etcd is reached only over TLS 1.3 with the context the
+application hands in, which must not trust the trust store of the JDK, must verify the members by their host names or
+an authorizer and must offer h2; the service authenticates by the certificate of that context, whose common name etcd
+takes as its user, or by a password in a `SecretText`. A description that switches plaintext on fails the start. The
+start reads the key `/kortex/` once, so that a user etcd does not know or that may not read fails the start and not
+the first call. Every call returns its failures as values; a write that reached etcd but whose answer was lost is
+reported as unknown and never sent again, and the control plane answers it with the code `indeterminate`.
 
-```kotlin
-val store = service(scope = applicationScope, dispatcher = Dispatchers.IO) {
-    install(Server) { mesh { port = Port(8444); tls = meshTls } }
-    install(Clients) {
-        target("store-2") { tls = toStore2; mesh(host = "10.0.0.2", port = Port(8444)) }
-        target("store-3") { tls = toStore3; mesh(host = "10.0.0.3", port = Port(8444)) }
-    }
-    install(Raft) {
-        node {
-            id = NodeId(1L)
-            members = Membership(setOf(NodeId(1L), NodeId(2L), NodeId(3L)))
-        }
-        peer(NodeId(2L), principal = "spiffe://prod.example/service/store-2", via = "store-2")
-        peer(NodeId(3L), principal = "spiffe://prod.example/service/store-3", via = "store-3")
-    }
-    install(Store) { isReplicated = true }
-}
-```
-
-A replicated store is the state machine of the Raft group of its service. Every write is a command of the log that a
-majority must take; it may be made on any member, which hands it to the leader. Every range and every lease waits for
-ReadIndex and sees every write that completed before it, and every member serves its watches from the writes it
-applied. Grants, renewals and revocations of leases go through the log; only the leader ends a lease whose time
-passed, and a new leader gives every lease its whole time to live again. A call waits up to `leaderWait` for a leader
-and is tried again meanwhile only when it provably never took effect; a write whose fate a member lost fails with
-`StoreFailure.Indeterminate`. A member that falls behind the compaction of the log gets a snapshot of the store, at
-most `MAX_REPLICATED_QUOTA_BYTES`. Five members keep the store through the loss of two.
+etcd itself is run by the operator: three or five members, peer and client TLS, `--client-cert-auth`, authentication
+enabled and a role for the users of Kortex that grants read and write on the prefix `/kortex/` only. A member that
+hangs instead of failing costs a read no more than the `attempt` timeout of kvant, 5 seconds by default, before the
+read goes to another member, and the keepalives and watches of the service move away from it once it stops answering;
+a write that reached it fails as unknown after the call deadline, 15 seconds by default. Set `attempt` and the call
+deadline well below the time to live of the instances, and give that time to live room for the longest pause of a
+member: a leader of etcd that comes back from a pause revokes the leases that expired in its own view.
 
 ## An authority
 
@@ -231,7 +210,7 @@ val authority = service(scope = applicationScope, dispatcher = Dispatchers.IO) {
         mesh { port = Port(9443); tls = meshContextOf(own) }
         bootstrap { port = Port(9444); tls = bootstrapContextOf(own) }
     }
-    install(Store) { }
+    install(Etcd) { tls = etcdClientContext; client { endpoints(*etcdEndpoints) } }
     install(Authority) {
         crypto = primitives
         certificate = root
@@ -254,11 +233,11 @@ val enrolled = enroll(primitives) {
 signer of the application, such as an HSM. A service without a certificate enrolls on the bootstrap listener of the
 authority with a single-use join token and the certificate of the authority, which come together, so that the TLS of
 its first call is verified, and to the SPIFFE id of the authority only. The authority keeps a token only as a digest
-under a lease of the store and consumes it in the transaction that checks it. A service renews its certificate over
-the mesh with `renew`, for the SPIFFE id it calls as, and hands the new key to its TLS contexts with
-`TlsContext.rotate`. Every instance with the signer issues alike, since the certificates, the revocations and the
-tokens live in the store; one instance is elected through a lease of the store to publish the revocation lists,
-fenced by the key of its leadership. A certificate is issued only for a certification request whose signature proves
+under a lease of etcd and consumes it in the transaction that checks it; a token whose consumption etcd may or may not
+have applied counts as used. A service renews its certificate over the mesh with `renew`, for the SPIFFE id it calls
+as, and hands the new key to its TLS contexts with `TlsContext.rotate`. Every instance with the signer issues alike,
+since the certificates, the revocations and the tokens live in etcd; the instance that holds a mutex of etcd publishes
+the revocation lists, each fenced by the revision of that mutex. A certificate is issued only for a certification request whose signature proves
 its key, and only for a SPIFFE id that comes from the token or the caller, never from the request. Short validities,
 an hour by default, take the place of revocation checks on the mesh.
 
@@ -267,15 +246,7 @@ an hour by default, take the place of revocation checks on the mesh.
 ```kotlin
 val controlPlane = service(scope = applicationScope, dispatcher = Dispatchers.IO) {
     install(Server) { mesh { port = Port(9443); tls = meshTls } }
-    install(Raft) {
-        node {
-            id = NodeId(1L)
-            members = Membership(setOf(NodeId(1L), NodeId(2L), NodeId(3L)))
-        }
-        peer(NodeId(2L), principal = "spiffe://prod.example/service/control-plane-2", via = "control-plane-2")
-        peer(NodeId(3L), principal = "spiffe://prod.example/service/control-plane-3", via = "control-plane-3")
-    }
-    install(Store) { isReplicated = true }
+    install(Etcd) { tls = etcdClientContext; client { endpoints(*etcdEndpoints) } }
     install(ControlPlane) {
         trustDomain = "prod.example"
         admin("spiffe://prod.example/service/operator")
@@ -283,15 +254,51 @@ val controlPlane = service(scope = applicationScope, dispatcher = Dispatchers.IO
 }
 ```
 
-`ControlPlane` keeps the registry of a mesh in the manner of Kubernetes in the store of its service: the instances of
-the services, which live under a lease of the store as long as they send heartbeats, the endpoint slice of every
-service with its ready instances, and the roles, role bindings and access policies. Every resource carries a resource
-version, the revision of the store it was last written at; a write names it to replace exactly that version, and a
-list followed by a watch from its revision sees every change. The API of `control-plane.yaml` is served on the mesh
+`ControlPlane` keeps the registry of a mesh in the manner of Kubernetes in etcd: the instances of the services, which
+live under a lease of etcd as long as they send heartbeats, the endpoint slice of every service with its ready
+instances, and the roles, role bindings and access policies. Every resource carries a resource version, the revision
+of etcd it was last written at; a write names it to replace exactly that version, and a list, read page by page at one
+revision, followed by a watch from that revision sees every change. Any number of instances of the control plane share
+one etcd and serve alike. The API of `control-plane.yaml` is served on the mesh
 only and authorized for the SPIFFE id of every caller: an instance is written only by the service it names, every
 service of the trust domain reads the endpoints and the access policies, and everything else needs an admin or a role
-binding. One instance of the control plane is elected through a lease of the store to run the endpoint controller,
-which acts on every change of the instances and writes the slices fenced by the key of its leadership.
+binding. The instance that holds a mutex of etcd runs the endpoint controller, which acts on every change of the
+instances, writes the slices fenced by the revision of that mutex and stops the moment the session of the mutex ends;
+`Registry.isLeading` tells whether an instance leads.
+
+## Coordination
+
+`Coordination` of `kortex-core` lets the instances of one service agree: a lease elects one holder at a time and
+gives every tenure a fence larger than every fence before, a claim lets the holder of a fence do a piece of work at
+most once, and records keep small texts that only the holder of a fence writes. In a mesh the agent contributes it
+under `Coordinations`, served by the control plane on etcd through the API `coordination` of `control-plane.yaml`, and
+the control plane contributes one to its own service directly; leases, claims and records belong to the service of
+the caller, which no other service sees. A service on its own has none. A plugin uses it from its `started` block.
+
+## Scheduling
+
+```kotlin
+val reports = service(scope = applicationScope, dispatcher = Dispatchers.IO) {
+    install(Scheduling) {
+        zone = TimeZone.of("Europe/Berlin")
+        job(JobId("nightly-report"), cron(nightly)) { buildReport() }
+        job(JobId("cache-refresh"), every(5.minutes), isCoordinated = false) { refreshCache() }
+    }
+}
+```
+
+`Scheduling` of `kortex-plugin-kron` runs a scheduler of kron in the scope of its service, with the clock, the time
+source, the randomness and the telemetry of the pipeline and in UTC unless another zone is set. It schedules the jobs
+of its configuration and those other plugins contribute under `ScheduledJobs`, checks the readiness of the service as
+degrading by default and drains its runs on shutdown. With a coordination, a scheduler campaigns for a lease of its
+name: the coordinated jobs run only on the instance that leads, and every fire first claims its job and the time it
+was due under the fence of the lead, so that it runs at most once in the whole service, also while the lead changes
+hands. A fire that could not be claimed is skipped and reported as `SchedulingEvent.Skipped`; a fire due while the
+lead changes hands may be late by up to `leadership`. Cron and one-time triggers fall due at the same moment on every
+instance; an interval counts from the start of the instance that leads. `CoordinationMode.REQUIRED` refuses to start
+without a coordination and `LOCAL` runs every job on every instance.
+
+
 
 ## An agent
 
@@ -340,66 +347,17 @@ clients. Any number of independent services, such as orders, payments and billin
 token for its own SPIFFE id, scales by starting more instances, and is reachable from another service only once an
 access policy allows it.
 
-## Raft
-
-```kotlin
-val node = raftNode(scope = applicationScope, dispatcher = Dispatchers.IO, entropy = SecureEntropy) {
-    id = NodeId(7L)
-    members = Membership(voters = setOf(NodeId(7L), NodeId(8L), NodeId(9L)))
-    transport = RaftTransport { message -> peers.send(message) }
-    machine = counters
-}
-node.start()
-val result = node.propose(command)
-node.read()
-```
-
-`RaftNode` runs one member of a Raft group on coroutines: it ticks on its own, keeps its term, its vote and its entries
-in its storage before it answers, sends through the transport the application hands in and applies the committed
-commands to its state machine in their order. A follower asks first whether it would win, so that a member cut off
-from its group cannot disturb it, and a leader steps down once a majority stops answering. Reads wait for ReadIndex,
-the members change one at a time through learners, a member that lags behind the compaction gets a snapshot and a
-leader hands its leadership over on request. Every message of a peer is checked against the members, the term and the
-limits of Raft before the node acts on it. The core runs without time, threads or I/O, so the tests drive it through
-thousands of histories with dropped, repeated and reordered messages, partitions and crashes and check every history
-for linearizability.
-
-```kotlin
-val store = service(scope = applicationScope, dispatcher = Dispatchers.IO) {
-    install(Server) { mesh { port = Port(8444); tls = meshTls } }
-    install(Clients) {
-        target("store-2") { tls = toStore2; mesh(host = "10.0.0.2", port = Port(8444)) }
-        target("store-3") { tls = toStore3; mesh(host = "10.0.0.3", port = Port(8444)) }
-    }
-    install(Raft) {
-        node {
-            id = NodeId(1L)
-            members = Membership(setOf(NodeId(1L), NodeId(2L), NodeId(3L)))
-            machine = counters
-        }
-        peer(NodeId(2L), principal = "spiffe://prod.example/service/store-2", via = "store-2")
-        peer(NodeId(3L), principal = "spiffe://prod.example/service/store-3", via = "store-3")
-    }
-}
-```
-
-The plugin `Raft` runs the member of a group inside a service. It sends its messages through `Clients` to the target
-of each peer, over the mesh with mutual TLS or over IPC on the same host, batched per peer, a snapshot in chunks, and
-drops what a peer does not take in time, which Raft sends again. It serves `kortex-raft/src/main/openapi/raft.yaml`
-on the mesh and IPC listeners only and hands a message on only when the principal that sent it is the one its sender
-is configured with.
-
 ## Architecture
 
 - **Monolith.** One service with its public listener, optionally an IPC listener, and the standard plugins: health,
   readiness, liveness, startup, info and metrics, documented in `kortex-server/src/main/openapi/openapi.yaml`.
-- **Mesh.** Three or five control-plane nodes hold the store on Raft, the API server and the authority. Every other
-  service runs the agent: it enrolls with a single-use join token against a pinned authority, renews its certificate
-  over mutual TLS, registers its instance, keeps its lease, reports its readiness and enforces the access policies on
-  its mesh listener. Clients watch the endpoints of the services they call and balance across the ready ones,
-  preferring IPC on the same host.
-- **Store.** A key-value store in the manner of etcd, with revisions, transactions, watches and leases, that
-  applications can use as well.
+- **Mesh.** etcd of three or five members holds the state; two or more instances of the control-plane service run
+  the API server and the authority on it, and only they reach etcd. Every other service runs the agent: it enrolls
+  with a single-use join token against a pinned authority, renews its certificate over mutual TLS, registers its
+  instance, keeps its lease, reports its readiness, enforces the access policies on its mesh listener and coordinates
+  its instances through the control plane. Clients watch the endpoints of the services they call and balance across
+  the ready ones, preferring IPC on the same host.
+- **Plugins.** Optional integrations live in `kortex-plugin/`: Postgres, Redis, kheck and kron.
 
 ## Security
 
@@ -419,8 +377,8 @@ It needs JDK 25 and network access. [AGENTS.md](AGENTS.md) holds the rules every
 ./gradlew :kortex-benchmark:benchmark
 ```
 
-runs the throughput benchmarks of `kortex-benchmark` with JMH: the local store, Raft in its deterministic simulation,
-and calls between two services over mutual TLS and over IPC. `smokeBenchmark` runs them briefly.
+runs the throughput benchmarks of `kortex-benchmark` with JMH: reads and writes of the registry of the control plane
+on the etcd in memory, and calls between two services over mutual TLS and over IPC. `smokeBenchmark` runs them briefly.
 
 ## License
 

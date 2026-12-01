@@ -30,8 +30,8 @@ We acknowledge a report within three working days and agree on a disclosure date
 Kortex is a library: it runs with the privileges of the application that uses it and serves the listeners the
 application declares. It treats as untrusted everything that does not come from the code of the application: every
 request and connection on a listener, every peer of the mesh and of IPC, every certificate a peer presents, every join
-token and certificate request, every Raft message, every key, value and watch of the store and every answer of
-another service.
+token and certificate request, every answer of etcd, every key, value and watch it serves and every answer of another
+service.
 
 Kortex guarantees:
 
@@ -50,36 +50,37 @@ Kortex guarantees:
 - **A public caller cannot stretch or shorten the work of a service.** A trace a caller sends is kept; a
   `kortex-deadline` is honoured only on the mesh, IPC and bootstrap listeners: a call still running when its deadline
   passes is cancelled and answered with 504, and one whose deadline passed before it arrived does no work.
-- **The store permits nothing by default.** A peer of the store may do only what a grant for its principal names; a
-  lease is visible only to the principal that granted it. Every key, value, range, transaction, lease and watch is
-  checked against the limits of the store before any work, and its memory is bounded by its quota and its retention.
-- **Raft never trusts its peers blindly.** A member acts on a message only when it is addressed to it, comes from one
-  of its members and keeps the limits of Raft, the shape of its entries and its snapshot included. It keeps its term
-  and its vote before it answers, so it never votes twice in a term, and a member that restarts without its state
-  must join under a new identity. The plugin `Raft` hands a message on only when the principal of the connection it
-  came over, the SPIFFE id of a mesh peer or the user of an IPC peer, is the one its sender is configured with, and
-  assembles a snapshot only from contiguous chunks within the limits of Raft. A leader appends a command a member
-  forwards only within the limits of an entry, and a replicated store skips every command of the log it cannot
-  read instead of failing, so a member cannot stop the group with a malformed write.
+- **etcd is reached only over mutual TLS, by the control plane and the authority only.** `Etcd` refuses a TLS context
+  that trusts the trust store of the JDK, verifies neither the host names nor the identities of the members or offers
+  no h2, and refuses a description that switches plaintext on; a password is sent only to verified host names. The
+  start reads `/kortex/` once, so that a user etcd does not know fails the start. Every other service reaches the
+  state of the mesh only through the API of the control plane. kvant decodes every answer of etcd strictly within its
+  limits, checks every request against them before it is sent and never sends a write twice.
+- **Leadership is fenced.** The endpoint controller and the publisher of the revocation lists run only while their
+  instance holds a mutex of etcd, and every write they make compares the create revision of that mutex in the same
+  transaction, so that an instance that lost its session can no longer write. The leases of the coordination give
+  every tenure a larger fence, and every claim and record write compares it in the same transaction.
+- **Coordination stays within a service.** A caller of the coordination API reaches only the leases, claims and
+  records of the service its SPIFFE id names; a claim is taken at most once.
 - **Enrollment trusts only the authority it is handed.** A service enrolls over TLS verified against the certificates
   that come with its join token, to the SPIFFE id of the authority only. The authority keeps a join token only as a
-  digest under a lease of the store, compares it in constant time, consumes it in the same transaction that checks it
-  and never tells which part of a token failed. It issues only for a certification request whose signature verifies,
+  digest under a lease of etcd, compares it in constant time, consumes it in the same transaction that checks it and
+  never tells which part of a token failed; a token whose consumption etcd may or may not have applied counts as used. It issues only for a certification request whose signature verifies,
   for a SPIFFE id of its trust domain that the token or the caller names, never one the request names; renewals are
   served only on the mesh and enrollment only on the bootstrap listener. One instance publishes the revocation lists,
-  fenced by the key of its leadership in the store.
+  fenced by the revision of its mutex of etcd.
 - **The control plane denies by default.** Every call is authorized for the SPIFFE id of its caller: an instance is
   written, renewed and removed only by the service it names, every service of the trust domain may read the endpoints
   and the access policies, and every other operation needs an admin of the configuration or a role binding. A write
   replaces a resource only at the resource version it names, and the endpoint controller writes only while it holds
-  the key of its leadership.
+  its mutex of etcd.
 - **A service is called only by the services its access policies name.** With the agent, the mesh listener lets a
   call through only when its caller is an instance of the same service or an access policy for this service names
   the service of the caller; until the policies are listed, every other caller is denied, and an authorizer that fails
   denies. A policy that names operations grants nothing yet. Certificates are renewed at half of their remaining life,
   so that a service keeps working through an outage of the authority for about half of its validity.
-- **Internal APIs are never public.** The APIs of Raft, the store, the control plane and the authority can only be
-  served on the mesh, IPC and bootstrap listeners they declare.
+- **Internal APIs are never public.** The APIs of the control plane and the authority can only be served on the mesh
+  and bootstrap listeners they declare.
 - **Nothing is read from the file system and nothing is written to it.** Kortex reads no file, no key store, no
   system property and no environment variable. The only path it touches is the socket of a named IPC address in the
   directory Konnect manages.
@@ -87,8 +88,8 @@ Kortex guarantees:
   sockets run on the dispatcher the application hands in, never on an event loop. That dispatcher must grow with
   blocking work, as `Dispatchers.IO` does: on one with a fixed number of threads, open IPC connections can take every
   thread and stop the service.
-- **Bounded input.** Every request, store value, watch buffer, Raft entry and snapshot is checked against limits
-  before work that grows with it.
+- **Bounded input.** Every request, value in etcd, list, record and watch buffer is checked against limits before work
+  that grows with it.
 - **No secret in telemetry.** Tokens, passwords and keys are `SecretText`s or `SecretBytes` of krypt; events, spans,
   meters and failures carry neither secrets nor payloads nor the text a peer sent, unless the application switches the
   diagnostics on, and then only escaped through `SafeText`.
@@ -102,22 +103,31 @@ The following are **in scope**:
   mesh beyond the role bindings of a service,
 - a way to make Kortex accept a peer it should not trust, or run a mesh or bootstrap listener without TLS,
 - a way to make Kortex read or write a file, a system property or an environment variable,
-- a Raft message, store operation or request that makes Kortex lose committed data while a majority of the cluster is
-  alive, vote twice in one term, use unbounded memory or CPU or crash with an unexpected exception,
+- an answer of etcd or a request that makes Kortex write without the fence it needs, run a claimed piece of work twice,
+  use unbounded memory or CPU or crash with an unexpected exception,
 - a secret, a payload or an unescaped peer message in an event, span, meter, failure or `toString`.
 
 The following are **not** vulnerabilities in Kortex:
 
-- a vulnerability in the JDK, Ktor, Netty or a Davils library — report those to the respective project,
+- a vulnerability in the JDK, Ktor, Netty, grpc-java, etcd or a Davils library — report those to the respective
+  project,
+- the operation of etcd: its members, peer TLS, backups, defragmentation, quota, users and roles are run by the
+  operator,
 - the code of the plugins and services an application writes itself, and the role bindings it grants,
 - `kortex-fixture` and `kortex-benchmark`, which are never published.
 
 ## Known Limitations
 
-- **The store lives in memory.** Until a durable storage is added, the store of the control plane keeps its state
-  only in the memory of its nodes. It survives the loss of a minority of the nodes; when a majority is lost at once,
-  the state of the cluster is lost and the mesh has to be bootstrapped again. The signer of the authority always stays
-  with the application.
+- **A hanging member of etcd delays writes.** kvant moves reads, keepalives and watches off a member that stops
+  answering, but a write that reached it fails as unknown only after the call deadline, and the control plane answers
+  503 meanwhile while the agents try again. Set the call deadline of `Etcd` well below the time to live of the
+  instances.
+- **A paused leader of etcd revokes leases.** A leader that comes back from a pause revokes the leases that expired in
+  its own view, even when a new leader kept them alive, and costs the instances behind them their registration and a
+  scheduler its lead. Give the instances a time to live well above the longest pause a member of etcd may suffer.
+- **A fire may be missed while the lead of a scheduler changes hands.** `Scheduling` runs a coordinated fire at most
+  once; a fire due while no instance leads is late by up to the leadership of the scheduler or, by its misfire
+  policy, skipped. The signer of the authority always stays with the application.
 - **Access policies grant whole services.** The agent cannot tell the operations of a call apart yet, so a policy
   that names operations grants nothing; a policy without operations grants every operation of the target.
 - **The agent trusts the anchors of its enrollment.** It rotates the certificate of the service, but not the anchors of
