@@ -9,7 +9,9 @@ konfetti = "1.1.1"
 kollect = "1.1.0"
 kontinuity = "1.2.0"
 konnect = "1.2.0"
-knot = "1.3.0"
+knot = "1.4.0"
+# The dependency injection of Davils, reached only through kortex-kontext and kortex-application.
+kontext = "1.3.0"
 krypt = "1.2.0"
 kheck = "1.0.3"
 kapi = "1.2.0"
@@ -70,6 +72,17 @@ knot-platform = { module = "com.davils:knot-platform", version.ref = "knot" }
 knot-telemetry = { module = "com.davils:knot-telemetry", version.ref = "knot" }
 knot-failure = { module = "com.davils:knot-failure", version.ref = "knot" }
 knot-testing = { module = "com.davils:knot-testing", version.ref = "knot" }
+knot-filesystem-core = { module = "com.davils:knot-filesystem-core", version.ref = "knot" }
+knot-filesystem-local = { module = "com.davils:knot-filesystem-local", version.ref = "knot" }
+knot-filesystem-directories = { module = "com.davils:knot-filesystem-directories", version.ref = "knot" }
+knot-filesystem-testing = { module = "com.davils:knot-filesystem-testing", version.ref = "knot" }
+knot-configuration-core = { module = "com.davils:knot-configuration-core", version.ref = "knot" }
+knot-configuration-store = { module = "com.davils:knot-configuration-store", version.ref = "knot" }
+knot-configuration-catalog = { module = "com.davils:knot-configuration-catalog", version.ref = "knot" }
+knot-configuration-testing = { module = "com.davils:knot-configuration-testing", version.ref = "knot" }
+kontext-core = { module = "com.davils:kontext-core", version.ref = "kontext" }
+kontext-shutdown = { module = "com.davils:kontext-shutdown", version.ref = "kontext" }
+kontext-testing = { module = "com.davils:kontext-testing", version.ref = "kontext" }
 krypt-core = { module = "com.davils:krypt-core", version.ref = "krypt" }
 krypt-primitive = { module = "com.davils:krypt-primitive", version.ref = "krypt" }
 krypt-tls = { module = "com.davils:krypt-tls", version.ref = "krypt" }
