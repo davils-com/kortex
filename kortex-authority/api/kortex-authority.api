@@ -94,6 +94,34 @@ public final class com/davils/kortex/authority/AuthorityKt {
 	public static final fun getAuthority ()Lcom/davils/kortex/core/plugin/Plugin;
 }
 
+public final class com/davils/kortex/authority/AuthorityModel : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/authority/AuthorityModel$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;JJJJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;JJJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAnchors ()Ljava/util/List;
+	public final fun getCertificate ()Ljava/lang/String;
+	public final fun getCrlInterval-UwyO8pc ()J
+	public final fun getCrlValidity-UwyO8pc ()J
+	public final fun getIntermediates ()Ljava/util/List;
+	public final fun getLeadership-UwyO8pc ()J
+	public final fun getTokenTtl-UwyO8pc ()J
+	public final fun getTrustDomain ()Ljava/lang/String;
+	public final fun getValidity-UwyO8pc ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/authority/AuthorityModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/authority/AuthoritySectionKt {
+	public static final fun getAuthoritySection ()Lcom/davils/kortex/configuration/Section;
+}
+
 public final class com/davils/kortex/authority/Enrolled {
 	public final fun getAnchors ()Ljava/util/List;
 	public final fun getIdentity ()Lcom/davils/krypt/keystore/Identity;
