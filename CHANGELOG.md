@@ -114,3 +114,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and of calls between two services over mutual TLS and over IPC.
 - **`kortex-fixture`, etcd.** etcd in memory through kvant-testing, `BrokenEtcd` for failures and conflicts, and etcd
   of three members under mutual TLS and roles in Testcontainers, pinned by digest.
+- **`kortex-configuration`.** A `Section` turns a model of knot, read and validated by knot, into the configuration of
+  its plugin without I/O of its own: `install(plugin, configured) { }` applies it before the code of the caller, which
+  overrides it. `Materials` loads identities, anchors and certificates through the `MaterialSource` of the application,
+  `TlsMaterial` describes the key material of a TLS context without the trust store of the JDK, `DurationText` reads
+  durations such as `5s`, and every problem of a section is reported at once under its JSON pointer.
+- **Sections of every plugin.** `ServerSection` (`server`), `ClientsSection` (`clients`), `EtcdSection` (`etcd`),
+  `ControlPlaneSection` (`control-plane`), `AuthoritySection` (`authority`), `AgentSection` (`agent`),
+  `PostgresSection` (`postgres`), `RedisSection` (`redis`) and `SchedulingSection` (`scheduling`), whose jobs bind
+  to the actions the code registers; a section that turns TLS off says so for the guardrails of production.
+- **`kortex-kontext`.** The plugin `Kontext` holds a container of kontext on the dispatcher and with the telemetry of
+  the service, binds the instances of plugins with `bind(plugin)`, picks the live or mock variants of its modules by
+  `profile`, contributes its health to readiness and closes the container in the release phase of the shutdown.
+- **`kortex-application`.** `application(arguments, scope) { }` is the entry point of a service: it reads every
+  section from `application.yaml` of the directories of `--config`, the files of the profiles of `--profile`, the
+  environment (`KORTEX_<SECTION>_…`) and `--set`, resolves secrets from `${env:…}`, `${file:…}` below `--secrets` and
+  resolvers of the application, loads key material there, refuses a secret file or private key others may read, and
+  in the profile `production` refuses the profile `mock`, plaintext sections and plaintext secrets. `--check`,
+  `--print-config` with masked secrets and a SHA-256 fingerprint, `--explain`, `--schema`, `--version` and `--help`
+  end without starting; otherwise the service is assembled from `Settings`, its shutdown installed in the process
+  and the exit code of the shutdown returned. The configuration directories are mounted read-only through Knot and
+  no link is followed out of them.
