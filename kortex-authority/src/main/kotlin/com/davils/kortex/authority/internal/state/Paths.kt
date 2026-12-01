@@ -18,26 +18,28 @@
 
 package com.davils.kortex.authority.internal.state
 
-import com.davils.kortex.store.Key
 import com.davils.krypt.asn1.DerInteger
+import kotlinx.io.bytestring.ByteString
+import kotlinx.io.bytestring.encodeToByteString
 
 private const val ROOT: String = "/kortex/authority/"
 private const val REVOKED: String = ROOT + "revoked/"
 
 internal object Paths {
-    val revocations: Key = Key.of(REVOKED)
+    const val LEADER: String = ROOT + "leader"
 
-    val revocationsEnd: Key = Key.of(ROOT + "revoked0")
+    val revocations: ByteString = REVOKED.encodeToByteString()
 
-    val crlNumber: Key = Key.of(ROOT + "crl/number")
+    val crlNumber: ByteString = (ROOT + "crl/number").encodeToByteString()
 
-    val crl: Key = Key.of(ROOT + "crl/current")
+    val crl: ByteString = (ROOT + "crl/current").encodeToByteString()
 
-    val leader: Key = Key.of(ROOT + "leader")
+    fun certificate(serial: DerInteger): ByteString = keyOf(ROOT + "certificates/", serial)
 
-    fun certificate(serial: DerInteger): Key = Key.of(ROOT + "certificates/" + serial.bytes.toByteArray().toHexString())
+    fun revocation(serial: DerInteger): ByteString = keyOf(REVOKED, serial)
 
-    fun revocation(serial: DerInteger): Key = Key.of(REVOKED + serial.bytes.toByteArray().toHexString())
+    fun token(id: String): ByteString = (ROOT + "tokens/" + id).encodeToByteString()
 
-    fun token(id: String): Key = Key.of(ROOT + "tokens/" + id)
+    private fun keyOf(prefix: String, serial: DerInteger): ByteString =
+        (prefix + serial.bytes.toByteArray().toHexString()).encodeToByteString()
 }

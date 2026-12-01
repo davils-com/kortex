@@ -69,8 +69,8 @@ public sealed interface AuthorityFailure {
     }
 
     /**
-     * The authority cannot act now, such as when its store has no leader; nothing took effect that the caller could
-     * rely on, and the call may be retried.
+     * The authority cannot act now, such as when etcd has no leader or cannot be reached; nothing took effect that the
+     * caller could rely on, and the call may be retried.
      *
      * @since 1.0.0
      */

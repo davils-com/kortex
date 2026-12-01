@@ -19,8 +19,8 @@
 package com.davils.kortex.authority.internal.state
 
 import com.davils.kortex.authority.fixture.rootOf
-import com.davils.kortex.store.Store
-import com.davils.kortex.testing.withTestService
+import com.davils.kortex.fixture.etcd.withClient
+import com.davils.kortex.fixture.etcd.withMemoryEtcd
 import com.davils.krypt.asn1.DerInteger
 import com.davils.krypt.authority.store.Revocation
 import com.davils.krypt.x509.RevocationReason
@@ -63,24 +63,23 @@ class StateTest : FunSpec({
             tokenOf(ByteString(complete.encodeToByteArray(WireToken.serializer(), kept))).id shouldBe "a"
         }
 
-        test("are kept once each in the store, counted on, and an own identity is recorded nowhere") {
+        test("are kept once each in etcd, counted on, and an own identity is recorded nowhere") {
             val root = rootOf()
-            withTestService(configure = { install(Store) { } }) { tested ->
-                val repository = StoreRepository(
-                    client = checkNotNull(tested.plugin(Store)).client,
-                    crypto = root.crypto,
-                )
-                repository.record(root.certificate) shouldBe true
-                repository.record(root.certificate) shouldBe false
-                repository.find(root.certificate.serialNumber)?.encoded shouldBe root.certificate.encoded
-                repository.find(DerInteger.of(1L)) shouldBe null
-                val revocations = (1L..REVOKED).map { serial -> Revocation(DerInteger.of(serial), at) }
-                revocations.forEach { revocation -> repository.revoke(revocation) shouldBe true }
-                repository.revoke(revocations.first()) shouldBe false
-                repository.revocation(DerInteger.of(1L)) shouldBe revocations.first()
-                repository.revocation(DerInteger.of(REVOKED + 1L)) shouldBe null
-                repository.revocations().size shouldBe REVOKED
-                listOf(repository.nextCrlNumber(), repository.nextCrlNumber()) shouldBe listOf(1L, 2L)
+            withMemoryEtcd { etcd ->
+                etcd.withClient { client ->
+                    val repository = EtcdRepository(client = client, crypto = root.crypto)
+                    repository.record(root.certificate) shouldBe true
+                    repository.record(root.certificate) shouldBe false
+                    repository.find(root.certificate.serialNumber)?.encoded shouldBe root.certificate.encoded
+                    repository.find(DerInteger.of(1L)) shouldBe null
+                    val revocations = (1L..REVOKED).map { serial -> Revocation(DerInteger.of(serial), at) }
+                    revocations.forEach { revocation -> repository.revoke(revocation) shouldBe true }
+                    repository.revoke(revocations.first()) shouldBe false
+                    repository.revocation(DerInteger.of(1L)) shouldBe revocations.first()
+                    repository.revocation(DerInteger.of(REVOKED + 1L)) shouldBe null
+                    repository.revocations().size shouldBe REVOKED
+                    listOf(repository.nextCrlNumber(), repository.nextCrlNumber()) shouldBe listOf(1L, 2L)
+                }
             }
             Unrecorded.record(root.certificate) shouldBe true
             Unrecorded.find(DerInteger.of(1L)) shouldBe null

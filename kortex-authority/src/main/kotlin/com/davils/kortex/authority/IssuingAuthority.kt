@@ -32,7 +32,7 @@ import kotlin.time.Duration
 
 /**
  * The authority of a mesh as a service runs it: it hands out join tokens, issues X.509-SVIDs and revokes them, with
- * its state in the store of the service, so that every instance of the authority issues alike.
+ * its state in etcd, so that every instance of the authority issues alike.
  *
  * Thread-safe.
  *

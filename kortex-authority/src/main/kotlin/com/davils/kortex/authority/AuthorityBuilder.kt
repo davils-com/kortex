@@ -190,10 +190,10 @@ public class AuthorityBuilder internal constructor() : ValidatingBuilder<Authori
         }
 
     /**
-     * Names certificates the authority issued before its store existed, such as the own identity of a member of the
-     * control plane from [ownIdentity]; they are recorded after the authority started, as soon as its store takes
-     * writes, so that they can be revoked. A replicated store takes them once its group has a leader; until then the
-     * authority tries again every [leadership].
+     * Names certificates the authority issued before it ran, such as the own identity of a member of the control
+     * plane from [ownIdentity]; they are recorded after the authority started, as soon as etcd takes writes, so that
+     * they can be revoked. While etcd has no leader or cannot be reached, the authority tries again every
+     * [leadership].
      *
      * @param certificates the certificates.
      * @throws IllegalStateException when the builder was already evaluated.
@@ -300,7 +300,7 @@ public class AuthorityBuilder internal constructor() : ValidatingBuilder<Authori
          *
          * @since 1.0.0
          */
-        public val MIN_LEADERSHIP: Duration = 1.seconds
+        public val MIN_LEADERSHIP: Duration = 2.seconds
 
         /**
          * The longest leadership of the revocation lists.

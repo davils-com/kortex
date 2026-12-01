@@ -26,20 +26,28 @@ import com.davils.kortex.authority.api.operation.AuthorityBundleResponse
 import com.davils.kortex.authority.api.operation.AuthorityRevocationsResponse
 import com.davils.kortex.authority.api.server.AuthorityTrustService
 import com.davils.kortex.authority.internal.state.Paths
-import com.davils.kortex.store.StoreClient
-import com.davils.kortex.store.get
+import com.davils.kvant.core.EtcdClient
+import com.davils.kvant.core.failure.attempt
 
 internal class TrustApi(
     private val authority: suspend () -> IssuingAuthority,
-    private val store: suspend () -> StoreClient,
+    private val etcd: suspend () -> EtcdClient,
 ) : AuthorityTrustService {
     override suspend fun bundle(): AuthorityBundleResponse =
         AuthorityBundleResponse.Ok(AuthorityBundle(authorities = authority().anchors.map(::textOf)))
 
-    override suspend fun revocations(): AuthorityRevocationsResponse = when (val found = store().get(Paths.crl)) {
-        is Outcome.Success -> found.value?.let { list -> AuthorityRevocationsResponse.Ok(list.value) }
-            ?: AuthorityRevocationsResponse.NotFound(AuthorityError(code = AuthorityErrorCode.UNPUBLISHED))
+    override suspend fun revocations(): AuthorityRevocationsResponse {
+        val client = etcd()
+        val found = attempt { client.kv.get(Paths.crl) }
+        return when (found) {
+            is Outcome.Success -> found.value.kvs.firstOrNull()?.let { list ->
+                AuthorityRevocationsResponse.Ok(
+                    list.value,
+                )
+            }
+                ?: AuthorityRevocationsResponse.NotFound(AuthorityError(code = AuthorityErrorCode.UNPUBLISHED))
 
-        is Outcome.Failure -> AuthorityRevocationsResponse.ServiceUnavailable(errorOf(AuthorityFailure.Unavailable))
+            is Outcome.Failure -> AuthorityRevocationsResponse.ServiceUnavailable(errorOf(AuthorityFailure.Unavailable))
+        }
     }
 }

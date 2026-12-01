@@ -28,9 +28,11 @@ import com.davils.kortex.authority.fixture.TestAuthority
 import com.davils.kortex.authority.fixture.value
 import com.davils.kortex.client.Clients
 import com.davils.kortex.client.ServiceClients
+import com.davils.kortex.etcd.Etcd
+import com.davils.kortex.fixture.etcd.memory
+import com.davils.kortex.fixture.etcd.withMemoryEtcd
 import com.davils.kortex.server.Listeners
 import com.davils.kortex.server.Server
-import com.davils.kortex.store.Store
 import com.davils.kortex.testing.withTestService
 import com.davils.krypt.core.SecretText
 import com.davils.krypt.keystore.Identity
@@ -52,30 +54,32 @@ private val patience = 20.seconds
 private val poll = 200.milliseconds
 
 private suspend fun <R> withAuthority(ca: TestAuthority, block: suspend (IssuingAuthority, Listeners) -> R): R =
-    withTestService(name = AUTHORITY, configure = {
-        install(Server) {
-            mesh {
-                host = LOOPBACK
-                port = Port(0)
-                tls = ca.meshServer()
+    withMemoryEtcd { etcd ->
+        withTestService(name = AUTHORITY, configure = {
+            install(Server) {
+                mesh {
+                    host = LOOPBACK
+                    port = Port(0)
+                    tls = ca.meshServer()
+                }
+                bootstrap {
+                    host = LOOPBACK
+                    port = Port(0)
+                    tls = ca.bootstrapServer()
+                }
             }
-            bootstrap {
-                host = LOOPBACK
-                port = Port(0)
-                tls = ca.bootstrapServer()
+            install(Etcd) { memory(etcd) }
+            install(Authority) {
+                crypto = ca.crypto
+                certificate = ca.root
+                signer = ca.signer
+                trustDomain = TRUST_DOMAIN
+                crlInterval = 1.seconds
+                crlValidity = 1.days
+                record(ca.own.certificate)
             }
-        }
-        install(Store) { }
-        install(Authority) {
-            crypto = ca.crypto
-            certificate = ca.root
-            signer = ca.signer
-            trustDomain = TRUST_DOMAIN
-            crlInterval = 1.seconds
-            crlValidity = 1.days
-            record(ca.own.certificate)
-        }
-    }) { tested -> block(checkNotNull(tested.plugin(Authority)), checkNotNull(tested.plugin(Server))) }
+        }) { tested -> block(checkNotNull(tested.plugin(Authority)), checkNotNull(tested.plugin(Server))) }
+    }
 
 private suspend fun TestAuthority.enrolled(listeners: Listeners, token: SecretText, anchors: TestAuthority = this) =
     enroll(crypto) {

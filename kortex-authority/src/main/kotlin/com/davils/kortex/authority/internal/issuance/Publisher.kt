@@ -20,15 +20,18 @@ import com.davils.kore.core.failure.attempted
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kortex.authority.AuthorityConfiguration
 import com.davils.kortex.authority.internal.state.Paths
-import com.davils.kortex.store.Compare
-import com.davils.kortex.store.Comparison
-import com.davils.kortex.store.LeaseId
-import com.davils.kortex.store.Operation
-import com.davils.kortex.store.Revision
-import com.davils.kortex.store.StoreClient
-import com.davils.kortex.store.Txn
+import com.davils.kortex.authority.internal.state.coordinated
 import com.davils.krypt.authority.CertificateAuthority
+import com.davils.kvant.concurrency.Session
+import com.davils.kvant.concurrency.lock.mutex
+import com.davils.kvant.concurrency.session
+import com.davils.kvant.core.EtcdClient
+import com.davils.kvant.core.failure.attempt
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.io.bytestring.ByteString
 import kotlin.time.ComparableTimeMark
 import kotlin.time.TimeSource
@@ -36,46 +39,58 @@ import kotlin.time.TimeSource
 private const val BEATS: Int = 3
 
 internal class Publisher(
-    private val client: StoreClient,
+    private val client: EtcdClient,
     private val authority: CertificateAuthority,
     private val configuration: AuthorityConfiguration,
     private val timeSource: TimeSource.WithComparableMarks,
-    private val member: ByteString,
 ) {
     private val beat = configuration.leadership / BEATS
 
     suspend fun run() {
         while (true) {
-            val lease = elected()
-            lease?.let { held -> lead(held) }
+            campaign()
             delay(beat)
         }
     }
 
-    private suspend fun elected(): LeaseId? {
-        val lease = client.grant(configuration.leadership).getOrNull() ?: return null
-        val vacant = Compare.CreateRevision(Paths.leader, Comparison.Equal, Revision.NONE)
-        val claim = Operation.Put(key = Paths.leader, value = member, lease = lease.id)
-        val txn = Txn(compares = listOf(vacant), success = listOf(claim))
-        val claimed = client.txn(txn).getOrNull()
-        val isElected = claimed?.isSucceeded == true
-        if (!isElected) client.revoke(lease.id)
-        return lease.id.takeIf { isElected }
-    }
-
-    private suspend fun lead(lease: LeaseId) {
-        var published: ComparableTimeMark? = null
-        while (client.keepAlive(lease).getOrNull() != null) {
-            val isDue = published?.let { mark -> mark.elapsedNow() >= configuration.crlInterval } != false
-            if (isDue && publish()) published = timeSource.markNow()
-            delay(beat)
+    private suspend fun campaign() {
+        coordinated {
+            coroutineScope {
+                val session = client.session(this) { ttl = configuration.leadership }
+                try {
+                    val mutex = session.mutex(Paths.LEADER)
+                    mutex.lock()
+                    lead(session = session, key = mutex.key, revision = mutex.revision)
+                } finally {
+                    withContext(NonCancellable) { coordinated { session.close() } }
+                }
+            }
         }
     }
 
-    private suspend fun publish(): Boolean {
+    private suspend fun lead(session: Session, key: ByteString, revision: Long) {
+        coroutineScope {
+            val leading = launch {
+                var published: ComparableTimeMark? = null
+                while (true) {
+                    val isDue = published?.let { mark -> mark.elapsedNow() >= configuration.crlInterval } != false
+                    if (isDue && publish(key, revision)) published = timeSource.markNow()
+                    delay(beat)
+                }
+            }
+            session.awaitDone()
+            leading.cancel()
+        }
+    }
+
+    private suspend fun publish(key: ByteString, revision: Long): Boolean {
         val list = attempted { authority.revocationList(configuration.crlValidity) }.getOrNull() ?: return false
-        val fenced = Compare.Value(Paths.leader, Comparison.Equal, member)
-        val write = Operation.Put(key = Paths.crl, value = list.encoded)
-        return client.txn(Txn(compares = listOf(fenced), success = listOf(write))).getOrNull()?.isSucceeded == true
+        val written = attempt {
+            client.kv.txn {
+                whenever { createRevision(key) eq revision }
+                then { put(key = Paths.crl, value = list.encoded) }
+            }
+        }
+        return written.getOrNull()?.isSucceeded == true
     }
 }

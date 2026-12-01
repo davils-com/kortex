@@ -23,7 +23,8 @@ module com.davils.kortex.authority {
     requires transitive com.davils.kortex.core;
     requires transitive com.davils.kortex.server;
     requires transitive com.davils.kortex.client;
-    requires transitive com.davils.kortex.store;
+    requires transitive com.davils.kortex.etcd;
+    requires com.davils.kvant.concurrency;
     requires transitive com.davils.krypt.core;
     requires transitive com.davils.krypt.primitive;
     requires transitive com.davils.krypt.x509;

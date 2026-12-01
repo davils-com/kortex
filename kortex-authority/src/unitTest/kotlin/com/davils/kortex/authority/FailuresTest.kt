@@ -18,7 +18,6 @@ package com.davils.kortex.authority
 
 import com.davils.kapi.runtime.core.response.Headers
 import com.davils.kore.core.outcome.failureOrNull
-import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.principal.principal
 import com.davils.kore.core.principal.withPrincipal
 import com.davils.kortex.authority.api.model.AuthorityEnrollmentRequest
@@ -27,9 +26,9 @@ import com.davils.kortex.authority.api.operation.AuthorityEnrollResponse
 import com.davils.kortex.authority.api.operation.AuthorityEnrollResult
 import com.davils.kortex.authority.api.operation.AuthorityRenewResponse
 import com.davils.kortex.authority.api.operation.AuthorityRevocationsResponse
-import com.davils.kortex.authority.fixture.Broken
 import com.davils.kortex.authority.fixture.ORDERS
 import com.davils.kortex.authority.fixture.Parts
+import com.davils.kortex.authority.fixture.Root
 import com.davils.kortex.authority.fixture.TRUST_DOMAIN
 import com.davils.kortex.authority.fixture.rootOf
 import com.davils.kortex.authority.fixture.value
@@ -39,13 +38,12 @@ import com.davils.kortex.authority.internal.api.TrustApi
 import com.davils.kortex.authority.internal.enrollment.Requests
 import com.davils.kortex.authority.internal.issuance.Issuer
 import com.davils.kortex.authority.internal.issuance.Publisher
+import com.davils.kortex.authority.internal.state.EtcdRepository
 import com.davils.kortex.authority.internal.state.Paths
-import com.davils.kortex.authority.internal.state.StoreRepository
 import com.davils.kortex.authority.internal.state.Tokens
-import com.davils.kortex.store.Store
-import com.davils.kortex.store.get
-import com.davils.kortex.store.put
-import com.davils.kortex.testing.withTestService
+import com.davils.kortex.fixture.etcd.BrokenEtcd
+import com.davils.kortex.fixture.etcd.withClient
+import com.davils.kortex.fixture.etcd.withMemoryEtcd
 import com.davils.krypt.asn1.DerInteger
 import com.davils.krypt.authority.CertificateAuthority
 import com.davils.krypt.authority.store.Revocation
@@ -82,38 +80,38 @@ private val outage = 2_500.milliseconds
 
 private suspend fun <R> withParts(block: suspend (Parts) -> R): R {
     val root = rootOf()
-    return withTestService(configure = { install(Store) { } }) { tested ->
-        val store = checkNotNull(tested.plugin(Store))
-        val broken = Broken(store.client)
-        val builder = AuthorityBuilder()
-        builder.crypto = root.crypto
-        builder.certificate = root.certificate
-        builder.signer = root.signer
-        builder.trustDomain = TRUST_DOMAIN
-        builder.crlInterval = 1.seconds
-        builder.leadership = 1.seconds
-        val configuration = builder.build()
-        val ca = CertificateAuthority(
-            crypto = root.crypto,
-            certificate = root.certificate,
-            signer = root.signer,
-            repository = StoreRepository(client = broken, crypto = root.crypto),
-        )
-        val authority = IssuingAuthority(
-            configuration = configuration,
-            trustDomain = TrustDomain.of(TRUST_DOMAIN),
-            authority = ca,
-            issuer = Issuer(crypto = root.crypto, authority = ca, chain = emptyList(), validity = 1.seconds * 60),
-            tokens = Tokens(client = broken, crypto = root.crypto, entropy = { System.nanoTime() }),
-        )
-        block(Parts(root = root, broken = broken, store = store, authority = authority, ca = ca))
-    }
+    return withMemoryEtcd { etcd -> etcd.withClient { broken -> partsOf(root, broken, block) } }
+}
+
+private suspend fun <R> partsOf(root: Root, broken: BrokenEtcd, block: suspend (Parts) -> R): R {
+    val builder = AuthorityBuilder()
+    builder.crypto = root.crypto
+    builder.certificate = root.certificate
+    builder.signer = root.signer
+    builder.trustDomain = TRUST_DOMAIN
+    builder.crlInterval = 1.seconds
+    builder.leadership = 2.seconds
+    val configuration = builder.build()
+    val ca = CertificateAuthority(
+        crypto = root.crypto,
+        certificate = root.certificate,
+        signer = root.signer,
+        repository = EtcdRepository(client = broken, crypto = root.crypto),
+    )
+    val authority = IssuingAuthority(
+        configuration = configuration,
+        trustDomain = TrustDomain.of(TRUST_DOMAIN),
+        authority = ca,
+        issuer = Issuer(crypto = root.crypto, authority = ca, chain = emptyList(), validity = 1.seconds * 60),
+        tokens = Tokens(client = broken, crypto = root.crypto, entropy = { System.nanoTime() }),
+    )
+    return block(Parts(root = root, broken = broken, authority = authority, ca = ca))
 }
 
 class FailuresTest : FunSpec({
     timeout = SPEC_TIMEOUT
 
-    context("an authority whose store fails") {
+    context("an authority whose etcd fails") {
         test("answers that it cannot act now, on every operation and every API") {
             withParts { parts ->
                 val authority = parts.authority
@@ -142,7 +140,7 @@ class FailuresTest : FunSpec({
                 withPrincipal(principal(subject.text)) {
                     CertificatesApi { authority }.renew(AuthorityRenewalRequest(request = prepared.request))
                 }.shouldBeInstanceOf<AuthorityRenewResponse.ServiceUnavailable>()
-                val repository = StoreRepository(client = parts.broken, crypto = parts.root.crypto)
+                val repository = EtcdRepository(client = parts.broken, crypto = parts.root.crypto)
                 shouldThrow<IllegalStateException> { repository.find(DerInteger.of(1L)) }
                 parts.broken.isBroken = false
                 val answered = enrollment.enroll(AuthorityEnrollmentRequest(token = text, request = prepared.request))
@@ -160,11 +158,11 @@ class FailuresTest : FunSpec({
             }
         }
 
-        test("serves no revocation list before one is published and none while its store fails") {
+        test("serves no revocation list before one is published and none while etcd fails") {
             withParts { parts ->
-                val trust = TrustApi(authority = { parts.authority }, store = { parts.broken })
+                val trust = TrustApi(authority = { parts.authority }, etcd = { parts.broken })
                 trust.revocations().shouldBeInstanceOf<AuthorityRevocationsResponse.NotFound>()
-                parts.store.client.put(Paths.crl, "list".encodeToByteString())
+                parts.broken.kv.put(key = Paths.crl, value = "list".encodeToByteString())
                 trust.revocations().shouldBeInstanceOf<AuthorityRevocationsResponse.Ok>()
                 parts.broken.isBroken = true
                 trust.revocations().shouldBeInstanceOf<AuthorityRevocationsResponse.ServiceUnavailable>()
@@ -176,35 +174,28 @@ class FailuresTest : FunSpec({
             withParts { parts ->
                 val configuration = parts.authority.configuration
 
-                fun publisher(name: String) = Publisher(
+                fun publisher() = Publisher(
                     client = parts.broken,
                     authority = parts.ca,
                     configuration = configuration,
                     timeSource = TimeSource.Monotonic,
-                    member = name.encodeToByteString(),
                 )
+
+                suspend fun published(): Long {
+                    val found = parts.broken.kv.get(Paths.crl)
+                    return found.kvs.firstOrNull()?.modRevision ?: 0L
+                }
                 coroutineScope {
-                    val running = listOf(launch { publisher("a").run() }, launch { publisher("b").run() })
+                    val running = listOf(launch { publisher().run() }, launch { publisher().run() })
                     withTimeout(patience) {
-                        while (parts.store.client
-                                .get(Paths.crl)
-                                .getOrNull() == null
-                        ) {
-                            delay(poll)
-                        }
+                        while (published() == 0L) delay(poll)
                     }
                     parts.broken.isBroken = true
                     delay(outage)
                     parts.broken.isBroken = false
-                    parts.store.client.put(Paths.leader, "intruder".encodeToByteString())
-                    delay(outage)
+                    val before = published()
                     withTimeout(patience) {
-                        while (parts.store.client
-                                .get(Paths.leader)
-                                .getOrNull() == null
-                        ) {
-                            delay(poll)
-                        }
+                        while (published() <= before) delay(poll)
                     }
                     running.forEach { job -> job.cancel() }
                 }
@@ -213,11 +204,7 @@ class FailuresTest : FunSpec({
 
         test("numbers its revocation lists without a gap or a repeat and pages through its revocations") {
             withParts { parts ->
-                val repository = StoreRepository(
-                    client = parts.store.client,
-                    crypto = parts.root.crypto,
-                    pageSize = PAGE,
-                )
+                val repository = EtcdRepository(client = parts.broken, crypto = parts.root.crypto, pageSize = PAGE)
                 val numbers = coroutineScope { (1..NUMBERS).map { async { repository.nextCrlNumber() } }.awaitAll() }
                 numbers.sorted() shouldBe (1L..NUMBERS).toList()
                 for (serial in 1L..REVOKED) {
@@ -226,6 +213,18 @@ class FailuresTest : FunSpec({
                     )
                 }
                 repository.revocations().size shouldBe REVOKED.toInt()
+                val atBound = EtcdRepository(
+                    client = parts.broken,
+                    crypto = parts.root.crypto,
+                    maxRevocations = REVOKED.toInt(),
+                )
+                atBound.revocations().size shouldBe REVOKED.toInt()
+                val pastBound = EtcdRepository(
+                    client = parts.broken,
+                    crypto = parts.root.crypto,
+                    maxRevocations = REVOKED.toInt() - 1,
+                )
+                shouldThrow<IllegalStateException> { pastBound.revocations() }
             }
         }
     }

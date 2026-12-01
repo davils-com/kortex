@@ -17,13 +17,12 @@
 package com.davils.kortex.authority.fixture
 
 import com.davils.kortex.authority.IssuingAuthority
-import com.davils.kortex.store.KeyValueStore
+import com.davils.kortex.fixture.etcd.BrokenEtcd
 import com.davils.krypt.authority.CertificateAuthority
 
 internal class Parts(
     val root: Root,
-    val broken: Broken,
-    val store: KeyValueStore,
+    val broken: BrokenEtcd,
     val authority: IssuingAuthority,
     val ca: CertificateAuthority,
 )

@@ -34,14 +34,16 @@ import com.davils.kortex.authority.fixture.value
 import com.davils.kortex.authority.internal.api.CertificatesApi
 import com.davils.kortex.authority.internal.api.EnrollmentApi
 import com.davils.kortex.authority.internal.api.TrustApi
-import com.davils.kortex.store.KeyValueStore
-import com.davils.kortex.store.Store
+import com.davils.kortex.etcd.Etcd
+import com.davils.kortex.fixture.etcd.memory
+import com.davils.kortex.fixture.etcd.withMemoryEtcd
 import com.davils.kortex.testing.withTestService
 import com.davils.krypt.asn1.DerInteger
 import com.davils.krypt.core.algorithm.KeyType
 import com.davils.krypt.spiffe.TrustDomain
 import com.davils.krypt.x509.request.CertificationRequest
 import com.davils.krypt.x509.request.CertificationRequests
+import com.davils.kvant.core.EtcdClient
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
@@ -61,18 +63,20 @@ private val patience = 20.seconds
 private val poll = 100.milliseconds
 private val lapsed = 2_500.milliseconds
 
-private suspend fun <R> withAuthority(root: Root, block: suspend (IssuingAuthority, KeyValueStore) -> R): R =
-    withTestService(configure = {
-        install(Store) { }
-        install(Authority) {
-            crypto = root.crypto
-            certificate = root.certificate
-            signer = root.signer
-            trustDomain = TRUST_DOMAIN
-            crlInterval = 1.seconds
-            leadership = 1.seconds
-        }
-    }) { tested -> block(checkNotNull(tested.plugin(Authority)), checkNotNull(tested.plugin(Store))) }
+private suspend fun <R> withAuthority(root: Root, block: suspend (IssuingAuthority, EtcdClient) -> R): R =
+    withMemoryEtcd { etcd ->
+        withTestService(configure = {
+            install(Etcd) { memory(etcd) }
+            install(Authority) {
+                crypto = root.crypto
+                certificate = root.certificate
+                signer = root.signer
+                trustDomain = TRUST_DOMAIN
+                crlInterval = 1.seconds
+                leadership = 2.seconds
+            }
+        }) { tested -> block(checkNotNull(tested.plugin(Authority)), checkNotNull(tested.plugin(Etcd))) }
+    }
 
 private suspend fun Root.request(): CertificationRequest {
     val pair = crypto.keys.generate(KeyType.P256)
@@ -202,8 +206,8 @@ class AuthorityTest : FunSpec({
 
         test("publishes its revocation lists as the elected leader") {
             val root = rootOf()
-            withAuthority(root) { authority, store ->
-                val trust = TrustApi(authority = { authority }, store = { store.client })
+            withAuthority(root) { authority, client ->
+                val trust = TrustApi(authority = { authority }, etcd = { client })
                 withTimeout(patience) {
                     while (trust.revocations() !is AuthorityRevocationsResponse.Ok) delay(poll)
                 }

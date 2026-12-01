@@ -19,12 +19,9 @@ package com.davils.kortex.authority
 import com.davils.kapi.runtime.core.response.Headers
 import com.davils.konnect.core.port.Port
 import com.davils.kore.core.outcome.failureOrNull
-import com.davils.kore.core.outcome.getOrNull
 import com.davils.kortex.authority.api.model.AuthorityIssued
 import com.davils.kortex.authority.api.operation.AuthorityRenewResult
 import com.davils.kortex.authority.api.operation.AuthorityRevocationsResponse
-import com.davils.kortex.authority.fixture.Broken
-import com.davils.kortex.authority.fixture.CONFLICT
 import com.davils.kortex.authority.fixture.ORDERS
 import com.davils.kortex.authority.fixture.Root
 import com.davils.kortex.authority.fixture.SERVICE
@@ -35,16 +32,15 @@ import com.davils.kortex.authority.internal.api.TrustApi
 import com.davils.kortex.authority.internal.enrollment.Requests
 import com.davils.kortex.authority.internal.issuance.Issuer
 import com.davils.kortex.authority.internal.issuance.Publisher
+import com.davils.kortex.authority.internal.state.EtcdRepository
 import com.davils.kortex.authority.internal.state.Paths
-import com.davils.kortex.authority.internal.state.StoreRepository
 import com.davils.kortex.authority.internal.state.Tokens
 import com.davils.kortex.authority.internal.state.Unrecorded
 import com.davils.kortex.authority.internal.state.WireToken
 import com.davils.kortex.authority.internal.state.encoded
-import com.davils.kortex.store.Store
-import com.davils.kortex.store.get
-import com.davils.kortex.store.put
-import com.davils.kortex.testing.withTestService
+import com.davils.kortex.fixture.etcd.CONFLICT
+import com.davils.kortex.fixture.etcd.withClient
+import com.davils.kortex.fixture.etcd.withMemoryEtcd
 import com.davils.krypt.authority.CertificateAuthority
 import com.davils.krypt.authority.IssuanceRequest
 import com.davils.krypt.authority.profile.CertificateProfile
@@ -101,7 +97,7 @@ private fun configurationOf(
     tokenTtl = 1.minutes,
     crlInterval = 1.seconds,
     crlValidity = 1.days,
-    leadership = 1.seconds,
+    leadership = 2.seconds,
     recorded = emptyList(),
 )
 
@@ -138,113 +134,130 @@ class CornersTest : FunSpec({
     context("the join tokens") {
         test("refuse a broken record, one taken meanwhile and one without a SPIFFE id, and hold one without a lease") {
             val root = rootOf()
-            withTestService(configure = { install(Store) { } }) { tested ->
-                val store = checkNotNull(tested.plugin(Store)).client
-                val broken = Broken(store)
-                val tokens = Tokens(client = broken, crypto = root.crypto, entropy = { System.nanoTime() })
-                val subject = TrustDomain.of(TRUST_DOMAIN).idOf(SERVICE, ORDERS)
-                broken.failing = setOf("put")
-                tokens.create(subject = subject, ttl = 1.minutes).failureOrNull() shouldBe AuthorityFailure.Unavailable
-                broken.failing = emptySet()
+            withMemoryEtcd { etcd ->
+                etcd.withClient { broken ->
+                    val tokens = Tokens(client = broken, crypto = root.crypto, entropy = { System.nanoTime() })
+                    val subject = TrustDomain.of(TRUST_DOMAIN).idOf(SERVICE, ORDERS)
+                    broken.failing = setOf("txn")
+                    val refused1 = tokens.create(subject = subject, ttl = 1.minutes)
+                    refused1.failureOrNull() shouldBe AuthorityFailure.Unavailable
+                    broken.failing = setOf("grant")
+                    val refused2 = tokens.create(subject = subject, ttl = 1.minutes)
+                    refused2.failureOrNull() shouldBe AuthorityFailure.Unavailable
+                    broken.failing = setOf(CONFLICT)
+                    val refused3 = tokens.create(subject = subject, ttl = 1.minutes)
+                    refused3.failureOrNull() shouldBe AuthorityFailure.Unavailable
+                    broken.failing = emptySet()
 
-                suspend fun issued(): Pair<String, String> {
-                    val token = tokens.create(subject = subject, ttl = 1.minutes).value()
-                    return token.id to token.text.reveal { chars -> String(chars) }
+                    suspend fun issued(): Pair<String, String> {
+                        val token = tokens.create(subject = subject, ttl = 1.minutes).value()
+                        return token.id to token.text.reveal { chars -> String(chars) }
+                    }
+
+                    suspend fun digestOf(text: String): ByteArray = root.crypto.digests
+                        .digest(ByteString(encoding.decode(text.substringAfter('.'))))
+                        .toByteArray()
+                    val (corrupt, corruptText) = issued()
+                    broken.kv.put(key = Paths.token(corrupt), value = "garbage".encodeToByteString())
+                    tokens.consume(corruptText).failureOrNull() shouldBe AuthorityFailure.InvalidToken
+                    val (unnamed, unnamedText) = issued()
+                    broken.kv.put(
+                        key = Paths.token(unnamed),
+                        value = encoded(WireToken(digest = digestOf(unnamedText), id = "no id")),
+                    )
+                    tokens.consume(unnamedText).failureOrNull() shouldBe AuthorityFailure.InvalidToken
+                    val (leaseless, leaselessText) = issued()
+                    broken.kv.put(
+                        key = Paths.token(leaseless),
+                        value = encoded(WireToken(digest = digestOf(leaselessText), id = subject.text)),
+                    )
+                    tokens.consume(leaselessText).value() shouldBe subject
+                    val (_, takenText) = issued()
+                    broken.failing = setOf(CONFLICT)
+                    tokens.consume(takenText).failureOrNull() shouldBe AuthorityFailure.InvalidToken
+                    broken.failing = setOf("txn")
+                    tokens.consume(takenText).failureOrNull() shouldBe AuthorityFailure.Unavailable
+                    broken.failing = setOf("range")
+                    tokens.consume(takenText).failureOrNull() shouldBe AuthorityFailure.Unavailable
+                    broken.failing = emptySet()
+                    tokens.consume(takenText).value() shouldBe subject
+                    tokens.consume(takenText).failureOrNull() shouldBe AuthorityFailure.InvalidToken
                 }
-
-                suspend fun digestOf(text: String): ByteArray = root.crypto.digests
-                    .digest(ByteString(encoding.decode(text.substringAfter('.'))))
-                    .toByteArray()
-                val (corrupt, corruptText) = issued()
-                store.put(Paths.token(corrupt), "garbage".encodeToByteString())
-                tokens.consume(corruptText).failureOrNull() shouldBe AuthorityFailure.InvalidToken
-                val (unnamed, unnamedText) = issued()
-                store.put(Paths.token(unnamed), encoded(WireToken(digest = digestOf(unnamedText), id = "no id")))
-                tokens.consume(unnamedText).failureOrNull() shouldBe AuthorityFailure.InvalidToken
-                val (leaseless, leaselessText) = issued()
-                store.put(
-                    Paths.token(leaseless),
-                    encoded(WireToken(digest = digestOf(leaselessText), id = subject.text)),
-                )
-                tokens.consume(leaselessText).value() shouldBe subject
-                val (_, takenText) = issued()
-                broken.failing = setOf(CONFLICT)
-                tokens.consume(takenText).failureOrNull() shouldBe AuthorityFailure.InvalidToken
-                broken.failing = setOf("txn")
-                tokens.consume(takenText).failureOrNull() shouldBe AuthorityFailure.InvalidToken
-                broken.failing = setOf("range")
-                tokens.consume(takenText).failureOrNull() shouldBe AuthorityFailure.Unavailable
             }
         }
     }
 
     context("the parts of an authority") {
-        test("refuse what the profile does not allow, a store in conflict and a list they cannot serve") {
+        test("refuse what the profile does not allow, etcd in conflict and a list they cannot serve") {
             val root = rootOf()
-            withTestService(configure = { install(Store) { } }) { tested ->
-                val store = checkNotNull(tested.plugin(Store))
-                val broken = Broken(store.client)
-                val repository = StoreRepository(client = broken, crypto = root.crypto)
-                val ca = CertificateAuthority(
-                    crypto = root.crypto,
-                    certificate = root.certificate,
-                    signer = root.signer,
-                    repository = repository,
-                )
-                val issuer = Issuer(crypto = root.crypto, authority = ca, chain = emptyList(), validity = 2.days)
-                val pair = root.crypto.keys.generate(KeyType.P256)
-                val request = CertificationRequests(
-                    root.crypto,
-                ).create(root.crypto.signatures.signer(pair.privateKey)) { }
-                val subject = TrustDomain.of(TRUST_DOMAIN).idOf(SERVICE, ORDERS)
-                val checked5 = issuer
-                    .issue(
-                        request = request,
-                        subject = subject,
+            withMemoryEtcd { etcd ->
+                etcd.withClient { broken ->
+                    val repository = EtcdRepository(client = broken, crypto = root.crypto)
+                    val ca = CertificateAuthority(
+                        crypto = root.crypto,
+                        certificate = root.certificate,
+                        signer = root.signer,
+                        repository = repository,
                     )
-                checked5.failureOrNull() shouldBe AuthorityFailure.InvalidRequest
-                broken.failing = setOf(CONFLICT)
-                shouldThrow<IllegalStateException> { repository.nextCrlNumber() }
-                val trust = TrustApi(authority = { error("unused") }, store = { store.client })
-                trust.revocations().shouldBeInstanceOf<AuthorityRevocationsResponse.NotFound>()
+                    val issuer = Issuer(crypto = root.crypto, authority = ca, chain = emptyList(), validity = 2.days)
+                    val pair = root.crypto.keys.generate(KeyType.P256)
+                    val request = CertificationRequests(
+                        root.crypto,
+                    ).create(root.crypto.signatures.signer(pair.privateKey)) { }
+                    val subject = TrustDomain.of(TRUST_DOMAIN).idOf(SERVICE, ORDERS)
+                    val checked5 = issuer
+                        .issue(
+                            request = request,
+                            subject = subject,
+                        )
+                    checked5.failureOrNull() shouldBe AuthorityFailure.InvalidRequest
+                    broken.failing = setOf(CONFLICT)
+                    shouldThrow<IllegalStateException> { repository.nextCrlNumber() }
+                    broken.failing = emptySet()
+                    val trust = TrustApi(authority = { error("unused") }, etcd = { broken })
+                    trust.revocations().shouldBeInstanceOf<AuthorityRevocationsResponse.NotFound>()
+                }
             }
         }
 
-        test("keep publishing through stores that fail in parts") {
+        test("keep publishing through etcd that fails in parts") {
             val root = rootOf()
-            withTestService(configure = { install(Store) { } }) { tested ->
-                val store = checkNotNull(tested.plugin(Store)).client
-                val broken = Broken(store)
-                val repository = StoreRepository(client = broken, crypto = root.crypto)
-                val ca = CertificateAuthority(
-                    crypto = root.crypto,
-                    certificate = root.certificate,
-                    signer = root.signer,
-                    repository = repository,
-                )
-                val configuration = configurationOf(root)
-                val publisher = Publisher(
-                    client = broken,
-                    authority = ca,
-                    configuration = configuration,
-                    timeSource = TimeSource.Monotonic,
-                    member = "a".encodeToByteString(),
-                )
-                coroutineScope {
-                    broken.failing = setOf("txn")
-                    val running = launch { publisher.run() }
-                    delay(phase)
-                    broken.failing = setOf("range")
-                    delay(phase)
-                    broken.failing = setOf(CONFLICT)
-                    delay(phase)
-                    broken.failing = emptySet()
-                    withTimeout(patience) {
-                        while (store.get(Paths.crl).getOrNull() == null) delay(poll)
+            withMemoryEtcd { etcd ->
+                etcd.withClient { broken ->
+                    val repository = EtcdRepository(client = broken, crypto = root.crypto)
+                    val ca = CertificateAuthority(
+                        crypto = root.crypto,
+                        certificate = root.certificate,
+                        signer = root.signer,
+                        repository = repository,
+                    )
+                    val configuration = configurationOf(root)
+                    val publisher = Publisher(
+                        client = broken,
+                        authority = ca,
+                        configuration = configuration,
+                        timeSource = TimeSource.Monotonic,
+                    )
+                    coroutineScope {
+                        broken.failing = setOf("txn")
+                        val running = launch { publisher.run() }
+                        delay(phase)
+                        broken.failing = setOf("range")
+                        delay(phase)
+                        broken.failing = setOf(CONFLICT)
+                        delay(phase)
+                        broken.failing = emptySet()
+                        withTimeout(patience) {
+                            while (broken.kv
+                                    .get(Paths.crl)
+                                    .kvs
+                                    .isEmpty()
+                            ) {
+                                delay(poll)
+                            }
+                        }
+                        running.cancel()
                     }
-                    store.put(Paths.leader, "intruder".encodeToByteString())
-                    delay(phase)
-                    running.cancel()
                 }
             }
         }

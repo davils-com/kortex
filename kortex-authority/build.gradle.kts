@@ -24,7 +24,7 @@ kreate {
     project {
         description = "The authority of Kortex: issues the X.509-SVIDs of the mesh with a certificate authority of " +
             "krypt whose key stays with the application, enrolls services with single-use join tokens and renews " +
-            "their certificates over mutual TLS, keeping its state in the store."
+            "their certificates over mutual TLS, keeping its state in etcd."
     }
 }
 
@@ -43,7 +43,7 @@ dependencies {
     api(project(":kortex-core"))
     api(project(":kortex-server"))
     api(project(":kortex-client"))
-    api(project(":kortex-store"))
+    api(project(":kortex-etcd"))
     api(libs.krypt.core)
     api(libs.krypt.primitive)
     api(libs.krypt.x509)
@@ -55,6 +55,7 @@ dependencies {
     api(libs.kapi.runtime.client)
     implementation(libs.ktor.client.java)
     implementation(libs.kotlinx.serialization.cbor)
+    implementation(libs.kvant.concurrency)
 }
 
 val testConfigurations: Set<String> = setOf("unitTestImplementation", "integrationTestImplementation")
