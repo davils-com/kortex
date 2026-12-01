@@ -70,6 +70,36 @@ kreate {
             expires = "2027-05-28"
         }
 
+        ignore("RISK_SCORE") {
+            reason = "Approved by the maintainer on 2026-12-01. grpc-netty-shaded is the transport of kvant, the " +
+                "etcd client through which kortex-etcd reaches etcd; its score of 75 comes from the Netty it shades. " +
+                "kvant gives every client its own event loop group and never loads a native transport, and a " +
+                "second gRPC implementation for etcd would carry more risk than this one."
+            module = "io.grpc:grpc-netty-shaded"
+            expires = "2027-05-31"
+        }
+
+        ignore("RISK_SCORE") {
+            reason = "Approved by the maintainer on 2026-12-01. Guava is a dependency of grpc-java, the transport " +
+                "of kvant, through which kortex-etcd reaches etcd; Kvant accepted the same score for the same " +
+                "reason. Kortex calls no API of Guava itself."
+            module = "com.google.guava:guava"
+            expires = "2027-05-31"
+        }
+
+        ignore("LOW_SCORECARD") {
+            reason = "PerfMark is the tracing API of grpc-java; without an agent its calls do nothing."
+            module = "io.perfmark:perfmark-api"
+            expires = "2027-05-31"
+        }
+
+        ignore("SUSPICIOUS_VERSION") {
+            reason = "Guava publishes this empty artifact on purpose, so that listenablefuture never lands twice on " +
+                "a classpath."
+            module = "com.google.guava:listenablefuture"
+            expires = "2027-05-31"
+        }
+
         baseline {
             maxSeverity = Severity.LOW
             failOnStale = true

@@ -15,6 +15,11 @@ kheck = "1.0.3"
 kapi = "1.2.0"
 kostgres = "1.0.0"
 kredis = "1.0.0"
+# The etcd client of Davils; the only way Kortex reaches etcd.
+kvant = "1.1.0"
+# The scheduler of Davils, reached only through kortex-plugin-kron.
+kron = "1.0.0"
+kotlinx-datetime = "0.8.0"
 ktor = "3.6.1"
 # The Netty of Ktor; only the classes of its native transports are on the class path, never their libraries.
 netty = "4.2.17.Final"
@@ -90,6 +95,14 @@ kostgres-testing = { module = "com.davils:kostgres-testing", version.ref = "kost
 kredis-core = { module = "com.davils:kredis-core", version.ref = "kredis" }
 kredis-shutdown = { module = "com.davils:kredis-shutdown", version.ref = "kredis" }
 kredis-kheck = { module = "com.davils:kredis-kheck", version.ref = "kredis" }
+kvant-core = { module = "com.davils:kvant-core", version.ref = "kvant" }
+kvant-concurrency = { module = "com.davils:kvant-concurrency", version.ref = "kvant" }
+kvant-shutdown = { module = "com.davils:kvant-shutdown", version.ref = "kvant" }
+kvant-testing = { module = "com.davils:kvant-testing", version.ref = "kvant" }
+kron-core = { module = "com.davils:kron-core", version.ref = "kron" }
+kron-knot = { module = "com.davils:kron-knot", version.ref = "kron" }
+kron-testing = { module = "com.davils:kron-testing", version.ref = "kron" }
+kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
 ktor-server-core = { module = "io.ktor:ktor-server-core", version.ref = "ktor" }
 ktor-server-netty = { module = "io.ktor:ktor-server-netty", version.ref = "ktor" }
 ktor-server-test-host = { module = "io.ktor:ktor-server-test-host", version.ref = "ktor" }

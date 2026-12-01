@@ -111,7 +111,7 @@ potential-bugs:
   # Tests keep clients, connections and servers open on purpose, to inspect them after the act.
   # The plugins of Postgres and Redis own the database and the client for the life of the service; its shutdown drains
   # and closes them, so they are never used in a block. The clients of kortex-client own their HTTP clients and engines
-  # the same way and close them in the shutdown.
+  # the same way and close them in the shutdown, and so does the plugin Etcd with the client of kvant.
   MissingUseCall:
     active: true
     excludes:
@@ -124,8 +124,10 @@ potential-bugs:
       - '**/jvmIntegrationTest/**'
       - '**/kortex-fixture/**'
       - '**/benchmarks/**'
-      - '**/kortex/postgres/Postgres.kt'
-      - '**/kortex/redis/Redis.kt'
+      - '**/kortex/plugin/postgres/Postgres.kt'
+      - '**/kortex/plugin/redis/Redis.kt'
+      - '**/kortex/etcd/Etcd.kt'
+      - '**/kortex/etcd/EtcdConnector.kt'
       - '**/kortex/client/ServiceClients.kt'
       - '**/kortex/client/internal/ServiceEngine.kt'
   # Tests cast public collections to MutableList on purpose, to prove that they cannot be changed.
@@ -179,27 +181,6 @@ style:
       - '**/core/fixture/Watched.kt'
       - '**/client/Endpoint.kt'
       - '**/client/internal/Ejection.kt'
-      - '**/store/KeyRange.kt'
-      - '**/store/StoreFailure.kt'
-      - '**/store/WatchEvent.kt'
-      - '**/store/internal/LeaseRecord.kt'
-      - '**/store/internal/Opening.kt'
-      - '**/raft/MembershipChange.kt'
-      - '**/raft/Payload.kt'
-      - '**/raft/RaftFailure.kt'
-      - '**/raft/RaftStorage.kt'
-      - '**/raft/core/AppendResult.kt'
-      - '**/raft/core/CoreSettings.kt'
-      - '**/raft/core/ReadRequest.kt'
-      - '**/raft/core/ReadState.kt'
-      - '**/raft/internal/Event.kt'
-      - '**/raft/internal/PendingRead.kt'
-      - '**/raft/internal/transport/Delivery.kt'
-      - '**/raft/internal/PendingForward.kt'
-      - '**/raft/core/Forward.kt'
-      - '**/store/internal/replication/Command.kt'
-      - '**/store/internal/replication/Wire*.kt'
-      - '**/store/fixture/Member.kt'
       - '**/authority/Enrolled.kt'
       - '**/authority/JoinToken.kt'
       - '**/authority/internal/Material.kt'
@@ -213,12 +194,12 @@ style:
       - '**/controlplane/internal/registry/Stored.kt'
       - '**/controlplane/internal/api/Writes.kt'
       - '**/controlplane/internal/api/Deletes.kt'
-      - '**/raft/internal/wire/WireBatch.kt'
-      - '**/raft/internal/wire/WireChunk.kt'
-      - '**/raft/internal/wire/WireEntry.kt'
-      - '**/raft/internal/wire/WireMessage.kt'
-      - '**/raft/fixture/Member.kt'
-      - '**/fixture/raft/Operation.kt'
+      - '**/controlplane/internal/coordination/Tenure.kt'
+      - '**/core/coordination/Acquisition.kt'
+      - '**/core/coordination/Leadership.kt'
+      - '**/plugin/kron/JobDefinition.kt'
+      - '**/plugin/kron/SchedulingEvent.kt'
+      - '**/plugin/kron/internal/Prepared.kt'
 
   # The compiler rejects an explicit Unit return type as redundant under warnings as errors.
   OptionalUnit:
@@ -357,15 +338,14 @@ complexity:
   # An exhaustive when over a sealed type maps each of its cases in one expression, which is as simple as a table.
   CyclomaticComplexMethod:
     ignoreSimpleWhenEntries: true
-  # A message of Raft goes over the wire as one flat record, so that every kind of message shares one schema.
+  # A configuration holds every setting of its builder as one immutable value.
   LongParameterList:
     allowedFunctionParameters: 8
     allowedConstructorParameters: 10
     excludes:
-      - '**/raft/internal/wire/WireMessage.kt'
-      - '**/raft/internal/wire/Messages.kt'
       - '**/authority/AuthorityConfiguration.kt'
       - '**/agent/AgentConfiguration.kt'
+      - '**/plugin/kron/SchedulingConfiguration.kt'
   LabeledExpression:
     active: true
     ignoredLabels:

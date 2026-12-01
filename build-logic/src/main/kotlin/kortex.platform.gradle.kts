@@ -21,7 +21,12 @@ plugins {
     id("kortex.base")
 }
 
-val kortexModuleName: String = "com.davils.kortex." + name.removePrefix("kortex-").replace("-", "")
+val pluginPrefix: String = "kortex-plugin-"
+val isPluginModule: Boolean = name.startsWith(pluginPrefix)
+val kortexModuleName: String = when (isPluginModule) {
+    true -> "com.davils.kortex.plugin." + name.removePrefix(pluginPrefix).replace("-", "")
+    false -> "com.davils.kortex." + name.removePrefix("kortex-").replace("-", "")
+}
 
 kreate {
     platform {
