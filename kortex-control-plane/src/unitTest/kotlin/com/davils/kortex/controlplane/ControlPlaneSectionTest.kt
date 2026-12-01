@@ -1,0 +1,87 @@
+/*
+ * Copyright 2026 Davils
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.davils.kortex.controlplane
+
+import com.davils.knot.configuration.core.resolve.Resolution
+import com.davils.kore.core.outcome.Outcome
+import com.davils.kortex.configuration.Configured
+import com.davils.kortex.fixture.configuration.MemoryMaterials
+import com.davils.kortex.fixture.configuration.checkRoundTrips
+import com.davils.kortex.fixture.configuration.resolutionOf
+import com.davils.kortex.fixture.configuration.valueOf
+import com.davils.kortex.fixture.configuration.yamlOf
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+
+private const val DOMAIN: String = "prod.example"
+private const val DOMAIN_LINE: String = "trustDomain: $DOMAIN"
+private const val OPERATOR: String = "spiffe://prod.example/service/operator"
+
+class ControlPlaneSectionTest : FunSpec({
+    context("the section control-plane") {
+        test("configures the control plane with the trust domain, the durations and the operators of the text") {
+            val text = yamlOf(DOMAIN_LINE, "instanceTtl: 15s", "leadership: 5s", "admins: [$OPERATOR]")
+            val model = ControlPlaneSection.definition.valueOf(text)
+            val prepared = ControlPlaneSection.prepare(model, MemoryMaterials().materials())
+            val configured = prepared.shouldBeInstanceOf<Outcome.Success<Configured<ControlPlaneBuilder>>>().value
+            val builder = ControlPlaneBuilder()
+            configured.applyTo(builder)
+            val configuration = builder.build()
+            configuration.trustDomain?.name shouldBe DOMAIN
+            configuration.instanceTtl shouldBe 15.seconds
+            configuration.leadership shouldBe 5.seconds
+            configuration.admins shouldBe setOf(OPERATOR)
+        }
+
+        test("refuses a bad trust domain, bad operators and durations out of their range") {
+            val text = yamlOf("trustDomain: Bad Domain", "instanceTtl: 1s", "leadership: 2m", "admins: [operator]")
+            val rejected = ControlPlaneSection.definition.resolutionOf(text).shouldBeInstanceOf<Resolution.Rejected>()
+            val errors = rejected.diagnostics.filter { diagnostic -> diagnostic.isError }
+            errors.map { diagnostic -> diagnostic.code } shouldBe listOf(
+                ViolationCodes.INVALID,
+                ViolationCodes.INVALID,
+                ViolationCodes.OUT_OF_RANGE,
+                ViolationCodes.OUT_OF_RANGE,
+            )
+            val slow = ControlPlaneSection.definition.resolutionOf(yamlOf(DOMAIN_LINE, "instanceTtl: 10m"))
+            slow.shouldBeInstanceOf<Resolution.Rejected>()
+            val quick = ControlPlaneSection.definition.resolutionOf(yamlOf(DOMAIN_LINE, "leadership: 1s"))
+            quick.shouldBeInstanceOf<Resolution.Rejected>()
+        }
+    }
+
+    context("the model of the section") {
+        test("reads, writes and shows every field") {
+            val model = ControlPlaneModel(
+                trustDomain = DOMAIN,
+                instanceTtl = 1.minutes,
+                leadership = 5.seconds,
+                adminIds = listOf(OPERATOR),
+            )
+            checkRoundTrips(ControlPlaneModel.serializer(), empty = ControlPlaneModel(), full = model)
+            model.admins shouldBe listOf(OPERATOR)
+            model shouldNotBe DOMAIN
+            model.hashCode() shouldBe model.hashCode()
+            model.toString() shouldContain "admins=1"
+        }
+    }
+})

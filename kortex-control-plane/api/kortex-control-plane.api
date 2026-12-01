@@ -67,6 +67,29 @@ public final class com/davils/kortex/controlplane/ControlPlaneKt {
 	public static final fun getControlPlane ()Lcom/davils/kortex/core/plugin/Plugin;
 }
 
+public final class com/davils/kortex/controlplane/ControlPlaneModel : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/controlplane/ControlPlaneModel$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (Ljava/lang/String;JJLjava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;JJLjava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAdmins ()Ljava/util/List;
+	public final fun getInstanceTtl-UwyO8pc ()J
+	public final fun getLeadership-UwyO8pc ()J
+	public final fun getTrustDomain ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/controlplane/ControlPlaneModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/controlplane/ControlPlaneSectionKt {
+	public static final fun getControlPlaneSection ()Lcom/davils/kortex/configuration/Section;
+}
+
 public final class com/davils/kortex/controlplane/Registry {
 	public final fun endpoints (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun getConfiguration ()Lcom/davils/kortex/controlplane/ControlPlaneConfiguration;
