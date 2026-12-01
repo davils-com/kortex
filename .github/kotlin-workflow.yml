@@ -27,41 +27,41 @@ check:
       - ":kortex-core:clean"
       - ":kortex-server:clean"
       - ":kortex-client:clean"
-      - ":kortex-store:clean"
-      - ":kortex-raft:clean"
+      - ":kortex-etcd:clean"
       - ":kortex-authority:clean"
       - ":kortex-control-plane:clean"
       - ":kortex-agent:clean"
       - ":kortex-testing:clean"
-      - ":kortex-postgres:clean"
-      - ":kortex-redis:clean"
-      - ":kortex-kheck:clean"
+      - ":kortex-plugin-postgres:clean"
+      - ":kortex-plugin-redis:clean"
+      - ":kortex-plugin-kheck:clean"
+      - ":kortex-plugin-kron:clean"
     tasks:
       - ":kortex-core:jar"
       - ":kortex-server:jar"
       - ":kortex-client:jar"
-      - ":kortex-store:jar"
-      - ":kortex-raft:jar"
+      - ":kortex-etcd:jar"
       - ":kortex-authority:jar"
       - ":kortex-control-plane:jar"
       - ":kortex-agent:jar"
       - ":kortex-testing:jar"
-      - ":kortex-postgres:jar"
-      - ":kortex-redis:jar"
-      - ":kortex-kheck:jar"
+      - ":kortex-plugin-postgres:jar"
+      - ":kortex-plugin-redis:jar"
+      - ":kortex-plugin-kheck:jar"
+      - ":kortex-plugin-kron:jar"
     artifacts:
       - "kortex-core/build/libs/*.jar"
       - "kortex-server/build/libs/*.jar"
       - "kortex-client/build/libs/*.jar"
-      - "kortex-store/build/libs/*.jar"
-      - "kortex-raft/build/libs/*.jar"
+      - "kortex-etcd/build/libs/*.jar"
       - "kortex-authority/build/libs/*.jar"
       - "kortex-control-plane/build/libs/*.jar"
       - "kortex-agent/build/libs/*.jar"
       - "kortex-testing/build/libs/*.jar"
-      - "kortex-postgres/build/libs/*.jar"
-      - "kortex-redis/build/libs/*.jar"
-      - "kortex-kheck/build/libs/*.jar"
+      - "kortex-plugin/kortex-plugin-postgres/build/libs/*.jar"
+      - "kortex-plugin/kortex-plugin-redis/build/libs/*.jar"
+      - "kortex-plugin/kortex-plugin-kheck/build/libs/*.jar"
+      - "kortex-plugin/kortex-plugin-kron/build/libs/*.jar"
 
 policy:
   push-develop:
@@ -86,15 +86,15 @@ publish:
     - ":kortex-core:publishAllPublicationsToDavilsRepository"
     - ":kortex-server:publishAllPublicationsToDavilsRepository"
     - ":kortex-client:publishAllPublicationsToDavilsRepository"
-    - ":kortex-store:publishAllPublicationsToDavilsRepository"
-    - ":kortex-raft:publishAllPublicationsToDavilsRepository"
+    - ":kortex-etcd:publishAllPublicationsToDavilsRepository"
     - ":kortex-authority:publishAllPublicationsToDavilsRepository"
     - ":kortex-control-plane:publishAllPublicationsToDavilsRepository"
     - ":kortex-agent:publishAllPublicationsToDavilsRepository"
     - ":kortex-testing:publishAllPublicationsToDavilsRepository"
-    - ":kortex-postgres:publishAllPublicationsToDavilsRepository"
-    - ":kortex-redis:publishAllPublicationsToDavilsRepository"
-    - ":kortex-kheck:publishAllPublicationsToDavilsRepository"
+    - ":kortex-plugin-postgres:publishAllPublicationsToDavilsRepository"
+    - ":kortex-plugin-redis:publishAllPublicationsToDavilsRepository"
+    - ":kortex-plugin-kheck:publishAllPublicationsToDavilsRepository"
+    - ":kortex-plugin-kron:publishAllPublicationsToDavilsRepository"
     - ":kortex-bom:publishAllPublicationsToDavilsRepository"
 
 snapshot:
@@ -114,12 +114,9 @@ release:
       - path: com/davils/kortex-client
         artifact: kortex-client
         task: ":kortex-client:publishMavenPublicationToDavilsRepository"
-      - path: com/davils/kortex-store
-        artifact: kortex-store
-        task: ":kortex-store:publishMavenPublicationToDavilsRepository"
-      - path: com/davils/kortex-raft
-        artifact: kortex-raft
-        task: ":kortex-raft:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kortex-etcd
+        artifact: kortex-etcd
+        task: ":kortex-etcd:publishMavenPublicationToDavilsRepository"
       - path: com/davils/kortex-authority
         artifact: kortex-authority
         task: ":kortex-authority:publishMavenPublicationToDavilsRepository"
@@ -132,15 +129,18 @@ release:
       - path: com/davils/kortex-testing
         artifact: kortex-testing
         task: ":kortex-testing:publishMavenPublicationToDavilsRepository"
-      - path: com/davils/kortex-postgres
-        artifact: kortex-postgres
-        task: ":kortex-postgres:publishMavenPublicationToDavilsRepository"
-      - path: com/davils/kortex-redis
-        artifact: kortex-redis
-        task: ":kortex-redis:publishMavenPublicationToDavilsRepository"
-      - path: com/davils/kortex-kheck
-        artifact: kortex-kheck
-        task: ":kortex-kheck:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kortex-plugin-postgres
+        artifact: kortex-plugin-postgres
+        task: ":kortex-plugin-postgres:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kortex-plugin-redis
+        artifact: kortex-plugin-redis
+        task: ":kortex-plugin-redis:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kortex-plugin-kheck
+        artifact: kortex-plugin-kheck
+        task: ":kortex-plugin-kheck:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kortex-plugin-kron
+        artifact: kortex-plugin-kron
+        task: ":kortex-plugin-kron:publishMavenPublicationToDavilsRepository"
       - path: com/davils/kortex-bom
         artifact: kortex-bom
         task: ":kortex-bom:publishMavenPublicationToDavilsRepository"
@@ -149,15 +149,15 @@ release:
       - "kortex-core/build/libs/*.jar"
       - "kortex-server/build/libs/*.jar"
       - "kortex-client/build/libs/*.jar"
-      - "kortex-store/build/libs/*.jar"
-      - "kortex-raft/build/libs/*.jar"
+      - "kortex-etcd/build/libs/*.jar"
       - "kortex-authority/build/libs/*.jar"
       - "kortex-control-plane/build/libs/*.jar"
       - "kortex-agent/build/libs/*.jar"
       - "kortex-testing/build/libs/*.jar"
-      - "kortex-postgres/build/libs/*.jar"
-      - "kortex-redis/build/libs/*.jar"
-      - "kortex-kheck/build/libs/*.jar"
+      - "kortex-plugin/kortex-plugin-postgres/build/libs/*.jar"
+      - "kortex-plugin/kortex-plugin-redis/build/libs/*.jar"
+      - "kortex-plugin/kortex-plugin-kheck/build/libs/*.jar"
+      - "kortex-plugin/kortex-plugin-kron/build/libs/*.jar"
   github-release:
     enabled: false
 

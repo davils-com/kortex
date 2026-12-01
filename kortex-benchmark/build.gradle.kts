@@ -20,9 +20,9 @@ plugins {
 
 kreate {
     project {
-        description = "Throughput benchmarks of Kortex, measured with JMH on the JVM: the local key-value store, " +
-            "Raft in its deterministic simulation, and round trips of a call between two services over mutual TLS " +
-            "and over IPC. Never published."
+        description = "Throughput benchmarks of Kortex, measured with JMH on the JVM: reads and writes of the " +
+            "registry of the control plane on the etcd in memory, and round trips of a call between two services " +
+            "over mutual TLS and over IPC. Never published."
     }
 }
 
@@ -30,8 +30,8 @@ val benchmarkDependencies: List<String> = listOf(
     ":kortex-core",
     ":kortex-server",
     ":kortex-client",
-    ":kortex-store",
-    ":kortex-raft",
+    ":kortex-etcd",
+    ":kortex-control-plane",
     ":kortex-fixture",
 )
 

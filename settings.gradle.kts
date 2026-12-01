@@ -91,16 +91,16 @@ rootProject.name = "kortex"
 include(":kortex-core")
 include(":kortex-server")
 include(":kortex-client")
-include(":kortex-store")
-include(":kortex-raft")
 include(":kortex-authority")
 include(":kortex-control-plane")
 include(":kortex-agent")
 include(":kortex-benchmark")
-include(":kortex-benchmark")
 include(":kortex-testing")
-include(":kortex-postgres")
-include(":kortex-redis")
-include(":kortex-kheck")
+include(":kortex-etcd")
 include(":kortex-fixture")
 include(":kortex-bom")
+
+listOf("postgres", "redis", "kheck", "kron").forEach { plugin ->
+    include(":kortex-plugin-$plugin")
+    project(":kortex-plugin-$plugin").projectDir = file("kortex-plugin/kortex-plugin-$plugin")
+}
