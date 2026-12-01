@@ -48,6 +48,7 @@ public final class com/davils/kortex/configuration/Preparing {
 	public final fun context (Lcom/davils/krypt/tls/TlsRole;Lcom/davils/kortex/configuration/TlsMaterial;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun context$default (Lcom/davils/kortex/configuration/Preparing;Lcom/davils/krypt/tls/TlsRole;Lcom/davils/kortex/configuration/TlsMaterial;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun getMaterials ()Lcom/davils/kortex/configuration/Materials;
+	public final fun meshContext (Lcom/davils/krypt/tls/TlsRole;Lcom/davils/kortex/configuration/TlsMaterial;Ljava/util/List;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun problem (Ljava/lang/String;Lcom/davils/krypt/keystore/material/MaterialFailure;)V
 	public final fun secretText (Lcom/davils/knot/configuration/core/secret/Secret;)Lcom/davils/krypt/core/SecretText;
 	public fun toString ()Ljava/lang/String;
@@ -111,5 +112,9 @@ public final class com/davils/kortex/configuration/TlsMaterial {
 
 public final class com/davils/kortex/configuration/TlsMaterial$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/configuration/TrustDomainsKt {
+	public static final fun isTrustDomain (Ljava/lang/String;)Z
 }
 

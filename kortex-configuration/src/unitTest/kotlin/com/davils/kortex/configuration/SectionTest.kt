@@ -32,6 +32,7 @@ import com.davils.kortex.fixture.configuration.valueOf
 import com.davils.kortex.fixture.pki.TestPki
 import com.davils.kortex.testing.withTestService
 import com.davils.krypt.keystore.material.MaterialFailure
+import com.davils.krypt.tls.ClientAuthentication
 import com.davils.krypt.tls.TlsRole
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
@@ -46,6 +47,8 @@ private const val CODE_PORT: Int = 9443
 private const val FILE_PORT: Int = 8443
 private const val TLS: String = "/tls"
 private const val SECTION: String = "gateway"
+private const val IDENTITY_AT: String = "/tls/identity"
+private const val ANCHORS_AT: String = "/tls/anchors"
 private const val LONG_NAME: Int = 4_097
 private const val HOST_LINE: String = "host: $HOST"
 private const val TLS_LINE: String = "tls:"
@@ -118,8 +121,8 @@ class SectionTest : FunSpec({
             source.remove(ANCHOR)
             val failure = GatewaySection.prepare(model, source.materials())
             failure.problems() shouldContainExactlyInAnyOrder listOf(
-                SectionProblem.Material(at = "/tls/identity", failure = MaterialFailure.Missing),
-                SectionProblem.Material(at = "/tls/anchors", failure = MaterialFailure.Missing),
+                SectionProblem.Material(at = IDENTITY_AT, failure = MaterialFailure.Missing),
+                SectionProblem.Material(at = ANCHORS_AT, failure = MaterialFailure.Missing),
             )
             val refused = failure.shouldBeInstanceOf<Outcome.Failure<SectionFailure>>().failure
             refused.section shouldBe SECTION
@@ -175,10 +178,41 @@ class SectionTest : FunSpec({
             anonymous.prepare(every, source.materials()).configured()
             source.remove(ANCHOR)
             GatewaySection.prepare(every, source.materials()).problems() shouldBe
-                listOf(SectionProblem.Material(at = "/tls/anchors", failure = MaterialFailure.Missing))
+                listOf(SectionProblem.Material(at = ANCHORS_AT, failure = MaterialFailure.Missing))
             source.remove(KEY)
             GatewaySection.prepare(sparse, source.materials()).problems() shouldBe
-                listOf(SectionProblem.Material(at = "/tls/identity", failure = MaterialFailure.NoKey))
+                listOf(SectionProblem.Material(at = IDENTITY_AT, failure = MaterialFailure.NoKey))
+        }
+    }
+
+    context("a context of the mesh") {
+        test("requires and authorizes every peer of its trust domains and speaks h2") {
+            val source = MemoryMaterials()
+            val pki = TestPki.create()
+            source.identity(certificates = CERTIFICATES, key = KEY, identity = pki.svid("orders"))
+            source.anchor(name = ANCHOR, anchor = pki.anchor)
+            val identity = IdentityMaterial(certificates = CERTIFICATES, key = KEY)
+            val material = TlsMaterial(identity = identity, anchorNames = listOf(ANCHOR))
+            val domains = listOf(TestPki.TRUST_DOMAIN, "Not A Domain")
+            val meshed = section<GatewayModel, GatewayBuilder>(GatewaySection.definition) { _ ->
+                val server = meshContext(role = TlsRole.Server, material = material, trustDomains = domains, at = TLS)
+                val client = meshContext(role = TlsRole.Client, material = material, trustDomains = domains, at = TLS)
+                configure { tls = server ?: client }
+                checkNotNull(server).configuration.clientAuthentication shouldBe ClientAuthentication.Required
+                checkNotNull(client).configuration.clientAuthentication shouldBe ClientAuthentication.None
+                client.configuration.isHostnameVerified shouldBe false
+                server.configuration.applicationProtocols shouldBe listOf("h2", "http/1.1")
+                checkNotNull(server.configuration.authorizer)
+            }
+            val (_, model) = prepared()
+            meshed.prepare(model, source.materials()).configured()
+            val unanchored = section<GatewayModel, GatewayBuilder>(GatewaySection.definition) { _ ->
+                meshContext(role = TlsRole.Client, material = material, trustDomains = domains, at = TLS)
+            }
+            val unloaded = unanchored.prepare(model, MemoryMaterials().materials())
+            unloaded.problems().map(SectionProblem::at) shouldBe listOf(IDENTITY_AT, ANCHORS_AT)
+            isTrustDomain(TestPki.TRUST_DOMAIN) shouldBe true
+            isTrustDomain("Not A Domain") shouldBe false
         }
     }
 

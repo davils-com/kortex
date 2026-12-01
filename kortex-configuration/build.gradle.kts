@@ -31,6 +31,7 @@ dependencies {
     api(project(":kortex-core"))
     api(libs.knot.configuration.core)
     api(libs.krypt.tls)
+    api(libs.krypt.spiffe)
     api(libs.krypt.keystore)
 }
 

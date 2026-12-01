@@ -25,13 +25,21 @@ import com.davils.kore.core.validation.report.ValidationException
 import com.davils.krypt.core.SecretText
 import com.davils.krypt.keystore.Identity
 import com.davils.krypt.keystore.material.MaterialFailure
+import com.davils.krypt.spiffe.TrustDomain
+import com.davils.krypt.spiffe.bundle.BundleSet
+import com.davils.krypt.spiffe.bundle.TrustBundle
+import com.davils.krypt.tls.ClientAuthentication
 import com.davils.krypt.tls.TlsConfigurationBuilder
 import com.davils.krypt.tls.TlsContext
 import com.davils.krypt.tls.TlsRole
+import com.davils.krypt.tls.peer.SpiffeAuthorizer
 import com.davils.krypt.tls.tls
+import com.davils.krypt.x509.path.TrustAnchor
 
 private const val IDENTITY: String = "/identity"
 private const val ANCHORS: String = "/anchors"
+
+private val MESH_PROTOCOLS: List<String> = listOf("h2", "http/1.1")
 
 /**
  * The scope in which a [Section] turns its model into the configuration of its plugin: it loads the key material the
@@ -85,6 +93,42 @@ public class Preparing<B> internal constructor(public val materials: Materials) 
         return built(role = role, identity = identity.getOrNull(), material = material, at = at) {
             trust { this.anchors = trusted }
             configure()
+        }
+    }
+
+    /**
+     * Builds a TLS context of [role] for the mesh from [material]: h2 and http/1.1 by ALPN, every peer authorized by
+     * its SPIFFE id in one of [trustDomains] and anchored in the anchors of [material], no check of host names, and
+     * for a server the certificate of every peer required.
+     *
+     * A name of [trustDomains] that is no trust domain is left out; a model checks its names with [isTrustDomain]
+     * first. Problems of the material are recorded like those of [context].
+     *
+     * @param role whether the context connects or accepts.
+     * @param material the key material, whose anchors are the authorities of every trust domain.
+     * @param trustDomains the trust domains whose peers are allowed, such as `prod.example`.
+     * @param at the place of [material] in the section, such as `/mesh/tls`.
+     * @return the context, or `null` if a problem was recorded.
+     * @since 1.0.0
+     */
+    public suspend fun meshContext(
+        role: TlsRole,
+        material: TlsMaterial,
+        trustDomains: List<String>,
+        at: String,
+    ): TlsContext? {
+        val allowed = trustDomains.mapNotNull { name -> TrustDomain.parse(name).getOrNull() }
+        val anchors = materials.anchors(material.anchors)
+        val loaded = anchors.getOrNull().orEmpty()
+        val authorities = loaded.mapNotNull(TrustAnchor::certificate)
+        val trusted = allowed.map { domain -> TrustBundle(trustDomain = domain, x509Authorities = authorities) }
+        val bundles = BundleSet(trusted)
+        val isServer = role == TlsRole.Server
+        return context(role = role, material = material, at = at) {
+            applicationProtocols = MESH_PROTOCOLS
+            isHostnameVerified = false
+            if (isServer) clientAuthentication = ClientAuthentication.Required
+            authorizer = SpiffeAuthorizer.matching(bundles) { id -> id.trustDomain in allowed }
         }
     }
 

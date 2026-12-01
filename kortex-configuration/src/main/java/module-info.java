@@ -23,6 +23,7 @@ module com.davils.kortex.configuration {
     requires transitive com.davils.kortex.core;
     requires transitive com.davils.knot.configuration.core;
     requires transitive com.davils.krypt.tls;
+    requires transitive com.davils.krypt.spiffe;
     requires transitive com.davils.krypt.keystore;
 
     exports com.davils.kortex.configuration;
