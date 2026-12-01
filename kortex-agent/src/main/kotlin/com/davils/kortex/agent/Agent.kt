@@ -14,15 +14,23 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kortex.agent
 
 import com.davils.kollect.core.health.Health
 import com.davils.kollect.core.health.HealthIndicator
 import com.davils.kollect.core.health.ReasonCode
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kortex.agent.internal.Access
 import com.davils.kortex.agent.internal.Assembly
+import com.davils.kortex.agent.internal.MeshCoordination
 import com.davils.kortex.agent.internal.agentOf
 import com.davils.kortex.client.Clients
+import com.davils.kortex.controlplane.api.client.ControlPlaneCoordinationClient
+import com.davils.kortex.core.coordination.Coordination
+import com.davils.kortex.core.coordination.Coordinations
+import com.davils.kortex.core.coordination.DeferredCoordination
 import com.davils.kortex.core.health.HealthIndicators
 import com.davils.kortex.core.health.IndicatorContribution
 import com.davils.kortex.core.plugin.Plugin
@@ -92,6 +100,8 @@ public val Agent: Plugin<AgentBuilder, AgentConfiguration, MeshAgent> =
         val server = requires(Server)
         val health = optional(HealthPlugin)
         val held = CompletableDeferred<MeshAgent>()
+        val coordination = CompletableDeferred<Coordination>()
+        contribute(Coordinations, DeferredCoordination(coordination))
         val access = Access(service = identity.name, trustDomain = settings.material().credentials.trustDomain)
         if (settings.isAccessEnforced) contribute(MeshAuthorizers, access)
         val synced = HealthIndicator {
@@ -119,6 +129,8 @@ public val Agent: Plugin<AgentBuilder, AgentConfiguration, MeshAgent> =
                 access = access,
             )
             val agent = agentOf(assembly)
+            val api = clients.get().api(settings.controlPlane)
+            coordination.complete(MeshCoordination(ControlPlaneCoordinationClient(api), timeSource))
             held.complete(agent)
             agent
         }

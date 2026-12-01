@@ -47,7 +47,7 @@ configurations.matching { configuration -> configuration.name in testConfigurati
     dependencies.add(project.dependencies.project(mapOf("path" to ":kortex-fixture")))
     dependencies.add(project.dependencies.create(libs.kotlinx.coroutines.test.get()))
     dependencies.add(project.dependencies.project(mapOf("path" to ":kortex-testing")))
-    dependencies.add(project.dependencies.project(mapOf("path" to ":kortex-store")))
+    dependencies.add(project.dependencies.project(mapOf("path" to ":kortex-etcd")))
     dependencies.add(project.dependencies.create(libs.ktor.server.test.host.get()))
     dependencies.add(project.dependencies.create(libs.ktor.client.core.get()))
 }

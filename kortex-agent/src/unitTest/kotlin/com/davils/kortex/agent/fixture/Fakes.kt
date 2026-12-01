@@ -28,6 +28,8 @@ import com.davils.kortex.controlplane.api.model.ControlPlaneMeshEndpoint
 import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
 import com.davils.kortex.controlplane.api.server.ControlPlaneAccessRoutes
 import com.davils.kortex.controlplane.api.server.ControlPlaneAccessService
+import com.davils.kortex.controlplane.api.server.ControlPlaneCoordinationRoutes
+import com.davils.kortex.controlplane.api.server.ControlPlaneCoordinationService
 import com.davils.kortex.controlplane.api.server.ControlPlaneEndpointsRoutes
 import com.davils.kortex.controlplane.api.server.ControlPlaneEndpointsService
 import com.davils.kortex.controlplane.api.server.ControlPlaneInstancesRoutes
@@ -58,6 +60,7 @@ internal fun withFakes(
     instances: ControlPlaneInstancesService = FakeInstances(),
     endpoints: ControlPlaneEndpointsService = FakeEndpoints(slices = emptyList(), changes = emptyList()),
     access: ControlPlaneAccessService = FakeAccess(policies = emptyList(), changes = emptyList()),
+    coordination: ControlPlaneCoordinationService = FakeCoordination(),
     block: suspend (ApiClient) -> Unit,
 ) {
     testApplication {
@@ -67,6 +70,7 @@ internal fun withFakes(
                 mount(ControlPlaneInstancesRoutes(instances))
                 mount(ControlPlaneEndpointsRoutes(endpoints))
                 mount(ControlPlaneAccessRoutes(access))
+                mount(ControlPlaneCoordinationRoutes(coordination))
             }
         }
         val http = createClient { followRedirects = false }

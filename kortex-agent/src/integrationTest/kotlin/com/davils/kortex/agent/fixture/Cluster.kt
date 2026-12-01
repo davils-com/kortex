@@ -16,41 +16,39 @@
 
 package com.davils.kortex.agent.fixture
 
-import com.davils.kortex.client.Clients
-import com.davils.kortex.raft.Membership
-import com.davils.kortex.raft.NodeId
-import com.davils.kortex.raft.Raft
-import com.davils.kortex.store.Store
+import com.davils.kortex.etcd.Etcd
+import com.davils.kortex.fixture.server.EtcdServer
 import com.davils.kortex.testing.withTestService
 import com.davils.krypt.keystore.Identity
+import com.davils.krypt.tls.TlsContext
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
-private val tick: Duration = 20.milliseconds
+private val callTimeout: Duration = 5.seconds
+private val attemptTimeout: Duration = 1.seconds
+private val probeInterval: Duration = 2.seconds
 
 internal suspend fun <R> Root.withCluster(
     names: List<String>,
     validity: Duration,
-    block: suspend (List<ControlPlaneNode>) -> R,
-): R {
+    block: suspend (List<ControlPlaneNode>, EtcdServer) -> R,
+): R = EtcdServer.start().use { server ->
     val identities = names.associateWith { name -> identityOf(name) }
-    val peers = Peers()
-    return joined(
-        cluster = Cluster(names = names, identities = identities, validity = validity, peers = peers),
-        waiting = names,
-        joined = emptyList(),
-        block = block,
+    val cluster = Cluster(
+        identities = identities,
+        validity = validity,
+        server = server,
+        tls = server.tls(),
     )
+    joined(cluster = cluster, waiting = names, joined = emptyList()) { nodes -> block(nodes, server) }
 }
 
 private class Cluster(
-    val names: List<String>,
     val identities: Map<String, Identity>,
     val validity: Duration,
-    val peers: Peers,
+    val server: EtcdServer,
+    val tls: TlsContext,
 )
-
-private fun Cluster.idOf(name: String): NodeId = NodeId(names.indexOf(name) + 1L)
 
 private suspend fun <R> Root.joined(
     cluster: Cluster,
@@ -60,29 +58,19 @@ private suspend fun <R> Root.joined(
 ): R {
     val name = waiting.firstOrNull() ?: return block(joined)
     val identity = cluster.identities.getValue(name)
-    val others = cluster.names.filter { peer -> peer != name }
-    val membership = Membership(cluster.names.map { peer -> cluster.idOf(peer) }.toSet())
     return withTestService(name = name, configure = {
+        install(Etcd) {
+            cluster.server.configure(this, cluster.tls) {
+                timeouts {
+                    call = callTimeout
+                    attempt = attemptTimeout
+                    streamProbe = probeInterval
+                }
+            }
+        }
         controlPlane(identity = identity, validity = cluster.validity, recorded = cluster.identities.values.toList())
-        install(Clients) {
-            tls = meshClient(identity)
-            discovery = cluster.peers
-            others.forEach { peer -> target(peer) { } }
-        }
-        install(Raft) {
-            node {
-                id = cluster.idOf(name)
-                members = membership
-                tick = com.davils.kortex.agent.fixture.tick
-            }
-            others.forEach { peer ->
-                peer(cluster.idOf(peer), principal = trustDomain.idOf("service", peer).text, via = peer)
-            }
-        }
-        install(Store) { isReplicated = true }
     }) { tested ->
         val node = nodeOf(name, tested)
-        cluster.peers.started(node)
         joined(cluster = cluster, waiting = waiting.drop(1), joined = joined + node, block = block)
     }
 }

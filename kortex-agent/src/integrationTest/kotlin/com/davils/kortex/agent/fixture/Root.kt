@@ -31,9 +31,10 @@ import com.davils.kortex.client.Clients
 import com.davils.kortex.controlplane.ControlPlane
 import com.davils.kortex.core.Service
 import com.davils.kortex.core.ServiceBuilder
-import com.davils.kortex.raft.Raft
+import com.davils.kortex.etcd.Etcd
+import com.davils.kortex.fixture.etcd.memory
+import com.davils.kortex.fixture.etcd.withMemoryEtcd
 import com.davils.kortex.server.Server
-import com.davils.kortex.store.Store
 import com.davils.kortex.testing.withTestService
 import com.davils.krypt.authority.CertificateAuthority
 import com.davils.krypt.core.algorithm.KeyType
@@ -53,6 +54,8 @@ import com.davils.krypt.tls.trust.RevocationMode
 import com.davils.krypt.x509.Certificate
 import com.davils.krypt.x509.name.distinguishedName
 import com.davils.krypt.x509.path.TrustAnchor
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeout
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.milliseconds
@@ -66,6 +69,8 @@ internal const val LOOPBACK: String = "127.0.0.1"
 private const val ROOT_DAYS: Int = 30
 private const val SERVICE_SEGMENT: String = "service"
 private val protocols: List<String> = listOf("h2", "http/1.1")
+private val patience: Duration = 60.seconds
+private val retry: Duration = 500.milliseconds
 
 internal fun <T> Outcome<T, *>.value(): T = checkNotNull(getOrNull()) { "Expected a success, got $this" }
 
@@ -109,24 +114,36 @@ internal class Root private constructor(val crypto: Crypto, val certificate: Cer
         return TlsContext(configuration)
     }
 
-    suspend fun enrolled(node: ControlPlaneNode, service: String): Enrolled {
-        val token = node.authority.token(service).value()
-        return enroll(crypto) {
+    suspend fun enrolled(node: ControlPlaneNode, service: String): Enrolled = withTimeout(patience) {
+        var enrolled = attemptEnrollment(node, service)
+        while (enrolled == null) {
+            delay(retry)
+            enrolled = attemptEnrollment(node, service)
+        }
+        enrolled
+    }
+
+    private suspend fun attemptEnrollment(node: ControlPlaneNode, service: String): Enrolled? {
+        val token = node.authority.token(service).getOrNull() ?: return null
+        val enrolled = enroll(crypto) {
             host = LOOPBACK
             port = Port(checkNotNull(node.listeners.bootstrapPort))
             this.service = node.name
             trustDomain = TRUST_DOMAIN
             anchors = listOf(certificate)
             this.token = token.text
-        }.value()
+        }
+        return enrolled.getOrNull()
     }
 
     suspend fun <R> withControlPlane(validity: Duration, block: suspend (ControlPlaneNode) -> R): R {
         val identity = identityOf(CONTROL_PLANE)
-        return withTestService(name = CONTROL_PLANE, configure = {
-            controlPlane(identity = identity, validity = validity, recorded = listOf(identity))
-            install(Store) { }
-        }) { tested -> block(nodeOf(CONTROL_PLANE, tested)) }
+        return withMemoryEtcd { etcd ->
+            withTestService(name = CONTROL_PLANE, configure = {
+                install(Etcd) { memory(etcd) }
+                controlPlane(identity = identity, validity = validity, recorded = listOf(identity))
+            }) { tested -> block(nodeOf(CONTROL_PLANE, tested)) }
+        }
     }
 
     fun ServiceBuilder.controlPlane(identity: Identity, validity: Duration, recorded: List<Identity>) {
@@ -153,7 +170,7 @@ internal class Root private constructor(val crypto: Crypto, val certificate: Cer
         }
         install(ControlPlane) {
             trustDomain = TRUST_DOMAIN
-            leadership = 1.seconds
+            leadership = 2.seconds
         }
     }
 
@@ -163,7 +180,6 @@ internal class Root private constructor(val crypto: Crypto, val certificate: Cer
         authority = checkNotNull(tested.plugin(Authority)),
         registry = checkNotNull(tested.plugin(ControlPlane)),
         listeners = checkNotNull(tested.plugin(Server)),
-        raft = tested.plugin(Raft),
     )
 
     suspend fun <R> withMember(

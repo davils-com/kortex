@@ -29,6 +29,7 @@ import com.davils.kortex.client.ServiceClients
 import com.davils.kortex.controlplane.api.model.ControlPlaneAccessPolicy
 import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
 import com.davils.kortex.core.ServiceBuilder
+import com.davils.kortex.fixture.server.Docker
 import com.davils.kortex.server.standard.Health
 import com.davils.krypt.asn1.DerInteger
 import io.kotest.core.spec.style.FunSpec
@@ -77,10 +78,14 @@ private suspend fun List<ControlPlaneNode>.leader(): ControlPlaneNode {
 class FailoverIntegrationTest : FunSpec({
     timeout = SPEC_TIMEOUT
 
-    context("a mesh on a control plane of three nodes on Raft") {
-        test("keeps registering, finding, guarding and renewing its services when its leader fails") {
+    context("a mesh on a control plane of three instances on etcd of three members").config(
+        enabledIf = { Docker.isAvailable },
+    ) {
+        test(
+            "keeps registering, finding, guarding and renewing its services when its leader and a member of etcd fail",
+        ) {
             val root = Root.create()
-            root.withCluster(names = names, validity = 8.seconds) { nodes ->
+            root.withCluster(names = names, validity = 8.seconds) { nodes, etcd ->
                 nodes.leader()
                 val paymentPlugins: ServiceBuilder.() -> Unit = {
                     install(Health)
@@ -101,6 +106,7 @@ class FailoverIntegrationTest : FunSpec({
                         awaitThat { clients.isPaying() }
                         val failed = nodes.leader()
                         failed.service.stop()
+                        etcd.pause(0)
                         val survivors = nodes.filter { node -> node != failed }
                         survivors.leader()
                         root.withMember(PAYMENTS, survivors, Member(extra = paymentPlugins)) { _ ->
@@ -113,6 +119,7 @@ class FailoverIntegrationTest : FunSpec({
                             agent.isRegistered shouldBe true
                         }
                         awaitThat { discovery.endpoints(PAYMENTS).size == 1 }
+                        etcd.unpause(0)
                     }
                 }
             }
