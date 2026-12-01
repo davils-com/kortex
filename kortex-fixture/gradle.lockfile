@@ -2,6 +2,18 @@
 # Manual edits can break the build and are not advised.
 # This file is expected to be part of source control.
 # To regenerate this file, run: ./gradlew :kortex-fixture:dependencies --write-locks
+com.davils:kaml-core-jvm:1.1.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+com.davils:kaml-core:1.1.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+com.davils:kaml-document-jvm:1.1.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+com.davils:kaml-document:1.1.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+com.davils:kaml-schema-jvm:1.1.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+com.davils:kaml-schema:1.1.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+com.davils:kaml-serialization-jvm:1.1.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+com.davils:kaml-serialization:1.1.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+com.davils:knot-configuration-core-jvm:1.4.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+com.davils:knot-configuration-core:1.4.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+com.davils:knot-environment-jvm:1.4.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+com.davils:knot-environment:1.4.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
 com.davils:knot-shutdown-jvm:1.4.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
 com.davils:knot-shutdown:1.4.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
 com.davils:kollect-core-jvm:1.1.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
@@ -156,10 +168,15 @@ org.jetbrains.kotlinx:kotlinx-html-jvm:0.12.0=detekt
 org.jetbrains.kotlinx:kotlinx-io-bytestring-jvm:0.9.3=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
 org.jetbrains.kotlinx:kotlinx-io-bytestring:0.9.3=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
 org.jetbrains.kotlinx:kotlinx-serialization-bom:1.11.0=detekt
+org.jetbrains.kotlinx:kotlinx-serialization-bom:1.13.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
 org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0=detekt
+org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.13.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
 org.jetbrains.kotlinx:kotlinx-serialization-core:1.11.0=detekt
+org.jetbrains.kotlinx:kotlinx-serialization-core:1.13.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
 org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.11.0=detekt
+org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.13.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
 org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0=detekt
+org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
 org.jetbrains:annotations:13.0=detektPlugins,kotlinAbiValidationCompatClasspath,kotlinBuildToolsApiClasspath,kotlinCompilerClasspath,kotlinCompilerPluginClasspathMain,kotlinCompilerPluginClasspathTest,kotlinKlibCommonizerClasspath
 org.jetbrains:annotations:23.0.0=compileClasspath,detekt,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
 org.jspecify:jspecify:1.0.1=runtimeClasspath,testRuntimeClasspath

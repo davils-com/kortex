@@ -47,11 +47,57 @@ public final class com/davils/kortex/etcd/EtcdKt {
 	public static final fun getEtcd ()Lcom/davils/kortex/core/plugin/Plugin;
 }
 
+public final class com/davils/kortex/etcd/EtcdModel : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/etcd/EtcdModel$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;Lcom/davils/kortex/configuration/TlsMaterial;Ljava/lang/String;Lcom/davils/knot/configuration/core/secret/Secret;Lcom/davils/kortex/etcd/EtcdTimeouts;Z)V
+	public synthetic fun <init> (Ljava/util/List;Lcom/davils/kortex/configuration/TlsMaterial;Ljava/lang/String;Lcom/davils/knot/configuration/core/secret/Secret;Lcom/davils/kortex/etcd/EtcdTimeouts;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEndpoints ()Ljava/util/List;
+	public final fun getPassword ()Lcom/davils/knot/configuration/core/secret/Secret;
+	public final fun getTimeouts ()Lcom/davils/kortex/etcd/EtcdTimeouts;
+	public final fun getTls ()Lcom/davils/kortex/configuration/TlsMaterial;
+	public final fun getUser ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isConnectedOnStart ()Z
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/etcd/EtcdModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/etcd/EtcdSectionKt {
+	public static final fun getEtcdSection ()Lcom/davils/kortex/configuration/Section;
+}
+
+public final class com/davils/kortex/etcd/EtcdTimeouts {
+	public static final field Companion Lcom/davils/kortex/etcd/EtcdTimeouts$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (JJJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttempt-UwyO8pc ()J
+	public final fun getCall-UwyO8pc ()J
+	public final fun getConnect-UwyO8pc ()J
+	public final fun getStreamProbe-UwyO8pc ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/etcd/EtcdTimeouts$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class com/davils/kortex/etcd/ViolationCodes {
 	public static final field INSTANCE Lcom/davils/kortex/etcd/ViolationCodes;
+	public final fun getINVALID_ENDPOINT-J_S2PC0 ()Ljava/lang/String;
 	public final fun getINVALID_NAME-J_S2PC0 ()Ljava/lang/String;
 	public final fun getINVALID_PROBE-J_S2PC0 ()Ljava/lang/String;
 	public final fun getMISSING_CLIENT-J_S2PC0 ()Ljava/lang/String;
+	public final fun getMISSING_ENDPOINTS-J_S2PC0 ()Ljava/lang/String;
+	public final fun getMISSING_USER-J_S2PC0 ()Ljava/lang/String;
 	public final fun getTLS_MISMATCH-J_S2PC0 ()Ljava/lang/String;
 	public final fun getTLS_REQUIRED-J_S2PC0 ()Ljava/lang/String;
 }

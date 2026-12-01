@@ -60,4 +60,25 @@ public object ViolationCodes {
      * @since 1.0.0
      */
     public val INVALID_NAME: ViolationCode = ViolationCode("kortex.etcd.invalid-name")
+
+    /**
+     * The section `etcd` names no member.
+     *
+     * @since 1.0.0
+     */
+    public val MISSING_ENDPOINTS: ViolationCode = ViolationCode("kortex.etcd.missing-endpoints")
+
+    /**
+     * The section `etcd` sets a password without a user.
+     *
+     * @since 1.0.0
+     */
+    public val MISSING_USER: ViolationCode = ViolationCode("kortex.etcd.missing-user")
+
+    /**
+     * A member of the section `etcd` is no URL.
+     *
+     * @since 1.0.0
+     */
+    public val INVALID_ENDPOINT: ViolationCode = ViolationCode("kortex.etcd.invalid-endpoint")
 }

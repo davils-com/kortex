@@ -22,6 +22,7 @@ module com.davils.kortex.etcd {
     requires transitive kotlin.stdlib;
     requires transitive com.davils.kortex.core;
     requires transitive com.davils.kvant.core;
+    requires transitive com.davils.kortex.configuration;
     requires com.davils.kvant.shutdown;
 
     exports com.davils.kortex.etcd;
