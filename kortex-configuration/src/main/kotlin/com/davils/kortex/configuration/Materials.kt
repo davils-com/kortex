@@ -1,0 +1,112 @@
+/*
+ * Copyright 2026 Davils
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.davils.kortex.configuration
+
+import com.davils.kore.core.outcome.Outcome
+import com.davils.kore.core.outcome.failureOrNull
+import com.davils.kore.core.outcome.onSuccess
+import com.davils.krypt.core.SecretText
+import com.davils.krypt.keystore.Identity
+import com.davils.krypt.keystore.KeystoreLimits
+import com.davils.krypt.keystore.material.IdentitySpec
+import com.davils.krypt.keystore.material.MaterialFailure
+import com.davils.krypt.keystore.material.MaterialLoader
+import com.davils.krypt.keystore.material.MaterialRef
+import com.davils.krypt.keystore.material.MaterialSource
+import com.davils.krypt.primitive.Crypto
+import com.davils.krypt.x509.path.TrustAnchor
+
+private const val MAXIMUM_NAME: Int = 4_096
+
+/**
+ * Loads the key material a configuration names through the [MaterialSource] of the application.
+ *
+ * Kortex never opens a file: every name goes to [source] as it was written, bounded by [limits], and nothing is
+ * cached, so loading again picks up rotated material. A name that is blank or longer than 4,096 characters names no
+ * material and is answered with [MaterialFailure.Missing]. A password of a key is revealed only while the key is
+ * decoded and destroyed afterwards.
+ *
+ * Safe to share between coroutines.
+ *
+ * @property crypto the primitives that decode the material and back the TLS contexts built from it.
+ * @param source where the material lies; foreign code, whose failures krypt contains.
+ * @param limits the limits of reading one piece of material.
+ * @since 1.0.0
+ */
+public class Materials(
+    public val crypto: Crypto,
+    source: MaterialSource,
+    limits: KeystoreLimits = KeystoreLimits.Default,
+) {
+    private val loader: MaterialLoader = MaterialLoader(crypto = crypto, source = source, limits = limits)
+
+    /**
+     * Loads the identity [material] names and proves that its key and its certificate belong together.
+     *
+     * @param material where the identity lies.
+     * @return the identity, or why it could not be loaded.
+     * @since 1.0.0
+     */
+    public suspend fun identity(material: IdentityMaterial): Outcome<Identity, MaterialFailure> {
+        val certificates = refOf(material.certificates)
+        val key = refOf(material.key)
+        if (certificates == null || key == null) return Outcome.Failure(MaterialFailure.Missing)
+        val password = material.password?.let { secret -> SecretText.of(secret.reveal()) }
+        val spec = IdentitySpec.PemBundle(certificates = certificates, key = key, password = password)
+        val loaded = loader.identity(spec)
+        password?.destroy()
+        return loaded
+    }
+
+    /**
+     * Loads the trust anchors of the certificates [names] name, in their order.
+     *
+     * @param names the names of the certificates.
+     * @return the anchors, or why one of them could not be loaded.
+     * @since 1.0.0
+     */
+    public suspend fun anchors(names: List<String>): Outcome<List<TrustAnchor>, MaterialFailure> {
+        val loaded = mutableListOf<TrustAnchor>()
+        var failure: MaterialFailure? = null
+        val pending = names.iterator()
+        while (failure == null && pending.hasNext()) {
+            val outcome = anchorsOf(pending.next())
+            outcome.onSuccess { anchors -> loaded += anchors }
+            failure = outcome.failureOrNull()
+        }
+        return failure?.let { found -> Outcome.Failure(found) } ?: Outcome.Success(loaded.toList())
+    }
+
+    /**
+     * Shows the crypto, never the material.
+     *
+     * @return the materials as text.
+     * @since 1.0.0
+     */
+    override fun toString(): String = "Materials($loader)"
+
+    private suspend fun anchorsOf(name: String): Outcome<List<TrustAnchor>, MaterialFailure> {
+        val ref = refOf(name) ?: return Outcome.Failure(MaterialFailure.Missing)
+        return loader.anchors(ref)
+    }
+
+    private fun refOf(name: String): MaterialRef? {
+        val isNamed = name.isNotBlank() && name.length <= MAXIMUM_NAME
+        if (!isNamed) return null
+        return MaterialRef(name)
+    }
+}

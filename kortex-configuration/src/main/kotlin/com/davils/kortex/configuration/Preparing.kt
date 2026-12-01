@@ -1,0 +1,154 @@
+/*
+ * Copyright 2026 Davils
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.davils.kortex.configuration
+
+import com.davils.knot.configuration.core.secret.Secret
+import com.davils.kore.core.annotation.DavilsDsl
+import com.davils.kore.core.outcome.Outcome
+import com.davils.kore.core.outcome.failureOrNull
+import com.davils.kore.core.outcome.getOrNull
+import com.davils.kore.core.validation.report.ValidationException
+import com.davils.krypt.core.SecretText
+import com.davils.krypt.keystore.Identity
+import com.davils.krypt.keystore.material.MaterialFailure
+import com.davils.krypt.tls.TlsConfigurationBuilder
+import com.davils.krypt.tls.TlsContext
+import com.davils.krypt.tls.TlsRole
+import com.davils.krypt.tls.tls
+
+private const val IDENTITY: String = "/identity"
+private const val ANCHORS: String = "/anchors"
+
+/**
+ * The scope in which a [Section] turns its model into the configuration of its plugin: it loads the key material the
+ * model names, collects every problem of the section instead of stopping at the first one, and records the steps that
+ * set the builder of the plugin.
+ *
+ * Not thread-safe: a preparation runs in one coroutine.
+ *
+ * @param B the builder of the configuration of the plugin.
+ * @property materials loads the key material of the application.
+ * @since 1.0.0
+ */
+@DavilsDsl
+public class Preparing<B> internal constructor(public val materials: Materials) {
+    private val found: MutableList<SectionProblem> = mutableListOf()
+
+    private val steps: MutableList<B.() -> Unit> = mutableListOf()
+
+    internal val problems: List<SectionProblem> get() = found.toList()
+
+    internal val configured: List<B.() -> Unit> get() = steps.toList()
+
+    /**
+     * Builds a TLS context of [role] from [material]: its identity, the anchors it trusts and its check of the peer
+     * name, refined by [configure], such as the application protocols the plugin needs. The trust store of the JDK is
+     * never included.
+     *
+     * A missing or broken piece of material and a configuration that breaks a rule of krypt are recorded as problems
+     * at [at] and give `null`, so that the remaining material of the section is still checked.
+     *
+     * @param role whether the context connects or accepts.
+     * @param material the key material.
+     * @param at the place of [material] in the section, such as `/tls`.
+     * @param configure refines the configuration of the context.
+     * @return the context, or `null` if a problem was recorded.
+     * @since 1.0.0
+     */
+    public suspend fun context(
+        role: TlsRole,
+        material: TlsMaterial,
+        at: String,
+        configure: TlsConfigurationBuilder.() -> Unit = {},
+    ): TlsContext? {
+        val identity = identityOf(material)
+        val anchors = materials.anchors(material.anchors)
+        identity.failureOrNull()?.let { failure -> problem(at = at + IDENTITY, failure = failure) }
+        anchors.failureOrNull()?.let { failure -> problem(at = at + ANCHORS, failure = failure) }
+        val trusted = anchors.getOrNull()
+        val isLoaded = identity is Outcome.Success && trusted != null
+        if (!isLoaded) return null
+        return built(role = role, identity = identity.getOrNull(), material = material, at = at) {
+            trust { this.anchors = trusted }
+            configure()
+        }
+    }
+
+    /**
+     * Turns [secret] into a [SecretText] of krypt, the one form in which a plugin takes a secret. The caller destroys
+     * it when it is no longer needed, or hands it to a plugin that does.
+     *
+     * @param secret the secret of the model.
+     * @return the secret as krypt holds it.
+     * @since 1.0.0
+     */
+    public fun secretText(secret: Secret): SecretText = SecretText.of(secret.reveal())
+
+    /**
+     * Records the problem [failure] of the material at [at].
+     *
+     * @param at the place of the material in the section.
+     * @param failure why it could not be loaded.
+     * @since 1.0.0
+     */
+    public fun problem(at: String, failure: MaterialFailure) {
+        found += SectionProblem.Material(at = at, failure = failure)
+    }
+
+    /**
+     * Adds a step that sets the builder of the plugin. Steps run in the order they were added, before what the caller
+     * of [com.davils.kortex.core.ServiceBuilder.install] sets.
+     *
+     * @param step sets the builder.
+     * @since 1.0.0
+     */
+    public fun configure(step: B.() -> Unit) {
+        steps += step
+    }
+
+    /**
+     * Shows the number of problems and steps.
+     *
+     * @return the preparation as text.
+     * @since 1.0.0
+     */
+    override fun toString(): String = "Preparing(problems=${found.size}, steps=${steps.size})"
+
+    private suspend fun identityOf(material: TlsMaterial): Outcome<Identity?, MaterialFailure> {
+        val described = material.identity ?: return Outcome.Success(null)
+        return materials.identity(described)
+    }
+
+    private fun built(
+        role: TlsRole,
+        identity: Identity?,
+        material: TlsMaterial,
+        at: String,
+        configure: TlsConfigurationBuilder.() -> Unit,
+    ): TlsContext? = try {
+        val configuration = tls(role, materials.crypto) {
+            identities = listOfNotNull(identity)
+            serverName = material.serverName
+            isHostnameVerified = material.isHostnameVerified
+            configure()
+        }
+        TlsContext(configuration)
+    } catch (refused: ValidationException) {
+        found += SectionProblem.Refused(at = at, violations = refused.report.violations)
+        null
+    }
+}

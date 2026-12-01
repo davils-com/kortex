@@ -97,6 +97,7 @@ include(":kortex-agent")
 include(":kortex-benchmark")
 include(":kortex-testing")
 include(":kortex-etcd")
+include(":kortex-configuration")
 include(":kortex-fixture")
 include(":kortex-bom")
 
