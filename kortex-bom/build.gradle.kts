@@ -32,6 +32,7 @@ dependencies {
         api(project(":kortex-etcd"))
         api(project(":kortex-configuration"))
         api(project(":kortex-kontext"))
+        api(project(":kortex-application"))
         api(project(":kortex-authority"))
         api(project(":kortex-control-plane"))
         api(project(":kortex-agent"))

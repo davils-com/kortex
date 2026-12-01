@@ -99,6 +99,7 @@ include(":kortex-testing")
 include(":kortex-etcd")
 include(":kortex-configuration")
 include(":kortex-kontext")
+include(":kortex-application")
 include(":kortex-fixture")
 include(":kortex-bom")
 

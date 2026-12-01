@@ -83,7 +83,11 @@ Kortex guarantees:
   and bootstrap listeners they declare.
 - **Nothing is read from the file system and nothing is written to it.** Kortex reads no file, no key store, no
   system property and no environment variable. The only path it touches is the socket of a named IPC address in the
-  directory Konnect manages.
+  directory Konnect manages. The exception is `kortex-application`, the optional entry point: it reads the command line
+  and the environment, mounts the directories of `--config` and `--secrets` read-only through the file system of Knot,
+  follows no link out of them, bounds every read, refuses a secret file or a private key that others may read and
+  writes only below the directory of `--schema`. A secret is a reference that is resolved in memory; the profile
+  `production` refuses one written as plain text.
 - **Nothing blocks a thread.** Every operation suspends; the delegated work of TLS and the reads and accepts of IPC
   sockets run on the dispatcher the application hands in, never on an event loop. That dispatcher must grow with
   blocking work, as `Dispatchers.IO` does: on one with a fixed number of threads, open IPC connections can take every
@@ -128,6 +132,11 @@ The following are **not** vulnerabilities in Kortex:
 - **A fire may be missed while the lead of a scheduler changes hands.** `Scheduling` runs a coordinated fire at most
   once; a fire due while no instance leads is late by up to the leadership of the scheduler or, by its misfire
   policy, skipped. The signer of the authority always stays with the application.
+- **The configuration is read once.** `kortex-application` reads and validates the configuration when it starts; a
+  changed file takes effect with the next start, and rotated key material reaches a plugin only where the plugin
+  itself reloads it.
+- **A private key is recognised by its PEM label.** `kortex-application` refuses key material that others may read
+  when it is a PEM text with a `PRIVATE KEY` block; a key in another encoding is not recognised as one.
 - **Access policies grant whole services.** The agent cannot tell the operations of a call apart yet, so a policy
   that names operations grants nothing; a policy without operations grants every operation of the target.
 - **The agent trusts the anchors of its enrollment.** It rotates the certificate of the service, but not the anchors of

@@ -14,7 +14,8 @@ Kortex is built on [Kore](https://github.com/davils-com/kore), [krypt](https://g
 [kollect](https://github.com/davils-com/kollect), [Knot](https://github.com/davils-com/knot),
 [konfetti](https://github.com/davils-com/konfetti) and [kontinuity](https://github.com/davils-com/kontinuity), and it
 is built for critical infrastructure: TLS 1.3 is on, the mesh authenticates every peer, nothing blocks a thread and
-nothing is read from or written to the file system. It is published under the [Apache License 2.0](LICENSE).
+nothing is read from or written to the file system, except by the optional entry point `kortex-application`, which
+reads the configuration from directories it confines. It is published under the [Apache License 2.0](LICENSE).
 
 | Module | Artifact | What it holds |
 |---|---|---|
@@ -24,6 +25,7 @@ nothing is read from or written to the file system. It is published under the [A
 | `kortex-etcd` | `com.davils:kortex-etcd` | `Etcd`: the client of etcd through kvant over mutual TLS, with the telemetry of the service, checked by readiness and released on shutdown; required by the control plane and the authority |
 | `kortex-configuration` | `com.davils:kortex-configuration` | Sections: the models of knot that configure a plugin from files, the environment and secret references, with TLS material loaded through the application; no I/O of its own |
 | `kortex-kontext` | `com.davils:kortex-kontext` | `Kontext`: dependency injection with kontext, the plugins of a service as bindings and profiles that switch between live services and mocks |
+| `kortex-application` | `com.davils:kortex-application` | `application(arguments, scope) { }`: the entry point of a service, configured from files, profiles, the environment and the command line, with secrets, guardrails for production and `--check`, `--print-config`, `--explain` and `--schema` |
 | `kortex-authority` | `com.davils:kortex-authority` | `Authority`: the certificate authority of a mesh, enrolling services with single-use join tokens and renewing their X.509-SVIDs over mutual TLS; `enroll` and `renew` |
 | `kortex-control-plane` | `com.davils:kortex-control-plane` | `ControlPlane`: the registry of a mesh in etcd with instances, endpoints, roles, role bindings and access policies, list and watch, denying by default, and the leases, claims and records that coordinate the instances of a service |
 | `kortex-agent` | `com.davils:kortex-agent` | `Agent`: the agent in every service of a mesh, which renews its certificate, registers its instance with heartbeats and readiness, fills the discovery of the clients from the endpoint slices, lets only the callers the access policies allow through the mesh listener and gives its service the coordination of the control plane |
@@ -348,6 +350,53 @@ The control plane runs no agent; the other services reach it and the authority t
 clients. Any number of independent services, such as orders, payments and billing, share one mesh: each enrolls with a
 token for its own SPIFFE id, scales by starting more instances, and is reachable from another service only once an
 access policy allows it.
+
+## Configuration
+
+A service is configured in code, or from files through `kortex-application`. Every plugin has a section, a model of
+[Knot](https://github.com/davils-com/knot) under the key of its id, and `application` reads them from
+`application.yaml`, the files of the active profiles, the environment and the command line:
+
+```kotlin
+fun main(arguments: Array<String>): Unit = runBlocking {
+    val exit = application(arguments.toList(), this) {
+        name = "orders"
+        version = "1.0.0"
+        sections(ServerSection, EtcdSection, PostgresSection)
+        service { settings ->
+            identity { name = "orders"; version = "1.0.0" }
+            install(Server, settings[ServerSection])
+            install(Postgres, settings[PostgresSection]) { database { pool { maxSize = 20 } } }
+            install(Kontext) { profile = if (settings.isMock) Profiles.MOCK else Profiles.LIVE }
+        }
+    }
+    print(exit.output)
+    System.err.print(exit.errors)
+    exitProcess(exit.code)
+}
+```
+
+```yaml
+postgres:
+  endpoint: { host: db.internal, database: orders }
+  user: orders
+  password: ${file:postgres/password}
+  tls:
+    anchors: [postgres/ca.pem]
+```
+
+```bash
+orders --config /etc/orders --config /etc/orders.d --profile production --secrets /run/secrets
+```
+
+Each layer overrides the one before: `application.yaml` of every `--config` directory in order, then
+`application.<profile>.yaml` of every `--profile`, then the environment, such as `KORTEX_POSTGRES_POOL__MAXSIZE`,
+then `--set postgres/pool/maxSize=30`; what the code sets on a plugin overrides them all. A secret is a reference,
+`${env:NAME}` or `${file:name}` below `--secrets`, never a value; key material lies there as well, and a secret file or
+a private key that others may read is refused. The profile `production` refuses the profile `mock`, a section that
+turns TLS off and a secret written as plain text. `--check` validates everything and ends, `--print-config` shows the
+effective configuration with every secret masked and its fingerprint, `--explain postgres/pool/maxSize` shows a
+value and where it came from, and `--schema <directory>` writes the schema and documentation of every section.
 
 ## Architecture
 

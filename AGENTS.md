@@ -22,6 +22,7 @@ License 2.0 and is built for critical infrastructure, with security and correctn
 | `kortex-etcd` | `com.davils:kortex-etcd` | The plugin `Etcd`: the `EtcdClient` of kvant over mutual TLS with the telemetry of the pipeline, a read of its probe key on start, a health indicator of readiness and its release in the shutdown; the only way Kortex reaches etcd |
 | `kortex-configuration` | `com.davils:kortex-configuration` | The configuration of services without I/O: a `Section` turns a model of knot, read and validated by knot, into the configuration of its plugin, with TLS contexts and secrets built from key material that `Materials` loads through the `MaterialSource` of the application |
 | `kortex-kontext` | `com.davils:kortex-kontext` | The plugin `Kontext`: a container of kontext on the dispatcher and with the telemetry of the pipeline, the instances of bound plugins as singles, profiles that switch between live and mock variants of a module, its health in the readiness and its close in the release phase; the only way Kortex reaches kontext |
+| `kortex-application` | `com.davils:kortex-application` | The entry point of a service: `application(arguments, scope) { }` with the command line of kore, the configuration of every section from files, profiles, the environment and overrides through the file system and the store of Knot, secrets and key material from a confined directory, the guardrails of production, `--check`, `--print-config`, `--explain` and `--schema`, and the service run until its shutdown; the only module that reads the file system, the environment or the command line |
 | `kortex-authority` | `com.davils:kortex-authority` | The plugin `Authority`: the certificate authority of a mesh on krypt, whose signer stays with the application, issuing X.509-SVIDs on the bootstrap listener for single-use join tokens and on the mesh for renewals, with its state in etcd and its revocation lists published by the instance that holds a mutex of etcd; `enroll` and `renew` for the services |
 | `kortex-control-plane` | `com.davils:kortex-control-plane` | The plugin `ControlPlane`: the registry of a mesh in the manner of Kubernetes in etcd, with instances under leases, endpoint slices kept by a controller under a mutex of etcd, roles, role bindings and access policies, list and watch from a resource version, the leases, claims and records of the coordination of every service, served from `control-plane.yaml` on the mesh and denying by default |
 | `kortex-plugin/kortex-plugin-postgres` | `com.davils:kortex-plugin-postgres` | The plugin `Postgres`: a `Database` of kostgres with the telemetry of the pipeline, reached on start, a health indicator of readiness and its drain and close in the shutdown |
@@ -156,8 +157,13 @@ the answers of other services. Kortex is built so that a mistake of a caller fai
 - **Nothing is read from the file system and nothing is written to it.** No file, no trust store or key store of the
   JDK, no system property and no environment variable. A TLS configuration that includes the system trust is refused,
   because it would read the `cacerts` of the JDK. Material comes from memory or through an interface the application
-  implements, such as krypt's signers and material sources. The one exception is the socket of a named IPC address,
-  which Konnect places in the directory it manages.
+  implements, such as krypt's signers and material sources. The exceptions are the socket of a named IPC address,
+  which Konnect places in the directory it manages, and `kortex-application`, the entry point that stands in for the
+  application: it reads the command line and the environment, and reads the disk only through the file system of
+  Knot, below the directories its command line names. Configuration directories are mounted read-only, links are
+  followed only inside a mount, a secret file and a private key that others may read are refused, every read is
+  bounded, and the only directory it writes to is the one `--schema` names. It never logs and never prints: what it
+  has to say is returned in `ApplicationExit`.
 - **TLS is on and verified.** Every network listener and client speaks TLS 1.3 through a krypt `TlsContext`. The
   mesh requires client certificates and authorizes every peer by its SPIFFE identity; a public listener verifies what
   its configuration asks for. Turning TLS off needs an explicit opt-in, is refused for the mesh and the bootstrap
