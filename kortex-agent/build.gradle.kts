@@ -16,6 +16,7 @@
 
 plugins {
     id("kortex.jvm-library")
+    id("kortex.serialization")
 }
 
 kreate {

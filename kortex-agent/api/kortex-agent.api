@@ -56,6 +56,33 @@ public final class com/davils/kortex/agent/AgentKt {
 	public static final fun getAgent ()Lcom/davils/kortex/core/plugin/Plugin;
 }
 
+public final class com/davils/kortex/agent/AgentModel : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/agent/AgentModel$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJZLcom/davils/krypt/core/algorithm/KeyType;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJZLcom/davils/krypt/core/algorithm/KeyType;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAuthority ()Ljava/lang/String;
+	public final fun getControlPlane ()Ljava/lang/String;
+	public final fun getHeartbeat-UwyO8pc ()J
+	public final fun getHost ()Ljava/lang/String;
+	public final fun getHostId ()Ljava/lang/String;
+	public final fun getInstanceTtl-UwyO8pc ()J
+	public final fun getKeyType ()Lcom/davils/krypt/core/algorithm/KeyType;
+	public fun hashCode ()I
+	public final fun isAccessEnforced ()Z
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/agent/AgentModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/agent/AgentSectionKt {
+	public static final fun getAgentSection ()Lcom/davils/kortex/configuration/Section;
+}
+
 public final class com/davils/kortex/agent/MeshAgent {
 	public final fun getCredentials ()Lcom/davils/kortex/agent/MeshCredentials;
 	public final fun getDiscovery ()Lcom/davils/kortex/agent/MeshDiscovery;
