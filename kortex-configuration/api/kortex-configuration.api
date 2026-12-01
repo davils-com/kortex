@@ -4,6 +4,15 @@ public final class com/davils/kortex/configuration/Configured {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/davils/kortex/configuration/DurationText : kotlinx/serialization/KSerializer {
+	public static final field INSTANCE Lcom/davils/kortex/configuration/DurationText;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public fun deserialize-5sfh64U (Lkotlinx/serialization/encoding/Decoder;)J
+	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun serialize-HG0u8IE (Lkotlinx/serialization/encoding/Encoder;J)V
+}
+
 public final class com/davils/kortex/configuration/IdentityMaterial {
 	public static final field Companion Lcom/davils/kortex/configuration/IdentityMaterial$Companion;
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lcom/davils/knot/configuration/core/secret/Secret;)V
