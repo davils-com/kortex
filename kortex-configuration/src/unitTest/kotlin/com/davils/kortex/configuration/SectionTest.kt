@@ -17,6 +17,7 @@
 package com.davils.kortex.configuration
 
 import com.davils.knot.configuration.core.secret.Secret
+import com.davils.knot.environment.Environment
 import com.davils.knot.environment.environment
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kortex.configuration.fixture.ANCHOR
@@ -26,12 +27,11 @@ import com.davils.kortex.configuration.fixture.GatewayBuilder
 import com.davils.kortex.configuration.fixture.GatewayModel
 import com.davils.kortex.configuration.fixture.GatewaySection
 import com.davils.kortex.configuration.fixture.KEY
-import com.davils.kortex.configuration.fixture.MemoryMaterials
-import com.davils.kortex.configuration.fixture.gatewayOf
+import com.davils.kortex.fixture.configuration.MemoryMaterials
+import com.davils.kortex.fixture.configuration.valueOf
 import com.davils.kortex.fixture.pki.TestPki
 import com.davils.kortex.testing.withTestService
 import com.davils.krypt.keystore.material.MaterialFailure
-import com.davils.krypt.primitive.Crypto
 import com.davils.krypt.tls.TlsRole
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
@@ -73,9 +73,14 @@ private fun locked(): IdentityMaterial =
 private fun served(identity: IdentityMaterial): TlsMaterial =
     TlsMaterial(identity = identity, anchorNames = listOf(ANCHOR), serverName = HOST)
 
+private suspend fun gatewayOf(text: String, environment: Environment = Environment.EMPTY): GatewayModel =
+    GatewaySection.definition.valueOf(text, environment)
+
 private suspend fun prepared(): Pair<MemoryMaterials, GatewayModel> {
-    val source = MemoryMaterials(Crypto())
-    source.store(TestPki.create())
+    val source = MemoryMaterials()
+    val pki = TestPki.create()
+    source.identity(certificates = CERTIFICATES, key = KEY, identity = pki.server(TestPki.HOST))
+    source.anchor(name = ANCHOR, anchor = pki.anchor)
     val model = gatewayOf(text, environment { variable(name = "GATEWAY_PASSWORD", value = PHRASE) })
     return source to model
 }

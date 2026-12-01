@@ -14,24 +14,21 @@
  * limitations under the License.
  */
 
-package com.davils.kortex.configuration.fixture
+package com.davils.kortex.fixture.configuration
 
 import com.davils.kortex.configuration.Materials
-import com.davils.kortex.fixture.pki.TestPki
+import com.davils.krypt.keystore.Identity
 import com.davils.krypt.keystore.material.MaterialRead
 import com.davils.krypt.keystore.material.MaterialRef
 import com.davils.krypt.keystore.material.MaterialSource
 import com.davils.krypt.keystore.material.MaterialWriter
 import com.davils.krypt.primitive.Crypto
 import com.davils.krypt.x509.Certificates
+import com.davils.krypt.x509.path.TrustAnchor
 import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.encodeToByteString
 
-internal const val CERTIFICATES: String = "gateway/client.pem"
-internal const val KEY: String = "gateway/client.key"
-internal const val ANCHOR: String = "gateway/ca.pem"
-
-internal class MemoryMaterials(private val crypto: Crypto) : MaterialSource {
+public class MemoryMaterials(private val crypto: Crypto = Crypto()) : MaterialSource {
     private val stored: MutableMap<String, ByteString> = mutableMapOf()
 
     override suspend fun read(ref: MaterialRef, maximumBytes: Int): MaterialRead {
@@ -39,18 +36,20 @@ internal class MemoryMaterials(private val crypto: Crypto) : MaterialSource {
         return MaterialRead.Found(bytes)
     }
 
-    fun remove(name: String) {
+    public fun materials(): Materials = Materials(crypto = crypto, source = this)
+
+    public fun remove(name: String) {
         stored -= name
     }
 
-    fun materials(): Materials = Materials(crypto = crypto, source = this)
-
-    suspend fun store(pki: TestPki) {
-        val identity = pki.server(TestPki.HOST)
+    public suspend fun identity(certificates: String, key: String, identity: Identity) {
         val writer = MaterialWriter(crypto) { ref, bytes, _ -> stored[ref.name] = bytes }
-        writer.writePem(certificates = MaterialRef(CERTIFICATES), key = MaterialRef(KEY), identity = identity)
-        val root = checkNotNull(pki.anchor.certificate) { "The test authority has no certificate" }
-        val anchor = Certificates(crypto).encodePem(root)
-        stored[ANCHOR] = anchor.encodeToByteString()
+        writer.writePem(certificates = MaterialRef(certificates), key = MaterialRef(key), identity = identity)
+    }
+
+    public fun anchor(name: String, anchor: TrustAnchor) {
+        val root = checkNotNull(anchor.certificate) { "The anchor has no certificate" }
+        val text = Certificates(crypto).encodePem(root)
+        stored[name] = text.encodeToByteString()
     }
 }
