@@ -29,6 +29,7 @@ check:
       - ":kortex-client:clean"
       - ":kortex-etcd:clean"
       - ":kortex-configuration:clean"
+      - ":kortex-kontext:clean"
       - ":kortex-authority:clean"
       - ":kortex-control-plane:clean"
       - ":kortex-agent:clean"
@@ -43,6 +44,7 @@ check:
       - ":kortex-client:jar"
       - ":kortex-etcd:jar"
       - ":kortex-configuration:jar"
+      - ":kortex-kontext:jar"
       - ":kortex-authority:jar"
       - ":kortex-control-plane:jar"
       - ":kortex-agent:jar"
@@ -57,6 +59,7 @@ check:
       - "kortex-client/build/libs/*.jar"
       - "kortex-etcd/build/libs/*.jar"
       - "kortex-configuration/build/libs/*.jar"
+      - "kortex-kontext/build/libs/*.jar"
       - "kortex-authority/build/libs/*.jar"
       - "kortex-control-plane/build/libs/*.jar"
       - "kortex-agent/build/libs/*.jar"
@@ -91,6 +94,7 @@ publish:
     - ":kortex-client:publishAllPublicationsToDavilsRepository"
     - ":kortex-etcd:publishAllPublicationsToDavilsRepository"
     - ":kortex-configuration:publishAllPublicationsToDavilsRepository"
+    - ":kortex-kontext:publishAllPublicationsToDavilsRepository"
     - ":kortex-authority:publishAllPublicationsToDavilsRepository"
     - ":kortex-control-plane:publishAllPublicationsToDavilsRepository"
     - ":kortex-agent:publishAllPublicationsToDavilsRepository"
@@ -124,6 +128,9 @@ release:
       - path: com/davils/kortex-configuration
         artifact: kortex-configuration
         task: ":kortex-configuration:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kortex-kontext
+        artifact: kortex-kontext
+        task: ":kortex-kontext:publishMavenPublicationToDavilsRepository"
       - path: com/davils/kortex-authority
         artifact: kortex-authority
         task: ":kortex-authority:publishMavenPublicationToDavilsRepository"
@@ -158,6 +165,7 @@ release:
       - "kortex-client/build/libs/*.jar"
       - "kortex-etcd/build/libs/*.jar"
       - "kortex-configuration/build/libs/*.jar"
+      - "kortex-kontext/build/libs/*.jar"
       - "kortex-authority/build/libs/*.jar"
       - "kortex-control-plane/build/libs/*.jar"
       - "kortex-agent/build/libs/*.jar"

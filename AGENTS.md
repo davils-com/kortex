@@ -21,6 +21,7 @@ License 2.0 and is built for critical infrastructure, with security and correctn
 | `kortex-client` | `com.davils:kortex-client` | The plugin `Clients`: calls to other services on the mesh with mutual TLS of krypt and over the IPC of Konnect, spread across their instances by round robin or the power of two choices, with outlier ejection, the resilience of kapi and the trace and deadline of the caller sent along |
 | `kortex-etcd` | `com.davils:kortex-etcd` | The plugin `Etcd`: the `EtcdClient` of kvant over mutual TLS with the telemetry of the pipeline, a read of its probe key on start, a health indicator of readiness and its release in the shutdown; the only way Kortex reaches etcd |
 | `kortex-configuration` | `com.davils:kortex-configuration` | The configuration of services without I/O: a `Section` turns a model of knot, read and validated by knot, into the configuration of its plugin, with TLS contexts and secrets built from key material that `Materials` loads through the `MaterialSource` of the application |
+| `kortex-kontext` | `com.davils:kortex-kontext` | The plugin `Kontext`: a container of kontext on the dispatcher and with the telemetry of the pipeline, the instances of bound plugins as singles, profiles that switch between live and mock variants of a module, its health in the readiness and its close in the release phase; the only way Kortex reaches kontext |
 | `kortex-authority` | `com.davils:kortex-authority` | The plugin `Authority`: the certificate authority of a mesh on krypt, whose signer stays with the application, issuing X.509-SVIDs on the bootstrap listener for single-use join tokens and on the mesh for renewals, with its state in etcd and its revocation lists published by the instance that holds a mutex of etcd; `enroll` and `renew` for the services |
 | `kortex-control-plane` | `com.davils:kortex-control-plane` | The plugin `ControlPlane`: the registry of a mesh in the manner of Kubernetes in etcd, with instances under leases, endpoint slices kept by a controller under a mutex of etcd, roles, role bindings and access policies, list and watch from a resource version, the leases, claims and records of the coordination of every service, served from `control-plane.yaml` on the mesh and denying by default |
 | `kortex-plugin/kortex-plugin-postgres` | `com.davils:kortex-plugin-postgres` | The plugin `Postgres`: a `Database` of kostgres with the telemetry of the pipeline, reached on start, a health indicator of readiness and its drain and close in the shutdown |
@@ -40,8 +41,9 @@ the commit that creates its folder; an optional integration lives in `kortex-plu
 stay out of the BOM and the workflow.
 
 Every module builds on `kortex-core`. Knot, konfetti, kollect and Kore are direct dependencies of the core; kostgres,
-kredis, kheck and kron are reached only through their plugins in `kortex-plugin/`. Kortex has no integration with
-kontext. Postgres and Redis are never needed by the control plane: the state of a mesh lives in etcd alone, reached
+kredis, kheck and kron are reached only through their plugins in `kortex-plugin/`. Kortex reaches
+kontext only through `kortex-kontext`: no `GlobalContainer`, no `ContainerHolder`, and nothing of Kortex resolves
+with the blocking `get` of a container. Postgres and Redis are never needed by the control plane: the state of a mesh lives in etcd alone, reached
 only through `kortex-etcd`, and only the control plane and the authority require it; every other service reaches that
 state through the API of the control plane.
 

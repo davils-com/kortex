@@ -1,0 +1,57 @@
+public final class com/davils/kortex/kontext/Binding {
+	public fun <init> (Lcom/davils/kortex/core/plugin/Plugin;Lkotlin/jvm/functions/Function3;)V
+	public final fun getPlugin ()Lcom/davils/kortex/core/plugin/Plugin;
+	public final fun requiredBy (Lcom/davils/kortex/core/plugin/PluginSetup;)Lcom/davils/kortex/kontext/Binding$Bound;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/kontext/Binding$Bound {
+	public fun <init> (Lcom/davils/kortex/core/plugin/Dependency;Lkotlin/jvm/functions/Function3;)V
+	public final fun declareIn (Lcom/davils/kontext/core/Container;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/davils/kortex/kontext/KontextBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public static final field Companion Lcom/davils/kortex/kontext/KontextBuilder$Companion;
+	public static final field DEFAULT_INDICATOR Ljava/lang/String;
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kortex/kontext/KontextConfiguration;
+	public final synthetic fun bind (Lcom/davils/kortex/core/plugin/Plugin;)V
+	public final fun bound (Lcom/davils/kortex/core/plugin/Plugin;Lkotlin/jvm/functions/Function3;)V
+	public final fun getImpact ()Lcom/davils/kollect/core/health/Impact;
+	public final fun getIndicator ()Ljava/lang/String;
+	public final fun getProfile-xuI1QKg ()Ljava/lang/String;
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun modules ([Lcom/davils/kontext/core/Module;)V
+	public final fun setImpact (Lcom/davils/kollect/core/health/Impact;)V
+	public final fun setIndicator (Ljava/lang/String;)V
+	public final fun setProfile-SmeBmlo (Ljava/lang/String;)V
+}
+
+public final class com/davils/kortex/kontext/KontextBuilder$Companion {
+}
+
+public final class com/davils/kortex/kontext/KontextConfiguration : com/davils/kore/core/validation/Validatable {
+	public final fun getImpact ()Lcom/davils/kollect/core/health/Impact;
+	public final fun getIndicator ()Ljava/lang/String;
+	public final fun getModules ()Ljava/util/List;
+	public final fun getProfile-xuI1QKg ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/kontext/KontextKt {
+	public static final fun getKontext ()Lcom/davils/kortex/core/plugin/Plugin;
+}
+
+public final class com/davils/kortex/kontext/Profiles {
+	public static final field INSTANCE Lcom/davils/kortex/kontext/Profiles;
+	public final fun getLIVE-xuI1QKg ()Ljava/lang/String;
+	public final fun getMOCK-xuI1QKg ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/kontext/ViolationCodes {
+	public static final field INSTANCE Lcom/davils/kortex/kontext/ViolationCodes;
+	public final fun getDUPLICATE_BINDING-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_INDICATOR-J_S2PC0 ()Ljava/lang/String;
+}
+
