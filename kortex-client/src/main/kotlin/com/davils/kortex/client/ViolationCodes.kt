@@ -58,4 +58,39 @@ public object ViolationCodes {
      * @since 1.0.0
      */
     public val OUT_OF_RANGE: ViolationCode = ViolationCode("kortex.client.out-of-range")
+
+    /**
+     * A target of the section `clients` names a blank host.
+     *
+     * @since 1.0.0
+     */
+    public val INVALID_ADDRESS: ViolationCode = ViolationCode("kortex.client.invalid-address")
+
+    /**
+     * A target of the section `clients` has a port outside 1 to 65535.
+     *
+     * @since 1.0.0
+     */
+    public val INVALID_PORT: ViolationCode = ViolationCode("kortex.client.invalid-port")
+
+    /**
+     * A target of the section `clients` has no IPC name Konnect accepts.
+     *
+     * @since 1.0.0
+     */
+    public val INVALID_IPC_NAME: ViolationCode = ViolationCode("kortex.client.invalid-ipc-name")
+
+    /**
+     * The section `clients` has key material but no trust domain.
+     *
+     * @since 1.0.0
+     */
+    public val MISSING_TRUST_DOMAIN: ViolationCode = ViolationCode("kortex.client.missing-trust-domain")
+
+    /**
+     * A trust domain of the section `clients` is no trust domain.
+     *
+     * @since 1.0.0
+     */
+    public val INVALID_TRUST_DOMAIN: ViolationCode = ViolationCode("kortex.client.invalid-trust-domain")
 }

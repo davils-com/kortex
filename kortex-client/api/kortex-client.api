@@ -49,6 +49,51 @@ public final class com/davils/kortex/client/ClientsKt {
 	public static final fun getClients ()Lcom/davils/kortex/core/plugin/Plugin;
 }
 
+public final class com/davils/kortex/client/ClientsModel : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/client/ClientsModel$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (Lcom/davils/kortex/configuration/TlsMaterial;Ljava/util/List;Lcom/davils/kortex/client/Balancing;ZIJLjava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lcom/davils/kortex/configuration/TlsMaterial;Ljava/util/List;Lcom/davils/kortex/client/Balancing;ZIJLjava/util/Map;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBalancing ()Lcom/davils/kortex/client/Balancing;
+	public final fun getEjection-UwyO8pc ()J
+	public final fun getEjectionFailures ()I
+	public final fun getTargets ()Ljava/util/Map;
+	public final fun getTls ()Lcom/davils/kortex/configuration/TlsMaterial;
+	public final fun getTrustDomains ()Ljava/util/List;
+	public fun hashCode ()I
+	public final fun isIpcPreferred ()Z
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/client/ClientsModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/client/ClientsSectionKt {
+	public static final fun getClientsSection ()Lcom/davils/kortex/configuration/Section;
+}
+
+public final class com/davils/kortex/client/ClientsTarget : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/client/ClientsTarget$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;ILjava/lang/String;Lcom/davils/konnect/ipc/core/address/IpcScope;)V
+	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;Lcom/davils/konnect/ipc/core/address/IpcScope;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHost ()Ljava/lang/String;
+	public final fun getIpc ()Ljava/lang/String;
+	public final fun getIpcScope ()Lcom/davils/konnect/ipc/core/address/IpcScope;
+	public final fun getPort ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/client/ClientsTarget$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public abstract interface com/davils/kortex/client/Discovery {
 	public abstract fun endpoints (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
@@ -106,7 +151,12 @@ public final class com/davils/kortex/client/UnreachableServiceException : java/i
 
 public final class com/davils/kortex/client/ViolationCodes {
 	public static final field INSTANCE Lcom/davils/kortex/client/ViolationCodes;
+	public final fun getINVALID_ADDRESS-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_IPC_NAME-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_PORT-J_S2PC0 ()Ljava/lang/String;
 	public final fun getINVALID_SERVICE-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_TRUST_DOMAIN-J_S2PC0 ()Ljava/lang/String;
+	public final fun getMISSING_TRUST_DOMAIN-J_S2PC0 ()Ljava/lang/String;
 	public final fun getNO_ENDPOINT-J_S2PC0 ()Ljava/lang/String;
 	public final fun getOUT_OF_RANGE-J_S2PC0 ()Ljava/lang/String;
 	public final fun getTLS_MISMATCH-J_S2PC0 ()Ljava/lang/String;

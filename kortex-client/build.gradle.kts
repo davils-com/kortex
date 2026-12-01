@@ -16,6 +16,7 @@
 
 plugins {
     id("kortex.jvm-library")
+    id("kortex.serialization")
 }
 
 kreate {
@@ -27,6 +28,7 @@ kreate {
 
 dependencies {
     api(project(":kortex-core"))
+    api(project(":kortex-configuration"))
     api(libs.krypt.tls)
     api(libs.konnect.ipc.core)
     api(libs.kapi.runtime.client)

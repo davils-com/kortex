@@ -21,6 +21,7 @@
 module com.davils.kortex.client {
     requires transitive kotlin.stdlib;
     requires transitive com.davils.kortex.core;
+    requires transitive com.davils.kortex.configuration;
     requires transitive com.davils.krypt.tls;
     requires transitive com.davils.konnect.ipc.core;
     requires transitive com.davils.kapi.runtime.client;
