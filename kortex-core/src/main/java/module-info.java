@@ -28,6 +28,7 @@ module com.davils.kortex.core {
     requires transitive com.davils.kollect.core;
 
     exports com.davils.kortex.core;
+    exports com.davils.kortex.core.coordination;
     exports com.davils.kortex.core.deadline;
     exports com.davils.kortex.core.health;
     exports com.davils.kortex.core.plugin;

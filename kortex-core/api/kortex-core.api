@@ -190,6 +190,117 @@ public final class com/davils/kortex/core/ViolationCodes {
 	public final fun getPLUGIN_CYCLE-J_S2PC0 ()Ljava/lang/String;
 }
 
+public abstract interface com/davils/kortex/core/coordination/Acquisition {
+}
+
+public final class com/davils/kortex/core/coordination/Acquisition$Failed : com/davils/kortex/core/coordination/Acquisition {
+	public static final field INSTANCE Lcom/davils/kortex/core/coordination/Acquisition$Failed;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/core/coordination/Acquisition$Held : com/davils/kortex/core/coordination/Acquisition {
+	public synthetic fun <init> (JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getFence-wXiQYd8 ()J
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/core/coordination/Acquisition$Refused : com/davils/kortex/core/coordination/Acquisition {
+	public static final field INSTANCE Lcom/davils/kortex/core/coordination/Acquisition$Refused;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/core/coordination/CampaignsKt {
+	public static final fun campaigned-rnQQ1Ag (JLkotlin/time/TimeSource$WithComparableMarks;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;)Lkotlinx/coroutines/flow/Flow;
+}
+
+public final class com/davils/kortex/core/coordination/Claim : java/lang/Enum {
+	public static final field CLAIMED Lcom/davils/kortex/core/coordination/Claim;
+	public static final field TAKEN Lcom/davils/kortex/core/coordination/Claim;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kortex/core/coordination/Claim;
+	public static fun values ()[Lcom/davils/kortex/core/coordination/Claim;
+}
+
+public abstract interface com/davils/kortex/core/coordination/Coordination {
+	public abstract fun campaign-SxA4cEA (Ljava/lang/String;Ljava/lang/String;J)Lkotlinx/coroutines/flow/Flow;
+	public abstract fun claim-wntu_sc (Ljava/lang/String;JLjava/lang/String;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun load (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun remove-ILC0u3Y (Ljava/lang/String;JLjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun save-VICacOc (Ljava/lang/String;JLjava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface com/davils/kortex/core/coordination/CoordinationFailure {
+}
+
+public final class com/davils/kortex/core/coordination/CoordinationFailure$Denied : com/davils/kortex/core/coordination/CoordinationFailure {
+	public static final field INSTANCE Lcom/davils/kortex/core/coordination/CoordinationFailure$Denied;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/core/coordination/CoordinationFailure$Fenced : com/davils/kortex/core/coordination/CoordinationFailure {
+	public static final field INSTANCE Lcom/davils/kortex/core/coordination/CoordinationFailure$Fenced;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/core/coordination/CoordinationFailure$Indeterminate : com/davils/kortex/core/coordination/CoordinationFailure {
+	public static final field INSTANCE Lcom/davils/kortex/core/coordination/CoordinationFailure$Indeterminate;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/core/coordination/CoordinationFailure$Invalid : com/davils/kortex/core/coordination/CoordinationFailure {
+	public static final field INSTANCE Lcom/davils/kortex/core/coordination/CoordinationFailure$Invalid;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/core/coordination/CoordinationFailure$Unavailable : com/davils/kortex/core/coordination/CoordinationFailure {
+	public static final field INSTANCE Lcom/davils/kortex/core/coordination/CoordinationFailure$Unavailable;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/core/coordination/CoordinationsKt {
+	public static final fun getCoordinations ()Lcom/davils/kortex/core/plugin/ContributionKey;
+}
+
+public final class com/davils/kortex/core/coordination/DeferredCoordination : com/davils/kortex/core/coordination/Coordination {
+	public fun <init> (Lkotlinx/coroutines/CompletableDeferred;)V
+	public fun campaign-SxA4cEA (Ljava/lang/String;Ljava/lang/String;J)Lkotlinx/coroutines/flow/Flow;
+	public fun claim-wntu_sc (Ljava/lang/String;JLjava/lang/String;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun load (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun remove-ILC0u3Y (Ljava/lang/String;JLjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun save-VICacOc (Ljava/lang/String;JLjava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/core/coordination/Fence {
+	public static final synthetic fun box-impl (J)Lcom/davils/kortex/core/coordination/Fence;
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public final fun getToken ()J
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public abstract interface com/davils/kortex/core/coordination/Leadership {
+}
+
+public final class com/davils/kortex/core/coordination/Leadership$Following : com/davils/kortex/core/coordination/Leadership {
+	public static final field INSTANCE Lcom/davils/kortex/core/coordination/Leadership$Following;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/core/coordination/Leadership$Leading : com/davils/kortex/core/coordination/Leadership {
+	public synthetic fun <init> (JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFence-wXiQYd8 ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/davils/kortex/core/deadline/CallDeadline : kotlin/coroutines/AbstractCoroutineContextElement {
 	public static final field HEADER Ljava/lang/String;
 	public static final field Key Lcom/davils/kortex/core/deadline/CallDeadline$Key;
