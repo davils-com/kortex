@@ -91,6 +91,23 @@ public final class com/davils/kortex/plugin/kron/SchedulingConfiguration : com/d
 	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
 }
 
+public final class com/davils/kortex/plugin/kron/SchedulingCoordination {
+	public static final field Companion Lcom/davils/kortex/plugin/kron/SchedulingCoordination$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (Lcom/davils/kortex/plugin/kron/CoordinationMode;JJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lcom/davils/kortex/plugin/kron/CoordinationMode;JJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getClaimRetention-UwyO8pc ()J
+	public final fun getLeadership-UwyO8pc ()J
+	public final fun getMode ()Lcom/davils/kortex/plugin/kron/CoordinationMode;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/plugin/kron/SchedulingCoordination$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public abstract interface com/davils/kortex/plugin/kron/SchedulingEvent : com/davils/konfetti/core/Event {
 	public static final field Companion Lcom/davils/kortex/plugin/kron/SchedulingEvent$Companion;
 }
@@ -111,8 +128,62 @@ public final class com/davils/kortex/plugin/kron/SchedulingEvent$Skipped : com/d
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/davils/kortex/plugin/kron/SchedulingJob : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/plugin/kron/SchedulingJob$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/time/Duration;JZLcom/davils/kron/core/job/Overlap;Lcom/davils/kron/core/job/Misfire;Lkotlin/time/Duration;JZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/time/Duration;JZLcom/davils/kron/core/job/Overlap;Lcom/davils/kron/core/job/Misfire;Lkotlin/time/Duration;JZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCron ()Ljava/lang/String;
+	public final fun getEvery-FghU774 ()Lkotlin/time/Duration;
+	public final fun getInitialDelay-UwyO8pc ()J
+	public final fun getJitter-UwyO8pc ()J
+	public final fun getMisfire ()Lcom/davils/kron/core/job/Misfire;
+	public final fun getOverlap ()Lcom/davils/kron/core/job/Overlap;
+	public final fun getTimeout-FghU774 ()Lkotlin/time/Duration;
+	public fun hashCode ()I
+	public final fun isCoordinated ()Z
+	public final fun isEnabled ()Z
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/plugin/kron/SchedulingJob$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class com/davils/kortex/plugin/kron/SchedulingKt {
 	public static final fun getScheduling ()Lcom/davils/kortex/core/plugin/Plugin;
+}
+
+public final class com/davils/kortex/plugin/kron/SchedulingModel : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/plugin/kron/SchedulingModel$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;IIIIJLcom/davils/kortex/plugin/kron/SchedulingCoordination;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;IIIIJLcom/davils/kortex/plugin/kron/SchedulingCoordination;Ljava/util/Map;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCoordination ()Lcom/davils/kortex/plugin/kron/SchedulingCoordination;
+	public final fun getDrainTimeout-UwyO8pc ()J
+	public final fun getEventCapacity ()I
+	public final fun getFailureThreshold ()I
+	public final fun getJobs ()Ljava/util/Map;
+	public final fun getMaxJobs ()I
+	public final fun getName ()Ljava/lang/String;
+	public final fun getParallelism ()I
+	public final fun getZone ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/plugin/kron/SchedulingModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/plugin/kron/SchedulingSectionKt {
+	public static final fun getSchedulingSection ()Lcom/davils/kortex/configuration/Section;
+	public static final fun schedulingSection (Ljava/util/Map;)Lcom/davils/kortex/configuration/Section;
+	public static synthetic fun schedulingSection$default (Ljava/util/Map;ILjava/lang/Object;)Lcom/davils/kortex/configuration/Section;
 }
 
 public final class com/davils/kortex/plugin/kron/SkipReason : java/lang/Enum {
@@ -131,6 +202,7 @@ public final class com/davils/kortex/plugin/kron/ViolationCodes {
 	public final fun getINVALID_INDICATOR-J_S2PC0 ()Ljava/lang/String;
 	public final fun getINVALID_JOB-J_S2PC0 ()Ljava/lang/String;
 	public final fun getINVALID_NAME-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_ZONE-J_S2PC0 ()Ljava/lang/String;
 	public final fun getOUT_OF_RANGE-J_S2PC0 ()Ljava/lang/String;
 }
 

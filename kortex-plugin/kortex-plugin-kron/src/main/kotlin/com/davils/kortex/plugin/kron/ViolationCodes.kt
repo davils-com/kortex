@@ -51,4 +51,11 @@ public object ViolationCodes {
      * @since 1.0.0
      */
     public val INVALID_JOB: ViolationCode = ViolationCode("kortex.plugin.kron.invalid-job")
+
+    /**
+     * The time zone of the section `scheduling` is no time zone.
+     *
+     * @since 1.0.0
+     */
+    public val INVALID_ZONE: ViolationCode = ViolationCode("kortex.plugin.kron.invalid-zone")
 }
