@@ -23,6 +23,7 @@ import com.davils.krypt.keystore.material.MaterialRef
 import com.davils.krypt.keystore.material.MaterialSource
 import com.davils.krypt.keystore.material.MaterialWriter
 import com.davils.krypt.primitive.Crypto
+import com.davils.krypt.x509.Certificate
 import com.davils.krypt.x509.Certificates
 import com.davils.krypt.x509.path.TrustAnchor
 import kotlinx.io.bytestring.ByteString
@@ -48,8 +49,11 @@ public class MemoryMaterials(private val crypto: Crypto = Crypto()) : MaterialSo
     }
 
     public fun anchor(name: String, anchor: TrustAnchor) {
-        val root = checkNotNull(anchor.certificate) { "The anchor has no certificate" }
-        val text = Certificates(crypto).encodePem(root)
+        certificate(name = name, certificate = checkNotNull(anchor.certificate) { "The anchor has no certificate" })
+    }
+
+    public fun certificate(name: String, certificate: Certificate) {
+        val text = Certificates(crypto).encodePem(certificate)
         stored[name] = text.encodeToByteString()
     }
 }
