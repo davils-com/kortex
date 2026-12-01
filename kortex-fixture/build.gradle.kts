@@ -21,7 +21,7 @@ plugins {
 kreate {
     project {
         description = "The test harness of Kortex: a public key infrastructure in memory that issues SPIFFE " +
-            "identities and TLS contexts, and Postgres and Redis through Testcontainers, for the tests of the listeners, " +
+            "identities and TLS contexts, etcd in memory and in Testcontainers, and Postgres and Redis through Testcontainers, for the tests of the listeners, " +
             "clients, plugins and the mesh. It is never published."
     }
 }
@@ -35,5 +35,6 @@ dependencies {
     api(libs.kotlinx.coroutines.core)
     api(libs.konnect.core)
     api(libs.testcontainers)
-    api(project(":kortex-raft"))
+    api(project(":kortex-etcd"))
+    api(libs.kvant.testing)
 }
