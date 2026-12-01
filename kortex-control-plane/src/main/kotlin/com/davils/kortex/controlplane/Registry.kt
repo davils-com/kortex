@@ -24,6 +24,7 @@ import com.davils.kortex.controlplane.api.model.ControlPlaneInstance
 import com.davils.kortex.controlplane.api.model.ControlPlaneRole
 import com.davils.kortex.controlplane.api.model.ControlPlaneRoleBinding
 import com.davils.kortex.controlplane.internal.api.Parts
+import com.davils.kortex.controlplane.internal.controller.Leadership
 
 /**
  * The registry of a mesh as the service that runs the control plane holds it: it may read and write every resource
@@ -37,7 +38,16 @@ import com.davils.kortex.controlplane.internal.api.Parts
 public class Registry internal constructor(
     public val configuration: ControlPlaneConfiguration,
     private val parts: Parts,
+    private val leadership: Leadership,
 ) {
+    /**
+     * Whether this instance of the control plane holds the mutex of etcd that lets it run the endpoint controller
+     * right now. It turns false the moment the session of the mutex ends; another instance may then take over.
+     *
+     * @since 1.0.0
+     */
+    public val isLeading: Boolean get() = leadership.isLeading
+
     /**
      * Writes a role, created without a resource version or replacing exactly the one it names.
      *

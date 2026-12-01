@@ -17,7 +17,8 @@
 package com.davils.kortex.controlplane.internal.registry
 
 import com.davils.kortex.controlplane.api.model.ControlPlaneKind
-import com.davils.kortex.store.Key
+import kotlinx.io.bytestring.ByteString
+import kotlinx.io.bytestring.encodeToByteString
 import kotlinx.serialization.KSerializer
 
 internal class Kind<T>(
@@ -27,12 +28,12 @@ internal class Kind<T>(
     val versionOf: (T) -> Long?,
     val versioned: (T, Long?) -> T,
 ) {
-    val prefix: Key = Key.of(ROOT + name.value + "/")
+    val prefix: ByteString = (ROOT + name.value + "/").encodeToByteString()
 
-    fun keyOf(resource: String): Key = Key.of(ROOT + name.value + "/" + resource)
+    fun keyOf(resource: String): ByteString = (ROOT + name.value + "/" + resource).encodeToByteString()
 
-    fun resourceOf(key: Key): String {
-        val text = key.bytes.toByteArray().decodeToString()
+    fun resourceOf(key: ByteString): String {
+        val text = key.toByteArray().decodeToString()
         return text.substringAfterLast('/')
     }
 

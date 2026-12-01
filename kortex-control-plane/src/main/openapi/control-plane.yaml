@@ -19,9 +19,9 @@ info:
   version: 1.0.0
   summary: The registry of a mesh of Kortex in the manner of Kubernetes.
   description: >-
-    The control plane keeps the resources of a mesh in its replicated store: the instances of its services, the
+    The control plane keeps the resources of a mesh in etcd: the instances of its services, the
     endpoints of each service that an elected controller derives from the ready instances, and the roles, role bindings
-    and access policies that say who may do what. Every resource has a resource version, the revision of the store it
+    and access policies that say who may do what. Every resource has a resource version, the revision of etcd it
     was last written at; a write names it to replace exactly that version, and a list followed by a watch from its
     revision sees every change. Every call is authorized for the SPIFFE id of the caller: an instance is written only by
     the service it names, every service of the trust domain reads the endpoints and the access policies, and everything
@@ -39,6 +39,11 @@ tags:
   - name: access
     summary: Access
     description: Who may do what in the control plane and on the mesh.
+  - name: coordination
+    summary: Coordination
+    description: >-
+      Leases that elect one instance of a service, claims that let a fenced holder do a piece of work at most once and
+      small records that a fenced holder keeps, each scoped to the service of the caller.
 paths:
   /control-plane/instances:
     get:
@@ -543,6 +548,142 @@ paths:
           $ref: '#/components/responses/Conflict'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /control-plane/coordination/leases/{lease}:
+    parameters:
+      - $ref: '#/components/parameters/Lease'
+    put:
+      operationId: acquireLease
+      tags: [coordination]
+      summary: Takes the lease for a holder, or renews it while the holder holds it.
+      description: >-
+        A lease belongs to the service of the caller. A free lease is taken by the holder the call names, for its time
+        to live; a lease the holder holds is renewed; a lease another holder holds is refused with a conflict. Every
+        time a lease is taken anew it gets a new fence, larger than every fence before, that claims and records of the
+        lease must name; renewing keeps the fence.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaseRequest'
+      responses:
+        '200':
+          description: The lease as the holder holds it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lease'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    delete:
+      operationId: releaseLease
+      tags: [coordination]
+      summary: Releases the lease while the fence the call names still holds it.
+      parameters:
+        - $ref: '#/components/parameters/FenceQuery'
+      responses:
+        '204':
+          description: The lease is free.
+        '403':
+          $ref: '#/components/responses/Denied'
+        '412':
+          $ref: '#/components/responses/Fenced'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /control-plane/coordination/leases/{lease}/claims/{key}:
+    parameters:
+      - $ref: '#/components/parameters/Lease'
+      - $ref: '#/components/parameters/Key'
+    put:
+      operationId: claim
+      tags: [coordination]
+      summary: Claims a key of the lease once, for the holder of the fence the call names.
+      description: >-
+        The claim succeeds only when the fence still holds the lease and nobody claimed the key before, in one
+        transaction, so that a piece of work named by the key is done at most once even while the lease changes
+        hands. A claim is kept for its retention and then forgotten.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClaimRequest'
+      responses:
+        '201':
+          description: The key is claimed for the caller.
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/Fenced'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /control-plane/coordination/leases/{lease}/records/{key}:
+    parameters:
+      - $ref: '#/components/parameters/Lease'
+      - $ref: '#/components/parameters/Key'
+    get:
+      operationId: getRecord
+      tags: [coordination]
+      summary: Returns a record of the lease.
+      responses:
+        '200':
+          description: The record.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Record'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    put:
+      operationId: putRecord
+      tags: [coordination]
+      summary: Writes a record of the lease while the fence the call names still holds it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordWrite'
+      responses:
+        '204':
+          description: The record is written.
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '412':
+          $ref: '#/components/responses/Fenced'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    delete:
+      operationId: deleteRecord
+      tags: [coordination]
+      summary: Removes a record of the lease while the fence the call names still holds it.
+      parameters:
+        - $ref: '#/components/parameters/FenceQuery'
+      responses:
+        '204':
+          description: The record is gone.
+        '403':
+          $ref: '#/components/responses/Denied'
+        '412':
+          $ref: '#/components/responses/Fenced'
+        '503':
+          $ref: '#/components/responses/Unavailable'
 components:
   parameters:
     Name:
@@ -551,7 +692,31 @@ components:
       required: true
       schema:
         $ref: '#/components/schemas/Name'
+    Lease:
+      name: lease
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/LeaseName'
+    Key:
+      name: key
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Key'
+    FenceQuery:
+      name: fence
+      in: query
+      required: true
+      schema:
+        $ref: '#/components/schemas/Fence'
   responses:
+    Fenced:
+      description: The fence the call names no longer holds the lease.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
     Invalid:
       description: The resource breaks a rule, such as an instance of another service than the caller.
       content:
@@ -577,12 +742,98 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
     Unavailable:
-      description: The control plane cannot act now, such as when its store has no leader.
+      description: >-
+        The control plane cannot act now, such as when etcd has no leader or cannot be reached; or, with the code
+        indeterminate, a write reached etcd but whether it was applied is unknown, so the caller reads before it
+        writes again.
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
   schemas:
+    LeaseName:
+      type: string
+      description: The name of a lease, unique within the service of the caller.
+      pattern: '^[a-z0-9]([-a-z0-9.]{0,126}[a-z0-9])?$'
+      minLength: 1
+      maxLength: 128
+    Key:
+      type: string
+      description: The key of a claim or a record within its lease.
+      pattern: '^[a-z0-9]([-a-z0-9._]{0,126}[a-z0-9])?$'
+      minLength: 1
+      maxLength: 128
+    Holder:
+      type: string
+      description: Who holds a lease, such as the id of an instance.
+      pattern: '^[A-Za-z0-9._:-]{1,128}$'
+      minLength: 1
+      maxLength: 128
+    Fence:
+      type: integer
+      format: int64
+      minimum: 1
+      description: The token of one tenure of a lease; every new tenure gets a larger one.
+    LeaseRequest:
+      type: object
+      required: [holder, ttlSeconds]
+      additionalProperties: false
+      properties:
+        holder:
+          $ref: '#/components/schemas/Holder'
+        ttlSeconds:
+          type: integer
+          format: int32
+          minimum: 2
+          maximum: 300
+    Lease:
+      type: object
+      required: [name, holder, fence, ttlSeconds]
+      additionalProperties: false
+      description: A lease as its holder holds it.
+      properties:
+        name:
+          $ref: '#/components/schemas/LeaseName'
+        holder:
+          $ref: '#/components/schemas/Holder'
+        fence:
+          $ref: '#/components/schemas/Fence'
+        ttlSeconds:
+          type: integer
+          format: int32
+          minimum: 2
+          maximum: 300
+    ClaimRequest:
+      type: object
+      required: [fence, retentionSeconds]
+      additionalProperties: false
+      properties:
+        fence:
+          $ref: '#/components/schemas/Fence'
+        retentionSeconds:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 2592000
+    Record:
+      type: object
+      required: [value]
+      additionalProperties: false
+      description: A record of a lease, a text of at most 4096 characters.
+      properties:
+        value:
+          type: string
+          maxLength: 4096
+    RecordWrite:
+      type: object
+      required: [fence, value]
+      additionalProperties: false
+      properties:
+        fence:
+          $ref: '#/components/schemas/Fence'
+        value:
+          type: string
+          maxLength: 4096
     Name:
       type: string
       description: The name of a resource, a label of the domain name system.
@@ -593,7 +844,7 @@ components:
       type: integer
       format: int64
       minimum: 1
-      description: The revision of the store a resource was last written at.
+      description: The revision of etcd a resource was last written at.
     Labels:
       type: object
       maxProperties: 32
@@ -682,7 +933,7 @@ components:
         ttlSeconds:
           type: integer
           format: int32
-          minimum: 1
+          minimum: 2
           maximum: 300
     EndpointSlice:
       type: object
@@ -793,7 +1044,7 @@ components:
           type: integer
           format: int64
           minimum: 0
-          description: The revision of the store the list was read at; a watch from it sees every later change.
+          description: The revision of etcd the list was read at; a watch from it sees every later change.
     InstanceEvent:
       type: object
       required: [type, resourceVersion]
@@ -823,7 +1074,7 @@ components:
           type: integer
           format: int64
           minimum: 0
-          description: The revision of the store the list was read at; a watch from it sees every later change.
+          description: The revision of etcd the list was read at; a watch from it sees every later change.
     EndpointSliceEvent:
       type: object
       required: [type, resourceVersion]
@@ -853,7 +1104,7 @@ components:
           type: integer
           format: int64
           minimum: 0
-          description: The revision of the store the list was read at; a watch from it sees every later change.
+          description: The revision of etcd the list was read at; a watch from it sees every later change.
     RoleEvent:
       type: object
       required: [type, resourceVersion]
@@ -883,7 +1134,7 @@ components:
           type: integer
           format: int64
           minimum: 0
-          description: The revision of the store the list was read at; a watch from it sees every later change.
+          description: The revision of etcd the list was read at; a watch from it sees every later change.
     RoleBindingEvent:
       type: object
       required: [type, resourceVersion]
@@ -913,7 +1164,7 @@ components:
           type: integer
           format: int64
           minimum: 0
-          description: The revision of the store the list was read at; a watch from it sees every later change.
+          description: The revision of etcd the list was read at; a watch from it sees every later change.
     AccessPolicyEvent:
       type: object
       required: [type, resourceVersion]
@@ -931,7 +1182,7 @@ components:
           $ref: '#/components/schemas/AccessPolicy'
     ErrorCode:
       type: string
-      enum: [invalid, denied, missing, conflict, unavailable]
+      enum: [invalid, denied, missing, conflict, fenced, indeterminate, unavailable]
     Error:
       type: object
       required: [code]

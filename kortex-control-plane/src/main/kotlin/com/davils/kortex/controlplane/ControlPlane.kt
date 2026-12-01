@@ -14,72 +14,87 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kortex.controlplane
 
 import com.davils.kapi.runtime.server.mount
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kortex.controlplane.api.server.ControlPlaneAccessRoutes
+import com.davils.kortex.controlplane.api.server.ControlPlaneCoordinationRoutes
 import com.davils.kortex.controlplane.api.server.ControlPlaneEndpointsRoutes
 import com.davils.kortex.controlplane.api.server.ControlPlaneInstancesRoutes
 import com.davils.kortex.controlplane.internal.api.AccessApi
+import com.davils.kortex.controlplane.internal.api.CoordinationApi
 import com.davils.kortex.controlplane.internal.api.EndpointsApi
 import com.davils.kortex.controlplane.internal.api.InstancesApi
 import com.davils.kortex.controlplane.internal.api.Parts
 import com.davils.kortex.controlplane.internal.controller.EndpointController
+import com.davils.kortex.controlplane.internal.controller.Leadership
+import com.davils.kortex.controlplane.internal.coordination.LocalCoordination
+import com.davils.kortex.core.coordination.Coordination
+import com.davils.kortex.core.coordination.Coordinations
+import com.davils.kortex.core.coordination.DeferredCoordination
 import com.davils.kortex.core.plugin.Plugin
 import com.davils.kortex.core.plugin.createPlugin
+import com.davils.kortex.etcd.Etcd
 import com.davils.kortex.server.Exposure
 import com.davils.kortex.server.RouteContribution
 import com.davils.kortex.server.Routes
-import com.davils.kortex.store.Store
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
-import kotlinx.io.bytestring.encodeToByteString
 
 /**
  * The control plane of a mesh in the manner of Kubernetes: the registry of the instances of its services, the
- * endpoints of every service, and the roles, role bindings and access policies that say who may do what, kept in the
- * plugin [Store] of the service, which a control plane of several instances replicates.
+ * endpoints of every service, and the roles, role bindings and access policies that say who may do what, kept in
+ * etcd through the plugin [Etcd], which every instance of the control plane shares and without which no mesh runs.
  *
  * The instance is [Registry]. The API of `control-plane.yaml` is served on the mesh listener only, for the SPIFFE id
  * of every caller: an instance is written, renewed and removed only by the service it names or by a role binding;
  * every service of the trust domain reads the endpoints and the access policies; every other operation needs a role
- * binding or an admin, so that the control plane denies by default. An instance lives under a lease of the store as
- * long as it sends heartbeats. One instance of the control plane is elected through a lease of the store to run the
- * endpoint controller, which keeps one endpoint slice of the ready instances per service, fenced by the key of its
- * leadership, and acts on every change of the instances.
+ * binding or an admin, so that the control plane denies by default. An instance lives under a lease of etcd as long
+ * as it sends heartbeats. One instance of the control plane holds a mutex of etcd under the lease of its session to
+ * run the endpoint controller, which keeps one endpoint slice of the ready instances per service, fences every write
+ * by the revision of that mutex, acts on every change of the instances and stops the moment its session ends.
  *
  * @since 1.0.0
  */
 public val ControlPlane: Plugin<ControlPlaneBuilder, ControlPlaneConfiguration, Registry> =
     createPlugin(name = "control-plane", configuration = ::ControlPlaneBuilder) {
         val settings = configuration
-        val store = requires(Store)
+        val etcd = requires(Etcd)
         val started = CompletableDeferred<Parts>()
         val parts: suspend () -> Parts = { started.await() }
+        val coordination = CompletableDeferred<Coordination>()
+        contribute(Coordinations, DeferredCoordination(coordination))
         contribute(
             Routes,
             RouteContribution(setOf(Exposure.Mesh)) {
                 mount(ControlPlaneInstancesRoutes(InstancesApi(parts)))
                 mount(ControlPlaneEndpointsRoutes(EndpointsApi(parts)))
                 mount(ControlPlaneAccessRoutes(AccessApi(parts)))
+                mount(ControlPlaneCoordinationRoutes(CoordinationApi(parts)))
             },
         )
         start {
             val built = Parts(
-                client = store.get().client,
+                client = etcd.get(),
                 trustDomain = settings.trustDomainOrThrow(),
                 admins = settings.admins,
                 instanceTtl = settings.instanceTtl,
             )
+            val held = Leadership()
             val controller = EndpointController(
                 client = built.client,
                 instances = built.instances,
                 slices = built.endpointSlices,
                 leadership = settings.leadership,
-                member = identity.instance.toString().encodeToByteString(),
+                held = held,
             )
             scope.launch(dispatcher) { controller.run() }
             started.complete(built)
-            Registry(configuration = settings, parts = built)
+            val service = identity.name
+            coordination.complete(LocalCoordination(built.coordinator, service = service, timeSource = timeSource))
+            Registry(configuration = settings, parts = built, leadership = held)
         }
     }

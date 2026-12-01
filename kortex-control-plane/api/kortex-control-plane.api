@@ -43,6 +43,11 @@ public final class com/davils/kortex/controlplane/ControlPlaneFailure$Denied : c
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/davils/kortex/controlplane/ControlPlaneFailure$Indeterminate : com/davils/kortex/controlplane/ControlPlaneFailure {
+	public static final field INSTANCE Lcom/davils/kortex/controlplane/ControlPlaneFailure$Indeterminate;
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/davils/kortex/controlplane/ControlPlaneFailure$Invalid : com/davils/kortex/controlplane/ControlPlaneFailure {
 	public static final field INSTANCE Lcom/davils/kortex/controlplane/ControlPlaneFailure$Invalid;
 	public fun toString ()Ljava/lang/String;
@@ -66,6 +71,7 @@ public final class com/davils/kortex/controlplane/Registry {
 	public final fun endpoints (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun getConfiguration ()Lcom/davils/kortex/controlplane/ControlPlaneConfiguration;
 	public final fun instances (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun isLeading ()Z
 	public final fun put (Lcom/davils/kortex/controlplane/api/model/ControlPlaneAccessPolicy;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun put (Lcom/davils/kortex/controlplane/api/model/ControlPlaneRole;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun put (Lcom/davils/kortex/controlplane/api/model/ControlPlaneRoleBinding;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -107,6 +113,16 @@ public final class com/davils/kortex/controlplane/api/client/ControlPlaneAccessC
 	public static synthetic fun watchRoles$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneAccessClient;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun watchRolesStream (Ljava/lang/Long;Lcom/davils/kapi/runtime/client/stream/Reconnection;)Lkotlinx/coroutines/flow/Flow;
 	public static synthetic fun watchRolesStream$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneAccessClient;Ljava/lang/Long;Lcom/davils/kapi/runtime/client/stream/Reconnection;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+}
+
+public final class com/davils/kortex/controlplane/api/client/ControlPlaneCoordinationClient {
+	public fun <init> (Lcom/davils/kapi/runtime/client/ApiClient;)V
+	public final fun acquireLease (Ljava/lang/String;Lcom/davils/kortex/controlplane/api/model/ControlPlaneLeaseRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun claim (Ljava/lang/String;Ljava/lang/String;Lcom/davils/kortex/controlplane/api/model/ControlPlaneClaimRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun deleteRecord (Ljava/lang/String;Ljava/lang/String;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getRecord (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun putRecord (Ljava/lang/String;Ljava/lang/String;Lcom/davils/kortex/controlplane/api/model/ControlPlaneRecordWrite;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun releaseLease (Ljava/lang/String;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class com/davils/kortex/controlplane/api/client/ControlPlaneEndpointsClient {
@@ -187,6 +203,23 @@ public final class com/davils/kortex/controlplane/api/model/ControlPlaneAccessPo
 }
 
 public final class com/davils/kortex/controlplane/api/model/ControlPlaneAccessPolicyList$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/controlplane/api/model/ControlPlaneClaimRequest : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/controlplane/api/model/ControlPlaneClaimRequest$Companion;
+	public fun <init> (JI)V
+	public final fun copy (JI)Lcom/davils/kortex/controlplane/api/model/ControlPlaneClaimRequest;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/model/ControlPlaneClaimRequest;JIILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/model/ControlPlaneClaimRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFence ()J
+	public final fun getRetentionSeconds ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/controlplane/api/model/ControlPlaneClaimRequest$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
@@ -300,6 +333,8 @@ public final class com/davils/kortex/controlplane/api/model/ControlPlaneErrorCod
 	public final fun getCONFLICT-hMcDCKg ()Ljava/lang/String;
 	public final fun getDENIED-hMcDCKg ()Ljava/lang/String;
 	public final fun getEntries ()Ljava/util/List;
+	public final fun getFENCED-hMcDCKg ()Ljava/lang/String;
+	public final fun getINDETERMINATE-hMcDCKg ()Ljava/lang/String;
 	public final fun getINVALID-hMcDCKg ()Ljava/lang/String;
 	public final fun getMISSING-hMcDCKg ()Ljava/lang/String;
 	public final fun getUNAVAILABLE-hMcDCKg ()Ljava/lang/String;
@@ -447,6 +482,42 @@ public final class com/davils/kortex/controlplane/api/model/ControlPlaneKind$Com
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class com/davils/kortex/controlplane/api/model/ControlPlaneLease : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/controlplane/api/model/ControlPlaneLease$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;JI)V
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;JI)Lcom/davils/kortex/controlplane/api/model/ControlPlaneLease;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/model/ControlPlaneLease;Ljava/lang/String;Ljava/lang/String;JIILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/model/ControlPlaneLease;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFence ()J
+	public final fun getHolder ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getTtlSeconds ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/controlplane/api/model/ControlPlaneLease$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/controlplane/api/model/ControlPlaneLeaseRequest : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/controlplane/api/model/ControlPlaneLeaseRequest$Companion;
+	public fun <init> (Ljava/lang/String;I)V
+	public final fun copy (Ljava/lang/String;I)Lcom/davils/kortex/controlplane/api/model/ControlPlaneLeaseRequest;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/model/ControlPlaneLeaseRequest;Ljava/lang/String;IILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/model/ControlPlaneLeaseRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHolder ()Ljava/lang/String;
+	public final fun getTtlSeconds ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/controlplane/api/model/ControlPlaneLeaseRequest$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class com/davils/kortex/controlplane/api/model/ControlPlaneMeshEndpoint : com/davils/kore/core/validation/Validatable {
 	public static final field Companion Lcom/davils/kortex/controlplane/api/model/ControlPlaneMeshEndpoint$Companion;
 	public fun <init> (Ljava/lang/String;I)V
@@ -480,6 +551,39 @@ public final class com/davils/kortex/controlplane/api/model/ControlPlaneMetadata
 }
 
 public final class com/davils/kortex/controlplane/api/model/ControlPlaneMetadata$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/controlplane/api/model/ControlPlaneRecord : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/controlplane/api/model/ControlPlaneRecord$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun copy (Ljava/lang/String;)Lcom/davils/kortex/controlplane/api/model/ControlPlaneRecord;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/model/ControlPlaneRecord;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/model/ControlPlaneRecord;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/controlplane/api/model/ControlPlaneRecord$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/controlplane/api/model/ControlPlaneRecordWrite : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/controlplane/api/model/ControlPlaneRecordWrite$Companion;
+	public fun <init> (JLjava/lang/String;)V
+	public final fun copy (JLjava/lang/String;)Lcom/davils/kortex/controlplane/api/model/ControlPlaneRecordWrite;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/model/ControlPlaneRecordWrite;JLjava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/model/ControlPlaneRecordWrite;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFence ()J
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/controlplane/api/model/ControlPlaneRecordWrite$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
@@ -633,6 +737,356 @@ public final class com/davils/kortex/controlplane/api/model/ControlPlaneVerb$Com
 	public final fun getPUT-5-lRato ()Ljava/lang/String;
 	public final fun getWATCH-5-lRato ()Ljava/lang/String;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResponse {
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResponse$BadRequest : com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResponse {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResponse$BadRequest;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResponse$BadRequest;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResponse$BadRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResponse$Conflict : com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResponse {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResponse$Conflict;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResponse$Conflict;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResponse$Conflict;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResponse {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResponse$Forbidden;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResponse$Forbidden;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResponse$Forbidden;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResponse$Ok : com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResponse {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneLease;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneLease;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneLease;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResponse$Ok;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResponse$Ok;Lcom/davils/kortex/controlplane/api/model/ControlPlaneLease;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResponse$Ok;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneLease;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResponse$ServiceUnavailable : com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResponse {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResponse$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResponse$ServiceUnavailable;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResponse$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult {
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult$BadRequest : com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult$BadRequest;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult$BadRequest;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult$BadRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult$Conflict : com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult$Conflict;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult$Conflict;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult$Conflict;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult {
+	public fun <init> (Lcom/davils/kapi/runtime/client/call/CallFailure;)V
+	public final fun component1 ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public final fun copy (Lcom/davils/kapi/runtime/client/call/CallFailure;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult$Failed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult$Failed;Lcom/davils/kapi/runtime/client/call/CallFailure;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFailure ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult$Forbidden;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult$Forbidden;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult$Forbidden;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult$Malformed : com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult {
+	public fun <init> (ILjava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult$Malformed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult$Malformed;ILjava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult$Malformed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult$Ok : com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneLease;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneLease;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneLease;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult$Ok;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult$Ok;Lcom/davils/kortex/controlplane/api/model/ControlPlaneLease;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult$Ok;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneLease;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult$ServiceUnavailable : com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult$ServiceUnavailable;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult$Unexpected : com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult {
+	public fun <init> (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)V
+	public final fun component1 ()I
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun component3 ()Lkotlinx/io/bytestring/ByteString;
+	public final fun copy (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult$Unexpected;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult$Unexpected;ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult$Unexpected;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResponse {
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResponse$BadRequest : com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResponse {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResponse$BadRequest;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResponse$BadRequest;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResponse$BadRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResponse$Conflict : com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResponse {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResponse$Conflict;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResponse$Conflict;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResponse$Conflict;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResponse$Created : com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResponse {
+	public static final field INSTANCE Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResponse$Created;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResponse {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResponse$Forbidden;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResponse$Forbidden;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResponse$Forbidden;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResponse$PreconditionFailed : com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResponse {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResponse$PreconditionFailed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResponse$PreconditionFailed;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResponse$PreconditionFailed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResponse$ServiceUnavailable : com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResponse {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResponse$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResponse$ServiceUnavailable;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResponse$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult {
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$BadRequest : com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$BadRequest;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$BadRequest;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$BadRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$Conflict : com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$Conflict;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$Conflict;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$Conflict;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$Created : com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult {
+	public fun <init> (Lkotlinx/io/bytestring/ByteString;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lkotlinx/io/bytestring/ByteString;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lkotlinx/io/bytestring/ByteString;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$Created;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$Created;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$Created;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult {
+	public fun <init> (Lcom/davils/kapi/runtime/client/call/CallFailure;)V
+	public final fun component1 ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public final fun copy (Lcom/davils/kapi/runtime/client/call/CallFailure;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$Failed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$Failed;Lcom/davils/kapi/runtime/client/call/CallFailure;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFailure ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$Forbidden;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$Forbidden;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$Forbidden;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$Malformed : com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult {
+	public fun <init> (ILjava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$Malformed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$Malformed;ILjava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$Malformed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$PreconditionFailed : com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$PreconditionFailed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$PreconditionFailed;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$PreconditionFailed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$ServiceUnavailable : com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$ServiceUnavailable;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$Unexpected : com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult {
+	public fun <init> (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)V
+	public final fun component1 ()I
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun component3 ()Lkotlinx/io/bytestring/ByteString;
+	public final fun copy (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$Unexpected;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$Unexpected;ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$Unexpected;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteAccessPolicyResponse {
@@ -949,6 +1403,143 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDele
 	public final fun component3 ()Lkotlinx/io/bytestring/ByteString;
 	public final fun copy (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneDeleteInstanceResult$Unexpected;
 	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneDeleteInstanceResult$Unexpected;ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneDeleteInstanceResult$Unexpected;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResponse {
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResponse {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResponse$Forbidden;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResponse$Forbidden;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResponse$Forbidden;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResponse$NoContent : com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResponse {
+	public static final field INSTANCE Lcom/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResponse$NoContent;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResponse$PreconditionFailed : com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResponse {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResponse$PreconditionFailed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResponse$PreconditionFailed;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResponse$PreconditionFailed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResponse$ServiceUnavailable : com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResponse {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResponse$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResponse$ServiceUnavailable;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResponse$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult {
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult {
+	public fun <init> (Lcom/davils/kapi/runtime/client/call/CallFailure;)V
+	public final fun component1 ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public final fun copy (Lcom/davils/kapi/runtime/client/call/CallFailure;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult$Failed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult$Failed;Lcom/davils/kapi/runtime/client/call/CallFailure;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFailure ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult$Forbidden;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult$Forbidden;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult$Forbidden;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult$Malformed : com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult {
+	public fun <init> (ILjava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult$Malformed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult$Malformed;ILjava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult$Malformed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult$NoContent : com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult {
+	public fun <init> (Lkotlinx/io/bytestring/ByteString;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lkotlinx/io/bytestring/ByteString;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lkotlinx/io/bytestring/ByteString;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult$NoContent;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult$NoContent;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult$NoContent;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult$PreconditionFailed : com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult$PreconditionFailed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult$PreconditionFailed;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult$PreconditionFailed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult$ServiceUnavailable : com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult$ServiceUnavailable;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult$Unexpected : com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult {
+	public fun <init> (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)V
+	public final fun component1 ()I
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun component3 ()Lkotlinx/io/bytestring/ByteString;
+	public final fun copy (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult$Unexpected;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult$Unexpected;ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult$Unexpected;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getContent ()Lkotlinx/io/bytestring/ByteString;
 	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
@@ -1694,6 +2285,147 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetI
 	public final fun component3 ()Lkotlinx/io/bytestring/ByteString;
 	public final fun copy (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetInstanceResult$Unexpected;
 	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetInstanceResult$Unexpected;ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetInstanceResult$Unexpected;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResponse {
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResponse {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResponse$Forbidden;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResponse$Forbidden;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResponse$Forbidden;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResponse$NotFound : com/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResponse {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResponse$NotFound;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResponse$NotFound;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResponse$NotFound;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResponse$Ok : com/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResponse {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneRecord;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneRecord;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneRecord;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResponse$Ok;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResponse$Ok;Lcom/davils/kortex/controlplane/api/model/ControlPlaneRecord;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResponse$Ok;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneRecord;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResponse$ServiceUnavailable : com/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResponse {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResponse$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResponse$ServiceUnavailable;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResponse$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult {
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult {
+	public fun <init> (Lcom/davils/kapi/runtime/client/call/CallFailure;)V
+	public final fun component1 ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public final fun copy (Lcom/davils/kapi/runtime/client/call/CallFailure;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult$Failed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult$Failed;Lcom/davils/kapi/runtime/client/call/CallFailure;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFailure ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult$Forbidden;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult$Forbidden;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult$Forbidden;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult$Malformed : com/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult {
+	public fun <init> (ILjava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult$Malformed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult$Malformed;ILjava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult$Malformed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult$NotFound : com/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult$NotFound;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult$NotFound;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult$NotFound;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult$Ok : com/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneRecord;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneRecord;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneRecord;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult$Ok;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult$Ok;Lcom/davils/kortex/controlplane/api/model/ControlPlaneRecord;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult$Ok;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneRecord;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult$ServiceUnavailable : com/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult$ServiceUnavailable;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult$Unexpected : com/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult {
+	public fun <init> (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)V
+	public final fun component1 ()I
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun component3 ()Lkotlinx/io/bytestring/ByteString;
+	public final fun copy (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult$Unexpected;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult$Unexpected;ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult$Unexpected;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getContent ()Lkotlinx/io/bytestring/ByteString;
 	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
@@ -3036,6 +3768,167 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutI
 	public fun toString ()Ljava/lang/String;
 }
 
+public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResponse {
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResponse$BadRequest : com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResponse {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResponse$BadRequest;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResponse$BadRequest;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResponse$BadRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResponse {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResponse$Forbidden;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResponse$Forbidden;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResponse$Forbidden;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResponse$NoContent : com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResponse {
+	public static final field INSTANCE Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResponse$NoContent;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResponse$PreconditionFailed : com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResponse {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResponse$PreconditionFailed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResponse$PreconditionFailed;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResponse$PreconditionFailed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResponse$ServiceUnavailable : com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResponse {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResponse$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResponse$ServiceUnavailable;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResponse$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult {
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult$BadRequest : com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult$BadRequest;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult$BadRequest;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult$BadRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult {
+	public fun <init> (Lcom/davils/kapi/runtime/client/call/CallFailure;)V
+	public final fun component1 ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public final fun copy (Lcom/davils/kapi/runtime/client/call/CallFailure;)Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult$Failed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult$Failed;Lcom/davils/kapi/runtime/client/call/CallFailure;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFailure ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult$Forbidden;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult$Forbidden;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult$Forbidden;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult$Malformed : com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult {
+	public fun <init> (ILjava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;)Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult$Malformed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult$Malformed;ILjava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult$Malformed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult$NoContent : com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult {
+	public fun <init> (Lkotlinx/io/bytestring/ByteString;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lkotlinx/io/bytestring/ByteString;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lkotlinx/io/bytestring/ByteString;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult$NoContent;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult$NoContent;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult$NoContent;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult$PreconditionFailed : com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult$PreconditionFailed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult$PreconditionFailed;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult$PreconditionFailed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult$ServiceUnavailable : com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult$ServiceUnavailable;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult$Unexpected : com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult {
+	public fun <init> (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)V
+	public final fun component1 ()I
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun component3 ()Lkotlinx/io/bytestring/ByteString;
+	public final fun copy (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult$Unexpected;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult$Unexpected;ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult$Unexpected;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlanePutRoleBindingResponse {
 }
 
@@ -3358,6 +4251,143 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutR
 	public final fun component3 ()Lkotlinx/io/bytestring/ByteString;
 	public final fun copy (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRoleResult$Unexpected;
 	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRoleResult$Unexpected;ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlanePutRoleResult$Unexpected;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResponse {
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResponse {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResponse$Forbidden;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResponse$Forbidden;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResponse$Forbidden;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResponse$NoContent : com/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResponse {
+	public static final field INSTANCE Lcom/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResponse$NoContent;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResponse$PreconditionFailed : com/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResponse {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResponse$PreconditionFailed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResponse$PreconditionFailed;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResponse$PreconditionFailed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResponse$ServiceUnavailable : com/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResponse {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResponse$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResponse$ServiceUnavailable;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResponse$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult {
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult {
+	public fun <init> (Lcom/davils/kapi/runtime/client/call/CallFailure;)V
+	public final fun component1 ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public final fun copy (Lcom/davils/kapi/runtime/client/call/CallFailure;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult$Failed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult$Failed;Lcom/davils/kapi/runtime/client/call/CallFailure;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFailure ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult$Forbidden;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult$Forbidden;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult$Forbidden;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult$Malformed : com/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult {
+	public fun <init> (ILjava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult$Malformed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult$Malformed;ILjava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult$Malformed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult$NoContent : com/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult {
+	public fun <init> (Lkotlinx/io/bytestring/ByteString;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lkotlinx/io/bytestring/ByteString;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lkotlinx/io/bytestring/ByteString;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult$NoContent;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult$NoContent;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult$NoContent;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult$PreconditionFailed : com/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult$PreconditionFailed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult$PreconditionFailed;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult$PreconditionFailed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult$ServiceUnavailable : com/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult$ServiceUnavailable;Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult$Unexpected : com/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult {
+	public fun <init> (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)V
+	public final fun component1 ()I
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun component3 ()Lkotlinx/io/bytestring/ByteString;
+	public final fun copy (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult$Unexpected;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult$Unexpected;ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult$Unexpected;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getContent ()Lkotlinx/io/bytestring/ByteString;
 	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
@@ -3852,6 +4882,20 @@ public abstract interface com/davils/kortex/controlplane/api/server/ControlPlane
 	public abstract fun watchAccessPolicies (Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun watchRoleBindings (Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun watchRoles (Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/davils/kortex/controlplane/api/server/ControlPlaneCoordinationRoutes : com/davils/kapi/runtime/server/operation/Routes {
+	public fun <init> (Lcom/davils/kortex/controlplane/api/server/ControlPlaneCoordinationService;)V
+	public fun getOperations ()Ljava/util/List;
+}
+
+public abstract interface com/davils/kortex/controlplane/api/server/ControlPlaneCoordinationService {
+	public abstract fun acquireLease (Ljava/lang/String;Lcom/davils/kortex/controlplane/api/model/ControlPlaneLeaseRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun claim (Ljava/lang/String;Ljava/lang/String;Lcom/davils/kortex/controlplane/api/model/ControlPlaneClaimRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun deleteRecord (Ljava/lang/String;Ljava/lang/String;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getRecord (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun putRecord (Ljava/lang/String;Ljava/lang/String;Lcom/davils/kortex/controlplane/api/model/ControlPlaneRecordWrite;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun releaseLease (Ljava/lang/String;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class com/davils/kortex/controlplane/api/server/ControlPlaneEndpointsRoutes : com/davils/kapi/runtime/server/operation/Routes {

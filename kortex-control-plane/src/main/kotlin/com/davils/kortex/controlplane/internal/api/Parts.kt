@@ -22,14 +22,15 @@ import com.davils.kortex.controlplane.api.model.ControlPlaneInstance
 import com.davils.kortex.controlplane.api.model.ControlPlaneRole
 import com.davils.kortex.controlplane.api.model.ControlPlaneRoleBinding
 import com.davils.kortex.controlplane.internal.access.Authorizer
+import com.davils.kortex.controlplane.internal.coordination.Coordinator
 import com.davils.kortex.controlplane.internal.registry.Kinds
 import com.davils.kortex.controlplane.internal.registry.Resources
-import com.davils.kortex.store.StoreClient
 import com.davils.krypt.spiffe.TrustDomain
+import com.davils.kvant.core.EtcdClient
 import kotlin.time.Duration
 
 internal class Parts(
-    val client: StoreClient,
+    val client: EtcdClient,
     trustDomain: TrustDomain,
     admins: Set<String>,
     val instanceTtl: Duration,
@@ -39,6 +40,7 @@ internal class Parts(
     val roles: Resources<ControlPlaneRole> = Resources(client, Kinds.roles)
     val roleBindings: Resources<ControlPlaneRoleBinding> = Resources(client, Kinds.roleBindings)
     val accessPolicies: Resources<ControlPlaneAccessPolicy> = Resources(client, Kinds.accessPolicies)
+    val coordinator: Coordinator = Coordinator(client)
     val authorizer: Authorizer = Authorizer(
         trustDomain = trustDomain,
         admins = admins,

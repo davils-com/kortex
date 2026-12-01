@@ -62,9 +62,11 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.flow.first
+import kotlinx.io.bytestring.encodeToByteString
 
 private const val OBSERVER: String = "observer"
 private const val WRITER: String = "writer"
+private const val LEASELESS: String = "leaseless"
 
 private suspend fun <R> asOperator(block: suspend () -> R): R = withPrincipal(principal(OPERATOR)) { block() }
 
@@ -133,6 +135,18 @@ class ApiTest : FunSpec({
                     )
                 }.shouldBeInstanceOf<ControlPlaneWatchInstancesResponse.Ok>()
                 watched.items.first().name shouldBe FIRST
+                parts.instances.put(instanceOf(LEASELESS))
+                asOrders { api.heartbeatInstance(LEASELESS) }
+                    .shouldBeInstanceOf<ControlPlaneHeartbeatInstanceResponse.NotFound>()
+                val leaseless = checkNotNull(parts.instances.get(LEASELESS).getOrNull()).resource
+                asOrders {
+                    api.putInstance(
+                        LEASELESS,
+                        leaseless,
+                    )
+                }.shouldBeInstanceOf<ControlPlanePutInstanceResponse.Ok>()
+                asOperator { api.heartbeatInstance(LEASELESS) }
+                    .shouldBeInstanceOf<ControlPlaneHeartbeatInstanceResponse.NoContent>()
                 broken.failing = setOf("grant")
                 asOrders {
                     api.putInstance(
@@ -179,6 +193,10 @@ class ApiTest : FunSpec({
                         null,
                     )
                 }.shouldBeInstanceOf<ControlPlaneDeleteInstanceResponse.NotFound>()
+                asOrders { api.heartbeatInstance(FIRST) }
+                    .shouldBeInstanceOf<ControlPlaneHeartbeatInstanceResponse.NotFound>()
+                asOrders { api.getInstance(FIRST) }.shouldBeInstanceOf<ControlPlaneGetInstanceResponse.Forbidden>()
+                api.heartbeatInstance(FIRST).shouldBeInstanceOf<ControlPlaneHeartbeatInstanceResponse.Forbidden>()
                 val checked2 = parts.instances
                     .put(
                         instanceOf(SECOND),
@@ -209,8 +227,9 @@ class ApiTest : FunSpec({
                 checked1.shouldBeInstanceOf<ControlPlanePutInstanceResponse.Forbidden>()
                 api.getInstance(SECOND).shouldBeInstanceOf<ControlPlaneGetInstanceResponse.Forbidden>()
                 api.getInstance(FIRST).shouldBeInstanceOf<ControlPlaneGetInstanceResponse.Forbidden>()
-                val current = checkNotNull(parts.client.status().getOrNull()).revision
-                parts.client.compact(current)
+                val read = parts.client.kv.get("/".encodeToByteString())
+                val current = read.header.revision
+                parts.client.kv.compact(current)
                 val cancelled = asOperator {
                     api.watchInstances(
                         0L,

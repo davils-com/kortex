@@ -23,6 +23,7 @@ import com.davils.kortex.controlplane.fixture.PAYMENTS
 import com.davils.kortex.controlplane.fixture.SECOND
 import com.davils.kortex.controlplane.fixture.instanceOf
 import com.davils.kortex.controlplane.fixture.withParts
+import com.davils.kortex.controlplane.internal.registry.Fence
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.coroutineScope
@@ -38,21 +39,21 @@ private const val SPEC_TIMEOUT: Long = 60_000L
 private val patience = 20.seconds
 private val poll = 100.milliseconds
 private val outage = 2.seconds
+private val leadership = 2.seconds
 
 class EndpointControllerTest : FunSpec({
     timeout = SPEC_TIMEOUT
 
     context("the endpoint controller") {
         test(
-            "keeps one slice of the ready instances per service as its elected leader, through an outage of its store",
+            "keeps one slice of the ready instances per service as its elected leader, through an outage of etcd",
         ) {
             withParts { parts, broken ->
-                fun controller(name: String) = EndpointController(
+                fun controller() = EndpointController(
                     client = parts.client,
                     instances = parts.instances,
                     slices = parts.endpointSlices,
-                    leadership = 1.seconds,
-                    member = name.encodeToByteString(),
+                    leadership = leadership,
                 )
 
                 suspend fun endpointsOf(service: String): List<String>? {
@@ -60,7 +61,7 @@ class EndpointControllerTest : FunSpec({
                     return found.resource.endpoints.map { endpoint -> endpoint.instance }
                 }
                 coroutineScope {
-                    val running = listOf(launch { controller("a").run() }, launch { controller("b").run() })
+                    val running = listOf(launch { controller().run() }, launch { controller().run() })
                     parts.instances.put(instanceOf(FIRST))
                     parts.instances.put(instanceOf(SECOND, isReady = false))
                     parts.instances.put(instanceOf(PAYMENTS, service = PAYMENTS))
@@ -84,15 +85,21 @@ class EndpointControllerTest : FunSpec({
                     }
                     running.forEach { job -> job.cancel() }
                 }
-                val stopped = controller("c")
+                val stopped = controller()
+                val fenceKey = "/kortex/test/fence".encodeToByteString()
+                val written = parts.client.kv.put(key = fenceKey, value = fenceKey)
+                val held = written.header.revision
+                val fence = Fence(key = fenceKey, revision = held)
                 broken.failing = setOf("range")
-                stopped.reconcile()
+                stopped.reconcile(fence)
                 broken.failing = emptySet()
                 broken.rangesBeforeFailure = 1
-                stopped.reconcile()
+                stopped.reconcile(fence)
+                broken.rangesBeforeFailure = 2
+                stopped.reconcile(fence)
                 broken.rangesBeforeFailure = Int.MAX_VALUE
                 broken.failing = emptySet()
-                stopped.reconcile()
+                stopped.reconcile(fence)
                 endpointsOf(ORDERS) shouldBe listOf(FIRST, SECOND)
             }
         }

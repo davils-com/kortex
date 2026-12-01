@@ -59,7 +59,18 @@ public sealed interface ControlPlaneFailure {
     }
 
     /**
-     * The control plane cannot act now, such as when its store has no leader.
+     * A write reached etcd, but whether it was applied is unknown, such as when the connection broke before the
+     * answer arrived. The write is never repeated by the control plane; a caller reads the resource again before it
+     * decides what to do.
+     *
+     * @since 1.0.0
+     */
+    public object Indeterminate : ControlPlaneFailure {
+        override fun toString(): String = "Indeterminate"
+    }
+
+    /**
+     * The control plane cannot act now, such as when etcd has no leader or cannot be reached.
      *
      * @since 1.0.0
      */

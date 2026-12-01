@@ -45,10 +45,12 @@ import com.davils.kortex.controlplane.fixture.ORDERS
 import com.davils.kortex.controlplane.fixture.PAYMENTS
 import com.davils.kortex.controlplane.fixture.instanceOf
 import com.davils.kortex.controlplane.fixture.withCaller
+import com.davils.kortex.etcd.Etcd
+import com.davils.kortex.fixture.etcd.memory
+import com.davils.kortex.fixture.etcd.withMemoryEtcd
 import com.davils.kortex.fixture.pki.TestPki
 import com.davils.kortex.fixture.pki.meshServer
 import com.davils.kortex.server.Server
-import com.davils.kortex.store.Store
 import com.davils.kortex.testing.withTestService
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -71,22 +73,24 @@ private val poll = 100.milliseconds
 
 private suspend fun <R> withControlPlane(pki: TestPki, block: suspend (Int) -> R): R {
     val tls = pki.meshServer(CONTROL_PLANE)
-    return withTestService(name = CONTROL_PLANE, configure = {
-        install(Server) {
-            drainTimeout = 1.seconds
-            mesh {
-                host = LOOPBACK
-                port = Port(0)
-                this.tls = tls
+    return withMemoryEtcd { etcd ->
+        withTestService(name = CONTROL_PLANE, configure = {
+            install(Server) {
+                drainTimeout = 1.seconds
+                mesh {
+                    host = LOOPBACK
+                    port = Port(0)
+                    this.tls = tls
+                }
             }
-        }
-        install(Store) { }
-        install(ControlPlane) {
-            trustDomain = pki.trustDomain.name
-            admin(pki.idOf(OPERATOR).text)
-            leadership = 1.seconds
-        }
-    }) { tested -> block(checkNotNull(checkNotNull(tested.plugin(Server)).meshPort)) }
+            install(Etcd) { memory(etcd) }
+            install(ControlPlane) {
+                trustDomain = pki.trustDomain.name
+                admin(pki.idOf(OPERATOR).text)
+                leadership = 2.seconds
+            }
+        }) { tested -> block(checkNotNull(checkNotNull(tested.plugin(Server)).meshPort)) }
+    }
 }
 
 private suspend fun ServiceClients.endpointsOf(service: String): List<String> {
@@ -178,7 +182,7 @@ class ControlPlaneIntegrationTest : FunSpec({
                 }
                 pki.withCaller(ORDERS, port) { clients ->
                     val instances = ControlPlaneInstancesClient(clients.api(CONTROL_PLANE))
-                    instances.putInstance(FIRST, instanceOf(name = FIRST, service = ORDERS, ttlSeconds = 1))
+                    instances.putInstance(FIRST, instanceOf(name = FIRST, service = ORDERS, ttlSeconds = 2))
                     val listed1 = instances
                         .listInstances()
                         .shouldBeInstanceOf<ControlPlaneListInstancesResult.Ok>()

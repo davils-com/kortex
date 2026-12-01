@@ -27,13 +27,18 @@ import com.davils.kortex.controlplane.fixture.TRUST_DOMAIN
 import com.davils.kortex.controlplane.fixture.bindingOf
 import com.davils.kortex.controlplane.fixture.policyOf
 import com.davils.kortex.controlplane.fixture.roleOf
-import com.davils.kortex.store.Store
+import com.davils.kortex.core.Service
+import com.davils.kortex.etcd.Etcd
+import com.davils.kortex.fixture.etcd.memory
+import com.davils.kortex.fixture.etcd.withMemoryEtcd
 import com.davils.kortex.testing.withTestService
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeout
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -45,6 +50,9 @@ private fun refusalsOf(configure: ControlPlaneBuilder.() -> Unit): List<String> 
 
 private const val SPEC_TIMEOUT: Long = 60_000L
 private const val OBSERVER: String = "observer"
+
+private const val LEADING_PATIENCE: Long = 20_000L
+private const val LEADING_POLL: Long = 50L
 
 class ControlPlaneTest : FunSpec({
     timeout = SPEC_TIMEOUT
@@ -97,32 +105,17 @@ class ControlPlaneTest : FunSpec({
     }
 
     context("the plugin") {
-        test("needs a store and hands its service the registry to write the first resources with") {
+        test("needs etcd and hands its service the registry to write the first resources with") {
             shouldThrow<ValidationException> {
                 withTestService(
                     configure = { install(ControlPlane) { trustDomain = TRUST_DOMAIN } },
                 ) { }
             }
-            withTestService(configure = {
-                install(Store) { }
-                install(ControlPlane) { trustDomain = TRUST_DOMAIN }
-            }) { tested ->
-                val registry = checkNotNull(tested.plugin(ControlPlane))
-                registry.toString() shouldContain TRUST_DOMAIN
-                val checked2 = registry
-                    .put(
-                        roleOf(OBSERVER, ControlPlaneKind.INSTANCES, ControlPlaneVerb.LIST),
-                    )
-                checkNotNull(checked2.getOrNull()).metadata.name shouldBe OBSERVER
-                val checked1 = registry
-                    .put(
-                        bindingOf(name = "observe", role = OBSERVER, subject = OPERATOR),
-                    )
-                checked1.failureOrNull() shouldBe null
-                registry.put(policyOf("policy")).failureOrNull() shouldBe null
-                registry.endpoints(ORDERS).failureOrNull() shouldBe ControlPlaneFailure.Missing
-                registry.instances().getOrNull() shouldBe emptyList()
-                registry.configuration.trustDomain?.name shouldBe TRUST_DOMAIN
+            withMemoryEtcd { etcd ->
+                withTestService(configure = {
+                    install(Etcd) { memory(etcd) }
+                    install(ControlPlane) { trustDomain = TRUST_DOMAIN }
+                }) { tested -> registered(tested) }
             }
         }
     }
@@ -134,11 +127,33 @@ class ControlPlaneTest : FunSpec({
                 ControlPlaneFailure.Denied,
                 ControlPlaneFailure.Missing,
                 ControlPlaneFailure.Conflict,
+                ControlPlaneFailure.Indeterminate,
                 ControlPlaneFailure.Unavailable,
             )
-            failures.map(
-                ControlPlaneFailure::toString,
-            ) shouldBe listOf("Invalid", "Denied", "Missing", "Conflict", "Unavailable")
+            failures.map(ControlPlaneFailure::toString) shouldBe
+                listOf("Invalid", "Denied", "Missing", "Conflict", "Indeterminate", "Unavailable")
         }
     }
 })
+
+private suspend fun registered(tested: Service) {
+    val registry = checkNotNull(tested.plugin(ControlPlane))
+    withTimeout(LEADING_PATIENCE) {
+        while (!registry.isLeading) delay(LEADING_POLL)
+    }
+    registry.toString() shouldContain TRUST_DOMAIN
+    val checked2 = registry
+        .put(
+            roleOf(OBSERVER, ControlPlaneKind.INSTANCES, ControlPlaneVerb.LIST),
+        )
+    checkNotNull(checked2.getOrNull()).metadata.name shouldBe OBSERVER
+    val checked1 = registry
+        .put(
+            bindingOf(name = "observe", role = OBSERVER, subject = OPERATOR),
+        )
+    checked1.failureOrNull() shouldBe null
+    registry.put(policyOf("policy")).failureOrNull() shouldBe null
+    registry.endpoints(ORDERS).failureOrNull() shouldBe ControlPlaneFailure.Missing
+    registry.instances().getOrNull() shouldBe emptyList()
+    registry.configuration.trustDomain?.name shouldBe TRUST_DOMAIN
+}

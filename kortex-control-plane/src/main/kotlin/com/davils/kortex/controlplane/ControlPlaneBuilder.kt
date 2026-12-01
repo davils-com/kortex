@@ -121,7 +121,7 @@ public class ControlPlaneBuilder internal constructor() : ValidatingBuilder<Cont
          *
          * @since 1.0.0
          */
-        public val MIN_INSTANCE_TTL: Duration = 1.seconds
+        public val MIN_INSTANCE_TTL: Duration = 2.seconds
 
         /**
          * The longest time an instance lives without a heartbeat.
@@ -142,7 +142,7 @@ public class ControlPlaneBuilder internal constructor() : ValidatingBuilder<Cont
          *
          * @since 1.0.0
          */
-        public val MIN_LEADERSHIP: Duration = 1.seconds
+        public val MIN_LEADERSHIP: Duration = 2.seconds
 
         /**
          * The longest leadership of the endpoint controller.

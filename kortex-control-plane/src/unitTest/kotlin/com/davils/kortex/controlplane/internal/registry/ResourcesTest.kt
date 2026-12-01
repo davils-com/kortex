@@ -18,36 +18,43 @@ package com.davils.kortex.controlplane.internal.registry
 
 import com.davils.kore.core.outcome.failureOrNull
 import com.davils.kore.core.outcome.getOrNull
+import com.davils.kore.core.validation.violation.ViolationCode
 import com.davils.kortex.controlplane.ControlPlaneFailure
 import com.davils.kortex.controlplane.fixture.FIRST
 import com.davils.kortex.controlplane.fixture.SECOND
 import com.davils.kortex.controlplane.fixture.instanceOf
+import com.davils.kortex.controlplane.fixture.withEtcdParts
 import com.davils.kortex.controlplane.fixture.withParts
-import com.davils.kortex.store.LeaseId
-import com.davils.kortex.store.StoreFailure
-import com.davils.kortex.store.put
+import com.davils.kvant.core.failure.EtcdFailure
+import com.davils.kvant.core.failure.ServerError
+import com.davils.kvant.core.failure.StatusCode
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.withTimeout
 import kotlinx.io.bytestring.encodeToByteString
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 private const val CHANGES: Int = 2
 private const val LARGE: Int = 1_048_577
 private const val SPEC_TIMEOUT: Long = 60_000L
 
 private val settle = 200.milliseconds
+private val patience = 20.seconds
 
 class ResourcesTest : FunSpec({
     timeout = SPEC_TIMEOUT
 
     context("the resources of a kind") {
         test("are created once, replaced only at their version, deleted once and watched as they change") {
-            withParts { parts, _ ->
+            withParts { parts, broken ->
                 val instances = parts.instances
                 val written = checkNotNull(instances.put(instanceOf(FIRST)).getOrNull())
                 instances.put(instanceOf(FIRST)).failureOrNull() shouldBe ControlPlaneFailure.Conflict
@@ -59,7 +66,7 @@ class ResourcesTest : FunSpec({
                 val plain = instanceOf(SECOND)
                 val large = plain.copy(metadata = plain.metadata.copy(labels = mapOf("a" to "x".repeat(LARGE))))
                 instances.put(large).failureOrNull() shouldBe ControlPlaneFailure.Invalid
-                parts.client.put(Kinds.instances.keyOf("broken"), "not json".encodeToByteString())
+                parts.client.kv.put(key = Kinds.instances.keyOf("broken"), value = "not json".encodeToByteString())
                 val listed = checkNotNull(instances.list().getOrNull())
                 listed.items.size shouldBe 1
                 instances.get("broken").failureOrNull() shouldBe ControlPlaneFailure.Missing
@@ -67,16 +74,48 @@ class ResourcesTest : FunSpec({
                 val changes = history.take(CHANGES).toList()
                 changes.first().shouldBeInstanceOf<Change.Put<*>>()
                 instances.delete(FIRST, null).getOrNull() shouldBe Unit
-                val coming = instances.watch(null)
-                val later = async { coming.take(1).toList() }
-                delay(settle)
+                broken.isWatchCrashing = true
+                shouldThrow<IllegalStateException> { instances.watch(null).first() }
+                broken.isWatchCrashing = false
+                val listedAt = checkNotNull(instances.list().getOrNull()).revision
+                val fromList = async { instances.watch(listedAt).first() }
                 instances.put(instanceOf(SECOND))
-                val arrived = later.await()
-                arrived.single().shouldBeInstanceOf<Change.Put<*>>()
+                fromList.await().shouldBeInstanceOf<Change.Put<*>>()
+                val coming = async { instances.watch(null).first() }
+                val arrived = withTimeout(patience) {
+                    var written = 0
+                    while (!coming.isCompleted) {
+                        written += 1
+                        instances.put(instanceOf("later-$written"))
+                        delay(settle)
+                    }
+                    coming.await()
+                }
+                arrived.shouldBeInstanceOf<Change.Put<*>>()
             }
         }
 
-        test("answer that they cannot act while the store fails") {
+        test("list at most their bound and refuse a list one past it") {
+            withParts { parts, _ ->
+                parts.instances.put(instanceOf(FIRST))
+                parts.instances.put(instanceOf(SECOND))
+                val atBound = Resources(parts.client, Kinds.instances, maxListed = 2)
+                checkNotNull(atBound.list().getOrNull()).items.size shouldBe 2
+                val pastBound = Resources(parts.client, Kinds.instances, maxListed = 1)
+                pastBound.list().failureOrNull() shouldBe ControlPlaneFailure.Unavailable
+            }
+        }
+
+        test("report a write whose outcome is unknown and never send it twice") {
+            withEtcdParts { parts, _, etcd ->
+                val before = etcd.revision
+                etcd.faults.corrupt(method = "etcdserverpb.KV/Txn")
+                parts.instances.put(instanceOf(FIRST)).failureOrNull() shouldBe ControlPlaneFailure.Indeterminate
+                (etcd.revision - before <= 1L) shouldBe true
+            }
+        }
+
+        test("answer that they cannot act while etcd fails") {
             withParts { parts, broken ->
                 val instances = parts.instances
                 instances.put(instanceOf(FIRST))
@@ -88,11 +127,20 @@ class ResourcesTest : FunSpec({
             }
         }
 
-        test("name the failures of the store") {
-            failureOf(StoreFailure.QuotaExceeded(used = 1L, quota = 1L)) shouldBe ControlPlaneFailure.Invalid
-            failureOf(StoreFailure.TooLarge(1L)) shouldBe ControlPlaneFailure.Invalid
-            failureOf(StoreFailure.LeaseNotFound(LeaseId(1L))) shouldBe ControlPlaneFailure.Missing
-            failureOf(StoreFailure.Unavailable) shouldBe ControlPlaneFailure.Unavailable
+        test("name the failures of etcd") {
+            val code = StatusCode.entries.first()
+            failureOf(EtcdFailure.Server(ServerError.NO_SPACE, code)) shouldBe ControlPlaneFailure.Invalid
+            failureOf(EtcdFailure.Server(ServerError.REQUEST_TOO_LARGE, code)) shouldBe ControlPlaneFailure.Invalid
+            failureOf(EtcdFailure.Server(ServerError.LEASE_NOT_FOUND, code)) shouldBe ControlPlaneFailure.Missing
+            failureOf(EtcdFailure.Server(ServerError.NO_LEADER, code)) shouldBe ControlPlaneFailure.Unavailable
+            failureOf(EtcdFailure.Refused(ViolationCode.DUPLICATE)) shouldBe ControlPlaneFailure.Invalid
+            failureOf(EtcdFailure.OutcomeUnknown(code)) shouldBe ControlPlaneFailure.Indeterminate
+            failureOf(EtcdFailure.Malformed) shouldBe ControlPlaneFailure.Indeterminate
+            failureOf(EtcdFailure.Compacted(1L)) shouldBe ControlPlaneFailure.Unavailable
+            failureOf(EtcdFailure.Transport(code)) shouldBe ControlPlaneFailure.Unavailable
+            failureOf(EtcdFailure.Unreachable) shouldBe ControlPlaneFailure.Unavailable
+            failureOf(EtcdFailure.DeadlineExceeded) shouldBe ControlPlaneFailure.Unavailable
+            failureOf(EtcdFailure.Closed) shouldBe ControlPlaneFailure.Unavailable
         }
     }
 })

@@ -21,89 +21,92 @@ import com.davils.kortex.controlplane.api.model.ControlPlaneEndpoint
 import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSlice
 import com.davils.kortex.controlplane.api.model.ControlPlaneInstance
 import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
+import com.davils.kortex.controlplane.internal.registry.Fence
 import com.davils.kortex.controlplane.internal.registry.Resources
-import com.davils.kortex.store.Compare
-import com.davils.kortex.store.Comparison
-import com.davils.kortex.store.Key
-import com.davils.kortex.store.LeaseId
-import com.davils.kortex.store.Operation
-import com.davils.kortex.store.Revision
-import com.davils.kortex.store.StoreClient
-import com.davils.kortex.store.Txn
+import com.davils.kortex.controlplane.internal.registry.coordinated
+import com.davils.kvant.concurrency.Session
+import com.davils.kvant.concurrency.lock.mutex
+import com.davils.kvant.concurrency.session
+import com.davils.kvant.core.EtcdClient
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.io.bytestring.ByteString
 import kotlin.time.Duration
 
 private const val BEATS: Int = 3
 
 internal class EndpointController(
-    private val client: StoreClient,
+    private val client: EtcdClient,
     private val instances: Resources<ControlPlaneInstance>,
     private val slices: Resources<ControlPlaneEndpointSlice>,
     private val leadership: Duration,
-    private val member: ByteString,
+    private val held: Leadership = Leadership(),
 ) {
     private val beat: Duration = leadership / BEATS
-    private val fence: Compare = Compare.Value(LEADER, Comparison.Equal, member)
 
     suspend fun run() {
         while (true) {
-            elected()?.let { lease -> lead(lease) }
+            campaign()
             delay(beat)
         }
     }
 
-    suspend fun reconcile() {
+    suspend fun reconcile(fence: Fence) {
         val listed = instances.list().getOrNull() ?: return
         val current = slices.list().getOrNull()?.items ?: return
         val ready = listed.items.filter { instance -> instance.status.ready }
         val desired = ready.groupBy { instance -> instance.spec.service }.mapValues { (_, members) ->
-            endpointsOf(
-                members,
-            )
+            endpointsOf(members)
         }
         desired.forEach { (service, endpoints) ->
             val existing = current.firstOrNull { slice -> slice.metadata.name == service }
             if (existing?.endpoints != endpoints) {
-                slices.put(
-                    resource = sliceOf(service, endpoints, existing),
-                    fence = fence,
-                )
+                slices.put(resource = sliceOf(service, endpoints, existing), fence = fence)
             }
         }
         val stale = current.filter { slice -> slice.metadata.name !in desired }
         stale.forEach { slice ->
-            slices.delete(
-                name = slice.metadata.name,
-                version = slice.metadata.resourceVersion,
-                fence = fence,
-            )
+            slices.delete(name = slice.metadata.name, version = slice.metadata.resourceVersion, fence = fence)
         }
     }
 
-    private suspend fun elected(): LeaseId? {
-        val lease = client.grant(leadership).getOrNull() ?: return null
-        val vacant = Compare.CreateRevision(LEADER, Comparison.Equal, Revision.NONE)
-        val claim = Operation.Put(key = LEADER, value = member, lease = lease.id)
-        val txn = Txn(compares = listOf(vacant), success = listOf(claim))
-        val isElected = client.txn(txn).getOrNull()?.isSucceeded == true
-        if (!isElected) client.revoke(lease.id)
-        return lease.id.takeIf { isElected }
+    private suspend fun campaign() {
+        coordinated {
+            coroutineScope {
+                val session = client.session(this) { ttl = leadership }
+                try {
+                    val mutex = session.mutex(LEADER)
+                    mutex.lock()
+                    lead(session, Fence(key = mutex.key, revision = mutex.revision))
+                } finally {
+                    withContext(NonCancellable) { coordinated { session.close() } }
+                }
+            }
+        }
     }
 
-    private suspend fun lead(lease: LeaseId) {
+    private suspend fun lead(session: Session, fence: Fence) {
         coroutineScope {
             val changes = Channel<Unit>(Channel.CONFLATED)
             val watching = launch { instances.watch(null).collect { _ -> changes.trySend(Unit) } }
-            while (client.keepAlive(lease).getOrNull() != null) {
-                reconcile()
-                withTimeoutOrNull(beat) { changes.receive() }
+            held.taken()
+            val leading = launch {
+                while (true) {
+                    reconcile(fence)
+                    withTimeoutOrNull(beat) { changes.receive() }
+                }
             }
-            watching.cancel()
+            try {
+                session.awaitDone()
+            } finally {
+                held.lost()
+                leading.cancel()
+                watching.cancel()
+            }
         }
     }
 
@@ -121,6 +124,6 @@ internal class EndpointController(
     }
 
     private companion object {
-        private val LEADER: Key = Key.of("/kortex/control-plane/leader")
+        private const val LEADER: String = "/kortex/control-plane/leader"
     }
 }

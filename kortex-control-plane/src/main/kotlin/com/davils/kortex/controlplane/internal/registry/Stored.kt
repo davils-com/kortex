@@ -16,6 +16,4 @@
 
 package com.davils.kortex.controlplane.internal.registry
 
-import com.davils.kortex.store.LeaseId
-
-internal class Stored<T>(val resource: T, val lease: LeaseId?)
+internal class Stored<T>(val resource: T, val lease: Long?)

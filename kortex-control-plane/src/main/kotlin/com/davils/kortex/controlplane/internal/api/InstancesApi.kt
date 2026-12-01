@@ -35,8 +35,8 @@ import com.davils.kortex.controlplane.api.server.ControlPlaneInstancesService
 import com.davils.kortex.controlplane.internal.access.Caller
 import com.davils.kortex.controlplane.internal.registry.Kinds
 import com.davils.kortex.controlplane.internal.registry.Stored
-import com.davils.kortex.controlplane.internal.registry.failureOf
-import com.davils.kortex.store.LeaseId
+import com.davils.kortex.controlplane.internal.registry.then
+import com.davils.kvant.core.failure.attempt
 import kotlinx.coroutines.flow.map
 import kotlin.time.Duration.Companion.seconds
 
@@ -98,7 +98,7 @@ internal class InstancesApi(private val parts: suspend () -> Parts) : ControlPla
         )
 
     override suspend fun heartbeatInstance(name: String): ControlPlaneHeartbeatInstanceResponse = got(
-        outcome = owned(name = name, verb = ControlPlaneVerb.PUT) { stored -> renewed(stored) },
+        outcome = owned(name = name, verb = ControlPlaneVerb.PUT, isMissingShown = true) { stored -> renewed(stored) },
         ok = { _ -> ControlPlaneHeartbeatInstanceResponse.NoContent },
         forbidden = ControlPlaneHeartbeatInstanceResponse::Forbidden,
         notFound = ControlPlaneHeartbeatInstanceResponse::NotFound,
@@ -129,45 +129,43 @@ internal class InstancesApi(private val parts: suspend () -> Parts) : ControlPla
             ControlPlaneFailure.Invalid.takeUnless { isNamed }
                 ?: ControlPlaneFailure.Denied.takeUnless { isAdmitted && isKept }
         if (refusal != null) return Outcome.Failure(refusal)
-        return existing?.lease?.let { lease ->
-            found.instances.put(
-                resource = instance,
-                lease = lease,
-            )
-        } ?: leased(instance)
+        return existing?.lease?.let { lease -> found.instances.put(resource = instance, lease = lease) }
+            ?: leased(instance)
     }
 
     private suspend fun leased(instance: ControlPlaneInstance): Outcome<ControlPlaneInstance, ControlPlaneFailure> {
         val found = parts()
         val ttl = instance.ttlSeconds?.seconds ?: found.instanceTtl
-        return when (val granted = found.client.grant(ttl)) {
-            is Outcome.Success -> found.instances.put(resource = instance, lease = granted.value.id)
-            is Outcome.Failure -> Outcome.Failure(failureOf(granted.failure))
-        }
+        val granted = attempt { found.client.leases.grant(ttl) }
+        return granted.then { lease -> found.instances.put(resource = instance, lease = lease.id) }
     }
 
     private suspend fun renewed(stored: Stored<ControlPlaneInstance>): Outcome<Unit, ControlPlaneFailure> {
-        val lease: LeaseId = stored.lease ?: return Outcome.Failure(ControlPlaneFailure.Missing)
-        return when (val kept = parts().client.keepAlive(lease)) {
-            is Outcome.Success -> Outcome.Success(Unit)
-            is Outcome.Failure -> Outcome.Failure(failureOf(kept.failure))
-        }
+        val lease = stored.lease ?: return Outcome.Failure(ControlPlaneFailure.Missing)
+        val kept = attempt { parts().client.leases.keepAliveOnce(lease) }
+        return kept.then { _ -> Outcome.Success(Unit) }
     }
 
     private suspend fun <R> owned(
         name: String,
         verb: ControlPlaneVerb,
+        isMissingShown: Boolean = false,
         block: suspend (Stored<ControlPlaneInstance>) -> Outcome<R, ControlPlaneFailure>,
     ): Outcome<R, ControlPlaneFailure> {
         val found = parts()
         val caller = found.authorizer.callerOf(currentPrincipal()?.id)
         val isGranted = found.authorizer.allows(caller, ControlPlaneKind.INSTANCES, verb)
         return when (val read = found.instances.get(name)) {
-            is Outcome.Success -> permitted(
-                isGranted || caller?.service == read.value.resource.spec.service,
-            ) { block(read.value) }
+            is Outcome.Success -> {
+                val isOwner = caller?.service == read.value.resource.spec.service
+                permitted(isGranted || isOwner) { block(read.value) }
+            }
 
-            is Outcome.Failure -> Outcome.Failure(read.failure.takeIf { isGranted } ?: ControlPlaneFailure.Denied)
+            is Outcome.Failure -> {
+                val isOwnerAsking = isMissingShown && caller != null
+                val isShown = isGranted || isOwnerAsking
+                Outcome.Failure(read.failure.takeIf { isShown } ?: ControlPlaneFailure.Denied)
+            }
         }
     }
 

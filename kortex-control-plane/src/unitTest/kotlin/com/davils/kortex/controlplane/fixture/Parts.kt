@@ -17,20 +17,26 @@
 package com.davils.kortex.controlplane.fixture
 
 import com.davils.kortex.controlplane.internal.api.Parts
-import com.davils.kortex.store.Store
-import com.davils.kortex.testing.withTestService
+import com.davils.kortex.fixture.etcd.BrokenEtcd
+import com.davils.kortex.fixture.etcd.MemoryEtcd
+import com.davils.kortex.fixture.etcd.withClient
+import com.davils.kortex.fixture.etcd.withMemoryEtcd
 import com.davils.krypt.spiffe.TrustDomain
 import kotlin.time.Duration.Companion.seconds
 
-internal suspend fun <R> withParts(block: suspend (Parts, Broken) -> R): R = withTestService(
-    configure = { install(Store) { } },
-) { tested ->
-    val broken = Broken(checkNotNull(tested.plugin(Store)).client)
-    val parts = Parts(
-        client = broken,
-        trustDomain = TrustDomain.of(TRUST_DOMAIN),
-        admins = setOf(OPERATOR),
-        instanceTtl = 10.seconds,
-    )
+internal suspend fun <R> withParts(block: suspend (Parts, BrokenEtcd) -> R): R = withEtcdParts { parts, broken, _ ->
     block(parts, broken)
 }
+
+internal suspend fun <R> withEtcdParts(block: suspend (Parts, BrokenEtcd, MemoryEtcd) -> R): R =
+    withMemoryEtcd { etcd ->
+        etcd.withClient { broken ->
+            val parts = Parts(
+                client = broken,
+                trustDomain = TrustDomain.of(TRUST_DOMAIN),
+                admins = setOf(OPERATOR),
+                instanceTtl = 10.seconds,
+            )
+            block(parts, broken, etcd)
+        }
+    }

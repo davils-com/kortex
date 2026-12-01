@@ -23,8 +23,8 @@ plugins {
 kreate {
     project {
         description = "The control plane of Kortex in the manner of Kubernetes: the instances, endpoints, roles, role " +
-            "bindings and access policies of a mesh in its replicated store, with list, watch, role-based access and " +
-            "an endpoint controller on an elected leader."
+            "bindings and access policies of a mesh in etcd, with list, watch, role-based access and an endpoint " +
+            "controller under a mutex of etcd."
     }
 }
 
@@ -42,11 +42,12 @@ kapi {
 dependencies {
     api(project(":kortex-core"))
     api(project(":kortex-server"))
-    api(project(":kortex-store"))
+    api(project(":kortex-etcd"))
     api(libs.krypt.spiffe)
     api(libs.kapi.runtime.server)
     api(libs.kapi.runtime.client)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kvant.concurrency)
 }
 
 val testConfigurations: Set<String> = setOf("unitTestImplementation", "integrationTestImplementation")
