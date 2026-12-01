@@ -143,6 +143,25 @@ public final class com/davils/kortex/server/RouteContribution {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/davils/kortex/server/ServerBootstrap : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/server/ServerBootstrap$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (Ljava/lang/String;ILcom/davils/kortex/configuration/TlsMaterial;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;ILcom/davils/kortex/configuration/TlsMaterial;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHandshakeTimeout-UwyO8pc ()J
+	public final fun getHost ()Ljava/lang/String;
+	public final fun getPort ()I
+	public final fun getTls ()Lcom/davils/kortex/configuration/TlsMaterial;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/server/ServerBootstrap$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class com/davils/kortex/server/ServerBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
 	public static final field Companion Lcom/davils/kortex/server/ServerBuilder$Companion;
 	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
@@ -176,15 +195,103 @@ public final class com/davils/kortex/server/ServerContributionsKt {
 	public static final fun getRoutes ()Lcom/davils/kortex/core/plugin/ContributionKey;
 }
 
+public final class com/davils/kortex/server/ServerHttp : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/server/ServerHttp$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (Ljava/lang/String;ILcom/davils/kortex/configuration/TlsMaterial;ZJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;ILcom/davils/kortex/configuration/TlsMaterial;ZJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHandshakeTimeout-UwyO8pc ()J
+	public final fun getHost ()Ljava/lang/String;
+	public final fun getPort ()I
+	public final fun getTls ()Lcom/davils/kortex/configuration/TlsMaterial;
+	public fun hashCode ()I
+	public final fun isPlaintext ()Z
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/server/ServerHttp$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/server/ServerIpc : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/server/ServerIpc$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Lcom/davils/konnect/ipc/core/address/IpcScope;I)V
+	public synthetic fun <init> (Ljava/lang/String;Lcom/davils/konnect/ipc/core/address/IpcScope;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMaxConnections ()I
+	public final fun getName ()Ljava/lang/String;
+	public final fun getScope ()Lcom/davils/konnect/ipc/core/address/IpcScope;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/server/ServerIpc$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class com/davils/kortex/server/ServerKt {
 	public static final fun getServer ()Lcom/davils/kortex/core/plugin/Plugin;
+}
+
+public final class com/davils/kortex/server/ServerMesh : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/server/ServerMesh$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (Ljava/lang/String;ILcom/davils/kortex/configuration/TlsMaterial;Ljava/util/List;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;ILcom/davils/kortex/configuration/TlsMaterial;Ljava/util/List;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHandshakeTimeout-UwyO8pc ()J
+	public final fun getHost ()Ljava/lang/String;
+	public final fun getPort ()I
+	public final fun getTls ()Lcom/davils/kortex/configuration/TlsMaterial;
+	public final fun getTrustDomains ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/server/ServerMesh$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/server/ServerModel : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/server/ServerModel$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (Lcom/davils/kortex/server/ServerHttp;Lcom/davils/kortex/server/ServerMesh;Lcom/davils/kortex/server/ServerIpc;Lcom/davils/kortex/server/ServerBootstrap;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lcom/davils/kortex/server/ServerHttp;Lcom/davils/kortex/server/ServerMesh;Lcom/davils/kortex/server/ServerIpc;Lcom/davils/kortex/server/ServerBootstrap;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBootstrap ()Lcom/davils/kortex/server/ServerBootstrap;
+	public final fun getDrainTimeout-UwyO8pc ()J
+	public final fun getHttp ()Lcom/davils/kortex/server/ServerHttp;
+	public final fun getIpc ()Lcom/davils/kortex/server/ServerIpc;
+	public final fun getMesh ()Lcom/davils/kortex/server/ServerMesh;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/server/ServerModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/server/ServerSectionKt {
+	public static final fun getServerSection ()Lcom/davils/kortex/configuration/Section;
+	public static final fun serverSection (Lcom/davils/krypt/tls/TlsContext;)Lcom/davils/kortex/configuration/Section;
+	public static synthetic fun serverSection$default (Lcom/davils/krypt/tls/TlsContext;ILjava/lang/Object;)Lcom/davils/kortex/configuration/Section;
 }
 
 public final class com/davils/kortex/server/ViolationCodes {
 	public static final field INSTANCE Lcom/davils/kortex/server/ViolationCodes;
 	public final fun getINVALID_ADDRESS-J_S2PC0 ()Ljava/lang/String;
 	public final fun getINVALID_DURATION-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_IPC_NAME-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_PORT-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_TRUST_DOMAIN-J_S2PC0 ()Ljava/lang/String;
 	public final fun getMISSING_ADDRESS-J_S2PC0 ()Ljava/lang/String;
+	public final fun getMISSING_TRUST_DOMAIN-J_S2PC0 ()Ljava/lang/String;
 	public final fun getNO_EXPOSURE-J_S2PC0 ()Ljava/lang/String;
 	public final fun getNO_LISTENER-J_S2PC0 ()Ljava/lang/String;
 	public final fun getTLS_DISABLED-J_S2PC0 ()Ljava/lang/String;

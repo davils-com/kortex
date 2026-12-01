@@ -40,6 +40,7 @@ kapi {
 
 dependencies {
     api(project(":kortex-core"))
+    api(project(":kortex-configuration"))
     api(libs.krypt.tls)
     implementation(libs.krypt.spiffe)
     api(libs.konnect.ipc.core)

@@ -80,4 +80,32 @@ public object ViolationCodes {
      * @since 1.0.0
      */
     public val NO_EXPOSURE: ViolationCode = ViolationCode("kortex.server.no-exposure")
+
+    /**
+     * A listener of the section `server` has a port outside 1 to 65535.
+     *
+     * @since 1.0.0
+     */
+    public val INVALID_PORT: ViolationCode = ViolationCode("kortex.server.invalid-port")
+
+    /**
+     * The mesh listener of the section `server` has key material but no trust domain.
+     *
+     * @since 1.0.0
+     */
+    public val MISSING_TRUST_DOMAIN: ViolationCode = ViolationCode("kortex.server.missing-trust-domain")
+
+    /**
+     * A trust domain of the section `server` is no trust domain.
+     *
+     * @since 1.0.0
+     */
+    public val INVALID_TRUST_DOMAIN: ViolationCode = ViolationCode("kortex.server.invalid-trust-domain")
+
+    /**
+     * The IPC listener of the section `server` has no name Konnect accepts.
+     *
+     * @since 1.0.0
+     */
+    public val INVALID_IPC_NAME: ViolationCode = ViolationCode("kortex.server.invalid-ipc-name")
 }

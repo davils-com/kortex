@@ -22,6 +22,7 @@
 module com.davils.kortex.server {
     requires transitive kotlin.stdlib;
     requires transitive com.davils.kortex.core;
+    requires transitive com.davils.kortex.configuration;
     requires transitive com.davils.krypt.tls;
     requires transitive io.ktor.server.core;
     requires transitive io.ktor.server.netty;
