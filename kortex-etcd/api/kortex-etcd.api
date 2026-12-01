@@ -1,0 +1,58 @@
+public final class com/davils/kortex/etcd/EtcdBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public static final field Companion Lcom/davils/kortex/etcd/EtcdBuilder$Companion;
+	public static final field DEFAULT_INDICATOR Ljava/lang/String;
+	public static final field DEFAULT_PROBE Ljava/lang/String;
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kortex/etcd/EtcdConfiguration;
+	public final fun certificate ()V
+	public final fun client (Lkotlin/jvm/functions/Function1;)V
+	public final fun getConnector ()Lcom/davils/kortex/etcd/EtcdConnector;
+	public final fun getImpact ()Lcom/davils/kollect/core/health/Impact;
+	public final fun getIndicator ()Ljava/lang/String;
+	public final fun getProbe ()Ljava/lang/String;
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun getTls ()Lcom/davils/krypt/tls/TlsContext;
+	public final fun isConnectedOnStart ()Z
+	public final fun password (Ljava/lang/String;Lcom/davils/krypt/core/SecretText;)V
+	public final fun setConnectedOnStart (Z)V
+	public final fun setConnector (Lcom/davils/kortex/etcd/EtcdConnector;)V
+	public final fun setImpact (Lcom/davils/kollect/core/health/Impact;)V
+	public final fun setIndicator (Ljava/lang/String;)V
+	public final fun setProbe (Ljava/lang/String;)V
+	public final fun setTls (Lcom/davils/krypt/tls/TlsContext;)V
+}
+
+public final class com/davils/kortex/etcd/EtcdBuilder$Companion {
+}
+
+public final class com/davils/kortex/etcd/EtcdConfiguration : com/davils/kore/core/validation/Validatable {
+	public final fun getImpact ()Lcom/davils/kollect/core/health/Impact;
+	public final fun getIndicator ()Ljava/lang/String;
+	public final fun getProbe ()Ljava/lang/String;
+	public final fun isConnectedOnStart ()Z
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public abstract interface com/davils/kortex/etcd/EtcdConnector {
+	public static final field Companion Lcom/davils/kortex/etcd/EtcdConnector$Companion;
+	public abstract fun connect (Lkotlinx/coroutines/CoroutineScope;Lkotlinx/coroutines/CoroutineDispatcher;Lkotlin/jvm/functions/Function1;)Lcom/davils/kvant/core/EtcdClient;
+}
+
+public final class com/davils/kortex/etcd/EtcdConnector$Companion {
+	public final fun getNetwork ()Lcom/davils/kortex/etcd/EtcdConnector;
+}
+
+public final class com/davils/kortex/etcd/EtcdKt {
+	public static final fun getEtcd ()Lcom/davils/kortex/core/plugin/Plugin;
+}
+
+public final class com/davils/kortex/etcd/ViolationCodes {
+	public static final field INSTANCE Lcom/davils/kortex/etcd/ViolationCodes;
+	public final fun getINVALID_NAME-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_PROBE-J_S2PC0 ()Ljava/lang/String;
+	public final fun getMISSING_CLIENT-J_S2PC0 ()Ljava/lang/String;
+	public final fun getTLS_MISMATCH-J_S2PC0 ()Ljava/lang/String;
+	public final fun getTLS_REQUIRED-J_S2PC0 ()Ljava/lang/String;
+}
+
