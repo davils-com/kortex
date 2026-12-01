@@ -1,0 +1,29 @@
+public final class com/davils/kortex/plugin/kheck/LoggingBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kortex/plugin/kheck/LoggingConfiguration;
+	public final fun getLogger ()Lcom/davils/kheck/api/Logger;
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun setLogger (Lcom/davils/kheck/api/Logger;)V
+}
+
+public final class com/davils/kortex/plugin/kheck/LoggingConfiguration : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/plugin/kheck/LoggingConfiguration$Companion;
+	public final fun getLogger ()Lcom/davils/kheck/api/Logger;
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/plugin/kheck/LoggingConfiguration$Companion {
+	public final fun getMISSING_LOGGER-J_S2PC0 ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/plugin/kheck/LoggingKt {
+	public static final fun getLogging ()Lcom/davils/kortex/core/plugin/Plugin;
+}
+
+public final class com/davils/kortex/plugin/kheck/ServiceLogsKt {
+	public static final fun log (Lcom/davils/kheck/api/Logger;Lcom/davils/kortex/core/ServiceEvent;)V
+	public static final fun logServiceEvents (Lcom/davils/konfetti/core/EventBus;Lcom/davils/kheck/api/Logger;Lkotlinx/coroutines/CoroutineScope;Ljava/lang/String;)Lcom/davils/konfetti/core/consume/Consumption;
+	public static synthetic fun logServiceEvents$default (Lcom/davils/konfetti/core/EventBus;Lcom/davils/kheck/api/Logger;Lkotlinx/coroutines/CoroutineScope;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/konfetti/core/consume/Consumption;
+}
+
