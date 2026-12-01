@@ -44,4 +44,40 @@ public object ViolationCodes {
      * @since 1.0.0
      */
     public val INVALID_NAME: ViolationCode = ViolationCode("kortex.plugin.postgres.invalid-name")
+
+    /**
+     * The section `postgres` names no database.
+     *
+     * @since 1.0.0
+     */
+    public val MISSING_DATABASE_NAME: ViolationCode = ViolationCode("kortex.plugin.postgres.missing-database-name")
+
+    /**
+     * The section `postgres` names no user.
+     *
+     * @since 1.0.0
+     */
+    public val MISSING_USER: ViolationCode = ViolationCode("kortex.plugin.postgres.missing-user")
+
+    /**
+     * The port of the section `postgres` is outside 1 to 65535.
+     *
+     * @since 1.0.0
+     */
+    public val INVALID_PORT: ViolationCode = ViolationCode("kortex.plugin.postgres.invalid-port")
+
+    /**
+     * A failover host of the section `postgres` is blank.
+     *
+     * @since 1.0.0
+     */
+    public val INVALID_FAILOVER: ViolationCode = ViolationCode("kortex.plugin.postgres.invalid-failover")
+
+    /**
+     * The section `postgres` names no application.
+     *
+     * @since 1.0.0
+     */
+    public val MISSING_APPLICATION_NAME: ViolationCode =
+        ViolationCode("kortex.plugin.postgres.missing-application-name")
 }

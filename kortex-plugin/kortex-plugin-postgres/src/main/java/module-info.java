@@ -22,6 +22,7 @@ module com.davils.kortex.plugin.postgres {
     requires transitive kotlin.stdlib;
     requires transitive com.davils.kortex.core;
     requires transitive com.davils.kostgres.core;
+    requires transitive com.davils.kortex.configuration;
     requires com.davils.kostgres.shutdown;
 
     exports com.davils.kortex.plugin.postgres;
