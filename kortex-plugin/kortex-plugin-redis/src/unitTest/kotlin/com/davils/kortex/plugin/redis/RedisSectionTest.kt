@@ -108,6 +108,7 @@ class RedisSectionTest : FunSpec({
             configuration.tls.context shouldBe null
             configuration.credentials shouldBe null
             configuration.isPlaintextCredentialsAllowed shouldBe true
+            RedisSection.isPlaintext(model) shouldBe true
         }
 
         test("reports missing key material at the place of the material") {

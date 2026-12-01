@@ -43,7 +43,7 @@ private const val TLS: String = "/tls"
  * @since 1.0.0
  */
 public val PostgresSection: Section<PostgresModel, PostgresBuilder> =
-    section(configuration<PostgresModel>(SECTION) { validated() }) { model ->
+    section(configuration<PostgresModel>(SECTION) { validated() }, isPlaintext = PostgresModel::isPlaintext) { model ->
         val material = model.tls.takeUnless { model.isPlaintext }
         val context = material?.let { found -> context(role = TlsRole.Client, material = found, at = TLS) }
         val password = model.password?.let(::secretText)

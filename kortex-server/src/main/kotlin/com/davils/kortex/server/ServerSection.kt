@@ -55,7 +55,7 @@ private val PROTOCOLS: List<String> = listOf("h2", "http/1.1")
  * @since 1.0.0
  */
 public fun serverSection(meshTls: TlsContext? = null): Section<ServerModel, ServerBuilder> =
-    section(configuration<ServerModel>(SECTION) { validated() }) { model ->
+    section(configuration<ServerModel>(SECTION) { validated() }, isPlaintext = ::isPlaintext) { model ->
         val http = model.http
         val mesh = model.mesh
         val bootstrap = model.bootstrap
@@ -116,3 +116,5 @@ public fun serverSection(meshTls: TlsContext? = null): Section<ServerModel, Serv
  * @since 1.0.0
  */
 public val ServerSection: Section<ServerModel, ServerBuilder> = serverSection()
+
+private fun isPlaintext(model: ServerModel): Boolean = model.http?.isPlaintext == true

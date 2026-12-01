@@ -114,6 +114,7 @@ class SectionTest : FunSpec({
             context.configuration.serverName shouldBe HOST
             GatewaySection.id shouldBe SECTION
             GatewaySection.toString() shouldBe "Section(gateway)"
+            GatewaySection.isPlaintext(model) shouldBe false
         }
 
         test("reports every missing piece of key material at once") {

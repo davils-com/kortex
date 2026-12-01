@@ -60,6 +60,7 @@ public final class com/davils/kortex/configuration/Preparing {
 public final class com/davils/kortex/configuration/Section {
 	public final fun getDefinition ()Lcom/davils/knot/configuration/core/ConfigDefinition;
 	public final fun getId ()Ljava/lang/String;
+	public final fun isPlaintext (Ljava/lang/Object;)Z
 	public final fun prepare (Ljava/lang/Object;Lcom/davils/kortex/configuration/Materials;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun toString ()Ljava/lang/String;
 }
@@ -74,7 +75,8 @@ public final class com/davils/kortex/configuration/SectionFailure {
 }
 
 public final class com/davils/kortex/configuration/SectionKt {
-	public static final fun section (Lcom/davils/knot/configuration/core/ConfigDefinition;Lkotlin/jvm/functions/Function3;)Lcom/davils/kortex/configuration/Section;
+	public static final fun section (Lcom/davils/knot/configuration/core/ConfigDefinition;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;)Lcom/davils/kortex/configuration/Section;
+	public static synthetic fun section$default (Lcom/davils/knot/configuration/core/ConfigDefinition;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;ILjava/lang/Object;)Lcom/davils/kortex/configuration/Section;
 }
 
 public abstract interface com/davils/kortex/configuration/SectionProblem {

@@ -31,11 +31,13 @@ import com.davils.kore.core.outcome.Outcome
  * @param M the model of the section.
  * @param B the builder of the configuration of the plugin.
  * @property definition the definition of the model, whose id names the section.
+ * @param plaintext tells whether a model turns TLS off.
  * @param preparation turns a validated model into the steps that set the builder.
  * @since 1.0.0
  */
 public class Section<M, B> internal constructor(
     public val definition: ConfigDefinition<M>,
+    private val plaintext: (M) -> Boolean,
     private val preparation: suspend Preparing<B>.(M) -> Unit,
 ) {
     /**
@@ -44,6 +46,16 @@ public class Section<M, B> internal constructor(
      * @since 1.0.0
      */
     public val id: String get() = definition.id
+
+    /**
+     * Tells whether [model] turns TLS off somewhere, such as a database reached in plain text, so that an application
+     * can refuse it in production.
+     *
+     * @param model the validated model.
+     * @return `true` if the model turns TLS off.
+     * @since 1.0.0
+     */
+    public fun isPlaintext(model: M): Boolean = plaintext(model)
 
     /**
      * Turns [model] into the configuration of the plugin, loading its key material through [materials].
@@ -86,9 +98,13 @@ public class Section<M, B> internal constructor(
  * @param M the model of the section.
  * @param B the builder of the configuration of the plugin.
  * @param definition the definition of the model.
+ * @param isPlaintext tells whether a model turns TLS off; never by default.
  * @param prepare turns a validated model into the steps that set the builder.
  * @return the section.
  * @since 1.0.0
  */
-public fun <M, B> section(definition: ConfigDefinition<M>, prepare: suspend Preparing<B>.(M) -> Unit): Section<M, B> =
-    Section(definition = definition, preparation = prepare)
+public fun <M, B> section(
+    definition: ConfigDefinition<M>,
+    isPlaintext: (M) -> Boolean = { false },
+    prepare: suspend Preparing<B>.(M) -> Unit,
+): Section<M, B> = Section(definition = definition, plaintext = isPlaintext, preparation = prepare)

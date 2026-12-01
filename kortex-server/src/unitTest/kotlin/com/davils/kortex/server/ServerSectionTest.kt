@@ -84,6 +84,7 @@ class ServerSectionTest : FunSpec({
             val model = ServerSection.definition.valueOf(text)
             val configuration = configurationOf(ServerSection.prepare(model, materialsOf(pki).materials()).configured())
             configuration.drainTimeout shouldBe 20.seconds
+            ServerSection.isPlaintext(model) shouldBe false
             val http = checkNotNull(configuration.http)
             http.host shouldBe HOST
             http.port.value shouldBe PUBLIC_PORT
@@ -119,6 +120,8 @@ class ServerSectionTest : FunSpec({
             val http = checkNotNull(configuration.http)
             http.isTlsDisabled shouldBe true
             http.tls shouldBe null
+            ServerSection.isPlaintext(model) shouldBe true
+            ServerSection.isPlaintext(ServerSection.definition.valueOf(MESH_LINE)) shouldBe false
         }
 
         test("reports the missing key material of every listener at once") {

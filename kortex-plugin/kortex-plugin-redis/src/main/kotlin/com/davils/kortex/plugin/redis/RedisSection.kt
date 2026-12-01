@@ -44,7 +44,7 @@ private const val TLS: String = "/tls"
  * @since 1.0.0
  */
 public val RedisSection: Section<RedisModel, RedisBuilder> =
-    section(configuration<RedisModel>(SECTION) { validated() }) { model ->
+    section(configuration<RedisModel>(SECTION) { validated() }, isPlaintext = RedisModel::isPlaintext) { model ->
         val material = model.tls.takeUnless { model.isPlaintext }
         val context = material?.let { found ->
             context(role = TlsRole.Client, material = found, at = TLS) { serverName = null }

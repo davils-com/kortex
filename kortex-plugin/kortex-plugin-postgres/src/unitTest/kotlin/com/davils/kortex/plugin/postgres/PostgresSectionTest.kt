@@ -116,6 +116,7 @@ class PostgresSectionTest : FunSpec({
             database.configuration.tls.isDisabled shouldBe true
             database.configuration.tls.context shouldBe null
             database.configuration.isPlaintextPasswordAllowed shouldBe true
+            PostgresSection.isPlaintext(model) shouldBe true
         }
 
         test("reports missing key material at the place of the material") {
