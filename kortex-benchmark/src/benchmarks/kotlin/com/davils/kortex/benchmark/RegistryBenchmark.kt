@@ -74,7 +74,11 @@ class RegistryBenchmark {
     }
 
     @Benchmark
-    fun read(): Outcome<ControlPlaneEndpointSlice, ControlPlaneFailure> = on { opened -> opened.endpoints(TARGET) }
+    fun read(): Outcome<List<ControlPlaneEndpointSlice>, ControlPlaneFailure> = on { opened ->
+        opened.endpoints(
+            TARGET,
+        )
+    }
 
     @Benchmark
     fun list(): List<ControlPlaneInstance>? = on { opened -> opened.instances().getOrNull() }

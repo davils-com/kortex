@@ -27,6 +27,9 @@ import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.future.future
 import java.util.concurrent.Executors
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.startCoroutine
 
 internal class Harness : AutoCloseable {
     private val executor = Executors.newCachedThreadPool()
@@ -35,6 +38,12 @@ internal class Harness : AutoCloseable {
     private val started: MutableList<Service> = mutableListOf()
 
     fun <T> joined(block: suspend CoroutineScope.() -> T): T = scope.future(block = block).join()
+
+    fun <T> immediate(block: suspend () -> T): T {
+        var outcome: Result<T>? = null
+        block.startCoroutine(Continuation(EmptyCoroutineContext) { result -> outcome = result })
+        return checkNotNull(outcome) { "The block suspended" }.getOrThrow()
+    }
 
     fun start(name: String, configure: ServiceBuilder.() -> Unit): Service {
         val running = service(scope = scope, dispatcher = dispatcher, instances = { UuidV7.random() }) {
