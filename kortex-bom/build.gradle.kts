@@ -30,8 +30,6 @@ dependencies {
         api(project(":kortex-server"))
         api(project(":kortex-client"))
         api(project(":kortex-etcd"))
-        api(project(":kortex-configuration"))
-        api(project(":kortex-kontext"))
         api(project(":kortex-application"))
         api(project(":kortex-authority"))
         api(project(":kortex-control-plane"))
@@ -39,7 +37,6 @@ dependencies {
         api(project(":kortex-testing"))
         api(project(":kortex-plugin-postgres"))
         api(project(":kortex-plugin-redis"))
-        api(project(":kortex-plugin-kheck"))
         api(project(":kortex-plugin-kron"))
     }
 }

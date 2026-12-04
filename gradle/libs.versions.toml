@@ -4,27 +4,32 @@ kreate = "5.6.3"
 coroutines = "1.11.0"
 serialization = "1.13.0"
 kotlinx-io = "0.9.3"
-kore = "2.5.0"
-konfetti = "1.1.1"
-kollect = "1.1.0"
-kontinuity = "1.2.0"
-konnect = "1.2.0"
-knot = "1.4.0"
-# The dependency injection of Davils, reached only through kortex-kontext and kortex-application.
+kore = "3.1.0"
+konfetti = "1.2.1"
+kollect = "1.3.0"
+kontinuity = "1.4.0"
+konnect = "1.2.1"
+knot = "2.1.0"
+# The file system of Davils.
+katalog = "1.1.0"
+# The configuration of Davils.
+konfig = "1.1.0"
+# The dependency injection of Davils.
 kontext = "1.3.0"
-krypt = "1.2.0"
-kheck = "1.0.3"
-kapi = "1.2.0"
+krypt = "1.2.1"
+kheck = "2.0.0"
+kapi = "1.4.0"
 kostgres = "1.0.0"
 kredis = "1.0.0"
 # The etcd client of Davils; the only way Kortex reaches etcd.
-kvant = "1.1.0"
+kvant = "1.2.0"
 # The scheduler of Davils, reached only through kortex-plugin-kron.
 kron = "1.0.0"
 kotlinx-datetime = "0.8.0"
-ktor = "3.6.1"
+collections-immutable = "0.5.2"
+ktor = "3.6.2"
 # The Netty of Ktor; only the classes of its native transports are on the class path, never their libraries.
-netty = "4.2.17.Final"
+netty = "4.2.20.Final"
 testcontainers = "2.0.5"
 # The benchmark runtime is released together with the kotlinx-benchmark plugin that Kreate brings along.
 kotlinx-benchmark = "0.5.0"
@@ -34,6 +39,7 @@ tooling-jackson = "2.23.0"
 tooling-bouncycastle = "1.87"
 
 [libraries]
+kotlinx-collections-immutable = { module = "org.jetbrains.kotlinx:kotlinx-collections-immutable", version.ref = "collections-immutable" }
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 kotlin-serialization-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-serialization", version.ref = "kotlin" }
 kreate-gradle-plugin = { module = "com.davils.kreate:com.davils.kreate.gradle.plugin", version.ref = "kreate" }
@@ -51,6 +57,7 @@ konfetti-core = { module = "com.davils:konfetti-core", version.ref = "konfetti" 
 konfetti-testing = { module = "com.davils:konfetti-testing", version.ref = "konfetti" }
 kollect-core = { module = "com.davils:kollect-core", version.ref = "kollect" }
 kontinuity-core = { module = "com.davils:kontinuity-core", version.ref = "kontinuity" }
+kontinuity-adaptive = { module = "com.davils:kontinuity-adaptive", version.ref = "kontinuity" }
 kontinuity-retry = { module = "com.davils:kontinuity-retry", version.ref = "kontinuity" }
 kontinuity-circuit-breaker = { module = "com.davils:kontinuity-circuit-breaker", version.ref = "kontinuity" }
 kontinuity-bulkhead = { module = "com.davils:kontinuity-bulkhead", version.ref = "kontinuity" }
@@ -69,17 +76,16 @@ konnect-testing = { module = "com.davils:konnect-testing", version.ref = "konnec
 knot-shutdown = { module = "com.davils:knot-shutdown", version.ref = "knot" }
 knot-environment = { module = "com.davils:knot-environment", version.ref = "knot" }
 knot-platform = { module = "com.davils:knot-platform", version.ref = "knot" }
-knot-telemetry = { module = "com.davils:knot-telemetry", version.ref = "knot" }
 knot-failure = { module = "com.davils:knot-failure", version.ref = "knot" }
 knot-testing = { module = "com.davils:knot-testing", version.ref = "knot" }
-knot-filesystem-core = { module = "com.davils:knot-filesystem-core", version.ref = "knot" }
-knot-filesystem-local = { module = "com.davils:knot-filesystem-local", version.ref = "knot" }
-knot-filesystem-directories = { module = "com.davils:knot-filesystem-directories", version.ref = "knot" }
-knot-filesystem-testing = { module = "com.davils:knot-filesystem-testing", version.ref = "knot" }
-knot-configuration-core = { module = "com.davils:knot-configuration-core", version.ref = "knot" }
-knot-configuration-store = { module = "com.davils:knot-configuration-store", version.ref = "knot" }
-knot-configuration-catalog = { module = "com.davils:knot-configuration-catalog", version.ref = "knot" }
-knot-configuration-testing = { module = "com.davils:knot-configuration-testing", version.ref = "knot" }
+katalog-core = { module = "com.davils:katalog-core", version.ref = "katalog" }
+katalog-local = { module = "com.davils:katalog-local", version.ref = "katalog" }
+katalog-directories = { module = "com.davils:katalog-directories", version.ref = "katalog" }
+katalog-testing = { module = "com.davils:katalog-testing", version.ref = "katalog" }
+konfig-core = { module = "com.davils:konfig-core", version.ref = "konfig" }
+konfig-store = { module = "com.davils:konfig-store", version.ref = "konfig" }
+konfig-catalog = { module = "com.davils:konfig-catalog", version.ref = "konfig" }
+konfig-testing = { module = "com.davils:konfig-testing", version.ref = "konfig" }
 kontext-core = { module = "com.davils:kontext-core", version.ref = "kontext" }
 kontext-shutdown = { module = "com.davils:kontext-shutdown", version.ref = "kontext" }
 kontext-testing = { module = "com.davils:kontext-testing", version.ref = "kontext" }
@@ -110,6 +116,7 @@ kredis-shutdown = { module = "com.davils:kredis-shutdown", version.ref = "kredis
 kredis-kheck = { module = "com.davils:kredis-kheck", version.ref = "kredis" }
 kvant-core = { module = "com.davils:kvant-core", version.ref = "kvant" }
 kvant-concurrency = { module = "com.davils:kvant-concurrency", version.ref = "kvant" }
+kvant-sync = { module = "com.davils:kvant-sync", version.ref = "kvant" }
 kvant-shutdown = { module = "com.davils:kvant-shutdown", version.ref = "kvant" }
 kvant-testing = { module = "com.davils:kvant-testing", version.ref = "kvant" }
 kron-core = { module = "com.davils:kron-core", version.ref = "kron" }

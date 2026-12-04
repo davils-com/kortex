@@ -118,6 +118,20 @@
             }
         },
         {
+            "id": "rfc:7396",
+            "reviewedOn": "2026-12-04",
+            "note": "Declared for the dynamic configuration of R3; konfig applies the patches.",
+            "snapshot": {
+                "title": "JSON Merge Patch",
+                "status": "PROPOSED STANDARD",
+                "published": "October 2014",
+                "withdrawn": false,
+                "replacedBy": [],
+                "updatedBy": [],
+                "errata": {}
+            }
+        },
+        {
             "id": "rfc:9110",
             "reviewedOn": "2026-11-28",
             "note": "Declared when the repository of kortex was set up, before any implementation; reviewed again by the milestone that first implements each standard.",

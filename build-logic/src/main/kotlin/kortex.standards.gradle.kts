@@ -43,6 +43,10 @@ kreate {
             rfc(5280) {
                 note = "X.509: the certificates the authority of kortex issues and the paths every listener validates."
             }
+            rfc(7396) {
+                note = "JSON merge patch: the configs of the control plane that change a section of a service while " +
+                    "it runs, applied through konfig."
+            }
             rfc(9110) {
                 note = "HTTP semantics: the methods, status codes and headers of every API of kortex."
             }

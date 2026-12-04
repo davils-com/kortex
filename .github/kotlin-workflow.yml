@@ -28,8 +28,6 @@ check:
       - ":kortex-server:clean"
       - ":kortex-client:clean"
       - ":kortex-etcd:clean"
-      - ":kortex-configuration:clean"
-      - ":kortex-kontext:clean"
       - ":kortex-application:clean"
       - ":kortex-authority:clean"
       - ":kortex-control-plane:clean"
@@ -37,15 +35,12 @@ check:
       - ":kortex-testing:clean"
       - ":kortex-plugin-postgres:clean"
       - ":kortex-plugin-redis:clean"
-      - ":kortex-plugin-kheck:clean"
       - ":kortex-plugin-kron:clean"
     tasks:
       - ":kortex-core:jar"
       - ":kortex-server:jar"
       - ":kortex-client:jar"
       - ":kortex-etcd:jar"
-      - ":kortex-configuration:jar"
-      - ":kortex-kontext:jar"
       - ":kortex-application:jar"
       - ":kortex-authority:jar"
       - ":kortex-control-plane:jar"
@@ -53,15 +48,12 @@ check:
       - ":kortex-testing:jar"
       - ":kortex-plugin-postgres:jar"
       - ":kortex-plugin-redis:jar"
-      - ":kortex-plugin-kheck:jar"
       - ":kortex-plugin-kron:jar"
     artifacts:
       - "kortex-core/build/libs/*.jar"
       - "kortex-server/build/libs/*.jar"
       - "kortex-client/build/libs/*.jar"
       - "kortex-etcd/build/libs/*.jar"
-      - "kortex-configuration/build/libs/*.jar"
-      - "kortex-kontext/build/libs/*.jar"
       - "kortex-application/build/libs/*.jar"
       - "kortex-authority/build/libs/*.jar"
       - "kortex-control-plane/build/libs/*.jar"
@@ -69,7 +61,6 @@ check:
       - "kortex-testing/build/libs/*.jar"
       - "kortex-plugin/kortex-plugin-postgres/build/libs/*.jar"
       - "kortex-plugin/kortex-plugin-redis/build/libs/*.jar"
-      - "kortex-plugin/kortex-plugin-kheck/build/libs/*.jar"
       - "kortex-plugin/kortex-plugin-kron/build/libs/*.jar"
 
 policy:
@@ -96,8 +87,6 @@ publish:
     - ":kortex-server:publishAllPublicationsToDavilsRepository"
     - ":kortex-client:publishAllPublicationsToDavilsRepository"
     - ":kortex-etcd:publishAllPublicationsToDavilsRepository"
-    - ":kortex-configuration:publishAllPublicationsToDavilsRepository"
-    - ":kortex-kontext:publishAllPublicationsToDavilsRepository"
     - ":kortex-application:publishAllPublicationsToDavilsRepository"
     - ":kortex-authority:publishAllPublicationsToDavilsRepository"
     - ":kortex-control-plane:publishAllPublicationsToDavilsRepository"
@@ -105,7 +94,6 @@ publish:
     - ":kortex-testing:publishAllPublicationsToDavilsRepository"
     - ":kortex-plugin-postgres:publishAllPublicationsToDavilsRepository"
     - ":kortex-plugin-redis:publishAllPublicationsToDavilsRepository"
-    - ":kortex-plugin-kheck:publishAllPublicationsToDavilsRepository"
     - ":kortex-plugin-kron:publishAllPublicationsToDavilsRepository"
     - ":kortex-bom:publishAllPublicationsToDavilsRepository"
 
@@ -129,12 +117,6 @@ release:
       - path: com/davils/kortex-etcd
         artifact: kortex-etcd
         task: ":kortex-etcd:publishMavenPublicationToDavilsRepository"
-      - path: com/davils/kortex-configuration
-        artifact: kortex-configuration
-        task: ":kortex-configuration:publishMavenPublicationToDavilsRepository"
-      - path: com/davils/kortex-kontext
-        artifact: kortex-kontext
-        task: ":kortex-kontext:publishMavenPublicationToDavilsRepository"
       - path: com/davils/kortex-application
         artifact: kortex-application
         task: ":kortex-application:publishMavenPublicationToDavilsRepository"
@@ -156,9 +138,6 @@ release:
       - path: com/davils/kortex-plugin-redis
         artifact: kortex-plugin-redis
         task: ":kortex-plugin-redis:publishMavenPublicationToDavilsRepository"
-      - path: com/davils/kortex-plugin-kheck
-        artifact: kortex-plugin-kheck
-        task: ":kortex-plugin-kheck:publishMavenPublicationToDavilsRepository"
       - path: com/davils/kortex-plugin-kron
         artifact: kortex-plugin-kron
         task: ":kortex-plugin-kron:publishMavenPublicationToDavilsRepository"
@@ -171,8 +150,6 @@ release:
       - "kortex-server/build/libs/*.jar"
       - "kortex-client/build/libs/*.jar"
       - "kortex-etcd/build/libs/*.jar"
-      - "kortex-configuration/build/libs/*.jar"
-      - "kortex-kontext/build/libs/*.jar"
       - "kortex-application/build/libs/*.jar"
       - "kortex-authority/build/libs/*.jar"
       - "kortex-control-plane/build/libs/*.jar"
@@ -180,7 +157,6 @@ release:
       - "kortex-testing/build/libs/*.jar"
       - "kortex-plugin/kortex-plugin-postgres/build/libs/*.jar"
       - "kortex-plugin/kortex-plugin-redis/build/libs/*.jar"
-      - "kortex-plugin/kortex-plugin-kheck/build/libs/*.jar"
       - "kortex-plugin/kortex-plugin-kron/build/libs/*.jar"
   github-release:
     enabled: false

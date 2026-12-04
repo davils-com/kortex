@@ -97,13 +97,11 @@ include(":kortex-agent")
 include(":kortex-benchmark")
 include(":kortex-testing")
 include(":kortex-etcd")
-include(":kortex-configuration")
-include(":kortex-kontext")
 include(":kortex-application")
 include(":kortex-fixture")
 include(":kortex-bom")
 
-listOf("postgres", "redis", "kheck", "kron").forEach { plugin ->
+listOf("postgres", "redis", "kron").forEach { plugin ->
     include(":kortex-plugin-$plugin")
     project(":kortex-plugin-$plugin").projectDir = file("kortex-plugin/kortex-plugin-$plugin")
 }
