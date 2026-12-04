@@ -17,11 +17,16 @@
 package com.davils.kortex.controlplane.internal.registry
 
 import com.davils.kortex.controlplane.api.model.ControlPlaneAccessPolicy
+import com.davils.kortex.controlplane.api.model.ControlPlaneConfig
 import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSlice
+import com.davils.kortex.controlplane.api.model.ControlPlaneFlag
 import com.davils.kortex.controlplane.api.model.ControlPlaneInstance
 import com.davils.kortex.controlplane.api.model.ControlPlaneKind
+import com.davils.kortex.controlplane.api.model.ControlPlanePeering
 import com.davils.kortex.controlplane.api.model.ControlPlaneRole
 import com.davils.kortex.controlplane.api.model.ControlPlaneRoleBinding
+import com.davils.kortex.controlplane.api.model.ControlPlaneRollout
+import com.davils.kortex.controlplane.api.model.ControlPlaneTrustBundle
 
 internal object Kinds {
     val instances: Kind<ControlPlaneInstance> = Kind(
@@ -75,6 +80,66 @@ internal object Kinds {
     val accessPolicies: Kind<ControlPlaneAccessPolicy> = Kind(
         name = ControlPlaneKind.ACCESSPOLICIES,
         serializer = ControlPlaneAccessPolicy.serializer(),
+        nameOf = { resource -> resource.metadata.name },
+        versionOf = { resource -> resource.metadata.resourceVersion },
+        versioned = { resource, version ->
+            resource.copy(
+                metadata = resource.metadata.copy(resourceVersion = version),
+            )
+        },
+    )
+
+    val rollouts: Kind<ControlPlaneRollout> = Kind(
+        name = ControlPlaneKind.ROLLOUTS,
+        serializer = ControlPlaneRollout.serializer(),
+        nameOf = { resource -> resource.metadata.name },
+        versionOf = { resource -> resource.metadata.resourceVersion },
+        versioned = { resource, version ->
+            resource.copy(
+                metadata = resource.metadata.copy(resourceVersion = version),
+            )
+        },
+    )
+
+    val configs: Kind<ControlPlaneConfig> = Kind(
+        name = ControlPlaneKind.CONFIGS,
+        serializer = ControlPlaneConfig.serializer(),
+        nameOf = { resource -> resource.metadata.name },
+        versionOf = { resource -> resource.metadata.resourceVersion },
+        versioned = { resource, version ->
+            resource.copy(
+                metadata = resource.metadata.copy(resourceVersion = version),
+            )
+        },
+    )
+
+    val flags: Kind<ControlPlaneFlag> = Kind(
+        name = ControlPlaneKind.FLAGS,
+        serializer = ControlPlaneFlag.serializer(),
+        nameOf = { resource -> resource.metadata.name },
+        versionOf = { resource -> resource.metadata.resourceVersion },
+        versioned = { resource, version ->
+            resource.copy(
+                metadata = resource.metadata.copy(resourceVersion = version),
+            )
+        },
+    )
+
+    val trustBundles: Kind<ControlPlaneTrustBundle> = Kind(
+        name = ControlPlaneKind.TRUSTBUNDLES,
+        serializer = ControlPlaneTrustBundle.serializer(),
+        nameOf = { resource -> resource.metadata.name },
+        versionOf = { resource -> resource.metadata.resourceVersion },
+        versioned = { resource, version ->
+            resource.copy(
+                metadata = resource.metadata.copy(resourceVersion = version),
+            )
+        },
+    )
+
+    val peerings: Kind<ControlPlanePeering> = Kind(
+        name = ControlPlaneKind.PEERINGS,
+        serializer = ControlPlanePeering.serializer(),
         nameOf = { resource -> resource.metadata.name },
         versionOf = { resource -> resource.metadata.resourceVersion },
         versioned = { resource, version ->

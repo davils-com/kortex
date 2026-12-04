@@ -16,9 +16,9 @@
 
 package com.davils.kortex.controlplane
 
-import com.davils.knot.configuration.core.resolve.Resolution
+import com.davils.konfig.core.resolve.Resolution
 import com.davils.kore.core.outcome.Outcome
-import com.davils.kortex.configuration.Configured
+import com.davils.kortex.core.configuration.Configured
 import com.davils.kortex.fixture.configuration.MemoryMaterials
 import com.davils.kortex.fixture.configuration.checkRoundTrips
 import com.davils.kortex.fixture.configuration.resolutionOf
@@ -36,6 +36,11 @@ private const val DOMAIN: String = "prod.example"
 private const val DOMAIN_LINE: String = "trustDomain: $DOMAIN"
 private const val OPERATOR: String = "spiffe://prod.example/service/operator"
 
+private const val PLACE_REFUSALS: Int = 3
+private const val CELL_NAME: String = "euw1-a"
+private const val REGION_NAME: String = "euw1"
+private const val ZONE_A: String = "zone-a"
+
 class ControlPlaneSectionTest : FunSpec({
     context("the section control-plane") {
         test("configures the control plane with the trust domain, the durations and the operators of the text") {
@@ -50,6 +55,23 @@ class ControlPlaneSectionTest : FunSpec({
             configuration.instanceTtl shouldBe 15.seconds
             configuration.leadership shouldBe 5.seconds
             configuration.admins shouldBe setOf(OPERATOR)
+        }
+
+        test("places the control plane in its cell, its region and its zones") {
+            val text = yamlOf(DOMAIN_LINE, "cell: $CELL_NAME", "region: euw1", "zones: [zone-a, zone-b]")
+            val model = ControlPlaneSection.definition.valueOf(text)
+            val prepared = ControlPlaneSection.prepare(model, MemoryMaterials().materials())
+            val configured = prepared.shouldBeInstanceOf<Outcome.Success<Configured<ControlPlaneBuilder>>>().value
+            val builder = ControlPlaneBuilder()
+            configured.applyTo(builder)
+            val configuration = builder.build()
+            configuration.cell shouldBe CELL_NAME
+            configuration.region shouldBe REGION_NAME
+            configuration.zones shouldBe setOf(ZONE_A, "zone-b")
+            val misplaced = yamlOf(DOMAIN_LINE, "cell: Bad Cell", "region: _", "zones: [Bad Zone]")
+            val rejected = ControlPlaneSection.definition.resolutionOf(misplaced)
+            val refusals = rejected.shouldBeInstanceOf<Resolution.Rejected>().diagnostics
+            refusals.count { diagnostic -> diagnostic.isError } shouldBe PLACE_REFUSALS
         }
 
         test("refuses a bad trust domain, bad operators and durations out of their range") {
@@ -76,12 +98,16 @@ class ControlPlaneSectionTest : FunSpec({
                 instanceTtl = 1.minutes,
                 leadership = 5.seconds,
                 adminIds = listOf(OPERATOR),
+                cell = CELL_NAME,
+                region = REGION_NAME,
+                zoneNames = listOf(ZONE_A),
             )
             checkRoundTrips(ControlPlaneModel.serializer(), empty = ControlPlaneModel(), full = model)
             model.admins shouldBe listOf(OPERATOR)
             model shouldNotBe DOMAIN
             model.hashCode() shouldBe model.hashCode()
             model.toString() shouldContain "admins=1"
+            model.zones shouldBe listOf(ZONE_A)
         }
     }
 })

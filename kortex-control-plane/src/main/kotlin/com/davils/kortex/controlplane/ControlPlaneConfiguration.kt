@@ -19,8 +19,10 @@ package com.davils.kortex.controlplane
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
+import com.davils.krypt.primitive.Crypto
 import com.davils.krypt.spiffe.SpiffeId
 import com.davils.krypt.spiffe.TrustDomain
+import com.davils.krypt.x509.Certificate
 import kotlin.time.Duration
 
 /**
@@ -32,6 +34,11 @@ import kotlin.time.Duration
  * @property admins the SPIFFE ids that may do everything, without a role binding.
  * @property instanceTtl how long an instance lives without a heartbeat unless it names another time.
  * @property leadership how long the leadership of the endpoint controller outlives a leader that stopped answering.
+ * @property cell the cell this control plane governs.
+ * @property region the region of the cell.
+ * @property zones the zones of the cell; empty when any zone is taken.
+ * @property federationRoots the offline roots the trust bundles of other cells must chain to.
+ * @property crypto the primitives that validate those bundles, or `null`.
  * @since 1.0.0
  */
 public class ControlPlaneConfiguration internal constructor(
@@ -39,6 +46,11 @@ public class ControlPlaneConfiguration internal constructor(
     public val admins: Set<String>,
     public val instanceTtl: Duration,
     public val leadership: Duration,
+    public val cell: String,
+    public val region: String,
+    public val zones: Set<String>,
+    public val federationRoots: List<Certificate> = emptyList(),
+    public val crypto: Crypto? = null,
 ) : Validatable {
     override fun ValidationScope.validate() {
         if (trustDomain == null) fail(::trustDomain, "must name a valid trust domain", ViolationCodes.INVALID)
@@ -49,6 +61,22 @@ public class ControlPlaneConfiguration internal constructor(
         if (!isTtlFitting) fail(::instanceTtl, RANGE, ViolationCodes.OUT_OF_RANGE)
         val isLeadershipFitting = leadership in ControlPlaneBuilder.MIN_LEADERSHIP..ControlPlaneBuilder.MAX_LEADERSHIP
         if (!isLeadershipFitting) fail(::leadership, RANGE, ViolationCodes.OUT_OF_RANGE)
+        if (!isLabel(cell)) fail(::cell, LABEL, ViolationCodes.INVALID)
+        if (!isLabel(region)) fail(::region, LABEL, ViolationCodes.INVALID)
+        if (federationRoots.size > ControlPlaneBuilder.MAX_FEDERATION_ROOTS) {
+            fail(::federationRoots, "must be at most eight certificates", ViolationCodes.OUT_OF_RANGE)
+        }
+        if (federationRoots.isNotEmpty() && crypto == null) {
+            fail(::crypto, "must be set to validate the trust bundles of other cells", ViolationCodes.INVALID)
+        }
+        val areZonesFitting = zones.size <= MAX_ZONES && zones.all(::isLabel)
+        if (!areZonesFitting) {
+            fail(
+                ::zones,
+                "must be at most 64 labels of the domain name system",
+                ViolationCodes.INVALID,
+            )
+        }
     }
 
     internal fun trustDomainOrThrow(): TrustDomain = checkNotNull(
@@ -64,5 +92,6 @@ public class ControlPlaneConfiguration internal constructor(
 
     private companion object {
         private const val RANGE: String = "is out of its range"
+        private const val LABEL: String = "must be a label of the domain name system"
     }
 }

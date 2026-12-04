@@ -19,7 +19,9 @@ package com.davils.kortex.controlplane
 import com.davils.kore.core.annotation.DavilsDsl
 import com.davils.kore.core.dsl.ValidatingBuilder
 import com.davils.kore.core.outcome.getOrNull
+import com.davils.krypt.primitive.Crypto
 import com.davils.krypt.spiffe.TrustDomain
+import com.davils.krypt.x509.Certificate
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -42,6 +44,7 @@ import kotlin.time.Duration.Companion.seconds
 @DavilsDsl
 public class ControlPlaneBuilder internal constructor() : ValidatingBuilder<ControlPlaneConfiguration>() {
     private val admins: MutableSet<String> = linkedSetOf()
+    private val zones: MutableSet<String> = linkedSetOf()
 
     override val subject: String get() = "control plane"
 
@@ -84,6 +87,70 @@ public class ControlPlaneBuilder internal constructor() : ValidatingBuilder<Cont
         }
 
     /**
+     * The cell this control plane governs, a label of the domain name system; `default` unless set. It is stamped on
+     * every instance and on the origin of every endpoint slice, so that cells of a mesh stay apart.
+     *
+     * @throws IllegalStateException when the builder was already evaluated.
+     * @since 1.0.0
+     */
+    public var cell: String = DEFAULT_PLACE
+        set(value) {
+            checkOpen()
+            field = value
+        }
+
+    /**
+     * The region of the cell, a label of the domain name system; `default` unless set.
+     *
+     * @throws IllegalStateException when the builder was already evaluated.
+     * @since 1.0.0
+     */
+    public var region: String = DEFAULT_PLACE
+        set(value) {
+            checkOpen()
+            field = value
+        }
+
+    /**
+     * The offline roots of the federation of this cell: the trust bundle of another cell is accepted only when each of
+     * its authorities chains to one of them and is constrained to exactly its trust domain; empty by default, and
+     * then this cell federates with no other.
+     *
+     * @throws IllegalStateException when the builder was already evaluated.
+     * @since 1.0.0
+     */
+    public var federationRoots: List<Certificate> = emptyList()
+        set(value) {
+            checkOpen()
+            field = value.toList()
+        }
+
+    /**
+     * The primitives of krypt that validate the trust bundles of other cells; required with [federationRoots].
+     *
+     * @throws IllegalStateException when the builder was already evaluated.
+     * @since 1.0.0
+     */
+    public var crypto: Crypto? = null
+        set(value) {
+            checkOpen()
+            field = value
+        }
+
+    /**
+     * Names the zones of the cell, at most 64; an instance that claims another zone is refused. Without zones, any
+     * zone is taken.
+     *
+     * @param names the zones, labels of the domain name system.
+     * @throws IllegalStateException when the builder was already evaluated.
+     * @since 1.0.0
+     */
+    public fun zone(vararg names: String) {
+        checkOpen()
+        zones += names
+    }
+
+    /**
      * Names SPIFFE ids of the trust domain that may do everything in the control plane, without a role binding, such
      * as an operator that writes the first roles.
      *
@@ -101,6 +168,11 @@ public class ControlPlaneBuilder internal constructor() : ValidatingBuilder<Cont
         admins = admins.toSet(),
         instanceTtl = instanceTtl,
         leadership = leadership,
+        cell = cell,
+        region = region,
+        zones = zones.toSet(),
+        federationRoots = federationRoots,
+        crypto = crypto,
     )
 
     /**
@@ -115,6 +187,13 @@ public class ControlPlaneBuilder internal constructor() : ValidatingBuilder<Cont
          * @since 1.0.0
          */
         public val DEFAULT_INSTANCE_TTL: Duration = 10.seconds
+
+        /**
+         * The most offline roots of a federation.
+         *
+         * @since 1.0.0
+         */
+        public const val MAX_FEDERATION_ROOTS: Int = 8
 
         /**
          * The shortest time an instance lives without a heartbeat.

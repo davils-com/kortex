@@ -16,24 +16,18 @@
 
 package com.davils.kortex.controlplane.internal.registry
 
-import com.davils.kore.core.failure.contained
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kortex.controlplane.ControlPlaneFailure
 import com.davils.kvant.core.EtcdClient
 import com.davils.kvant.core.failure.EtcdException
 import com.davils.kvant.core.failure.attempt
 import com.davils.kvant.core.kv.KeyValue
-import com.davils.kvant.core.watch.WatchEvent
-import com.davils.kvant.core.watch.WatchEventType
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.flow.transform
 import kotlinx.io.bytestring.encodeToByteString
-import kotlinx.serialization.json.Json
-
-private val json: Json = Json { ignoreUnknownKeys = true }
 
 internal class Resources<T>(
     private val client: EtcdClient,
@@ -44,6 +38,14 @@ internal class Resources<T>(
         val isBounded = found.items.size <= maxListed
         Outcome.Success(found).takeIf { isBounded } ?: Outcome.Failure(ControlPlaneFailure.Unavailable)
     }
+
+    suspend fun revision(): Outcome<Long, ControlPlaneFailure> = attempt {
+        val counted = client.kv.get(kind.prefix) {
+            prefix()
+            isCountOnly = true
+        }
+        counted.header.revision
+    }.then { revision -> Outcome.Success(revision) }
 
     suspend fun get(name: String): Outcome<Stored<T>, ControlPlaneFailure> = attempt {
         client.kv
@@ -56,7 +58,7 @@ internal class Resources<T>(
 
     suspend fun put(resource: T, lease: Long = NO_LEASE, fence: Fence? = null): Outcome<T, ControlPlaneFailure> {
         val key = kind.keyOf(kind.nameOf(resource))
-        val encoded = json.encodeToString(kind.serializer, kind.versioned(resource, null)).encodeToByteString()
+        val encoded = registryJson.encodeToString(kind.serializer, kind.versioned(resource, null)).encodeToByteString()
         if (encoded.size > RegistryLimits.MAX_VALUE_BYTES) return Outcome.Failure(ControlPlaneFailure.Invalid)
         val version = kind.versionOf(resource)
         val written = attempt {
@@ -94,8 +96,8 @@ internal class Resources<T>(
             prefix()
             after?.let { revision -> startRevision = revision + 1 }
         }
-        val changes = responses.transform { response ->
-            response.events.mapNotNull(::changeOf).forEach { change -> emit(change) }
+        val changes = responses.transform<_, Change<T>> { response ->
+            response.events.mapNotNull(kind::changeOf).forEach { change -> emit(change) }
         }
         return changes.catch { cause ->
             if (cause !is EtcdException) throw cause
@@ -132,22 +134,11 @@ internal class Resources<T>(
         }
     }
 
-    private fun changeOf(event: WatchEvent): Change<T>? = when (event.type) {
-        WatchEventType.PUT -> resourceOf(event.kv)?.let { resource ->
-            Change.Put(revision = event.kv.modRevision, resource = resource)
-        }
-
-        WatchEventType.DELETE -> Change.Deleted(revision = event.kv.modRevision, name = kind.resourceOf(event.kv.key))
-    }
-
     private fun storedOf(found: KeyValue): Stored<T>? = resourceOf(found)?.let { resource ->
         Stored(resource = resource, lease = found.lease.takeIf { lease -> lease != NO_LEASE })
     }
 
-    private fun resourceOf(found: KeyValue): T? {
-        val decoded = contained { json.decodeFromString(kind.serializer, found.value.toByteArray().decodeToString()) }
-        return decoded.getOrNull()?.let { resource -> kind.versioned(resource, found.modRevision) }
-    }
+    private fun resourceOf(found: KeyValue): T? = kind.decode(found)
 
     private companion object {
         private const val ABSENT: Long = 0L

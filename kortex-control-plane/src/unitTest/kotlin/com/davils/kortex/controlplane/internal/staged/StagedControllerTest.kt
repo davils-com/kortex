@@ -1,0 +1,159 @@
+/*
+ * Copyright 2026 Davils
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.davils.kortex.controlplane.internal.staged
+
+import com.davils.kore.core.outcome.getOrNull
+import com.davils.kore.core.principal.principal
+import com.davils.kore.core.principal.withPrincipal
+import com.davils.kortex.controlplane.api.model.ControlPlaneAcknowledgement
+import com.davils.kortex.controlplane.api.model.ControlPlaneConfig
+import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
+import com.davils.kortex.controlplane.api.model.ControlPlaneSignals
+import com.davils.kortex.controlplane.api.model.ControlPlaneStaging
+import com.davils.kortex.controlplane.api.model.ControlPlaneStagingStatusPhase
+import com.davils.kortex.controlplane.api.operation.ControlPlanePutConfigResponse
+import com.davils.kortex.controlplane.fixture.FIRST
+import com.davils.kortex.controlplane.fixture.OPERATOR
+import com.davils.kortex.controlplane.fixture.ORDERS
+import com.davils.kortex.controlplane.fixture.ORDERS_ID
+import com.davils.kortex.controlplane.fixture.SECOND
+import com.davils.kortex.controlplane.fixture.Ticking
+import com.davils.kortex.controlplane.fixture.awaitThat
+import com.davils.kortex.controlplane.fixture.fenceOf
+import com.davils.kortex.controlplane.fixture.instanceOf
+import com.davils.kortex.controlplane.fixture.withCaches
+import com.davils.kortex.controlplane.internal.api.ConfigsApi
+import com.davils.kortex.controlplane.internal.api.InstancesApi
+import com.davils.kortex.controlplane.internal.api.Parts
+import com.davils.kortex.fixture.etcd.BrokenEtcd
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.serialization.json.JsonPrimitive
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+
+private const val NAME: String = "orders-clients"
+private const val INTERVAL_SECONDS: Int = 10
+
+private val staged: ControlPlaneConfig = ControlPlaneConfig(
+    metadata = ControlPlaneMetadata(name = NAME),
+    service = ORDERS,
+    section = "clients",
+    patch = mapOf("ejectionFailures" to JsonPrimitive(5)),
+    staged = ControlPlaneStaging(steps = listOf(10_000), intervalSeconds = INTERVAL_SECONDS),
+)
+
+private fun appliedOf(isApplied: Boolean): ControlPlaneSignals = ControlPlaneSignals(
+    requests = 0L,
+    errors = 0L,
+    applied = listOf(ControlPlaneAcknowledgement(config = NAME, generation = 1L, applied = isApplied)),
+)
+
+private suspend fun Parts.phase(): ControlPlaneStagingStatusPhase? {
+    val held = configs.get(NAME)
+    val stored = held.getOrNull()?.resource
+    return stored?.status?.phase
+}
+
+private suspend fun Parts.canary(): String? {
+    val held = configs.get(NAME)
+    val stored = held.getOrNull()?.resource
+    return stored?.status?.canary
+}
+
+class StagedControllerTest : FunSpec({
+    context("the staging of a config") {
+        test("follows the acknowledgements of the heartbeats to its promotion or back to the stable patch") {
+            withCaches { parts ->
+                val instances = InstancesApi { parts }
+                withPrincipal(principal(ORDERS_ID)) {
+                    instances.putInstance(FIRST, instanceOf(FIRST))
+                    instances.putInstance(SECOND, instanceOf(SECOND))
+                }
+                val configs = ConfigsApi { parts }
+                val put = withPrincipal(principal(OPERATOR)) { configs.putConfig(NAME, staged) }
+                val written = put.shouldBeInstanceOf<ControlPlanePutConfigResponse.Ok>().body
+                written.status?.generation shouldBe 1L
+                awaitThat {
+                    parts.configCache.snapshot.items.values
+                        .any(::isProgressing)
+                }
+                awaitThat { parts.instanceCache.snapshot.items.size == 2 }
+                val clock = Ticking(Instant.fromEpochSeconds(1_800_000_000L))
+                val controller = StagedController(parts = parts, clock = clock)
+                val fence = fenceOf(parts)
+                controller.tick(fence)
+                parts.canary() shouldBe FIRST
+                withPrincipal(principal(ORDERS_ID)) { instances.heartbeatInstance(FIRST, appliedOf(isApplied = true)) }
+                clock.now += INTERVAL_SECONDS.seconds
+                controller.tick(fence)
+                withPrincipal(principal(ORDERS_ID)) { instances.heartbeatInstance(SECOND, appliedOf(isApplied = true)) }
+                clock.now += INTERVAL_SECONDS.seconds
+                controller.tick(fence)
+                parts.phase() shouldBe ControlPlaneStagingStatusPhase.PROMOTED
+                awaitThat {
+                    parts.configCache.snapshot.items.values
+                        .none(::isProgressing)
+                }
+                controller.tick(fence)
+                val again = withPrincipal(principal(OPERATOR)) {
+                    val current = checkNotNull(parts.configs.get(NAME).getOrNull()).resource
+                    configs.putConfig(NAME, staged.copy(metadata = current.metadata))
+                }
+                val rewritten = again.shouldBeInstanceOf<ControlPlanePutConfigResponse.Ok>().body
+                rewritten.status?.generation shouldBe 2L
+                awaitThat {
+                    parts.configCache.snapshot.items.values
+                        .any(::isProgressing)
+                }
+                val refusal = appliedOf(isApplied = false).copy(
+                    applied = listOf(ControlPlaneAcknowledgement(config = NAME, generation = 2L, applied = false)),
+                )
+                withPrincipal(principal(ORDERS_ID)) { instances.heartbeatInstance(SECOND, refusal) }
+                controller.tick(fence)
+                parts.phase() shouldBe ControlPlaneStagingStatusPhase.ROLLED_BACK
+            }
+        }
+
+        test("waits while nothing is staged, etcd fails or the config is gone, and counts only ready instances") {
+            withCaches { parts ->
+                val clock = Ticking(Instant.fromEpochSeconds(1_800_000_000L))
+                val controller = StagedController(parts = parts, clock = clock)
+                val fence = fenceOf(parts)
+                controller.tick(fence)
+                parts.instances.put(instanceOf(FIRST, isReady = false))
+                parts.instances.put(instanceOf(SECOND, service = "payments"))
+                parts.configs.put(stagedOf(body = staged, stored = null))
+                awaitThat {
+                    parts.configCache.snapshot.items.values
+                        .any(::isProgressing)
+                }
+                awaitThat { parts.instanceCache.snapshot.items.size == 2 }
+                controller.tick(fence)
+                parts.canary() shouldBe null
+                val broken = parts.client as BrokenEtcd
+                broken.isBroken = true
+                controller.tick(fence)
+                broken.isBroken = false
+                parts.configs.delete(name = NAME, version = null)
+                controller.tick(fence)
+                parts.canary() shouldBe null
+            }
+        }
+    }
+})

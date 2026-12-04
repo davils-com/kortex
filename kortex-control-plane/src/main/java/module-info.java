@@ -23,6 +23,8 @@ module com.davils.kortex.controlplane {
     requires transitive com.davils.kortex.core;
     requires transitive com.davils.kortex.server;
     requires transitive com.davils.kortex.etcd;
+    requires transitive com.davils.kortex.client;
+    requires com.davils.kortex.authority;
     requires transitive com.davils.krypt.spiffe;
     requires transitive com.davils.kapi.runtime.server;
     requires transitive com.davils.kapi.runtime.client;
@@ -32,6 +34,8 @@ module com.davils.kortex.controlplane {
     requires kotlinx.serialization.core;
     requires kotlinx.serialization.json;
     requires com.davils.kvant.concurrency;
+    requires com.davils.kvant.sync;
+    requires kotlinx.collections.immutable;
     requires io.ktor.server.core;
     requires io.ktor.utils;
 

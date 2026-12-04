@@ -39,6 +39,26 @@ tags:
   - name: access
     summary: Access
     description: Who may do what in the control plane and on the mesh.
+  - name: rollouts
+    summary: Rollouts
+    description: >-
+      The progressive rollout of a new version of a service: a share of the calls that grows by steps while the new
+      version answers no worse than the old one, and that falls back to the old version when it does.
+  - name: configs
+    summary: Configs
+    description: >-
+      Changes of the configuration of the instances of a service while they run, as merge patches of one section,
+      that each instance applies only when the result is valid and holds back otherwise.
+  - name: flags
+    summary: Flags
+    description: >-
+      The feature flags of the instances of a service, chosen by rules over their version, place and a share drawn
+      by instance or by subject.
+  - name: federation
+    summary: Federation
+    description: >-
+      The other cells this cell trusts and imports services from: the trust bundles of their trust domains, each
+      chained to the offline root and constrained to its trust domain, and the peerings that import their endpoints.
   - name: coordination
     summary: Coordination
     description: >-
@@ -48,7 +68,11 @@ paths:
   /control-plane/instances:
     get:
       operationId: listInstances
+      x-kapi-criticality: critical
       tags: [instances]
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Continue'
       summary: Lists every Instance with the revision it was read at.
       responses:
         '200':
@@ -59,11 +83,14 @@ paths:
                 $ref: '#/components/schemas/InstanceList'
         '403':
           $ref: '#/components/responses/Denied'
+        '410':
+          $ref: '#/components/responses/Expired'
         '503':
           $ref: '#/components/responses/Unavailable'
   /control-plane/instances/watch:
     get:
       operationId: watchInstances
+      x-kapi-criticality: critical
       tags: [instances]
       summary: Sends every change of the Instances after a revision.
       description: >-
@@ -84,11 +111,14 @@ paths:
                 $ref: '#/components/schemas/InstanceEvent'
         '403':
           $ref: '#/components/responses/Denied'
+        '429':
+          $ref: '#/components/responses/TooMany'
   /control-plane/instances/{name}:
     parameters:
       - $ref: '#/components/parameters/Name'
     get:
       operationId: getInstance
+      x-kapi-criticality: critical
       tags: [instances]
       summary: Returns one Instance.
       responses:
@@ -106,6 +136,7 @@ paths:
           $ref: '#/components/responses/Unavailable'
     put:
       operationId: putInstance
+      x-kapi-criticality: critical-plus
       tags: [instances]
       summary: Creates the Instance, or replaces it when its resource version is the current one.
       description: >-
@@ -134,6 +165,7 @@ paths:
           $ref: '#/components/responses/Unavailable'
     delete:
       operationId: deleteInstance
+      x-kapi-criticality: critical-plus
       tags: [instances]
       summary: Deletes the Instance, only of the given resource version when one is named.
       parameters:
@@ -157,8 +189,18 @@ paths:
       - $ref: '#/components/parameters/Name'
     post:
       operationId: heartbeatInstance
+      x-kapi-criticality: critical-plus
       tags: [instances]
       summary: Keeps the instance for another time to live.
+      description: >-
+        The body may carry the signals of the instance; the control plane keeps them only while a rollout of its
+        service progresses, for the analysis of the rollout.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Signals'
       responses:
         '204':
           description: The instance is kept.
@@ -171,7 +213,11 @@ paths:
   /control-plane/endpointslices:
     get:
       operationId: listEndpointSlices
+      x-kapi-criticality: critical
       tags: [endpoints]
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Continue'
       summary: Lists every EndpointSlice with the revision it was read at.
       responses:
         '200':
@@ -182,11 +228,14 @@ paths:
                 $ref: '#/components/schemas/EndpointSliceList'
         '403':
           $ref: '#/components/responses/Denied'
+        '410':
+          $ref: '#/components/responses/Expired'
         '503':
           $ref: '#/components/responses/Unavailable'
   /control-plane/endpointslices/watch:
     get:
       operationId: watchEndpointSlices
+      x-kapi-criticality: critical
       tags: [endpoints]
       summary: Sends every change of the EndpointSlices after a revision.
       description: >-
@@ -207,11 +256,14 @@ paths:
                 $ref: '#/components/schemas/EndpointSliceEvent'
         '403':
           $ref: '#/components/responses/Denied'
+        '429':
+          $ref: '#/components/responses/TooMany'
   /control-plane/endpointslices/{name}:
     parameters:
       - $ref: '#/components/parameters/Name'
     get:
       operationId: getEndpointSlice
+      x-kapi-criticality: critical
       tags: [endpoints]
       summary: Returns one EndpointSlice.
       responses:
@@ -230,7 +282,11 @@ paths:
   /control-plane/roles:
     get:
       operationId: listRoles
+      x-kapi-criticality: critical
       tags: [access]
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Continue'
       summary: Lists every Role with the revision it was read at.
       responses:
         '200':
@@ -241,11 +297,14 @@ paths:
                 $ref: '#/components/schemas/RoleList'
         '403':
           $ref: '#/components/responses/Denied'
+        '410':
+          $ref: '#/components/responses/Expired'
         '503':
           $ref: '#/components/responses/Unavailable'
   /control-plane/roles/watch:
     get:
       operationId: watchRoles
+      x-kapi-criticality: critical
       tags: [access]
       summary: Sends every change of the Roles after a revision.
       description: >-
@@ -266,11 +325,14 @@ paths:
                 $ref: '#/components/schemas/RoleEvent'
         '403':
           $ref: '#/components/responses/Denied'
+        '429':
+          $ref: '#/components/responses/TooMany'
   /control-plane/roles/{name}:
     parameters:
       - $ref: '#/components/parameters/Name'
     get:
       operationId: getRole
+      x-kapi-criticality: critical
       tags: [access]
       summary: Returns one Role.
       responses:
@@ -288,6 +350,7 @@ paths:
           $ref: '#/components/responses/Unavailable'
     put:
       operationId: putRole
+      x-kapi-criticality: critical
       tags: [access]
       summary: Creates the Role, or replaces it when its resource version is the current one.
       description: >-
@@ -316,6 +379,7 @@ paths:
           $ref: '#/components/responses/Unavailable'
     delete:
       operationId: deleteRole
+      x-kapi-criticality: critical
       tags: [access]
       summary: Deletes the Role, only of the given resource version when one is named.
       parameters:
@@ -337,7 +401,11 @@ paths:
   /control-plane/rolebindings:
     get:
       operationId: listRoleBindings
+      x-kapi-criticality: critical
       tags: [access]
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Continue'
       summary: Lists every RoleBinding with the revision it was read at.
       responses:
         '200':
@@ -348,11 +416,14 @@ paths:
                 $ref: '#/components/schemas/RoleBindingList'
         '403':
           $ref: '#/components/responses/Denied'
+        '410':
+          $ref: '#/components/responses/Expired'
         '503':
           $ref: '#/components/responses/Unavailable'
   /control-plane/rolebindings/watch:
     get:
       operationId: watchRoleBindings
+      x-kapi-criticality: critical
       tags: [access]
       summary: Sends every change of the RoleBindings after a revision.
       description: >-
@@ -373,11 +444,14 @@ paths:
                 $ref: '#/components/schemas/RoleBindingEvent'
         '403':
           $ref: '#/components/responses/Denied'
+        '429':
+          $ref: '#/components/responses/TooMany'
   /control-plane/rolebindings/{name}:
     parameters:
       - $ref: '#/components/parameters/Name'
     get:
       operationId: getRoleBinding
+      x-kapi-criticality: critical
       tags: [access]
       summary: Returns one RoleBinding.
       responses:
@@ -395,6 +469,7 @@ paths:
           $ref: '#/components/responses/Unavailable'
     put:
       operationId: putRoleBinding
+      x-kapi-criticality: critical
       tags: [access]
       summary: Creates the RoleBinding, or replaces it when its resource version is the current one.
       description: >-
@@ -423,6 +498,7 @@ paths:
           $ref: '#/components/responses/Unavailable'
     delete:
       operationId: deleteRoleBinding
+      x-kapi-criticality: critical
       tags: [access]
       summary: Deletes the RoleBinding, only of the given resource version when one is named.
       parameters:
@@ -444,7 +520,11 @@ paths:
   /control-plane/accesspolicies:
     get:
       operationId: listAccessPolicies
+      x-kapi-criticality: critical
       tags: [access]
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Continue'
       summary: Lists every AccessPolicy with the revision it was read at.
       responses:
         '200':
@@ -455,11 +535,14 @@ paths:
                 $ref: '#/components/schemas/AccessPolicyList'
         '403':
           $ref: '#/components/responses/Denied'
+        '410':
+          $ref: '#/components/responses/Expired'
         '503':
           $ref: '#/components/responses/Unavailable'
   /control-plane/accesspolicies/watch:
     get:
       operationId: watchAccessPolicies
+      x-kapi-criticality: critical
       tags: [access]
       summary: Sends every change of the AccessPolicies after a revision.
       description: >-
@@ -480,11 +563,14 @@ paths:
                 $ref: '#/components/schemas/AccessPolicyEvent'
         '403':
           $ref: '#/components/responses/Denied'
+        '429':
+          $ref: '#/components/responses/TooMany'
   /control-plane/accesspolicies/{name}:
     parameters:
       - $ref: '#/components/parameters/Name'
     get:
       operationId: getAccessPolicy
+      x-kapi-criticality: critical
       tags: [access]
       summary: Returns one AccessPolicy.
       responses:
@@ -502,6 +588,7 @@ paths:
           $ref: '#/components/responses/Unavailable'
     put:
       operationId: putAccessPolicy
+      x-kapi-criticality: critical
       tags: [access]
       summary: Creates the AccessPolicy, or replaces it when its resource version is the current one.
       description: >-
@@ -530,6 +617,7 @@ paths:
           $ref: '#/components/responses/Unavailable'
     delete:
       operationId: deleteAccessPolicy
+      x-kapi-criticality: critical
       tags: [access]
       summary: Deletes the AccessPolicy, only of the given resource version when one is named.
       parameters:
@@ -553,6 +641,7 @@ paths:
       - $ref: '#/components/parameters/Lease'
     put:
       operationId: acquireLease
+      x-kapi-criticality: critical-plus
       tags: [coordination]
       summary: Takes the lease for a holder, or renews it while the holder holds it.
       description: >-
@@ -583,6 +672,7 @@ paths:
           $ref: '#/components/responses/Unavailable'
     delete:
       operationId: releaseLease
+      x-kapi-criticality: critical-plus
       tags: [coordination]
       summary: Releases the lease while the fence the call names still holds it.
       parameters:
@@ -602,6 +692,7 @@ paths:
       - $ref: '#/components/parameters/Key'
     put:
       operationId: claim
+      x-kapi-criticality: critical
       tags: [coordination]
       summary: Claims a key of the lease once, for the holder of the fence the call names.
       description: >-
@@ -633,6 +724,7 @@ paths:
       - $ref: '#/components/parameters/Key'
     get:
       operationId: getRecord
+      x-kapi-criticality: critical
       tags: [coordination]
       summary: Returns a record of the lease.
       responses:
@@ -650,6 +742,7 @@ paths:
           $ref: '#/components/responses/Unavailable'
     put:
       operationId: putRecord
+      x-kapi-criticality: critical
       tags: [coordination]
       summary: Writes a record of the lease while the fence the call names still holds it.
       requestBody:
@@ -671,6 +764,7 @@ paths:
           $ref: '#/components/responses/Unavailable'
     delete:
       operationId: deleteRecord
+      x-kapi-criticality: critical
       tags: [coordination]
       summary: Removes a record of the lease while the fence the call names still holds it.
       parameters:
@@ -684,8 +778,726 @@ paths:
           $ref: '#/components/responses/Fenced'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /control-plane/rollouts:
+    get:
+      operationId: listRollouts
+      x-kapi-criticality: critical
+      tags: [rollouts]
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Continue'
+      summary: Lists every Rollout with the revision it was read at.
+      responses:
+        '200':
+          description: The Rollouts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RolloutList'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '410':
+          $ref: '#/components/responses/Expired'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /control-plane/rollouts/watch:
+    get:
+      operationId: watchRollouts
+      x-kapi-criticality: critical
+      tags: [rollouts]
+      summary: Sends every change of the Rollouts after a revision.
+      description: >-
+        Sends every change after the revision as server-sent events, from the next change without one. A list followed
+        by a watch from its revision sees every change. The stream ends with an event of the type cancelled when the
+        control plane refuses or ends the watch, such as for a compacted revision; the caller lists again then.
+      parameters:
+        - name: resourceVersion
+          in: query
+          schema:
+            $ref: '#/components/schemas/ResourceVersion'
+      responses:
+        '200':
+          description: The changes.
+          content:
+            text/event-stream:
+              itemSchema:
+                $ref: '#/components/schemas/RolloutEvent'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '429':
+          $ref: '#/components/responses/TooMany'
+  /control-plane/rollouts/{name}:
+    parameters:
+      - $ref: '#/components/parameters/Name'
+    get:
+      operationId: getRollout
+      x-kapi-criticality: critical
+      tags: [rollouts]
+      summary: Returns one Rollout.
+      responses:
+        '200':
+          description: The Rollout.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rollout'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    put:
+      operationId: putRollout
+      x-kapi-criticality: critical
+      tags: [rollouts]
+      summary: Creates the Rollout, or replaces it when its resource version is the current one.
+      description: >-
+        Without a resource version the Rollout is created and the call fails with a conflict when it exists; with one it
+        replaces the Rollout of exactly that version.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Rollout'
+      responses:
+        '200':
+          description: The Rollout as it was written, with its new resource version.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rollout'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    delete:
+      operationId: deleteRollout
+      x-kapi-criticality: critical
+      tags: [rollouts]
+      summary: Deletes the Rollout, only of the given resource version when one is named.
+      parameters:
+        - name: resourceVersion
+          in: query
+          schema:
+            $ref: '#/components/schemas/ResourceVersion'
+      responses:
+        '204':
+          description: The Rollout was deleted.
+        '403':
+          $ref: '#/components/responses/Denied'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /control-plane/rollouts/{name}/pause:
+    parameters:
+      - $ref: '#/components/parameters/Name'
+    post:
+      operationId: pauseRollout
+      x-kapi-criticality: critical
+      tags: [rollouts]
+      summary: Holds the rollout at its current step; the judge leaves it alone until it resumes.
+      description: >-
+        Needs the verb pause on rollouts. Answers with a conflict when the rollout is not in a phase the action
+        applies to.
+      responses:
+        '200':
+          description: The Rollout as it was written.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rollout'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /control-plane/rollouts/{name}/resume:
+    parameters:
+      - $ref: '#/components/parameters/Name'
+    post:
+      operationId: resumeRollout
+      x-kapi-criticality: critical
+      tags: [rollouts]
+      summary: Lets a paused rollout progress again from its current step.
+      description: >-
+        Needs the verb resume on rollouts. Answers with a conflict when the rollout is not in a phase the action
+        applies to.
+      responses:
+        '200':
+          description: The Rollout as it was written.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rollout'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /control-plane/rollouts/{name}/abort:
+    parameters:
+      - $ref: '#/components/parameters/Name'
+    post:
+      operationId: abortRollout
+      x-kapi-criticality: critical
+      tags: [rollouts]
+      summary: Falls back to the stable version at once.
+      description: >-
+        Needs the verb abort on rollouts. Answers with a conflict when the rollout is not in a phase the action
+        applies to.
+      responses:
+        '200':
+          description: The Rollout as it was written.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rollout'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /control-plane/rollouts/{name}/promote:
+    parameters:
+      - $ref: '#/components/parameters/Name'
+    post:
+      operationId: promoteRollout
+      x-kapi-criticality: critical
+      tags: [rollouts]
+      summary: Gives the canary every call at once and ends the rollout.
+      description: >-
+        Needs the verb promote on rollouts. Answers with a conflict when the rollout is not in a phase the action
+        applies to.
+      responses:
+        '200':
+          description: The Rollout as it was written.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rollout'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /control-plane/configs:
+    get:
+      operationId: listConfigs
+      x-kapi-criticality: critical
+      tags: [configs]
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Continue'
+      summary: Lists every Config with the revision it was read at.
+      responses:
+        '200':
+          description: The Configs.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfigList'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '410':
+          $ref: '#/components/responses/Expired'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /control-plane/configs/watch:
+    get:
+      operationId: watchConfigs
+      x-kapi-criticality: critical
+      tags: [configs]
+      summary: Sends every change of the Configs after a revision.
+      description: >-
+        Sends every change after the revision as server-sent events, from the next change without one. A list followed
+        by a watch from its revision sees every change. The stream ends with an event of the type cancelled when the
+        control plane refuses or ends the watch, such as for a compacted revision; the caller lists again then.
+      parameters:
+        - name: resourceVersion
+          in: query
+          schema:
+            $ref: '#/components/schemas/ResourceVersion'
+      responses:
+        '200':
+          description: The changes.
+          content:
+            text/event-stream:
+              itemSchema:
+                $ref: '#/components/schemas/ConfigEvent'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '429':
+          $ref: '#/components/responses/TooMany'
+  /control-plane/configs/{name}:
+    parameters:
+      - $ref: '#/components/parameters/Name'
+    get:
+      operationId: getConfig
+      x-kapi-criticality: critical
+      tags: [configs]
+      summary: Returns one Config.
+      responses:
+        '200':
+          description: The Config.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Config'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    put:
+      operationId: putConfig
+      x-kapi-criticality: critical
+      tags: [configs]
+      summary: Creates the Config, or replaces it when its resource version is the current one.
+      description: >-
+        Without a resource version the Config is created and the call fails with a conflict when it exists; with one it
+        replaces the Config of exactly that version.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Config'
+      responses:
+        '200':
+          description: The Config as it was written, with its new resource version.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Config'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    delete:
+      operationId: deleteConfig
+      x-kapi-criticality: critical
+      tags: [configs]
+      summary: Deletes the Config, only of the given resource version when one is named.
+      parameters:
+        - name: resourceVersion
+          in: query
+          schema:
+            $ref: '#/components/schemas/ResourceVersion'
+      responses:
+        '204':
+          description: The Config was deleted.
+        '403':
+          $ref: '#/components/responses/Denied'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /control-plane/flags:
+    get:
+      operationId: listFlags
+      x-kapi-criticality: critical
+      tags: [flags]
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Continue'
+      summary: Lists every Flag with the revision it was read at.
+      responses:
+        '200':
+          description: The Flags.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlagList'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '410':
+          $ref: '#/components/responses/Expired'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /control-plane/flags/watch:
+    get:
+      operationId: watchFlags
+      x-kapi-criticality: critical
+      tags: [flags]
+      summary: Sends every change of the Flags after a revision.
+      description: >-
+        Sends every change after the revision as server-sent events, from the next change without one. A list followed
+        by a watch from its revision sees every change. The stream ends with an event of the type cancelled when the
+        control plane refuses or ends the watch, such as for a compacted revision; the caller lists again then.
+      parameters:
+        - name: resourceVersion
+          in: query
+          schema:
+            $ref: '#/components/schemas/ResourceVersion'
+      responses:
+        '200':
+          description: The changes.
+          content:
+            text/event-stream:
+              itemSchema:
+                $ref: '#/components/schemas/FlagEvent'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '429':
+          $ref: '#/components/responses/TooMany'
+  /control-plane/flags/{name}:
+    parameters:
+      - $ref: '#/components/parameters/Name'
+    get:
+      operationId: getFlag
+      x-kapi-criticality: critical
+      tags: [flags]
+      summary: Returns one Flag.
+      responses:
+        '200':
+          description: The Flag.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Flag'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    put:
+      operationId: putFlag
+      x-kapi-criticality: critical
+      tags: [flags]
+      summary: Creates the Flag, or replaces it when its resource version is the current one.
+      description: >-
+        Without a resource version the Flag is created and the call fails with a conflict when it exists; with one it
+        replaces the Flag of exactly that version.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Flag'
+      responses:
+        '200':
+          description: The Flag as it was written, with its new resource version.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Flag'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    delete:
+      operationId: deleteFlag
+      x-kapi-criticality: critical
+      tags: [flags]
+      summary: Deletes the Flag, only of the given resource version when one is named.
+      parameters:
+        - name: resourceVersion
+          in: query
+          schema:
+            $ref: '#/components/schemas/ResourceVersion'
+      responses:
+        '204':
+          description: The Flag was deleted.
+        '403':
+          $ref: '#/components/responses/Denied'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /control-plane/trustbundles:
+    get:
+      operationId: listTrustBundles
+      x-kapi-criticality: critical
+      tags: [federation]
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Continue'
+      summary: Lists every TrustBundle with the revision it was read at.
+      responses:
+        '200':
+          description: The TrustBundles.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrustBundleList'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '410':
+          $ref: '#/components/responses/Expired'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /control-plane/trustbundles/watch:
+    get:
+      operationId: watchTrustBundles
+      x-kapi-criticality: critical
+      tags: [federation]
+      summary: Sends every change of the TrustBundles after a revision.
+      description: >-
+        Sends every change after the revision as server-sent events, from the next change without one. A list followed
+        by a watch from its revision sees every change. The stream ends with an event of the type cancelled when the
+        control plane refuses or ends the watch, such as for a compacted revision; the caller lists again then.
+      parameters:
+        - name: resourceVersion
+          in: query
+          schema:
+            $ref: '#/components/schemas/ResourceVersion'
+      responses:
+        '200':
+          description: The changes.
+          content:
+            text/event-stream:
+              itemSchema:
+                $ref: '#/components/schemas/TrustBundleEvent'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '429':
+          $ref: '#/components/responses/TooMany'
+  /control-plane/trustbundles/{name}:
+    parameters:
+      - $ref: '#/components/parameters/Name'
+    get:
+      operationId: getTrustBundle
+      x-kapi-criticality: critical
+      tags: [federation]
+      summary: Returns one TrustBundle.
+      responses:
+        '200':
+          description: The TrustBundle.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrustBundle'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    put:
+      operationId: putTrustBundle
+      x-kapi-criticality: critical
+      tags: [federation]
+      summary: Creates the TrustBundle, or replaces it when its resource version is the current one.
+      description: >-
+        Without a resource version the TrustBundle is created and the call fails with a conflict when it exists; with one it
+        replaces the TrustBundle of exactly that version.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrustBundle'
+      responses:
+        '200':
+          description: The TrustBundle as it was written, with its new resource version.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrustBundle'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    delete:
+      operationId: deleteTrustBundle
+      x-kapi-criticality: critical
+      tags: [federation]
+      summary: Deletes the TrustBundle, only of the given resource version when one is named.
+      parameters:
+        - name: resourceVersion
+          in: query
+          schema:
+            $ref: '#/components/schemas/ResourceVersion'
+      responses:
+        '204':
+          description: The TrustBundle was deleted.
+        '403':
+          $ref: '#/components/responses/Denied'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /control-plane/peerings:
+    get:
+      operationId: listPeerings
+      x-kapi-criticality: critical
+      tags: [federation]
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Continue'
+      summary: Lists every Peering with the revision it was read at.
+      responses:
+        '200':
+          description: The Peerings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PeeringList'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '410':
+          $ref: '#/components/responses/Expired'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /control-plane/peerings/watch:
+    get:
+      operationId: watchPeerings
+      x-kapi-criticality: critical
+      tags: [federation]
+      summary: Sends every change of the Peerings after a revision.
+      description: >-
+        Sends every change after the revision as server-sent events, from the next change without one. A list followed
+        by a watch from its revision sees every change. The stream ends with an event of the type cancelled when the
+        control plane refuses or ends the watch, such as for a compacted revision; the caller lists again then.
+      parameters:
+        - name: resourceVersion
+          in: query
+          schema:
+            $ref: '#/components/schemas/ResourceVersion'
+      responses:
+        '200':
+          description: The changes.
+          content:
+            text/event-stream:
+              itemSchema:
+                $ref: '#/components/schemas/PeeringEvent'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '429':
+          $ref: '#/components/responses/TooMany'
+  /control-plane/peerings/{name}:
+    parameters:
+      - $ref: '#/components/parameters/Name'
+    get:
+      operationId: getPeering
+      x-kapi-criticality: critical
+      tags: [federation]
+      summary: Returns one Peering.
+      responses:
+        '200':
+          description: The Peering.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Peering'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    put:
+      operationId: putPeering
+      x-kapi-criticality: critical
+      tags: [federation]
+      summary: Creates the Peering, or replaces it when its resource version is the current one.
+      description: >-
+        Without a resource version the Peering is created and the call fails with a conflict when it exists; with one it
+        replaces the Peering of exactly that version.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Peering'
+      responses:
+        '200':
+          description: The Peering as it was written, with its new resource version.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Peering'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    delete:
+      operationId: deletePeering
+      x-kapi-criticality: critical
+      tags: [federation]
+      summary: Deletes the Peering, only of the given resource version when one is named.
+      parameters:
+        - name: resourceVersion
+          in: query
+          schema:
+            $ref: '#/components/schemas/ResourceVersion'
+      responses:
+        '204':
+          description: The Peering was deleted.
+        '403':
+          $ref: '#/components/responses/Denied'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
 components:
   parameters:
+    Limit:
+      name: limit
+      in: query
+      description: The most items of one page; every item when it is not given.
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 10000
+    Continue:
+      name: continue
+      in: query
+      description: >-
+        The token of the previous page; the next page is read at the same revision, and the call answers 410 once the
+        control plane no longer holds that revision, so that the caller lists again from the start.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 512
     Name:
       name: name
       in: path
@@ -711,6 +1523,23 @@ components:
       schema:
         $ref: '#/components/schemas/Fence'
   responses:
+    Expired:
+      description: The page the continue token names is no longer held; the caller lists again from the start.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    TooMany:
+      description: The caller holds as many watches on this instance of the control plane as it may.
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
     Fenced:
       description: The fence the call names no longer holds the lease.
       content:
@@ -896,6 +1725,16 @@ components:
           minLength: 1
           maxLength: 255
           description: The host it runs on, so that a caller on the same host prefers IPC.
+    Version:
+      type: string
+      minLength: 1
+      maxLength: 128
+    Weight:
+      type: integer
+      format: int32
+      minimum: 1
+      maximum: 128
+      description: The share of calls an instance takes relative to the other instances of its service.
     InstanceSpec:
       type: object
       required: [service, version, endpoint]
@@ -904,11 +1743,25 @@ components:
         service:
           $ref: '#/components/schemas/Name'
         version:
-          type: string
-          minLength: 1
-          maxLength: 128
+          $ref: '#/components/schemas/Version'
         endpoint:
           $ref: '#/components/schemas/Endpoint'
+        zone:
+          $ref: '#/components/schemas/Name'
+        weight:
+          $ref: '#/components/schemas/Weight'
+    Locality:
+      type: object
+      required: [cell, region]
+      additionalProperties: false
+      description: Where an instance runs. The control plane sets the cell and the region; the zone is the claim of the instance, checked against the zones of the control plane.
+      properties:
+        cell:
+          $ref: '#/components/schemas/Name'
+        region:
+          $ref: '#/components/schemas/Name'
+        zone:
+          $ref: '#/components/schemas/Name'
     InstanceStatus:
       type: object
       required: [ready]
@@ -916,6 +1769,11 @@ components:
       properties:
         ready:
           type: boolean
+        terminating:
+          type: boolean
+          description: The instance stops; it is removed from the endpoint slices at once.
+        locality:
+          $ref: '#/components/schemas/Locality'
     Instance:
       type: object
       required: [metadata, spec, status]
@@ -935,25 +1793,332 @@ components:
           format: int32
           minimum: 2
           maximum: 300
+    Conditions:
+      type: object
+      required: [serving, stale]
+      additionalProperties: false
+      properties:
+        serving:
+          type: boolean
+          description: Whether the instance takes calls.
+        stale:
+          type: boolean
+          description: The control plane lost the instance and keeps it for a while, so that a caller uses it only when too few others are left.
+        staleSince:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The milliseconds since the epoch at which the control plane lost the instance.
+    SliceEndpoint:
+      type: object
+      required: [instance, conditions]
+      additionalProperties: false
+      description: One instance of a service in an endpoint slice, as the mesh and the same host reach it.
+      properties:
+        instance:
+          $ref: '#/components/schemas/Name'
+        mesh:
+          $ref: '#/components/schemas/MeshEndpoint'
+        ipc:
+          type: string
+          minLength: 1
+          maxLength: 255
+        host:
+          type: string
+          minLength: 1
+          maxLength: 255
+        version:
+          $ref: '#/components/schemas/Version'
+        zone:
+          $ref: '#/components/schemas/Name'
+        weight:
+          $ref: '#/components/schemas/Weight'
+        conditions:
+          $ref: '#/components/schemas/Conditions'
+    Origin:
+      type: object
+      required: [cell, region]
+      additionalProperties: false
+      properties:
+        cell:
+          $ref: '#/components/schemas/Name'
+        region:
+          $ref: '#/components/schemas/Name'
     EndpointSlice:
       type: object
-      required: [metadata, endpoints]
+      required: [metadata, service, origin, endpoints]
       additionalProperties: false
-      description: The ready instances of the service the slice is named after.
+      description: >-
+        A part of the instances of a service; a service has one or more slices, each named after the service, a digest
+        of its cell and the service, and its index.
       properties:
         metadata:
           $ref: '#/components/schemas/Metadata'
+        service:
+          $ref: '#/components/schemas/Name'
+        origin:
+          $ref: '#/components/schemas/Origin'
         endpoints:
           type: array
           maxItems: 1024
           items:
-            $ref: '#/components/schemas/Endpoint'
+            $ref: '#/components/schemas/SliceEndpoint'
+        split:
+          $ref: '#/components/schemas/Split'
+    Split:
+      type: object
+      required: [canary, weight]
+      additionalProperties: false
+      description: The share of the calls to a service that go to the instances of the version of its rollout.
+      properties:
+        canary:
+          $ref: '#/components/schemas/Version'
+        weight:
+          $ref: '#/components/schemas/BasisPoints'
+        zones:
+          type: array
+          maxItems: 64
+          description: The zones whose callers take the share; none means every zone, the others send no call to it.
+          items:
+            $ref: '#/components/schemas/Name'
+    BasisPoints:
+      type: integer
+      format: int32
+      minimum: 0
+      maximum: 10000
+      description: A share in hundredths of a percent.
+    Signals:
+      type: object
+      required: [requests, errors]
+      additionalProperties: false
+      description: The calls an instance served since it started and the ones it answered with a server error.
+      properties:
+        requests:
+          type: integer
+          format: int64
+          minimum: 0
+        errors:
+          type: integer
+          format: int64
+          minimum: 0
+        latencyBounds:
+          type: array
+          maxItems: 24
+          description: The upper bounds in seconds of the buckets of the times the instance took to serve its calls.
+          items:
+            type: number
+            format: double
+        latencyCounts:
+          type: array
+          maxItems: 25
+          description: The calls in each bucket of the bounds since the instance started, the last one above them.
+          items:
+            type: integer
+            format: int64
+            minimum: 0
+        applied:
+          type: array
+          maxItems: 64
+          description: Whether the instance applied the latest patch of each config of its service it received.
+          items:
+            $ref: '#/components/schemas/Acknowledgement'
+    Acknowledgement:
+      type: object
+      required: [config, generation, applied]
+      additionalProperties: false
+      properties:
+        config:
+          $ref: '#/components/schemas/Name'
+        generation:
+          type: integer
+          format: int64
+          minimum: 0
+        applied:
+          type: boolean
+          description: True when the instance applied the patch, false when its section refused it.
+    Rollout:
+      type: object
+      required: [metadata, service, canary, steps]
+      additionalProperties: false
+      description: >-
+        The rollout of a version of a service: the calls go to it by the weights of the steps, each held for its pause,
+        while its share of server errors rises by no more than the analysis allows; otherwise the rollout falls back.
+      properties:
+        metadata:
+          $ref: '#/components/schemas/Metadata'
+        service:
+          $ref: '#/components/schemas/Name'
+        canary:
+          $ref: '#/components/schemas/Version'
+        steps:
+          type: array
+          minItems: 1
+          maxItems: 16
+          items:
+            $ref: '#/components/schemas/RolloutStep'
+        analysis:
+          $ref: '#/components/schemas/RolloutAnalysis'
+        status:
+          $ref: '#/components/schemas/RolloutStatus'
+    RolloutStep:
+      type: object
+      required: [weight]
+      additionalProperties: false
+      properties:
+        weight:
+          $ref: '#/components/schemas/BasisPoints'
+        pauseSeconds:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 86400
+          default: 0
+        zones:
+          type: array
+          maxItems: 64
+          description: The zones whose callers send the weight of the step to the canary; none means every zone.
+          items:
+            $ref: '#/components/schemas/Name'
+    RolloutAnalysis:
+      type: object
+      additionalProperties: false
+      properties:
+        intervalSeconds:
+          type: integer
+          format: int32
+          minimum: 10
+          maximum: 3600
+          default: 60
+        minRequests:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 1000000000
+          default: 100
+        maxErrorIncrease:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+          default: 0.005
+        failureLimit:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 16
+          default: 2
+        inconclusiveLimit:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 64
+          default: 5
+          description: The intervals in a row without enough calls after which the rollout falls back.
+        objective:
+          type: number
+          format: double
+          minimum: 0.5
+          maximum: 0.99999
+          default: 0.999
+          description: The share of calls the service answers without a server error; a canary that burns its budget
+            more than 14.4 times as fast fails the interval.
+        confidence:
+          type: number
+          format: double
+          minimum: 0.5
+          maximum: 0.9999
+          default: 0.99
+          description: How sure a one-sided two-proportion z-test must be that the canary fails more often.
+        latencyPercentile:
+          type: number
+          format: double
+          minimum: 0.5
+          maximum: 0.999
+          default: 0.99
+        maxLatencyIncrease:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 10
+          default: 0.2
+          description: How much slower at the percentile the canary may be than the stable version, as a fraction.
+    RolloutStatus:
+      type: object
+      required: [phase, step, weight]
+      additionalProperties: false
+      description: Where the rollout stands; written by the control plane only.
+      properties:
+        phase:
+          $ref: '#/components/schemas/RolloutPhase'
+        step:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 16
+        weight:
+          $ref: '#/components/schemas/BasisPoints'
+        failures:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 16
+          default: 0
+        inconclusive:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 64
+          default: 0
+        analyses:
+          type: array
+          maxItems: 32
+          description: The latest judgements of the intervals, the newest last.
+          items:
+            $ref: '#/components/schemas/RolloutAnalysisResult'
+    RolloutAnalysisResult:
+      type: object
+      required: [at, verdict, canaryRequests, canaryErrors, stableRequests, stableErrors]
+      additionalProperties: false
+      properties:
+        at:
+          type: integer
+          format: int64
+          minimum: 0
+          description: When the interval was judged, in milliseconds since the epoch.
+        verdict:
+          type: string
+          enum: [advanced, held, failed, inconclusive]
+        canaryRequests:
+          type: integer
+          format: int64
+          minimum: 0
+        canaryErrors:
+          type: integer
+          format: int64
+          minimum: 0
+        stableRequests:
+          type: integer
+          format: int64
+          minimum: 0
+        stableErrors:
+          type: integer
+          format: int64
+          minimum: 0
+        canaryLatency:
+          type: number
+          format: double
+        stableLatency:
+          type: number
+          format: double
+    RolloutPhase:
+      type: string
+      enum: [progressing, paused, promoted, rolledback]
     Kind:
       type: string
-      enum: [instances, endpointslices, roles, rolebindings, accesspolicies]
+      enum: [instances, endpointslices, roles, rolebindings, accesspolicies, rollouts, configs, flags, trustbundles, peerings]
     Verb:
       type: string
-      enum: [get, list, watch, put, delete]
+      enum: [get, list, watch, put, delete, pause, resume, abort, promote]
     Rule:
       type: object
       required: [kinds, verbs]
@@ -962,14 +2127,14 @@ components:
         kinds:
           type: array
           minItems: 1
-          maxItems: 5
+          maxItems: 16
           uniqueItems: true
           items:
             $ref: '#/components/schemas/Kind'
         verbs:
           type: array
           minItems: 1
-          maxItems: 5
+          maxItems: 16
           uniqueItems: true
           items:
             $ref: '#/components/schemas/Verb'
@@ -1020,6 +2185,14 @@ components:
           maxItems: 256
           items:
             $ref: '#/components/schemas/Name'
+        cells:
+          type: array
+          maxItems: 64
+          description: >-
+            The other cells whose instances of the sources may call the target as well, by the cells of the trust
+            bundles of their trust domains; none means the cell of the target only, which always may.
+          items:
+            $ref: '#/components/schemas/Name'
         operations:
           type: array
           maxItems: 256
@@ -1029,7 +2202,7 @@ components:
             maxLength: 128
     EventType:
       type: string
-      enum: [put, deleted, cancelled]
+      enum: [put, deleted, cancelled, bookmark]
     InstanceList:
       type: object
       required: [items, resourceVersion]
@@ -1040,6 +2213,10 @@ components:
           maxItems: 10000
           items:
             $ref: '#/components/schemas/Instance'
+        continue:
+          type: string
+          maxLength: 512
+          description: The token of the next page, absent on the last page.
         resourceVersion:
           type: integer
           format: int64
@@ -1070,6 +2247,10 @@ components:
           maxItems: 10000
           items:
             $ref: '#/components/schemas/EndpointSlice'
+        continue:
+          type: string
+          maxLength: 512
+          description: The token of the next page, absent on the last page.
         resourceVersion:
           type: integer
           format: int64
@@ -1100,6 +2281,10 @@ components:
           maxItems: 10000
           items:
             $ref: '#/components/schemas/Role'
+        continue:
+          type: string
+          maxLength: 512
+          description: The token of the next page, absent on the last page.
         resourceVersion:
           type: integer
           format: int64
@@ -1130,6 +2315,10 @@ components:
           maxItems: 10000
           items:
             $ref: '#/components/schemas/RoleBinding'
+        continue:
+          type: string
+          maxLength: 512
+          description: The token of the next page, absent on the last page.
         resourceVersion:
           type: integer
           format: int64
@@ -1160,6 +2349,10 @@ components:
           maxItems: 10000
           items:
             $ref: '#/components/schemas/AccessPolicy'
+        continue:
+          type: string
+          maxLength: 512
+          description: The token of the next page, absent on the last page.
         resourceVersion:
           type: integer
           format: int64
@@ -1182,7 +2375,7 @@ components:
           $ref: '#/components/schemas/AccessPolicy'
     ErrorCode:
       type: string
-      enum: [invalid, denied, missing, conflict, fenced, indeterminate, unavailable]
+      enum: [invalid, denied, missing, conflict, fenced, indeterminate, unavailable, expired, exhausted]
     Error:
       type: object
       required: [code]
@@ -1191,3 +2384,401 @@ components:
       properties:
         code:
           $ref: '#/components/schemas/ErrorCode'
+    RolloutList:
+      type: object
+      required: [items, resourceVersion]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          maxItems: 10000
+          items:
+            $ref: '#/components/schemas/Rollout'
+        continue:
+          type: string
+          maxLength: 512
+          description: The token of the next page, absent on the last page.
+        resourceVersion:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The revision of etcd the list was read at; a watch from it sees every later change.
+    RolloutEvent:
+      type: object
+      required: [type, resourceVersion]
+      additionalProperties: false
+      properties:
+        type:
+          $ref: '#/components/schemas/EventType'
+        resourceVersion:
+          type: integer
+          format: int64
+          minimum: 0
+        name:
+          $ref: '#/components/schemas/Name'
+        resource:
+          $ref: '#/components/schemas/Rollout'
+    ConfigList:
+      type: object
+      required: [items, resourceVersion]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          maxItems: 10000
+          items:
+            $ref: '#/components/schemas/Config'
+        continue:
+          type: string
+          maxLength: 512
+          description: The token of the next page, absent on the last page.
+        resourceVersion:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The revision of etcd the list was read at; a watch from it sees every later change.
+    ConfigEvent:
+      type: object
+      required: [type, resourceVersion]
+      additionalProperties: false
+      properties:
+        type:
+          $ref: '#/components/schemas/EventType'
+        resourceVersion:
+          type: integer
+          format: int64
+          minimum: 0
+        name:
+          $ref: '#/components/schemas/Name'
+        resource:
+          $ref: '#/components/schemas/Config'
+    FlagList:
+      type: object
+      required: [items, resourceVersion]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          maxItems: 10000
+          items:
+            $ref: '#/components/schemas/Flag'
+        continue:
+          type: string
+          maxLength: 512
+          description: The token of the next page, absent on the last page.
+        resourceVersion:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The revision of etcd the list was read at; a watch from it sees every later change.
+    FlagEvent:
+      type: object
+      required: [type, resourceVersion]
+      additionalProperties: false
+      properties:
+        type:
+          $ref: '#/components/schemas/EventType'
+        resourceVersion:
+          type: integer
+          format: int64
+          minimum: 0
+        name:
+          $ref: '#/components/schemas/Name'
+        resource:
+          $ref: '#/components/schemas/Flag'
+    Flag:
+      type: object
+      required: [metadata, service, flag, rules]
+      additionalProperties: false
+      description: >-
+        The rules of one feature flag of every instance of a service: the first rule whose versions, cells, regions
+        and zones name the instance and whose share draws it chooses the value, the fallback applies when none does,
+        and the default the service declared when there is no fallback either.
+      properties:
+        metadata:
+          $ref: '#/components/schemas/Metadata'
+        service:
+          $ref: '#/components/schemas/Name'
+        flag:
+          $ref: '#/components/schemas/Name'
+        salt:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: What the shares of the rules are drawn with; the name of the resource when none is given.
+        rules:
+          type: array
+          maxItems: 32
+          items:
+            $ref: '#/components/schemas/FlagRule'
+        fallback:
+          $ref: '#/components/schemas/FlagValue'
+    FlagValue:
+      type: string
+      minLength: 1
+      maxLength: 256
+      description: The value of a flag, read by its kind, such as true, 42 or a variant.
+    FlagRule:
+      type: object
+      required: [value]
+      additionalProperties: false
+      properties:
+        value:
+          $ref: '#/components/schemas/FlagValue'
+        versions:
+          type: array
+          maxItems: 16
+          items:
+            type: string
+            minLength: 1
+            maxLength: 64
+        cells:
+          type: array
+          maxItems: 64
+          items:
+            $ref: '#/components/schemas/Name'
+        regions:
+          type: array
+          maxItems: 64
+          items:
+            $ref: '#/components/schemas/Name'
+        zones:
+          type: array
+          maxItems: 64
+          items:
+            $ref: '#/components/schemas/Name'
+        basisPoints:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 10000
+          default: 10000
+          description: The share of the buckets the rule applies to, in basis points.
+        bucket:
+          type: string
+          enum: [instance, subject]
+          default: instance
+          description: Whether the share is drawn by the instance or by the subject of an evaluation.
+    Config:
+      type: object
+      required: [metadata, service, section, patch]
+      additionalProperties: false
+      description: >-
+        A merge patch of one section of the configuration of every instance of a service, applied over the
+        configuration the instance started with; a value the section does not allow keeps the last good one, and a
+        patch that reaches a secret is refused.
+      properties:
+        metadata:
+          $ref: '#/components/schemas/Metadata'
+        service:
+          $ref: '#/components/schemas/Name'
+        section:
+          $ref: '#/components/schemas/Name'
+        patch:
+          type: object
+          maxProperties: 1024
+        staged:
+          $ref: '#/components/schemas/Staging'
+        status:
+          $ref: '#/components/schemas/StagingStatus'
+    Staging:
+      type: object
+      required: [steps]
+      additionalProperties: false
+      description: >-
+        Applies the patch first to one instance, then to the shares of the steps, each held for the interval and
+        reached only when every instance it covers applied the patch; a refusal by any instance falls back to the
+        patch the service had before.
+      properties:
+        steps:
+          type: array
+          minItems: 1
+          maxItems: 16
+          items:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 10000
+        intervalSeconds:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 3600
+          default: 60
+    StagingStatus:
+      type: object
+      required: [phase, generation, step]
+      additionalProperties: false
+      description: The progress of a staged patch, written by the control plane only.
+      properties:
+        phase:
+          type: string
+          enum: [progressing, promoted, rolledBack]
+        generation:
+          type: integer
+          format: int64
+          minimum: 0
+        step:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 16
+        basisPoints:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 10000
+        canary:
+          $ref: '#/components/schemas/Name'
+        since:
+          type: integer
+          format: int64
+          minimum: 0
+          description: When the step began, in milliseconds since the epoch.
+        stable:
+          type: object
+          maxProperties: 1024
+          description: The patch the service had before; none means the configuration it started with.
+    TrustBundleList:
+      type: object
+      required: [items, resourceVersion]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          maxItems: 10000
+          items:
+            $ref: '#/components/schemas/TrustBundle'
+        continue:
+          type: string
+          maxLength: 512
+          description: The token of the next page, absent on the last page.
+        resourceVersion:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The revision of etcd the list was read at; a watch from it sees every later change.
+    TrustBundleEvent:
+      type: object
+      required: [type, resourceVersion]
+      additionalProperties: false
+      properties:
+        type:
+          $ref: '#/components/schemas/EventType'
+        resourceVersion:
+          type: integer
+          format: int64
+          minimum: 0
+        name:
+          $ref: '#/components/schemas/Name'
+        resource:
+          $ref: '#/components/schemas/TrustBundle'
+    PeeringList:
+      type: object
+      required: [items, resourceVersion]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          maxItems: 10000
+          items:
+            $ref: '#/components/schemas/Peering'
+        continue:
+          type: string
+          maxLength: 512
+          description: The token of the next page, absent on the last page.
+        resourceVersion:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The revision of etcd the list was read at; a watch from it sees every later change.
+    PeeringEvent:
+      type: object
+      required: [type, resourceVersion]
+      additionalProperties: false
+      properties:
+        type:
+          $ref: '#/components/schemas/EventType'
+        resourceVersion:
+          type: integer
+          format: int64
+          minimum: 0
+        name:
+          $ref: '#/components/schemas/Name'
+        resource:
+          $ref: '#/components/schemas/Peering'
+    TrustDomain:
+      type: string
+      minLength: 1
+      maxLength: 255
+      pattern: '^[a-z0-9._-]+$'
+      description: The trust domain of a cell, the host of its SPIFFE ids.
+    TrustBundle:
+      type: object
+      required: [metadata, cell, trustDomain, certificates, sequence]
+      additionalProperties: false
+      description: >-
+        The certification authorities of another cell, which its instances chain to; accepted only when each one
+        chains to an offline root of this cell, is constrained to exactly the trust domain of the bundle and carries a
+        sequence higher than the one stored.
+      properties:
+        metadata:
+          $ref: '#/components/schemas/Metadata'
+        cell:
+          $ref: '#/components/schemas/Name'
+        region:
+          $ref: '#/components/schemas/Name'
+        trustDomain:
+          $ref: '#/components/schemas/TrustDomain'
+        certificates:
+          type: array
+          minItems: 1
+          maxItems: 8
+          items:
+            type: string
+            minLength: 1
+            maxLength: 16384
+        sequence:
+          type: integer
+          format: int64
+          minimum: 0
+    Peering:
+      type: object
+      required: [metadata, cell, trustDomain, authority, controlPlane, imports]
+      additionalProperties: false
+      description: >-
+        Another cell this cell imports services from. The leader fetches its trust bundle from its authority and the
+        endpoint slices of the imported services from its control plane, through the targets of the clients the
+        application declares; imported endpoints turn stale after half of the time to live and are removed after it.
+      properties:
+        metadata:
+          $ref: '#/components/schemas/Metadata'
+        cell:
+          $ref: '#/components/schemas/Name'
+        region:
+          $ref: '#/components/schemas/Name'
+        trustDomain:
+          $ref: '#/components/schemas/TrustDomain'
+        authority:
+          $ref: '#/components/schemas/Name'
+        controlPlane:
+          $ref: '#/components/schemas/Name'
+        imports:
+          type: array
+          maxItems: 1024
+          items:
+            $ref: '#/components/schemas/Name'
+        exports:
+          type: array
+          maxItems: 1024
+          description: >-
+            The services of this cell whose endpoint slices the control plane of the peer may list; none means none,
+            so that nothing is exported unless it is named.
+          items:
+            $ref: '#/components/schemas/Name'
+        importTtlSeconds:
+          type: integer
+          format: int32
+          minimum: 10
+          maximum: 86400
+          default: 300

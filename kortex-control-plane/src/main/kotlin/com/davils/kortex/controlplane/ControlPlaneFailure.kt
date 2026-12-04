@@ -77,4 +77,23 @@ public sealed interface ControlPlaneFailure {
     public object Unavailable : ControlPlaneFailure {
         override fun toString(): String = "Unavailable"
     }
+
+    /**
+     * The page a continue token names is no longer held, such as after a minute or once too many lists were paged;
+     * the caller lists again from the start.
+     *
+     * @since 1.0.0
+     */
+    public object Expired : ControlPlaneFailure {
+        override fun toString(): String = "Expired"
+    }
+
+    /**
+     * The caller holds as many watches on this instance of the control plane as it may; it tries again later.
+     *
+     * @since 1.0.0
+     */
+    public object Exhausted : ControlPlaneFailure {
+        override fun toString(): String = "Exhausted"
+    }
 }

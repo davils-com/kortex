@@ -1,0 +1,171 @@
+/*
+ * Copyright 2026 Davils
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.davils.kortex.controlplane.internal.controller
+
+import com.davils.kore.core.outcome.getOrNull
+import com.davils.kortex.controlplane.api.model.ControlPlaneConditions
+import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSlice
+import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
+import com.davils.kortex.controlplane.api.model.ControlPlaneOrigin
+import com.davils.kortex.controlplane.api.model.ControlPlaneSliceEndpoint
+import com.davils.kortex.controlplane.fixture.ORDERS
+import com.davils.kortex.controlplane.fixture.Ticking
+import com.davils.kortex.controlplane.fixture.instanceOf
+import com.davils.kortex.controlplane.fixture.withParts
+import com.davils.kortex.controlplane.internal.api.Parts
+import com.davils.kortex.controlplane.internal.registry.Fence
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlinx.io.bytestring.encodeToByteString
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+
+private const val CELL: String = "default"
+private const val OTHER_CELL: String = "other"
+private const val ELSEWHERE: String = "orders-elsewhere"
+
+private val origin: ControlPlaneOrigin = ControlPlaneOrigin(cell = CELL, region = CELL)
+private val names: List<String> = listOf("a", "b", "c", "d")
+
+private suspend fun fenceOf(parts: Parts): Fence {
+    val key = "/kortex/test/fence".encodeToByteString()
+    val written = parts.client.kv.put(key = key, value = key)
+    return Fence(key = key, revision = written.header.revision)
+}
+
+private suspend fun endpointsOf(parts: Parts, isStale: Boolean): List<String> {
+    val listed = checkNotNull(parts.endpointSlices.list().getOrNull()).items
+    val own = listed.filter { slice -> slice.service == ORDERS && slice.origin.cell == CELL }
+    val endpoints = own.flatMap { slice -> slice.endpoints }
+    return endpoints.filter { endpoint -> endpoint.conditions.stale == isStale }.map { endpoint -> endpoint.instance }
+}
+
+private suspend fun sliceNames(parts: Parts): List<String> {
+    val listed = checkNotNull(parts.endpointSlices.list().getOrNull()).items
+    return listed.map { slice -> slice.metadata.name }
+}
+
+private fun foreignSliceOf(name: String, cell: String): ControlPlaneEndpointSlice {
+    val conditions = ControlPlaneConditions(serving = true, stale = false)
+    return ControlPlaneEndpointSlice(
+        metadata = ControlPlaneMetadata(name = name),
+        service = ORDERS,
+        origin = ControlPlaneOrigin(cell = cell, region = cell),
+        endpoints = listOf(ControlPlaneSliceEndpoint(instance = "z", conditions = conditions)),
+    )
+}
+
+class EndpointReconcileTest : FunSpec({
+    context("a reconcile of the endpoint controller") {
+        test("keeps lost instances stale, holds them in a panic and drops them after the retention, half at a time") {
+            withParts { parts, _ ->
+                val clock = Ticking(Instant.fromEpochSeconds(1_800_000_000L))
+                val controller = EndpointController(
+                    client = parts.client,
+                    instances = parts.instances,
+                    slices = parts.endpointSlices,
+                    leadership = 2.seconds,
+                    origin = origin,
+                    clock = clock,
+                )
+                val fence = fenceOf(parts)
+                names.forEach { name -> parts.instances.put(instanceOf(name)) }
+                controller.reconcile(fence)
+                controller.reconcile(fence)
+                endpointsOf(parts, isStale = false) shouldBe names
+                names.drop(1).forEach { name -> parts.instances.delete(name, null) }
+                controller.reconcile(fence)
+                endpointsOf(parts, isStale = true) shouldBe names.drop(1)
+                clock.now += 3.minutes
+                controller.reconcile(fence)
+                endpointsOf(parts, isStale = true).size shouldBe names.size - 1
+                clock.now += 3.minutes
+                controller.reconcile(fence)
+                endpointsOf(parts, isStale = true).size shouldBe 1
+                controller.reconcile(fence)
+                endpointsOf(parts, isStale = true) shouldBe emptyList()
+                val stored = checkNotNull(parts.instances.get(names.first()).getOrNull()).resource
+                parts.instances.put(stored.copy(status = stored.status.copy(ready = false)))
+                controller.reconcile(fence)
+                endpointsOf(parts, isStale = false) shouldBe emptyList()
+                sliceNames(parts) shouldBe emptyList()
+            }
+        }
+
+        test("reads from the caches once they synced and saw its own writes") {
+            withParts { parts, broken ->
+                coroutineScope {
+                    val running = listOf(parts.instanceCache, parts.sliceCache).map { cache -> launch { cache.run() } }
+                    try {
+                        val controller = EndpointController(
+                            client = parts.client,
+                            instances = parts.instances,
+                            slices = parts.endpointSlices,
+                            leadership = 2.seconds,
+                            origin = origin,
+                            clock = Ticking(Instant.fromEpochSeconds(1_800_000_000L)),
+                            caches = ControllerCaches(instances = parts.instanceCache, slices = parts.sliceCache),
+                        )
+                        val fence = fenceOf(parts)
+                        controller.reconcile(fence)
+                        names.forEach { name -> parts.instances.put(instanceOf(name)) }
+                        withTimeout(5.seconds) {
+                            while (parts.instanceCache.snapshot.items.size < names.size) delay(10.milliseconds)
+                        }
+                        controller.reconcile(fence)
+                        controller.reconcile(fence)
+                        endpointsOf(parts, isStale = false) shouldBe names
+                        broken.isBroken = true
+                        controller.reconcile(fence)
+                        broken.isBroken = false
+                    } finally {
+                        withContext(NonCancellable) { running.forEach { job -> job.cancelAndJoin() } }
+                    }
+                }
+            }
+        }
+
+        test("drops a slice of its cell whose name it cannot read and leaves the slices of other cells") {
+            withParts { parts, _ ->
+                val controller = EndpointController(
+                    client = parts.client,
+                    instances = parts.instances,
+                    slices = parts.endpointSlices,
+                    leadership = 2.seconds,
+                    origin = origin,
+                    clock = Ticking(Instant.fromEpochSeconds(1_800_000_000L)),
+                )
+                parts.endpointSlices.put(foreignSliceOf(name = "orders", cell = CELL))
+                parts.endpointSlices.put(foreignSliceOf(name = ELSEWHERE, cell = OTHER_CELL))
+                controller.reconcile(fenceOf(parts))
+                val kept = sliceNames(parts)
+                kept.contains("orders") shouldBe false
+                kept.contains(ELSEWHERE) shouldBe true
+                endpointsOf(parts, isStale = true) shouldBe listOf("z")
+            }
+        }
+    }
+})

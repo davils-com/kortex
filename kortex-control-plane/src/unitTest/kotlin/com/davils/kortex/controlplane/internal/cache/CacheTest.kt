@@ -1,0 +1,221 @@
+/*
+ * Copyright 2026 Davils
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.davils.kortex.controlplane.internal.cache
+
+import com.davils.kollect.core.meterRegistry
+import com.davils.kollect.core.snapshot.GaugePoint
+import com.davils.kollect.core.snapshot.SumPoint
+import com.davils.kore.core.outcome.getOrNull
+import com.davils.kortex.controlplane.fixture.FIRST
+import com.davils.kortex.controlplane.fixture.SECOND
+import com.davils.kortex.controlplane.internal.cache.fixture.awaitThat
+import com.davils.kortex.controlplane.internal.cache.fixture.cached
+import com.davils.kortex.controlplane.internal.cache.fixture.named
+import com.davils.kortex.controlplane.internal.cache.fixture.names
+import com.davils.kortex.controlplane.internal.cache.fixture.stored
+import com.davils.kortex.controlplane.internal.registry.Change
+import com.davils.kortex.controlplane.internal.registry.Kinds
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.takeWhile
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+
+private const val THIRD: String = "third"
+private const val FOURTH: String = "fourth"
+private const val REPLAYED: Int = 3
+
+private val LAG: Duration = 2.seconds
+
+private fun valueOf(point: Any): Double = (point as? SumPoint)?.value ?: (point as GaugePoint).value
+
+class CacheTest : FunSpec({
+    context("a cache of a kind") {
+        test("holds what etcd held when it synced and follows every put and delete after it") {
+            cached { given ->
+                val cache = given.cache
+                val roles = given.roles
+                roles.put(named(FIRST))
+                awaitThat { cache.isSynced && cache.names() == setOf(FIRST) }
+                val second = roles.stored(SECOND)
+                roles.delete(FIRST, version = null)
+                awaitThat { cache.names() == setOf(SECOND) }
+                cache.snapshot.items[SECOND] shouldBe second
+                (cache.snapshot.revision >= checkNotNull(second.metadata.resourceVersion)) shouldBe true
+            }
+        }
+
+        test("is reached at a revision etcd answered, and not at all before it synced") {
+            cached { given ->
+                val cache = given.cache
+                val roles = given.roles
+                val idle = Cache(namespace = given.etcd, kind = Kinds.roles)
+                idle.reached(revision = 1L).shouldBeNull()
+                awaitThat { cache.isSynced }
+                roles.put(named(FIRST))
+                val counted = roles.revision()
+                val revision = counted.getOrNull().shouldNotBeNull()
+                val reached = cache.reached(revision).shouldNotBeNull()
+                reached.items.keys shouldBe setOf(FIRST)
+            }
+        }
+    }
+
+    context("the meters of the caches") {
+        test("show the resources, the revision, the watches, the evictions and the resyncs of each kind") {
+            cached { given ->
+                val cache = given.cache
+                val meters = meterRegistry()
+                meters.observe(listOf(cache))
+                given.roles.put(named(FIRST))
+                awaitThat { cache.names() == setOf(FIRST) }
+                val families = meters.snapshot().families
+                val values = families.associate { family ->
+                    family.descriptor.name.value to family.points.sumOf { point -> valueOf(point) }
+                }
+                values["kortex.controlplane.cache.items"] shouldBe 1.0
+                (checkNotNull(values["kortex.controlplane.cache.revision"]) > 0.0) shouldBe true
+                values["kortex.controlplane.watch.subscribers"] shouldBe 0.0
+                values["kortex.controlplane.watch.evictions"] shouldBe 0.0
+                values["kortex.controlplane.cache.resyncs"] shouldBe 0.0
+            }
+        }
+    }
+
+    context("a watch of the cache") {
+        test("replays the changes after a revision it still holds and then follows new ones") {
+            cached { given ->
+                val cache = given.cache
+                val roles = given.roles
+                awaitThat { cache.isSynced }
+                val start = cache.snapshot.revision
+                roles.put(named(FIRST))
+                roles.put(named(SECOND))
+                awaitThat { cache.names().size == 2 }
+                val watched = launch {
+                    val replayed = cache.watch(after = start).take(REPLAYED)
+                    val changes = replayed.toList()
+                    changes.map { change -> (change as Change.Put).resource.metadata.name } shouldBe
+                        listOf(FIRST, SECOND, THIRD)
+                }
+                roles.put(named(THIRD))
+                watched.join()
+            }
+        }
+
+        test("sends a bookmark of the revision it has seen while nothing changes") {
+            cached(CacheLimits(bookmarkInterval = 50.milliseconds)) { given ->
+                val cache = given.cache
+                awaitThat { cache.isSynced }
+                val first = cache.watch(after = null).first()
+                first.shouldBeInstanceOf<Change.Bookmark>().revision shouldBe cache.snapshot.revision
+            }
+        }
+
+        test("is cancelled when it starts before the oldest change the cache still holds") {
+            cached(CacheLimits(maxHistory = 1)) { given ->
+                val cache = given.cache
+                val roles = given.roles
+                awaitThat { cache.isSynced }
+                val start = cache.snapshot.revision
+                roles.put(named(FIRST))
+                roles.put(named(SECOND))
+                awaitThat { cache.names().size == 2 }
+                val changes = cache.watch(after = start).toList()
+                changes.single().shouldBeInstanceOf<Change.Cancelled>()
+            }
+        }
+
+        test("is evicted when it falls behind, without holding up the others") {
+            cached(CacheLimits(subscriberBuffer = 1)) { given ->
+                val cache = given.cache
+                val roles = given.roles
+                awaitThat { cache.isSynced }
+                val lagging = cache.watch(after = null)
+                val ended = launch {
+                    lagging.collect { change ->
+                        if (change !is Change.Cancelled) delay(1.seconds)
+                    }
+                }
+                delay(50.milliseconds)
+                listOf(FIRST, SECOND, THIRD).forEach { name -> roles.put(named(name)) }
+                withTimeout(5.seconds) { ended.join() }
+                awaitThat { cache.names() == setOf(FIRST, SECOND, THIRD) }
+            }
+        }
+
+        test("is refused once the cache serves its most watches") {
+            cached(CacheLimits(maxSubscribers = 0)) { given ->
+                val cache = given.cache
+                awaitThat { cache.isSynced }
+                val changes = cache.watch(after = null).toList()
+                changes.single().shouldBeInstanceOf<Change.Cancelled>()
+            }
+        }
+    }
+
+    context("a cache that lost etcd") {
+        test("syncs once etcd answers, after it could not reach it at first") {
+            cached { given ->
+                given.etcd.isBroken = true
+                delay(100.milliseconds)
+                given.cache.isSynced shouldBe false
+                given.etcd.isBroken = false
+                awaitThat { given.cache.isSynced }
+            }
+        }
+
+        test("syncs again when the history its watch needs was compacted, and keeps its watches") {
+            cached { given ->
+                val cache = given.cache
+                val roles = given.roles
+                roles.put(named(FIRST))
+                awaitThat { cache.isSynced && cache.names() == setOf(FIRST) }
+                val watched = launch {
+                    val open = cache.watch(after = null).takeWhile { change -> change !is Change.Cancelled }
+                    val puts = open.mapNotNull { change -> change as? Change.Put }
+                    val names = puts.map { put -> put.resource.metadata.name }
+                    names.first { name -> name == SECOND } shouldBe SECOND
+                }
+                delay(50.milliseconds)
+                val faults = given.memory.faults
+                faults.delayWatch(LAG)
+                roles.put(named(THIRD))
+                val written = roles.stored(FOURTH)
+                faults.compact(checkNotNull(written.metadata.resourceVersion))
+                faults.breakStreams()
+                faults.delayWatch(Duration.ZERO)
+                awaitThat { cache.resyncs >= 1 }
+                cache.names() shouldBe setOf(FIRST, THIRD, FOURTH)
+                roles.put(named(SECOND))
+                watched.join()
+            }
+        }
+    }
+})

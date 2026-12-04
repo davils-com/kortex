@@ -31,6 +31,7 @@ import com.davils.kortex.core.Service
 import com.davils.kortex.etcd.Etcd
 import com.davils.kortex.fixture.etcd.memory
 import com.davils.kortex.fixture.etcd.withMemoryEtcd
+import com.davils.kortex.fixture.pki.TestFederation
 import com.davils.kortex.testing.withTestService
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
@@ -41,6 +42,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeout
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+
+private const val TOO_MANY_ZONES: Int = 65
 
 private fun refusalsOf(configure: ControlPlaneBuilder.() -> Unit): List<String> {
     val builder = ControlPlaneBuilder()
@@ -82,9 +85,50 @@ class ControlPlaneTest : FunSpec({
                 admins = emptySet(),
                 instanceTtl = Duration.ZERO,
                 leadership = Duration.ZERO,
+                cell = "default",
+                region = "default",
+                zones = emptySet(),
             )
             unvalidated.toString() shouldBe "ControlPlaneConfiguration(, admins=0)"
             shouldThrow<IllegalStateException> { unvalidated.trustDomainOrThrow() }
+        }
+
+        test("needs a cell, a region and at most 64 zones that are labels of the domain name system") {
+            refusalsOf {
+                trustDomain = TRUST_DOMAIN
+                cell = "euw1-a"
+                region = "euw1"
+                zone("zone-a", "zone-b")
+            } shouldBe emptyList()
+            refusalsOf {
+                trustDomain = TRUST_DOMAIN
+                cell = "Bad Cell"
+                region = ""
+                zone("Bad Zone")
+            } shouldContainExactlyInAnyOrder listOf("cell", "region", "zones")
+            refusalsOf {
+                trustDomain = TRUST_DOMAIN
+                zone(*Array(TOO_MANY_ZONES) { index -> "zone-$index" })
+            } shouldBe listOf("zones")
+        }
+
+        test("takes at most eight federation roots, and only with the primitives that validate the bundles") {
+            val federation = TestFederation.create()
+            val roots = List(ControlPlaneBuilder.MAX_FEDERATION_ROOTS + 1) { federation.certificate }
+            refusalsOf {
+                trustDomain = TRUST_DOMAIN
+                federationRoots = roots
+                crypto = federation.crypto
+            } shouldBe listOf("federationRoots")
+            refusalsOf {
+                trustDomain = TRUST_DOMAIN
+                federationRoots = listOf(federation.certificate)
+            } shouldBe listOf("crypto")
+            refusalsOf {
+                trustDomain = TRUST_DOMAIN
+                federationRoots = listOf(federation.certificate)
+                crypto = federation.crypto
+            } shouldBe emptyList()
         }
 
         test("hands out what it describes and refuses every change once evaluated") {
@@ -153,7 +197,7 @@ private suspend fun registered(tested: Service) {
         )
     checked1.failureOrNull() shouldBe null
     registry.put(policyOf("policy")).failureOrNull() shouldBe null
-    registry.endpoints(ORDERS).failureOrNull() shouldBe ControlPlaneFailure.Missing
+    registry.endpoints(ORDERS).getOrNull() shouldBe emptyList()
     registry.instances().getOrNull() shouldBe emptyList()
     registry.configuration.trustDomain?.name shouldBe TRUST_DOMAIN
 }

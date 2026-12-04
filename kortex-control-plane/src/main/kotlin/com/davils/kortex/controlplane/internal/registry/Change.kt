@@ -19,9 +19,13 @@ package com.davils.kortex.controlplane.internal.registry
 internal sealed interface Change<out T> {
     val revision: Long
 
-    class Put<T>(override val revision: Long, val resource: T) : Change<T>
+    sealed interface Mutation<out T> : Change<T>
 
-    class Deleted(override val revision: Long, val name: String) : Change<Nothing>
+    class Put<T>(override val revision: Long, val resource: T) : Mutation<T>
+
+    class Deleted(override val revision: Long, val name: String) : Mutation<Nothing>
 
     class Cancelled(override val revision: Long) : Change<Nothing>
+
+    class Bookmark(override val revision: Long) : Change<Nothing>
 }

@@ -31,7 +31,6 @@ import com.davils.kortex.controlplane.api.model.ControlPlaneRole
 import com.davils.kortex.controlplane.api.model.ControlPlaneRoleBinding
 import com.davils.kortex.controlplane.api.model.ControlPlaneRule
 import com.davils.kortex.controlplane.api.model.ControlPlaneVerb
-import com.davils.kortex.controlplane.api.operation.ControlPlaneGetEndpointSliceResult
 import com.davils.kortex.controlplane.api.operation.ControlPlaneHeartbeatInstanceResult
 import com.davils.kortex.controlplane.api.operation.ControlPlaneListEndpointSlicesResult
 import com.davils.kortex.controlplane.api.operation.ControlPlaneListInstancesResult
@@ -94,9 +93,11 @@ private suspend fun <R> withControlPlane(pki: TestPki, block: suspend (Int) -> R
 }
 
 private suspend fun ServiceClients.endpointsOf(service: String): List<String> {
-    val found = ControlPlaneEndpointsClient(api(CONTROL_PLANE)).getEndpointSlice(service)
-    val slice = found as? ControlPlaneGetEndpointSliceResult.Ok ?: return emptyList()
-    return slice.body.endpoints.map { endpoint -> endpoint.instance }
+    val found = ControlPlaneEndpointsClient(api(CONTROL_PLANE)).listEndpointSlices()
+    val listed = found as? ControlPlaneListEndpointSlicesResult.Ok ?: return emptyList()
+    val slices = listed.body.items.filter { slice -> slice.service == service }
+    val serving = slices.flatMap { slice -> slice.endpoints.filter { endpoint -> endpoint.conditions.serving } }
+    return serving.map { endpoint -> endpoint.instance }
 }
 
 private suspend fun ServiceClients.awaitEndpoints(service: String, expected: List<String>) {
@@ -134,7 +135,7 @@ class ControlPlaneIntegrationTest : FunSpec({
                     checked4.shouldBeInstanceOf<ControlPlanePutInstanceResult.Ok>()
                     instances.putInstance(SECOND, instanceOf(name = SECOND, service = ORDERS, isReady = false))
                     clients.awaitEndpoints(ORDERS, listOf(FIRST))
-                    withTimeout(patience) { first.await().name shouldBe ORDERS }
+                    withTimeout(patience) { first.await().resource?.service shouldBe ORDERS }
                     val checked3 = instances
                         .heartbeatInstance(
                             FIRST,
@@ -146,8 +147,9 @@ class ControlPlaneIntegrationTest : FunSpec({
                             instanceOf(name = PAYMENTS, service = PAYMENTS),
                         )
                     checked2.shouldBeInstanceOf<ControlPlanePutInstanceResult.Forbidden>()
-                    instances.listInstances().shouldBeInstanceOf<ControlPlaneListInstancesResult.Forbidden>()
-                    endpoints.listEndpointSlices().shouldBeInstanceOf<ControlPlaneListEndpointSlicesResult.Ok>()
+                    instances.listInstances(null, null).shouldBeInstanceOf<ControlPlaneListInstancesResult.Forbidden>()
+                    val sliced = endpoints.listEndpointSlices(limit = null, `continue` = null)
+                    sliced.shouldBeInstanceOf<ControlPlaneListEndpointSlicesResult.Ok>()
                     instances.deleteInstance(FIRST)
                     clients.awaitEndpoints(ORDERS, emptyList())
                 }

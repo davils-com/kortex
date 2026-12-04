@@ -19,20 +19,32 @@ package com.davils.kortex.controlplane.internal.api
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kortex.controlplane.ControlPlaneFailure
 
+internal const val RETRY_SECONDS: Long = 5L
+
 internal fun <T, R> listed(
     outcome: Outcome<T, ControlPlaneFailure>,
     ok: (T) -> R,
     forbidden: Refusal<R>,
+    gone: Refusal<R>,
     unavailable: Refusal<R>,
 ): R = answer(
     outcome = outcome,
     ok = ok,
-    refusals = mapOf(ControlPlaneFailure.Denied to forbidden),
+    refusals = mapOf(ControlPlaneFailure.Denied to forbidden, ControlPlaneFailure.Expired to gone),
     fallback = unavailable,
 )
 
-internal fun <T, R> watched(outcome: Outcome<T, ControlPlaneFailure>, ok: (T) -> R, forbidden: Refusal<R>): R =
-    answer(outcome = outcome, ok = ok, refusals = emptyMap(), fallback = forbidden)
+internal fun <T, R> watched(
+    outcome: Outcome<T, ControlPlaneFailure>,
+    ok: (T) -> R,
+    forbidden: Refusal<R>,
+    tooMany: Refusal<R>,
+): R = answer(
+    outcome = outcome,
+    ok = ok,
+    refusals = mapOf(ControlPlaneFailure.Exhausted to tooMany),
+    fallback = forbidden,
+)
 
 internal fun <T, R> got(
     outcome: Outcome<T, ControlPlaneFailure>,

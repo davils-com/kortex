@@ -24,8 +24,8 @@ import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.text.SafeText
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
-import com.davils.kortex.configuration.DurationText
-import com.davils.kortex.configuration.isTrustDomain
+import com.davils.kortex.core.configuration.DurationText
+import com.davils.kortex.core.configuration.isTrustDomain
 import com.davils.krypt.spiffe.SpiffeId
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -33,6 +33,7 @@ import kotlinx.serialization.Transient
 import kotlin.time.Duration
 
 private const val RANGE: String = "must lie within the range of the control plane"
+private const val LABEL: String = "must be labels of the domain name system, at most 64 zones"
 
 /**
  * The section `control-plane` of the configuration of a service: the trust domain of the mesh, the time to live of
@@ -52,6 +53,9 @@ private const val RANGE: String = "must lie within the range of the control plan
  * @property instanceTtl how long an instance stays registered without a heartbeat.
  * @property leadership the term of the lead of the endpoint controller.
  * @param adminIds the SPIFFE ids that may do everything, written as `admins`.
+ * @property cell the cell this control plane governs.
+ * @property region the region of the cell.
+ * @param zoneNames the zones of the cell, written as `zones`.
  * @since 1.0.0
  */
 @Serializable
@@ -63,7 +67,19 @@ public class ControlPlaneModel(
     public val leadership: Duration = ControlPlaneBuilder.DEFAULT_LEADERSHIP,
     @SerialName("admins")
     private val adminIds: List<String> = emptyList(),
+    public val cell: String = DEFAULT_PLACE,
+    public val region: String = DEFAULT_PLACE,
+    @SerialName("zones")
+    private val zoneNames: List<String> = emptyList(),
 ) : Validatable {
+    /**
+     * The zones of the cell; empty when any zone is taken.
+     *
+     * @since 1.0.0
+     */
+    @Transient
+    public val zones: List<String> = zoneNames.immutableList()
+
     /**
      * The SPIFFE ids that may do everything without a role binding.
      *
@@ -72,7 +88,15 @@ public class ControlPlaneModel(
     @Transient
     public val admins: List<String> = adminIds.immutableList()
 
-    private val facts: List<Any?> get() = listOf(trustDomain, instanceTtl, leadership, adminIds)
+    private val facts: List<Any?> get() = listOf(
+        trustDomain,
+        instanceTtl,
+        leadership,
+        adminIds,
+        cell,
+        region,
+        zoneNames,
+    )
 
     /**
      * Requires a trust domain, ids of SPIFFE and durations within the ranges of [ControlPlaneBuilder].
@@ -87,6 +111,10 @@ public class ControlPlaneModel(
         if (!isLiving) fail(::instanceTtl, RANGE, ViolationCodes.OUT_OF_RANGE)
         val isLeading = leadership in ControlPlaneBuilder.MIN_LEADERSHIP..ControlPlaneBuilder.MAX_LEADERSHIP
         if (!isLeading) fail(::leadership, RANGE, ViolationCodes.OUT_OF_RANGE)
+        if (!isLabel(cell)) fail(::cell, LABEL, ViolationCodes.INVALID)
+        if (!isLabel(region)) fail(::region, LABEL, ViolationCodes.INVALID)
+        val areZonesFitting = zones.size <= MAX_ZONES && zones.all(::isLabel)
+        if (!areZonesFitting) fail(::zones, LABEL, ViolationCodes.INVALID)
     }
 
     /**
@@ -114,5 +142,6 @@ public class ControlPlaneModel(
      */
     override fun toString(): String =
         "ControlPlaneModel(trustDomain=${SafeText.quoted(trustDomain)}, instanceTtl=$instanceTtl, " +
-            "leadership=$leadership, admins=${admins.size})"
+            "leadership=$leadership, admins=${admins.size}, cell=${SafeText.quoted(cell)}, " +
+            "region=${SafeText.quoted(region)}, zones=${zones.size})"
 }

@@ -43,11 +43,15 @@ dependencies {
     api(project(":kortex-core"))
     api(project(":kortex-server"))
     api(project(":kortex-etcd"))
+    api(project(":kortex-client"))
+    implementation(project(":kortex-authority"))
     api(libs.krypt.spiffe)
     api(libs.kapi.runtime.server)
     api(libs.kapi.runtime.client)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kvant.concurrency)
+    implementation(libs.kvant.sync)
+    implementation(libs.kotlinx.collections.immutable)
 }
 
 val testConfigurations: Set<String> = setOf("unitTestImplementation", "integrationTestImplementation")

@@ -1,0 +1,55 @@
+/*
+ * Copyright 2026 Davils
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.davils.kortex.controlplane.internal.federation
+
+import com.davils.kore.core.outcome.getOrNull
+import com.davils.kore.core.outcome.map
+import com.davils.kortex.authority.trustBundle
+import com.davils.kortex.client.ServiceClients
+import com.davils.kortex.controlplane.api.client.ControlPlaneEndpointsClient
+import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSlice
+import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
+import com.davils.kortex.controlplane.api.model.ControlPlanePeering
+import com.davils.kortex.controlplane.api.model.ControlPlaneTrustBundle
+import com.davils.kortex.controlplane.api.operation.ControlPlaneListEndpointSlicesResult
+import com.davils.krypt.primitive.Crypto
+import com.davils.krypt.x509.Certificates
+
+internal class MeshPeers(private val clients: ServiceClients, private val crypto: Crypto) : Peers {
+    private val pem: Certificates = Certificates(crypto)
+
+    override suspend fun bundleOf(peering: ControlPlanePeering): ControlPlaneTrustBundle? {
+        val offered = trustBundle(clients = clients, crypto = crypto, service = peering.authority)
+        val bundle = offered.map { found ->
+            ControlPlaneTrustBundle(
+                metadata = ControlPlaneMetadata(name = peering.cell),
+                cell = peering.cell,
+                region = peering.region,
+                trustDomain = peering.trustDomain,
+                certificates = found.anchors.map(pem::encodePem),
+                sequence = found.sequence,
+            )
+        }
+        return bundle.getOrNull()
+    }
+
+    override suspend fun slicesOf(peering: ControlPlanePeering): List<ControlPlaneEndpointSlice>? {
+        val endpoints = ControlPlaneEndpointsClient(clients.api(peering.controlPlane))
+        val answer = endpoints.listEndpointSlices() as? ControlPlaneListEndpointSlicesResult.Ok
+        return answer?.run { body.items }
+    }
+}

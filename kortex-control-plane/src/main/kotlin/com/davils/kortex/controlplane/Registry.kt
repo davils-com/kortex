@@ -80,14 +80,17 @@ public class Registry internal constructor(
         parts.accessPolicies.put(policy)
 
     /**
-     * Returns the endpoints of the ready instances of [service].
+     * Returns the endpoint slices of [service], of this cell and of the cells it imports from, in the order of their
+     * names.
      *
      * @param service the name of the service.
-     * @return the endpoint slice, or [ControlPlaneFailure.Missing] when no instance of it is ready.
+     * @return the slices, empty when no instance of [service] is known, or why they could not be read.
      * @since 1.0.0
      */
-    public suspend fun endpoints(service: String): Outcome<ControlPlaneEndpointSlice, ControlPlaneFailure> =
-        parts.endpointSlices.get(service).map { stored -> stored.resource }
+    public suspend fun endpoints(service: String): Outcome<List<ControlPlaneEndpointSlice>, ControlPlaneFailure> =
+        parts.endpointSlices.list().map { listed ->
+            listed.items.filter { slice -> slice.service == service }.sortedBy { slice -> slice.metadata.name }
+        }
 
     /**
      * Returns every registered instance.

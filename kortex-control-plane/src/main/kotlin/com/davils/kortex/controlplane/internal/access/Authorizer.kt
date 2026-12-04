@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+@file:OptIn(ExperimentalAtomicApi::class)
+
 package com.davils.kortex.controlplane.internal.access
 
 import com.davils.kore.core.outcome.getOrNull
@@ -21,11 +23,22 @@ import com.davils.kortex.controlplane.api.model.ControlPlaneKind
 import com.davils.kortex.controlplane.api.model.ControlPlaneRole
 import com.davils.kortex.controlplane.api.model.ControlPlaneRoleBinding
 import com.davils.kortex.controlplane.api.model.ControlPlaneVerb
+import com.davils.kortex.controlplane.internal.cache.Cache
+import com.davils.kortex.controlplane.internal.cache.Snapshot
 import com.davils.kortex.controlplane.internal.registry.Resources
 import com.davils.krypt.spiffe.SpiffeId
 import com.davils.krypt.spiffe.TrustDomain
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
-private val readable: Set<ControlPlaneKind> = setOf(ControlPlaneKind.ENDPOINTSLICES, ControlPlaneKind.ACCESSPOLICIES)
+private val readable: Set<ControlPlaneKind> =
+    setOf(
+        ControlPlaneKind.ENDPOINTSLICES,
+        ControlPlaneKind.ACCESSPOLICIES,
+        ControlPlaneKind.CONFIGS,
+        ControlPlaneKind.FLAGS,
+        ControlPlaneKind.TRUSTBUNDLES,
+    )
 private val reads: Set<ControlPlaneVerb> = setOf(ControlPlaneVerb.GET, ControlPlaneVerb.LIST, ControlPlaneVerb.WATCH)
 
 internal class Authorizer(
@@ -33,7 +46,11 @@ internal class Authorizer(
     private val admins: Set<String>,
     private val roles: Resources<ControlPlaneRole>,
     private val bindings: Resources<ControlPlaneRoleBinding>,
+    private val roleCache: Cache<ControlPlaneRole>,
+    private val bindingCache: Cache<ControlPlaneRoleBinding>,
 ) {
+    private val indexed: AtomicReference<Grants?> = AtomicReference(null)
+
     fun callerOf(principal: String?): Caller? {
         val id = principal?.let { text -> SpiffeId.parse(text).getOrNull() }
         return id?.takeIf { found -> found.memberOf(trustDomain) }?.let(::Caller)
@@ -46,14 +63,38 @@ internal class Authorizer(
     }
 
     private suspend fun isBound(caller: Caller, kind: ControlPlaneKind, verb: ControlPlaneVerb): Boolean {
-        val mine = itemsOf(bindings).filter { binding -> caller.id.text in binding.subjects }
-        val held = mine.map(ControlPlaneRoleBinding::role).toSet()
-        val granted = itemsOf(roles).filter { role -> role.metadata.name in held }
-        return granted.any { role -> role.rules.any { rule -> kind in rule.kinds && verb in rule.verbs } }
+        val roleSnapshot = roleCache.snapshot
+        val bindingSnapshot = bindingCache.snapshot
+        val isCached = roleSnapshot.isSynced && bindingSnapshot.isSynced
+        if (isCached) return grantsOf(roleSnapshot, bindingSnapshot).allows(caller.id.text, kind, verb)
+        val roleItems = itemsOf(roleCache, roles)
+        val bindingItems = itemsOf(bindingCache, bindings)
+        val fresh = Grants.of(roles = roleItems, bindings = bindingItems, roleRevision = -1L, bindingRevision = -1L)
+        return fresh.allows(caller.id.text, kind, verb)
     }
 
-    private suspend fun <T> itemsOf(resources: Resources<T>): List<T> {
+    private fun grantsOf(
+        roleSnapshot: Snapshot<ControlPlaneRole>,
+        bindingSnapshot: Snapshot<ControlPlaneRoleBinding>,
+    ): Grants {
+        val current = indexed.load()
+        val isCurrent =
+            current?.roleRevision == roleSnapshot.revision && current.bindingRevision == bindingSnapshot.revision
+        val built = current.takeIf { isCurrent } ?: Grants.of(
+            roles = roleSnapshot.items.values,
+            bindings = bindingSnapshot.items.values,
+            roleRevision = roleSnapshot.revision,
+            bindingRevision = bindingSnapshot.revision,
+        )
+        indexed.store(built)
+        return built
+    }
+
+    private suspend fun <T> itemsOf(cache: Cache<T>, resources: Resources<T>): Collection<T> {
+        val snapshot = cache.snapshot
+        if (snapshot.isSynced) return snapshot.items.values
         val listed = resources.list()
-        return listed.getOrNull()?.items.orEmpty()
+        val found = listed.getOrNull()
+        return found?.items.orEmpty()
     }
 }

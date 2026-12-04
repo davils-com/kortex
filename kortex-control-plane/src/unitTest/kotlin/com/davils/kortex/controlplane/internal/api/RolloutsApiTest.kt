@@ -1,0 +1,216 @@
+/*
+ * Copyright 2026 Davils
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.davils.kortex.controlplane.internal.api
+
+import com.davils.kore.core.outcome.getOrNull
+import com.davils.kore.core.principal.principal
+import com.davils.kore.core.principal.withPrincipal
+import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
+import com.davils.kortex.controlplane.api.model.ControlPlaneOrigin
+import com.davils.kortex.controlplane.api.model.ControlPlaneRollout
+import com.davils.kortex.controlplane.api.model.ControlPlaneRolloutPhase
+import com.davils.kortex.controlplane.api.model.ControlPlaneRolloutStatus
+import com.davils.kortex.controlplane.api.model.ControlPlaneRolloutStep
+import com.davils.kortex.controlplane.api.model.ControlPlaneSignals
+import com.davils.kortex.controlplane.api.operation.ControlPlaneAbortRolloutResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlaneDeleteRolloutResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlaneGetRolloutResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlaneListRolloutsResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlanePauseRolloutResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlanePromoteRolloutResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlanePutRolloutResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlaneResumeRolloutResponse
+import com.davils.kortex.controlplane.api.operation.ControlPlaneWatchRolloutsResponse
+import com.davils.kortex.controlplane.fixture.FIRST
+import com.davils.kortex.controlplane.fixture.OPERATOR
+import com.davils.kortex.controlplane.fixture.ORDERS
+import com.davils.kortex.controlplane.fixture.ORDERS_ID
+import com.davils.kortex.controlplane.fixture.Ticking
+import com.davils.kortex.controlplane.fixture.instanceOf
+import com.davils.kortex.controlplane.fixture.withCaches
+import com.davils.kortex.controlplane.internal.controller.ControllerCaches
+import com.davils.kortex.controlplane.internal.controller.EndpointController
+import com.davils.kortex.controlplane.internal.registry.Fence
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeout
+import kotlinx.io.bytestring.encodeToByteString
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+
+private const val NAME: String = "orders-2"
+private const val CANARY: String = "2.0.0"
+private const val TENTH: Int = 1_000
+private const val ALL: Int = 10_000
+private const val CALLS: Long = 10L
+private const val ZONE: String = "zone-a"
+
+private val rollout: ControlPlaneRollout = ControlPlaneRollout(
+    metadata = ControlPlaneMetadata(name = NAME),
+    service = ORDERS,
+    canary = CANARY,
+    steps = listOf(ControlPlaneRolloutStep(weight = TENTH)),
+)
+
+private val zoned: ControlPlaneRollout = rollout.copy(
+    steps = listOf(ControlPlaneRolloutStep(weight = TENTH, zones = listOf(ZONE))),
+)
+
+private val forged: ControlPlaneRolloutStatus =
+    ControlPlaneRolloutStatus(phase = ControlPlaneRolloutPhase.PROMOTED, step = 1, weight = ALL)
+
+private suspend fun awaitThat(condition: () -> Boolean) {
+    withTimeout(5.seconds) {
+        while (!condition()) delay(10.milliseconds)
+    }
+}
+
+private suspend fun <R> asOperator(block: suspend () -> R): R = withPrincipal(principal(OPERATOR)) { block() }
+
+private suspend fun <R> asOrders(block: suspend () -> R): R = withPrincipal(principal(ORDERS_ID)) { block() }
+
+class RolloutsApiTest : FunSpec({
+    context("the rollouts") {
+        test("start at their first step whatever status a caller sends, and keep the status of the control plane") {
+            withCaches { parts ->
+                val api = RolloutsApi { parts }
+                val put = asOperator { api.putRollout(NAME, rollout.copy(status = forged)) }
+                val written = put.shouldBeInstanceOf<ControlPlanePutRolloutResponse.Ok>().body
+                written.status?.phase shouldBe ControlPlaneRolloutPhase.PROGRESSING
+                written.status?.weight shouldBe TENTH
+                val again = asOperator { api.putRollout(NAME, written.copy(status = forged)) }
+                val kept = again.shouldBeInstanceOf<ControlPlanePutRolloutResponse.Ok>().body
+                kept.status?.step shouldBe 0
+                asOperator { api.getRollout(NAME) }.shouldBeInstanceOf<ControlPlaneGetRolloutResponse.Ok>()
+                asOperator { api.listRollouts(null, null) }.shouldBeInstanceOf<ControlPlaneListRolloutsResponse.Ok>()
+                asOperator { api.watchRollouts(null) }.shouldBeInstanceOf<ControlPlaneWatchRolloutsResponse.Ok>()
+                asOrders {
+                    api.putRollout(
+                        NAME,
+                        rollout,
+                    )
+                }.shouldBeInstanceOf<ControlPlanePutRolloutResponse.Forbidden>()
+                asOperator { api.abortRollout(NAME) }.shouldBeInstanceOf<ControlPlaneAbortRolloutResponse.Ok>()
+                asOperator { api.deleteRollout(NAME, null) } shouldBe ControlPlaneDeleteRolloutResponse.NoContent
+                val bare = parts.rollouts.put(rollout).getOrNull()
+                val started = asOperator { api.putRollout(NAME, checkNotNull(bare)) }
+                val begun = started.shouldBeInstanceOf<ControlPlanePutRolloutResponse.Ok>().body
+                begun.status?.weight shouldBe TENTH
+            }
+        }
+
+        test("keep the signals of an instance only while a rollout of its service progresses") {
+            withCaches { parts ->
+                val instances = InstancesApi { parts }
+                val signals = ControlPlaneSignals(requests = CALLS, errors = 1)
+                asOrders { instances.putInstance(FIRST, instanceOf(FIRST)) }
+                asOrders { instances.heartbeatInstance(FIRST, signals) }
+                parts.signals.all().getOrNull() shouldBe emptyMap()
+                parts.rollouts.put(rollout)
+                awaitThat {
+                    parts.rolloutCache.snapshot.items
+                        .isNotEmpty()
+                }
+                asOrders { instances.heartbeatInstance(FIRST, signals) }
+                parts.signals.all().getOrNull() shouldBe mapOf(FIRST to signals)
+            }
+        }
+
+        test("split the calls to their service in the endpoint slices by their weight") {
+            withCaches { parts ->
+                parts.instances.put(instanceOf(FIRST))
+                parts.rollouts.put(zoned)
+                awaitThat {
+                    parts.instanceCache.snapshot.items
+                        .isNotEmpty() &&
+                        parts.rolloutCache.snapshot.items
+                            .isNotEmpty()
+                }
+                val controller = EndpointController(
+                    client = parts.client,
+                    instances = parts.instances,
+                    slices = parts.endpointSlices,
+                    leadership = 2.seconds,
+                    origin = ControlPlaneOrigin(cell = "default", region = "default"),
+                    clock = Ticking(Instant.fromEpochSeconds(1_800_000_000L)),
+                    caches = ControllerCaches(rollouts = parts.rolloutCache),
+                )
+                val key = "/kortex/test/fence".encodeToByteString()
+                val marked = parts.client.kv.put(key = key, value = key)
+                val fence = Fence(key = key, revision = marked.header.revision)
+                controller.reconcile(fence)
+                val slices = checkNotNull(parts.endpointSlices.list().getOrNull()).items
+                slices.single().split?.weight shouldBe TENTH
+                slices.single().split?.canary shouldBe CANARY
+                slices.single().split?.zones shouldBe listOf(ZONE)
+                val stored = checkNotNull(parts.rollouts.get(NAME).getOrNull()).resource
+                parts.rollouts.put(stored.copy(status = forged))
+                awaitThat {
+                    parts.rolloutCache.snapshot.items.values
+                        .single()
+                        .status != null
+                }
+                controller.reconcile(fence)
+                val promoted = checkNotNull(parts.endpointSlices.list().getOrNull()).items
+                promoted.single().split?.weight shouldBe ALL
+                promoted.single().split?.zones shouldBe null
+            }
+        }
+
+        test("are paused, resumed, promoted and aborted by those allowed to, only from the phases those apply to") {
+            withCaches { parts ->
+                val api = RolloutsApi { parts }
+                asOperator { api.putRollout(NAME, rollout) }.shouldBeInstanceOf<ControlPlanePutRolloutResponse.Ok>()
+                asOrders { api.pauseRollout(NAME) }.shouldBeInstanceOf<ControlPlanePauseRolloutResponse.Forbidden>()
+                asOperator {
+                    api.pauseRollout(
+                        "missing",
+                    )
+                }.shouldBeInstanceOf<ControlPlanePauseRolloutResponse.NotFound>()
+                val paused = asOperator { api.pauseRollout(NAME) }
+                val pausedStatus = paused.shouldBeInstanceOf<ControlPlanePauseRolloutResponse.Ok>().body.status
+                pausedStatus?.phase shouldBe ControlPlaneRolloutPhase.PAUSED
+                asOperator { api.pauseRollout(NAME) }.shouldBeInstanceOf<ControlPlanePauseRolloutResponse.Conflict>()
+                asOperator {
+                    api.deleteRollout(
+                        NAME,
+                        null,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneDeleteRolloutResponse.Conflict>()
+                asOperator { api.resumeRollout(NAME) }.shouldBeInstanceOf<ControlPlaneResumeRolloutResponse.Ok>()
+                asOperator { api.resumeRollout(NAME) }.shouldBeInstanceOf<ControlPlaneResumeRolloutResponse.Conflict>()
+                val promoted = asOperator { api.promoteRollout(NAME) }
+                val promotedStatus = promoted.shouldBeInstanceOf<ControlPlanePromoteRolloutResponse.Ok>().body.status
+                promotedStatus?.weight shouldBe ALL
+                asOperator {
+                    api.promoteRollout(
+                        NAME,
+                    )
+                }.shouldBeInstanceOf<ControlPlanePromoteRolloutResponse.Conflict>()
+                asOperator { api.abortRollout(NAME) }.shouldBeInstanceOf<ControlPlaneAbortRolloutResponse.Conflict>()
+                asOperator { api.deleteRollout(NAME, null) } shouldBe ControlPlaneDeleteRolloutResponse.NoContent
+                asOperator { api.putRollout(NAME, rollout) }.shouldBeInstanceOf<ControlPlanePutRolloutResponse.Ok>()
+                val aborted = asOperator { api.abortRollout(NAME) }
+                val abortedStatus = aborted.shouldBeInstanceOf<ControlPlaneAbortRolloutResponse.Ok>().body.status
+                abortedStatus?.weight shouldBe 0
+            }
+        }
+    }
+})

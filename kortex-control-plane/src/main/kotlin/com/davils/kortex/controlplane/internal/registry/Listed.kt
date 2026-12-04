@@ -16,4 +16,4 @@
 
 package com.davils.kortex.controlplane.internal.registry
 
-internal class Listed<T>(val items: List<T>, val revision: Long)
+internal class Listed<T>(val items: List<T>, val revision: Long, val next: String? = null)

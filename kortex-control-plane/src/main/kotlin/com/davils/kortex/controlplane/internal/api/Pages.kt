@@ -1,0 +1,87 @@
+/*
+ * Copyright 2026 Davils
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+@file:OptIn(ExperimentalAtomicApi::class)
+
+package com.davils.kortex.controlplane.internal.api
+
+import com.davils.kore.core.failure.attempted
+import com.davils.kore.core.outcome.Outcome
+import com.davils.kortex.controlplane.ControlPlaneFailure
+import com.davils.kortex.controlplane.internal.registry.Listed
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.update
+import kotlin.io.encoding.Base64
+import kotlin.time.ComparableTimeMark
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
+
+private const val SEPARATOR: Char = ':'
+
+internal class Pages<T>(
+    private val nameOf: (T) -> String,
+    private val timeSource: TimeSource.WithComparableMarks,
+    private val maxHeld: Int = MAX_HELD,
+    private val retention: Duration = RETENTION,
+) {
+    private val held: AtomicReference<List<Held<T>>> = AtomicReference(emptyList())
+
+    fun first(listed: Listed<T>, limit: Int?): Listed<T> {
+        val sorted = listed.items.sortedBy(nameOf)
+        val isWhole = limit == null || sorted.size <= limit
+        if (isWhole) return Listed(items = sorted, revision = listed.revision)
+        val kept = Held(revision = listed.revision, items = sorted, since = timeSource.markNow())
+        held.update { current -> (fresh(current) + kept).takeLast(maxHeld) }
+        return pageOf(kept = kept, after = null, limit = limit)
+    }
+
+    suspend fun next(token: String, limit: Int?): Outcome<Listed<T>, ControlPlaneFailure> {
+        val place = attempted { placeOf(token) }.getOrNull()
+        val kept = place?.let { (revision, _) -> fresh(held.load()).lastOrNull { found -> found.revision == revision } }
+        val page = kept?.let { found -> pageOf(kept = found, after = place.second, limit = limit) }
+        return page?.let { found -> Outcome.Success(found) } ?: Outcome.Failure(ControlPlaneFailure.Expired)
+    }
+
+    private fun pageOf(kept: Held<T>, after: String?, limit: Int?): Listed<T> {
+        val rest = kept.items.filter { item -> after == null || nameOf(item) > after }
+        val page = rest.take(limit ?: rest.size)
+        val isLast = page.size == rest.size
+        val next = page.lastOrNull()?.let { last -> tokenOf(kept.revision, nameOf(last)) }
+        return Listed(items = page, revision = kept.revision, next = next.takeUnless { isLast })
+    }
+
+    private fun fresh(current: List<Held<T>>): List<Held<T>> =
+        current.filter { found -> found.since.elapsedNow() < retention }
+
+    private fun tokenOf(revision: Long, after: String): String =
+        Base64.UrlSafe.encode("$revision$SEPARATOR$after".encodeToByteArray())
+
+    private fun placeOf(token: String): Pair<Long, String>? {
+        val text = Base64.UrlSafe.decode(token).decodeToString()
+        val revision = text.substringBefore(SEPARATOR).toLongOrNull()
+        return revision?.let { found -> found to text.substringAfter(SEPARATOR) }
+    }
+
+    private data class Held<T>(val revision: Long, val items: List<T>, val since: ComparableTimeMark)
+
+    companion object {
+        const val MAX_HELD: Int = 16
+
+        val RETENTION: Duration = 60.seconds
+    }
+}

@@ -17,6 +17,7 @@
 package com.davils.kortex.controlplane.fixture
 
 import com.davils.kortex.controlplane.internal.api.Parts
+import com.davils.kortex.controlplane.internal.api.Placing
 import com.davils.kortex.fixture.etcd.BrokenEtcd
 import com.davils.kortex.fixture.etcd.MemoryEtcd
 import com.davils.kortex.fixture.etcd.withClient
@@ -36,6 +37,7 @@ internal suspend fun <R> withEtcdParts(block: suspend (Parts, BrokenEtcd, Memory
                 trustDomain = TrustDomain.of(TRUST_DOMAIN),
                 admins = setOf(OPERATOR),
                 instanceTtl = 10.seconds,
+                locality = Placing(cell = "default", region = "default", zones = setOf("zone-a", "zone-b")),
             )
             block(parts, broken, etcd)
         }

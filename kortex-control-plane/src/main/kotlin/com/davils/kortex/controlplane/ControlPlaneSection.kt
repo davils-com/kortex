@@ -16,10 +16,10 @@
 
 package com.davils.kortex.controlplane
 
-import com.davils.knot.configuration.core.configuration
-import com.davils.knot.configuration.core.validated
-import com.davils.kortex.configuration.Section
-import com.davils.kortex.configuration.section
+import com.davils.konfig.core.configuration
+import com.davils.konfig.core.validated
+import com.davils.kortex.core.configuration.Section
+import com.davils.kortex.core.configuration.section
 
 private const val SECTION: String = "control-plane"
 
@@ -45,6 +45,9 @@ public val ControlPlaneSection: Section<ControlPlaneModel, ControlPlaneBuilder> 
             trustDomain = model.trustDomain
             instanceTtl = model.instanceTtl
             leadership = model.leadership
+            cell = model.cell
+            region = model.region
+            model.zones.forEach { name -> zone(name) }
             model.admins.forEach { id -> admin(id) }
         }
     }

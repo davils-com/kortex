@@ -24,6 +24,7 @@ import com.davils.kortex.controlplane.api.model.ControlPlaneInstance
 import com.davils.kortex.controlplane.api.model.ControlPlaneInstanceEvent
 import com.davils.kortex.controlplane.api.model.ControlPlaneInstanceList
 import com.davils.kortex.controlplane.api.model.ControlPlaneKind
+import com.davils.kortex.controlplane.api.model.ControlPlaneSignals
 import com.davils.kortex.controlplane.api.model.ControlPlaneVerb
 import com.davils.kortex.controlplane.api.operation.ControlPlaneDeleteInstanceResponse
 import com.davils.kortex.controlplane.api.operation.ControlPlaneGetInstanceResponse
@@ -36,19 +37,26 @@ import com.davils.kortex.controlplane.internal.access.Caller
 import com.davils.kortex.controlplane.internal.registry.Kinds
 import com.davils.kortex.controlplane.internal.registry.Stored
 import com.davils.kortex.controlplane.internal.registry.then
+import com.davils.kortex.controlplane.internal.rollout.isProgressing
 import com.davils.kvant.core.failure.attempt
 import kotlinx.coroutines.flow.map
 import kotlin.time.Duration.Companion.seconds
+import com.davils.kortex.controlplane.internal.staged.isProgressing as isStaging
 
 internal class InstancesApi(private val parts: suspend () -> Parts) : ControlPlaneInstancesService {
-    override suspend fun listInstances(): ControlPlaneListInstancesResponse = listed(
-        outcome = parts().instanceDesk.list(),
+    override suspend fun listInstances(limit: Int?, `continue`: String?): ControlPlaneListInstancesResponse = listed(
+        outcome = parts().instanceDesk.list(limit, `continue`),
         ok = { found ->
             ControlPlaneListInstancesResponse.Ok(
-                ControlPlaneInstanceList(items = found.items, resourceVersion = found.revision),
+                ControlPlaneInstanceList(
+                    items = found.items,
+                    resourceVersion = found.revision,
+                    `continue` = found.next,
+                ),
             )
         },
         forbidden = ControlPlaneListInstancesResponse::Forbidden,
+        gone = ControlPlaneListInstancesResponse::Gone,
         unavailable = ControlPlaneListInstancesResponse::ServiceUnavailable,
     )
 
@@ -60,6 +68,7 @@ internal class InstancesApi(private val parts: suspend () -> Parts) : ControlPla
             )
         },
         forbidden = ControlPlaneWatchInstancesResponse::Forbidden,
+        tooMany = { error -> ControlPlaneWatchInstancesResponse.TooManyRequests(error, RETRY_SECONDS) },
     )
 
     override suspend fun getInstance(name: String): ControlPlaneGetInstanceResponse = got(
@@ -97,13 +106,36 @@ internal class InstancesApi(private val parts: suspend () -> Parts) : ControlPla
             ),
         )
 
-    override suspend fun heartbeatInstance(name: String): ControlPlaneHeartbeatInstanceResponse = got(
-        outcome = owned(name = name, verb = ControlPlaneVerb.PUT, isMissingShown = true) { stored -> renewed(stored) },
+    override suspend fun heartbeatInstance(
+        name: String,
+        body: ControlPlaneSignals?,
+    ): ControlPlaneHeartbeatInstanceResponse = got(
+        outcome = owned(name = name, verb = ControlPlaneVerb.PUT, isMissingShown = true) { stored ->
+            val kept = renewed(stored)
+            body?.let { signals -> sampled(stored, signals) }
+            kept
+        },
         ok = { _ -> ControlPlaneHeartbeatInstanceResponse.NoContent },
         forbidden = ControlPlaneHeartbeatInstanceResponse::Forbidden,
         notFound = ControlPlaneHeartbeatInstanceResponse::NotFound,
         unavailable = ControlPlaneHeartbeatInstanceResponse::ServiceUnavailable,
     )
+
+    private suspend fun sampled(stored: Stored<ControlPlaneInstance>, signals: ControlPlaneSignals) {
+        val found = parts()
+        val service = stored.resource.spec.service
+        val rollouts = found.rolloutCache.snapshot.items.values
+        val isRolling = rollouts.any { rollout -> rollout.service == service && isProgressing(rollout) }
+        val configs = found.configCache.snapshot.items.values
+        val isStaging = configs.any { config -> config.service == service && isStaging(config) }
+        if (isRolling || isStaging) {
+            found.signals.put(
+                instance = stored.resource.metadata.name,
+                lease = stored.lease,
+                signals = signals,
+            )
+        }
+    }
 
     private suspend fun registered(
         name: String,
@@ -111,7 +143,9 @@ internal class InstancesApi(private val parts: suspend () -> Parts) : ControlPla
     ): Outcome<ControlPlaneInstance, ControlPlaneFailure> {
         val found = parts()
         val caller = found.authorizer.callerOf(currentPrincipal()?.id)
-        val isNamed = instance.metadata.name == name && instance.spec.endpoint.instance == name
+        val isNamed = instance.metadata.name == name &&
+            instance.spec.endpoint.instance == name &&
+            found.locality.isKnown(instance.spec.zone)
         val isAdmitted = isNamed &&
             isAllowed(
                 caller = caller,
@@ -129,8 +163,9 @@ internal class InstancesApi(private val parts: suspend () -> Parts) : ControlPla
             ControlPlaneFailure.Invalid.takeUnless { isNamed }
                 ?: ControlPlaneFailure.Denied.takeUnless { isAdmitted && isKept }
         if (refusal != null) return Outcome.Failure(refusal)
-        return existing?.lease?.let { lease -> found.instances.put(resource = instance, lease = lease) }
-            ?: leased(instance)
+        val placed = found.locality.placed(instance)
+        return existing?.lease?.let { lease -> found.instances.put(resource = placed, lease = lease) }
+            ?: leased(placed)
     }
 
     private suspend fun leased(instance: ControlPlaneInstance): Outcome<ControlPlaneInstance, ControlPlaneFailure> {

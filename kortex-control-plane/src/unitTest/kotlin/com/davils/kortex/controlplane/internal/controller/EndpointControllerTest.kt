@@ -17,6 +17,7 @@
 package com.davils.kortex.controlplane.internal.controller
 
 import com.davils.kore.core.outcome.getOrNull
+import com.davils.kortex.controlplane.api.model.ControlPlaneOrigin
 import com.davils.kortex.controlplane.fixture.FIRST
 import com.davils.kortex.controlplane.fixture.ORDERS
 import com.davils.kortex.controlplane.fixture.PAYMENTS
@@ -31,6 +32,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import kotlinx.io.bytestring.encodeToByteString
+import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -40,6 +43,7 @@ private val patience = 20.seconds
 private val poll = 100.milliseconds
 private val outage = 2.seconds
 private val leadership = 2.seconds
+private const val CELL: String = "default"
 
 class EndpointControllerTest : FunSpec({
     timeout = SPEC_TIMEOUT
@@ -54,11 +58,16 @@ class EndpointControllerTest : FunSpec({
                     instances = parts.instances,
                     slices = parts.endpointSlices,
                     leadership = leadership,
+                    origin = ControlPlaneOrigin(cell = CELL, region = CELL),
+                    clock = Clock.System,
+                    policy = DampeningPolicy(staleRetention = Duration.ZERO, maxRemovalFraction = 1.0),
                 )
 
                 suspend fun endpointsOf(service: String): List<String>? {
-                    val found = parts.endpointSlices.get(service).getOrNull() ?: return null
-                    return found.resource.endpoints.map { endpoint -> endpoint.instance }
+                    val listed = parts.endpointSlices.list().getOrNull() ?: return null
+                    val found = listed.items.filter { slice -> slice.service == service }
+                    val names = found.flatMap { slice -> slice.endpoints.map { endpoint -> endpoint.instance } }
+                    return names.ifEmpty { null }
                 }
                 coroutineScope {
                     val running = listOf(launch { controller().run() }, launch { controller().run() })
