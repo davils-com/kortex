@@ -19,6 +19,7 @@ package com.davils.kortex.agent.fixture
 import com.davils.kortex.controlplane.api.model.ControlPlaneError
 import com.davils.kortex.controlplane.api.model.ControlPlaneErrorCode
 import com.davils.kortex.controlplane.api.model.ControlPlaneInstance
+import com.davils.kortex.controlplane.api.model.ControlPlaneSignals
 import com.davils.kortex.controlplane.api.operation.ControlPlaneDeleteInstanceResponse
 import com.davils.kortex.controlplane.api.operation.ControlPlaneGetInstanceResponse
 import com.davils.kortex.controlplane.api.operation.ControlPlaneHeartbeatInstanceResponse
@@ -40,6 +41,8 @@ internal class FakeInstances : ControlPlaneInstancesService {
 
     @Volatile
     var heartbeats: Int = 0
+
+    var signals: ControlPlaneSignals? = null
 
     @Volatile
     var deletes: Int = 0
@@ -63,8 +66,12 @@ internal class FakeInstances : ControlPlaneInstancesService {
         return ControlPlanePutInstanceResponse.Ok(written)
     }
 
-    override suspend fun heartbeatInstance(name: String): ControlPlaneHeartbeatInstanceResponse {
+    override suspend fun heartbeatInstance(
+        name: String,
+        body: ControlPlaneSignals?,
+    ): ControlPlaneHeartbeatInstanceResponse {
         heartbeats += 1
+        signals = body
         if (stored == null) return ControlPlaneHeartbeatInstanceResponse.NotFound(missing)
         return ControlPlaneHeartbeatInstanceResponse.NoContent
     }
@@ -80,7 +87,7 @@ internal class FakeInstances : ControlPlaneInstancesService {
         return ControlPlaneDeleteInstanceResponse.NoContent
     }
 
-    override suspend fun listInstances(): ControlPlaneListInstancesResponse =
+    override suspend fun listInstances(limit: Int?, `continue`: String?): ControlPlaneListInstancesResponse =
         ControlPlaneListInstancesResponse.Forbidden(denied)
 
     override suspend fun watchInstances(resourceVersion: Long?): ControlPlaneWatchInstancesResponse =

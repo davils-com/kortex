@@ -39,10 +39,12 @@ internal class FakeEndpoints(
     @Volatile
     var watchedAfter: Long? = null
 
-    override suspend fun listEndpointSlices(): ControlPlaneListEndpointSlicesResponse {
+    override suspend fun listEndpointSlices(limit: Int?, `continue`: String?): ControlPlaneListEndpointSlicesResponse {
         refusals -= 1
         if (refusals >= 0) return ControlPlaneListEndpointSlicesResponse.ServiceUnavailable(unavailable)
-        return ControlPlaneListEndpointSlicesResponse.Ok(ControlPlaneEndpointSliceList(slices, LISTED_VERSION))
+        return ControlPlaneListEndpointSlicesResponse.Ok(
+            ControlPlaneEndpointSliceList(items = slices, resourceVersion = LISTED_VERSION),
+        )
     }
 
     override suspend fun watchEndpointSlices(resourceVersion: Long?): ControlPlaneWatchEndpointSlicesResponse {

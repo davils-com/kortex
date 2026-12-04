@@ -24,5 +24,6 @@ internal class Advertised(
     val version: String,
     val host: String,
     val hostId: String?,
+    val zone: String?,
     val ttl: Duration,
 )

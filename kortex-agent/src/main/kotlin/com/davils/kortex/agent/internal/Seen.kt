@@ -17,9 +17,11 @@
 package com.davils.kortex.agent.internal
 
 internal sealed interface Seen<out T> {
-    class Put<out T>(val name: String, val resource: T) : Seen<T>
+    class Put<out T>(val name: String, val resource: T, val revision: Long = 0L) : Seen<T>
 
-    class Deleted(val name: String) : Seen<Nothing>
+    class Deleted(val name: String, val revision: Long = 0L) : Seen<Nothing>
+
+    class Bookmark(val revision: Long) : Seen<Nothing>
 
     object Lost : Seen<Nothing>
 }

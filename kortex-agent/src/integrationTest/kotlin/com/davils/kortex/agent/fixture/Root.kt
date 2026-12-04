@@ -25,6 +25,7 @@ import com.davils.kortex.agent.MeshCredentials
 import com.davils.kortex.agent.MeshDiscovery
 import com.davils.kortex.authority.Authority
 import com.davils.kortex.authority.Enrolled
+import com.davils.kortex.authority.EnrollmentFailure
 import com.davils.kortex.authority.enroll
 import com.davils.kortex.authority.ownIdentity
 import com.davils.kortex.client.Clients
@@ -32,6 +33,7 @@ import com.davils.kortex.controlplane.ControlPlane
 import com.davils.kortex.core.Service
 import com.davils.kortex.core.ServiceBuilder
 import com.davils.kortex.etcd.Etcd
+import com.davils.kortex.fixture.etcd.MemoryEtcd
 import com.davils.kortex.fixture.etcd.memory
 import com.davils.kortex.fixture.etcd.withMemoryEtcd
 import com.davils.kortex.server.Server
@@ -123,9 +125,12 @@ internal class Root private constructor(val crypto: Crypto, val certificate: Cer
         enrolled
     }
 
-    private suspend fun attemptEnrollment(node: ControlPlaneNode, service: String): Enrolled? {
-        val token = node.authority.token(service).getOrNull() ?: return null
-        val enrolled = enroll(crypto) {
+    private suspend fun attemptEnrollment(node: ControlPlaneNode, service: String): Enrolled? =
+        enrollment(node, service).getOrNull()
+
+    suspend fun enrollment(node: ControlPlaneNode, service: String): Outcome<Enrolled, EnrollmentFailure> {
+        val token = node.authority.token(service).getOrNull() ?: return Outcome.Failure(EnrollmentFailure.Unavailable)
+        return enroll(crypto) {
             host = LOOPBACK
             port = Port(checkNotNull(node.listeners.bootstrapPort))
             this.service = node.name
@@ -133,26 +138,84 @@ internal class Root private constructor(val crypto: Crypto, val certificate: Cer
             anchors = listOf(certificate)
             this.token = token.text
         }
-        return enrolled.getOrNull()
     }
 
-    suspend fun <R> withControlPlane(validity: Duration, block: suspend (ControlPlaneNode) -> R): R {
+    suspend fun <R> withControlPlane(validity: Duration, block: suspend (ControlPlaneNode) -> R): R =
+        withControlPlaneOn(validity) { node, _ -> block(node) }
+
+    suspend fun <R> withControlPlaneOn(validity: Duration, block: suspend (ControlPlaneNode, MemoryEtcd) -> R): R {
         val identity = identityOf(CONTROL_PLANE)
         return withMemoryEtcd { etcd ->
             withTestService(name = CONTROL_PLANE, configure = {
                 install(Etcd) { memory(etcd) }
                 controlPlane(identity = identity, validity = validity, recorded = listOf(identity))
-            }) { tested -> block(nodeOf(CONTROL_PLANE, tested)) }
+            }) { tested -> block(nodeOf(CONTROL_PLANE, tested), etcd) }
         }
     }
 
-    fun ServiceBuilder.controlPlane(identity: Identity, validity: Duration, recorded: List<Identity>) {
+    suspend fun <R> withRestartedControlPlane(
+        etcd: MemoryEtcd,
+        validity: Duration,
+        meshPort: Port,
+        block: suspend (ControlPlaneNode) -> R,
+    ): R {
+        val identity = identityOf(CONTROL_PLANE)
+        return withTestService(name = CONTROL_PLANE, configure = {
+            install(Etcd) { memory(etcd) }
+            controlPlane(identity = identity, validity = validity, recorded = listOf(identity), meshPort = meshPort)
+        }) { tested -> block(nodeOf(CONTROL_PLANE, tested)) }
+    }
+
+    suspend fun <R> withRotatedControlPlane(
+        etcd: MemoryEtcd,
+        rotation: Rotation,
+        block: suspend (ControlPlaneNode) -> R,
+    ): R {
+        val issuer = rotation.issuer
+        val identity = issuer.identityOf(CONTROL_PLANE)
+        return withTestService(name = CONTROL_PLANE, configure = {
+            install(Etcd) { memory(etcd) }
+            with(issuer) {
+                controlPlane(
+                    identity = identity,
+                    validity = rotation.validity,
+                    recorded = listOf(identity),
+                    meshPort = rotation.meshPort,
+                    rotation = rotation,
+                )
+            }
+        }) { tested -> block(nodeOf(CONTROL_PLANE, tested)) }
+    }
+
+    private fun meshServerTrusting(identity: Identity, anchors: List<Certificate>): TlsContext {
+        val trusted = BundleSet(listOf(TrustBundle(trustDomain = trustDomain, x509Authorities = anchors)))
+        val configuration = tls(TlsRole.Server, crypto) {
+            trust {
+                this.anchors = anchors.map(TrustAnchor::of)
+                revocation = RevocationMode.Off
+            }
+            identities = listOf(identity)
+            applicationProtocols = protocols
+            clientAuthentication = ClientAuthentication.Required
+            authorizer = SpiffeAuthorizer.trustDomains(trusted, trustDomain)
+        }
+        return TlsContext(configuration)
+    }
+
+    fun ServiceBuilder.controlPlane(
+        identity: Identity,
+        validity: Duration,
+        recorded: List<Identity>,
+        meshPort: Port = Port(0),
+        rotation: Rotation? = null,
+    ) {
+        val anchors = rotation?.anchors ?: listOf(certificate)
         install(Server) {
             drainTimeout = 1.seconds
             mesh {
                 host = LOOPBACK
-                port = Port(0)
-                tls = meshServer(identity)
+                port = meshPort
+                tls = meshServerTrusting(identity, anchors)
             }
             bootstrap {
                 host = LOOPBACK
@@ -166,6 +229,8 @@ internal class Root private constructor(val crypto: Crypto, val certificate: Cer
             signer = this@Root.signer
             trustDomain = TRUST_DOMAIN
             this.validity = validity
+            this.anchors = anchors
+            bundleSequence = rotation?.sequence ?: 0L
             recorded.forEach { found -> record(found.certificate) }
         }
         install(ControlPlane) {
@@ -221,6 +286,7 @@ internal class Root private constructor(val crypto: Crypto, val certificate: Cer
                 host = LOOPBACK
                 heartbeat = 200.milliseconds
                 instanceTtl = 2.seconds
+                bundleRefresh = 1.seconds
                 member.agent(this)
             }
             member.extra(this)
@@ -228,14 +294,14 @@ internal class Root private constructor(val crypto: Crypto, val certificate: Cer
     }
 
     companion object {
-        suspend fun create(): Root {
+        suspend fun create(name: String = "kortex-agent-test"): Root {
             val crypto = Crypto()
             val pair = crypto.keys.generate(KeyType.P256)
             val signer = crypto.signatures.signer(pair.privateKey)
             val root = CertificateAuthority.createRoot(
                 crypto = crypto,
                 signer = signer,
-                subject = distinguishedName { commonName("kortex-agent-test") },
+                subject = distinguishedName { commonName(name) },
                 validity = ROOT_DAYS.days,
             )
             return Root(crypto = crypto, certificate = root, signer = signer)

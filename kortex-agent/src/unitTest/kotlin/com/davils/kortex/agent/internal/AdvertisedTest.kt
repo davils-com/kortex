@@ -33,6 +33,7 @@ private fun advertisedOn(hostId: String?): Advertised = Advertised(
     version = "1.2.0",
     host = "10.0.0.7",
     hostId = hostId,
+    zone = null,
     ttl = TTL_SECONDS.seconds,
 )
 

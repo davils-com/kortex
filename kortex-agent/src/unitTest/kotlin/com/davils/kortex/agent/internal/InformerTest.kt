@@ -19,15 +19,20 @@ package com.davils.kortex.agent.internal
 import com.davils.kapi.runtime.client.stream.StreamEvent
 import com.davils.kortex.agent.fixture.FakeAccess
 import com.davils.kortex.agent.fixture.FakeEndpoints
+import com.davils.kortex.agent.fixture.FakeFlags
 import com.davils.kortex.agent.fixture.policyOf
 import com.davils.kortex.agent.fixture.sliceOf
 import com.davils.kortex.agent.fixture.withFakes
 import com.davils.kortex.controlplane.api.client.ControlPlaneAccessClient
 import com.davils.kortex.controlplane.api.client.ControlPlaneEndpointsClient
+import com.davils.kortex.controlplane.api.client.ControlPlaneFlagsClient
 import com.davils.kortex.controlplane.api.model.ControlPlaneAccessPolicyEvent
 import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSlice
 import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSliceEvent
 import com.davils.kortex.controlplane.api.model.ControlPlaneEventType
+import com.davils.kortex.controlplane.api.model.ControlPlaneFlag
+import com.davils.kortex.controlplane.api.model.ControlPlaneFlagEvent
+import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.delay
@@ -45,6 +50,11 @@ private const val SEEN_AFTER_RUN: Int = 6
 
 private fun eventOf(type: ControlPlaneEventType, name: String?, resource: ControlPlaneEndpointSlice? = null) =
     ControlPlaneEndpointSliceEvent(type = type, resourceVersion = 8L, name = name, resource = resource)
+
+private const val LISTED: String = "listed"
+private const val CHANGED: String = "changed"
+private const val LISTED_REVISION: Long = 7L
+private const val CHANGED_REVISION: Long = 9L
 
 class InformerTest : FunSpec({
     timeout = SPEC_TIMEOUT
@@ -98,6 +108,45 @@ class InformerTest : FunSpec({
         }
     }
 
+    context("an informer whose watch ends") {
+        test("resumes after the last change it saw when the stream broke, and lists again only once it is lost") {
+            val lists = mutableListOf<Unit>()
+            val watches = mutableListOf<Long>()
+            val source = Source(list = {
+                lists += Unit
+                Listing(items = mapOf(ORDERS to LISTED), version = LISTED_REVISION)
+            }, watch = { after ->
+                watches += after
+                flow {
+                    if (watches.size == 1) {
+                        emit(Seen.Put(name = PAYMENTS, resource = CHANGED, revision = CHANGED_REVISION))
+                        error("the stream broke")
+                    }
+                    emit(Seen.Lost)
+                }
+            })
+            val seen = mutableListOf<Map<String, String>>()
+            val informer = Informer(source, 10.milliseconds) { items -> seen += items }
+            val running = launch { informer.run() }
+            withTimeout(10.seconds) {
+                while (lists.size < 2) delay(10.milliseconds)
+            }
+            running.cancel()
+            watches.take(n = 3) shouldBe listOf(LISTED_REVISION, CHANGED_REVISION, LISTED_REVISION)
+            seen[1] shouldBe mapOf(ORDERS to LISTED, PAYMENTS to CHANGED)
+            revisionOf(Seen.Deleted(name = ORDERS, revision = CHANGED_REVISION)) shouldBe CHANGED_REVISION
+            val bookmark = seenOf<String>(
+                type = ControlPlaneEventType.BOOKMARK,
+                name = null,
+                resource = null,
+                revision = CHANGED_REVISION,
+            )
+            revisionOf(bookmark) shouldBe CHANGED_REVISION
+            appliedOf(mapOf(ORDERS to LISTED), bookmark) shouldBe mapOf(ORDERS to LISTED)
+            revisionOf(Seen.Lost) shouldBe null
+        }
+    }
+
     context("an informer of the access policies") {
         test("lists after a refusal and follows the changes") {
             val changes = listOf(
@@ -113,6 +162,36 @@ class InformerTest : FunSpec({
             withFakes(access = fake) { api ->
                 val seen = mutableListOf<Int>()
                 val informer = Informer(policiesOf(ControlPlaneAccessClient(api)), 50.milliseconds) { items ->
+                    seen += items.size
+                }
+                informer.follow()
+                informer.follow()
+                seen shouldBe listOf(1, 2)
+            }
+        }
+    }
+
+    context("the informer of the flags") {
+        test("lists the flags again after a refusal and follows their changes") {
+            val flag = ControlPlaneFlag(
+                metadata = ControlPlaneMetadata(name = BILLING),
+                service = ORDERS,
+                flag = "new-checkout",
+                rules = emptyList(),
+            )
+            val changes = listOf(
+                ControlPlaneFlagEvent(
+                    type = ControlPlaneEventType.PUT,
+                    resourceVersion = 4L,
+                    name = PAYMENTS,
+                    resource = flag,
+                ),
+            )
+            val fake = FakeFlags(flags = listOf(flag), changes = changes)
+            fake.refusals = 1
+            withFakes(flags = fake) { api ->
+                val seen = mutableListOf<Int>()
+                val informer = Informer(flagsOf(ControlPlaneFlagsClient(api)), 50.milliseconds) { items ->
                     seen += items.size
                 }
                 informer.follow()

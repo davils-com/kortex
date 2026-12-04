@@ -79,6 +79,21 @@ class AgentConfigurationTest : FunSpec({
             }.count { code -> code == ViolationCodes.OUT_OF_RANGE } shouldBe 2
         }
 
+        test("reads the anchors at most every second and at least every hour") {
+            codesOf {
+                host = HOST
+                bundleRefresh = AgentBuilder.MIN_BUNDLE_REFRESH
+            }.count { code -> code == ViolationCodes.OUT_OF_RANGE } shouldBe 0
+            codesOf {
+                host = HOST
+                bundleRefresh = AgentBuilder.MIN_BUNDLE_REFRESH - 1.milliseconds
+            }.count { code -> code == ViolationCodes.OUT_OF_RANGE } shouldBe 1
+            codesOf {
+                host = HOST
+                bundleRefresh = AgentBuilder.MAX_BUNDLE_REFRESH + 1.milliseconds
+            }.count { code -> code == ViolationCodes.OUT_OF_RANGE } shouldBe 1
+        }
+
         test("names each range it leaves") {
             codesOf { host = " " }.count { code -> code == ViolationCodes.MISSING } shouldBe MISSING_WITHOUT_MATERIAL
             codesOf {
@@ -104,10 +119,12 @@ class AgentConfigurationTest : FunSpec({
                 discovery = null,
                 host = HOST,
                 hostId = null,
+                zone = null,
                 controlPlane = AgentBuilder.DEFAULT_CONTROL_PLANE,
                 authority = AgentBuilder.DEFAULT_AUTHORITY,
                 heartbeat = AgentBuilder.DEFAULT_HEARTBEAT,
                 instanceTtl = AgentBuilder.DEFAULT_INSTANCE_TTL,
+                bundleRefresh = AgentBuilder.DEFAULT_BUNDLE_REFRESH,
                 isAccessEnforced = true,
                 keyType = KeyType.P256,
             )
@@ -118,10 +135,12 @@ class AgentConfigurationTest : FunSpec({
                 discovery = null,
                 host = HOST,
                 hostId = null,
+                zone = null,
                 controlPlane = AgentBuilder.DEFAULT_CONTROL_PLANE,
                 authority = AgentBuilder.DEFAULT_AUTHORITY,
                 heartbeat = AgentBuilder.DEFAULT_HEARTBEAT,
                 instanceTtl = AgentBuilder.DEFAULT_INSTANCE_TTL,
+                bundleRefresh = AgentBuilder.DEFAULT_BUNDLE_REFRESH,
                 isAccessEnforced = true,
                 keyType = KeyType.P256,
             )

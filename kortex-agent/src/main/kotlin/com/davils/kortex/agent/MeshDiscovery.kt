@@ -18,10 +18,15 @@
 
 package com.davils.kortex.agent
 
+import com.davils.kortex.agent.internal.Destinations
+import com.davils.kortex.agent.internal.Located
 import com.davils.kortex.client.Discovery
 import com.davils.kortex.client.Endpoint
+import com.davils.kortex.controlplane.api.model.ControlPlaneLocality
+import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.fetchAndIncrement
 
 /**
  * The endpoints of the ready instances of the services of the mesh, as the [Agent] sees them in the endpoint slices of
@@ -34,7 +39,33 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
  * @since 1.0.0
  */
 public class MeshDiscovery : Discovery {
-    private val known: AtomicReference<Map<String, List<Endpoint>>> = AtomicReference(emptyMap())
+    private val known: AtomicReference<Map<String, Destinations>> = AtomicReference(emptyMap())
+    private val draws: AtomicLong = AtomicLong(0L)
+    private val located: AtomicReference<Located> = AtomicReference(Located(zone = null))
+
+    /**
+     * The zone of the agent that fills this discovery, so that calls prefer the instances of that zone; `null` until
+     * the agent starts or when it names no zone.
+     *
+     * @since 1.0.0
+     */
+    override val zone: String? get() = located.load().zone
+
+    /**
+     * The cell of the agent that fills this discovery, as the control plane stamped it on its instance, so that
+     * calls prefer the instances of that cell; `null` until the instance is registered.
+     *
+     * @since 1.0.0
+     */
+    override val cell: String? get() = located.load().cell
+
+    /**
+     * The region of the agent that fills this discovery, as the control plane stamped it on its instance, so that
+     * calls stay in it; `null` until the instance is registered.
+     *
+     * @since 1.0.0
+     */
+    override val region: String? get() = located.load().region
 
     /**
      * The services that have ready instances now.
@@ -43,11 +74,31 @@ public class MeshDiscovery : Discovery {
      */
     public val services: Set<String> get() = known.load().keys
 
-    override suspend fun endpoints(service: String): List<Endpoint> = known.load()[service].orEmpty()
+    override suspend fun endpoints(service: String): List<Endpoint> {
+        val found = known.load()[service] ?: return emptyList()
+        val draw = draws.fetchAndIncrement() * GOLDEN_RATIO
+        return found.chosen(draw % 1.0)
+    }
 
-    internal fun replace(endpoints: Map<String, List<Endpoint>>) {
-        known.store(endpoints.filterValues { found -> found.isNotEmpty() })
+    internal fun locate(zone: String?) {
+        located.store(Located(zone = zone))
+    }
+
+    internal fun place(locality: ControlPlaneLocality?) {
+        val current = located.load()
+        val placed = locality?.let { found ->
+            Located(zone = found.zone ?: current.zone, cell = found.cell, region = found.region)
+        }
+        located.store(placed ?: current)
+    }
+
+    internal fun replace(endpoints: Map<String, Destinations>) {
+        known.store(endpoints.filterValues { found -> found.all.isNotEmpty() })
     }
 
     override fun toString(): String = "MeshDiscovery($services)"
+
+    private companion object {
+        private const val GOLDEN_RATIO: Double = 0.618_033_988_749_895
+    }
 }

@@ -16,6 +16,9 @@
 
 package com.davils.kortex.agent.internal
 
+import com.davils.kollect.core.health.Health
+import com.davils.kollect.core.health.HealthStatus
+import com.davils.kortex.agent.AgentEvent
 import com.davils.kortex.agent.fixture.FakeInstances
 import com.davils.kortex.agent.fixture.withFakes
 import com.davils.kortex.controlplane.api.client.ControlPlaneInstancesClient
@@ -23,18 +26,25 @@ import com.davils.kortex.controlplane.api.model.ControlPlaneEndpoint
 import com.davils.kortex.controlplane.api.model.ControlPlaneInstance
 import com.davils.kortex.controlplane.api.model.ControlPlaneInstanceSpec
 import com.davils.kortex.controlplane.api.model.ControlPlaneInstanceStatus
+import com.davils.kortex.controlplane.api.model.ControlPlaneLocality
 import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TestTimeSource
 
 private const val NAME: String = "0193f0a0-0000-7000-8000-000000000001"
 private const val BUMPED: Long = 10L
 private const val SPEC_TIMEOUT: Long = 60_000L
+
+private val INTERVAL: Duration = 1.seconds
+private const val LEAST: Double = 0.8
+private const val MOST: Double = 1.2
 
 private fun describedAs(isReady: Boolean): ControlPlaneInstance = ControlPlaneInstance(
     metadata = ControlPlaneMetadata(name = NAME),
@@ -48,6 +58,7 @@ class RegistrationTest : FunSpec({
     context("the registration of an instance") {
         test("registers, beats, registers again when lost, catches up on a conflict and deregisters") {
             val fake = FakeInstances()
+            val placings = mutableListOf<ControlPlaneLocality?>()
             withFakes(instances = fake) { api ->
                 var isReady = false
                 var isBroken = false
@@ -60,10 +71,12 @@ class RegistrationTest : FunSpec({
                         isReady
                     },
                     interval = 50.milliseconds,
+                    placed = { locality -> placings += locality },
                 )
                 registration.isRegistered shouldBe false
                 registration.step()
                 registration.isRegistered shouldBe true
+                placings shouldBe listOf(null)
                 registration.isReported shouldBe false
                 registration.step()
                 fake.heartbeats shouldBe 1
@@ -90,12 +103,55 @@ class RegistrationTest : FunSpec({
                 registration.isRegistered shouldBe true
                 registration.deregister()
                 registration.isRegistered shouldBe false
+                fake.deletes shouldBe 0
+                checkNotNull(fake.stored).status.terminating shouldBe true
+                fake.bump(BUMPED + 1)
+                registration.step()
+                registration.step()
+                fake.stored = null
+                registration.deregister()
                 fake.deletes shouldBe 1
                 val running = launch { registration.run() }
                 withTimeout(10.seconds) {
                     while (!registration.isRegistered) delay(20.milliseconds)
                 }
                 running.cancel()
+            }
+        }
+
+        test("reports when the control plane stops confirming the instance and when it confirms it again") {
+            val fake = FakeInstances()
+            withFakes(instances = fake) { api ->
+                val time = TestTimeSource()
+                val seen = mutableListOf<AgentEvent>()
+                val registration = Registration(
+                    client = ControlPlaneInstancesClient(api),
+                    name = NAME,
+                    describe = ::describedAs,
+                    readiness = { true },
+                    interval = INTERVAL,
+                    entropy = { 0L },
+                    timeSource = time,
+                    report = { event -> seen += event },
+                )
+                registration.health().status shouldBe HealthStatus.Degraded
+                registration.noticed()
+                registration.step()
+                registration.isConfirmed shouldBe true
+                registration.health() shouldBe Health.Up
+                time += INTERVAL * 2
+                registration.noticed()
+                seen shouldBe emptyList()
+                time += INTERVAL * 2
+                registration.noticed()
+                registration.noticed()
+                seen.single().toString() shouldBe "RegistrationLost($NAME)"
+                registration.step()
+                registration.noticed()
+                seen.last().toString() shouldBe "RegistrationRestored($NAME)"
+                (seen.last() as AgentEvent.RegistrationRestored).instance shouldBe NAME
+                (seen.first() as AgentEvent.RegistrationLost).instance shouldBe NAME
+                (registration.pause() in INTERVAL * LEAST..INTERVAL * MOST) shouldBe true
             }
         }
     }

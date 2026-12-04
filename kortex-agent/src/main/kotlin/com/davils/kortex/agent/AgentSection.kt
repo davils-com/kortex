@@ -16,10 +16,10 @@
 
 package com.davils.kortex.agent
 
-import com.davils.knot.configuration.core.configuration
-import com.davils.knot.configuration.core.validated
-import com.davils.kortex.configuration.Section
-import com.davils.kortex.configuration.section
+import com.davils.konfig.core.configuration
+import com.davils.konfig.core.validated
+import com.davils.kortex.core.configuration.Section
+import com.davils.kortex.core.configuration.section
 
 private const val SECTION: String = "agent"
 
@@ -48,10 +48,12 @@ public val AgentSection: Section<AgentModel, AgentBuilder> =
             crypto = primitives
             host = model.host
             hostId = model.hostId
+            zone = model.zone
             controlPlane = model.controlPlane
             authority = model.authority
             heartbeat = model.heartbeat
             instanceTtl = model.instanceTtl
+            bundleRefresh = model.bundleRefresh
             isAccessEnforced = model.isAccessEnforced
             keyType = model.keyType
         }

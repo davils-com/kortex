@@ -116,7 +116,7 @@ class FailoverIntegrationTest : FunSpec({
                             answered.size shouldBe 2
                             val before = agent.serial()
                             awaitThat { agent.serial() != before }
-                            agent.isRegistered shouldBe true
+                            awaitThat { agent.isRegistered }
                         }
                         awaitThat { discovery.endpoints(PAYMENTS).size == 1 }
                         etcd.unpause(0)

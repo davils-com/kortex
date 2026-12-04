@@ -16,9 +16,12 @@
 
 package com.davils.kortex.agent
 
+import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
 import com.davils.kortex.agent.internal.Material
+import com.davils.kortex.authority.Enrolled
+import com.davils.kortex.authority.EnrollmentFailure
 import com.davils.krypt.core.algorithm.KeyType
 import com.davils.krypt.primitive.Crypto
 import kotlin.time.Duration
@@ -35,12 +38,15 @@ private const val MAX_NAME_LENGTH: Int = 253
  * @property discovery the discovery the agent fills, or null when it watches no endpoint slices.
  * @property host the host under which the mesh listener of this instance is reached.
  * @property hostId the name of the host of this instance, or null to keep every call on the mesh.
+ * @property zone the zone of this instance, or null when the mesh has no zones.
  * @property controlPlane the target of the clients that reaches the control plane.
  * @property authority the target of the clients that reaches the authority.
  * @property heartbeat the interval of the heartbeats and the pause before a list after a watch ended.
  * @property instanceTtl how long the control plane keeps the instance after its last heartbeat.
+ * @property bundleRefresh how often the agent reads the authorities the mesh trusts.
  * @property isAccessEnforced whether the mesh listener lets only the callers through the access policies allow.
  * @property keyType the type of the key of every renewed certificate.
+ * @property recovery how the service enrolls again once renewing is no longer possible, or `null`.
  * @since 1.0.0
  */
 public class AgentConfiguration internal constructor(
@@ -49,12 +55,15 @@ public class AgentConfiguration internal constructor(
     public val discovery: MeshDiscovery?,
     public val host: String,
     public val hostId: String?,
+    public val zone: String?,
     public val controlPlane: String,
     public val authority: String,
     public val heartbeat: Duration,
     public val instanceTtl: Duration,
+    public val bundleRefresh: Duration,
     public val isAccessEnforced: Boolean,
     public val keyType: KeyType,
+    public val recovery: (suspend () -> Outcome<Enrolled, EnrollmentFailure>)? = null,
 ) : Validatable {
     override fun ValidationScope.validate() {
         if (crypto == null) fail(::crypto, "must name the primitives of krypt", ViolationCodes.MISSING)
@@ -62,11 +71,25 @@ public class AgentConfiguration internal constructor(
         if (host.isBlank() || host.length > MAX_NAME_LENGTH) fail(::host, HOST_MESSAGE, ViolationCodes.MISSING)
         val isHostIdFitting = hostId == null || hostId.length in 1..MAX_NAME_LENGTH
         if (!isHostIdFitting) fail(::hostId, "must be null or a name of at most 253 characters", ViolationCodes.INVALID)
+        val isZoneFitting = zone == null || serviceNames.matches(zone)
+        if (!isZoneFitting) fail(::zone, "must be null or a label of the domain name system", ViolationCodes.INVALID)
         if (!serviceNames.matches(controlPlane)) fail(::controlPlane, SERVICE_MESSAGE, ViolationCodes.INVALID)
         if (!serviceNames.matches(authority)) fail(::authority, SERVICE_MESSAGE, ViolationCodes.INVALID)
+        validateTimes()
+    }
+
+    private fun ValidationScope.validateTimes() {
         val isHeartbeatFitting = heartbeat in AgentBuilder.MIN_HEARTBEAT..AgentBuilder.MAX_HEARTBEAT
         if (!isHeartbeatFitting || heartbeat >= instanceTtl) {
             fail(::heartbeat, HEARTBEAT_MESSAGE, ViolationCodes.OUT_OF_RANGE)
+        }
+        val isRefreshFitting = bundleRefresh in AgentBuilder.MIN_BUNDLE_REFRESH..AgentBuilder.MAX_BUNDLE_REFRESH
+        if (!isRefreshFitting) {
+            fail(
+                ::bundleRefresh,
+                "must be between a second and an hour",
+                ViolationCodes.OUT_OF_RANGE,
+            )
         }
         val isTtlFitting = instanceTtl in AgentBuilder.MIN_INSTANCE_TTL..AgentBuilder.MAX_INSTANCE_TTL
         if (isTtlFitting && instanceTtl.inWholeMilliseconds % MILLIS_PER_SECOND == 0L) return

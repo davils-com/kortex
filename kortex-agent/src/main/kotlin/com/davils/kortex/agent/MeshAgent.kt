@@ -16,9 +16,15 @@
 
 package com.davils.kortex.agent
 
+import com.davils.kollect.core.health.Health
+import com.davils.kortex.agent.internal.ConfigTuning
+import com.davils.kortex.agent.internal.FlagFeed
 import com.davils.kortex.agent.internal.Tasks
+import com.davils.kortex.core.flags.FlagDefinition
+import com.davils.kortex.core.tuning.RemotePatch
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 
 /**
  * The running [Agent] of a service.
@@ -31,6 +37,10 @@ public class MeshAgent internal constructor(
     public val credentials: MeshCredentials,
     public val discovery: MeshDiscovery?,
     private val tasks: Tasks,
+    private val certificateHealth: () -> Health,
+    private val registrationHealth: () -> Health = { Health.Up },
+    private val tuning: ConfigTuning = ConfigTuning(""),
+    private val flags: FlagFeed = FlagFeed(""),
 ) {
     /**
      * Whether the agent has listed the endpoint slices and the access policies it watches at least once.
@@ -54,6 +64,14 @@ public class MeshAgent internal constructor(
     public val isReportedReady: Boolean? get() = tasks.registration.isReported
 
     override fun toString(): String = "MeshAgent(${credentials.subject}, synced=$isSynced, registered=$isRegistered)"
+
+    internal fun certificateHealth(): Health = certificateHealth.invoke()
+
+    internal fun registrationHealth(): Health = registrationHealth.invoke()
+
+    internal fun patchesOf(section: String): Flow<RemotePatch?> = tuning.patchesOf(section)
+
+    internal fun flagDefinitions(): Flow<Collection<FlagDefinition>> = flags.definitions()
 
     internal fun begin(scope: CoroutineScope, dispatcher: CoroutineDispatcher) {
         tasks.begin(scope, dispatcher)

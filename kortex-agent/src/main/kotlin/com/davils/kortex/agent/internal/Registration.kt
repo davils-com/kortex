@@ -18,16 +18,27 @@
 
 package com.davils.kortex.agent.internal
 
+import com.davils.kollect.core.health.Health
+import com.davils.kollect.core.health.ReasonCode
 import com.davils.kore.core.failure.attempted
+import com.davils.kore.core.random.Entropy
+import com.davils.kore.core.random.SecureEntropy
+import com.davils.kore.core.random.nextFraction
+import com.davils.kortex.agent.AgentEvent
 import com.davils.kortex.controlplane.api.client.ControlPlaneInstancesClient
 import com.davils.kortex.controlplane.api.model.ControlPlaneInstance
+import com.davils.kortex.controlplane.api.model.ControlPlaneLocality
+import com.davils.kortex.controlplane.api.model.ControlPlaneSignals
 import com.davils.kortex.controlplane.api.operation.ControlPlaneGetInstanceResult
 import com.davils.kortex.controlplane.api.operation.ControlPlaneHeartbeatInstanceResult
 import com.davils.kortex.controlplane.api.operation.ControlPlanePutInstanceResult
 import kotlinx.coroutines.delay
+import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
+import kotlin.time.TimeSource
 
 internal class Registration(
     private val client: ControlPlaneInstancesClient,
@@ -35,9 +46,18 @@ internal class Registration(
     private val describe: (Boolean) -> ControlPlaneInstance,
     private val readiness: suspend () -> Boolean,
     private val interval: Duration,
+    private val entropy: Entropy = SecureEntropy,
+    private val timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
+    private val report: (AgentEvent) -> Unit = {},
+    private val signals: () -> ControlPlaneSignals? = { null },
+    private val placed: (ControlPlaneLocality?) -> Unit = {},
 ) {
     private val version: AtomicReference<Long?> = AtomicReference(null)
     private val reported: AtomicReference<Boolean?> = AtomicReference(null)
+    private val confirmed: AtomicReference<ComparableTimeMark?> = AtomicReference(null)
+    private val lost: AtomicBoolean = AtomicBoolean(false)
+
+    val isConfirmed: Boolean get() = confirmed.load()?.let { mark -> mark.elapsedNow() < interval * LOST_AFTER } == true
 
     val isRegistered: Boolean get() = version.load() != null
 
@@ -46,7 +66,22 @@ internal class Registration(
     suspend fun run(): Nothing {
         while (true) {
             attempted { step() }
-            delay(interval)
+            noticed()
+            delay(pause())
+        }
+    }
+
+    fun pause(): Duration = interval * (LEAST + SPREAD * entropy.nextFraction())
+
+    fun health(): Health = Health.Up.takeIf { isConfirmed } ?: Health.degraded(ReasonCode.Reported)
+
+    fun noticed() {
+        val isLost = confirmed.load() != null && !isConfirmed
+        if (isLost && lost.compareAndSet(expectedValue = false, newValue = true)) {
+            report(AgentEvent.RegistrationLost(name))
+        }
+        if (!isLost && lost.compareAndSet(expectedValue = true, newValue = false)) {
+            report(AgentEvent.RegistrationRestored(name))
         }
     }
 
@@ -58,9 +93,14 @@ internal class Registration(
     }
 
     suspend fun deregister() {
+        val known = version.load()
         version.store(null)
         reported.store(null)
-        client.deleteInstance(name)
+        val described = describe(false)
+        val metadata = described.metadata.copy(resourceVersion = known)
+        val terminating = described.copy(metadata = metadata, status = described.status.copy(terminating = true))
+        val result = client.putInstance(name, terminating)
+        if (result !is ControlPlanePutInstanceResult.Ok) client.deleteInstance(name)
     }
 
     private suspend fun put(isReady: Boolean, known: Long?) {
@@ -68,7 +108,11 @@ internal class Registration(
         val body = desired.copy(metadata = desired.metadata.copy(resourceVersion = known))
         val result = client.putInstance(name, body)
         val written = (result as? ControlPlanePutInstanceResult.Ok)?.body
-        written?.let { found -> record(version = found.metadata.resourceVersion, isReady = isReady) }
+        written?.let { found ->
+            record(version = found.metadata.resourceVersion, isReady = isReady)
+            confirmed.store(timeSource.markNow())
+            placed(found.status.locality)
+        }
         if (result is ControlPlanePutInstanceResult.Conflict) refresh()
     }
 
@@ -80,12 +124,19 @@ internal class Registration(
     }
 
     private suspend fun beat() {
-        val result = client.heartbeatInstance(name)
+        val result = client.heartbeatInstance(name, signals())
+        if (result is ControlPlaneHeartbeatInstanceResult.NoContent) confirmed.store(timeSource.markNow())
         if (result is ControlPlaneHeartbeatInstanceResult.NotFound) record(version = null, isReady = null)
     }
 
     private fun record(version: Long?, isReady: Boolean?) {
         this.version.store(version)
         reported.store(isReady)
+    }
+
+    private companion object {
+        private const val LOST_AFTER: Int = 3
+        private const val LEAST: Double = 0.8
+        private const val SPREAD: Double = 0.4
     }
 }

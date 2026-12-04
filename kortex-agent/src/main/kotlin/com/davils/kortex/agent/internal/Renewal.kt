@@ -17,32 +17,63 @@
 package com.davils.kortex.agent.internal
 
 import com.davils.kore.core.failure.attempted
+import com.davils.kore.core.outcome.Outcome
+import com.davils.kore.core.outcome.failureOrNull
+import com.davils.kore.core.outcome.getOrNull
+import com.davils.kore.core.random.Entropy
+import com.davils.kore.core.random.nextFraction
+import com.davils.kortex.authority.EnrollmentFailure
 import kotlinx.coroutines.delay
 import kotlin.time.Clock
 import kotlin.time.Duration
-import kotlin.time.Instant
 
 internal class Renewal<T : Any>(
-    private val renewing: suspend () -> T?,
-    private val expiry: () -> Instant,
+    private val renewing: suspend () -> Outcome<T, EnrollmentFailure>,
+    private val validity: () -> Validity,
     private val rotate: (T) -> Unit,
+    private val recovering: (suspend () -> Outcome<T, EnrollmentFailure>)? = null,
     private val clock: Clock,
-    private val floor: Duration,
+    private val entropy: Entropy,
+    private val report: RenewalReport,
 ) {
     suspend fun run(): Nothing {
         while (true) {
-            delay(pause())
-            renew()
+            delay(untilPlanned())
+            renewUntilDone()
         }
     }
 
-    suspend fun renew() {
-        val renewed = attempted { renewing() }.getOrNull()
-        renewed?.let(rotate)
+    fun untilPlanned(): Duration {
+        val planned = RenewalSchedule.plannedAt(validity(), entropy.nextFraction())
+        return (planned - clock.now()).coerceAtLeast(Duration.ZERO)
     }
 
-    fun pause(): Duration {
-        val remaining = expiry() - clock.now()
-        return maxOf(a = remaining / 2, b = floor)
+    suspend fun renewUntilDone() {
+        var attempt = 0
+        var isExpiryReported = false
+        var isStranded = false
+        while (true) {
+            val failure = renew(isStranded) ?: return
+            attempt += RenewalSchedule.stepOf(failure)
+            val current = validity()
+            val remaining = current.notAfter - clock.now()
+            report.failed(failure = failure, attempt = attempt, remaining = remaining)
+            val isExpired = !remaining.isPositive()
+            if (isExpired && !isExpiryReported) report.expired(current)
+            isExpiryReported = isExpiryReported || isExpired
+            isStranded = isExpired || failure == EnrollmentFailure.Denied
+            delay(RenewalSchedule.backoff(attempt, remaining, entropy.nextFraction()))
+        }
+    }
+
+    suspend fun renew(isStranded: Boolean = false): EnrollmentFailure? {
+        val unreachable: Outcome<T, EnrollmentFailure> = Outcome.Failure(EnrollmentFailure.Unreachable)
+        val attempt = recovering?.takeIf { isStranded } ?: renewing
+        val outcome = attempted { attempt() }.getOrNull() ?: unreachable
+        outcome.getOrNull()?.let { renewed ->
+            rotate(renewed)
+            report.renewed(validity())
+        }
+        return outcome.failureOrNull()
     }
 }

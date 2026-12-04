@@ -18,9 +18,13 @@ package com.davils.kortex.agent
 
 import com.davils.kore.core.annotation.DavilsDsl
 import com.davils.kore.core.dsl.ValidatingBuilder
+import com.davils.kore.core.outcome.Outcome
+import com.davils.kortex.authority.Enrolled
+import com.davils.kortex.authority.EnrollmentFailure
 import com.davils.krypt.core.algorithm.KeyType
 import com.davils.krypt.primitive.Crypto
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -84,10 +88,20 @@ public class AgentBuilder internal constructor() : ValidatingBuilder<AgentConfig
         }
 
     /**
-     * The name of the host this instance runs on, such as the name of its node; with it, the instance advertises its
-     * IPC listener to the instances of the same host, and those of other services on the same host are found over
-     * IPC, when their listener has a named address or a pipe; one on a socket path is found on the mesh. Null keeps
-     * every call on the mesh.
+     * The zone this instance runs in, a label of the domain name system, or `null` when the mesh has no zones. The
+     * control plane refuses a zone it does not know, and callers in the same zone prefer the instance.
+     *
+     * @throws IllegalStateException when the builder was already evaluated.
+     * @since 1.0.0
+     */
+    public var zone: String? = null
+        set(value) {
+            checkOpen()
+            field = value
+        }
+
+    /**
+     * The name of the host this instance runs on, or `null` to keep every call on the mesh.
      *
      * @throws IllegalStateException when the builder was already evaluated.
      * @since 1.0.0
@@ -136,6 +150,19 @@ public class AgentBuilder internal constructor() : ValidatingBuilder<AgentConfig
         }
 
     /**
+     * How often, give or take a tenth, the agent reads the authorities the mesh trusts from the authority, between
+     * [MIN_BUNDLE_REFRESH] and [MAX_BUNDLE_REFRESH]; a renewal brings them as well.
+     *
+     * @throws IllegalStateException when the builder was already evaluated.
+     * @since 1.0.0
+     */
+    public var bundleRefresh: Duration = DEFAULT_BUNDLE_REFRESH
+        set(value) {
+            checkOpen()
+            field = value
+        }
+
+    /**
      * How long the control plane keeps the instance after its last heartbeat; whole seconds between [MIN_INSTANCE_TTL]
      * and [MAX_INSTANCE_TTL].
      *
@@ -172,18 +199,38 @@ public class AgentBuilder internal constructor() : ValidatingBuilder<AgentConfig
             field = value
         }
 
+    /**
+     * How the service enrolls again when its certificate expired or the authority refuses to renew it for good,
+     * such as `{ enroll(crypto) { token = tokens.next(); ... } }` with a fresh join token of the application; `null`
+     * by default, and then such a service stays without a certificate until it restarts.
+     *
+     * Foreign code: a call of it runs contained, and a failure of it counts as an unreachable authority, retried
+     * after the backoff of the renewals.
+     *
+     * @throws IllegalStateException when the builder was already evaluated.
+     * @since 1.0.0
+     */
+    public var recovery: (suspend () -> Outcome<Enrolled, EnrollmentFailure>)? = null
+        set(value) {
+            checkOpen()
+            field = value
+        }
+
     override fun assemble(): AgentConfiguration = AgentConfiguration(
         crypto = crypto,
         credentials = credentials,
         discovery = discovery,
         host = host,
         hostId = hostId,
+        zone = zone,
         controlPlane = controlPlane,
         authority = authority,
         heartbeat = heartbeat,
         instanceTtl = instanceTtl,
+        bundleRefresh = bundleRefresh,
         isAccessEnforced = isAccessEnforced,
         keyType = keyType,
+        recovery = recovery,
     )
 
     /**
@@ -226,6 +273,27 @@ public class AgentBuilder internal constructor() : ValidatingBuilder<AgentConfig
          * @since 1.0.0
          */
         public val MAX_HEARTBEAT: Duration = 1.minutes
+
+        /**
+         * How often the agent reads the authorities the mesh trusts, unless another interval is set.
+         *
+         * @since 1.0.0
+         */
+        public val DEFAULT_BUNDLE_REFRESH: Duration = 5.minutes
+
+        /**
+         * The shortest interval between two reads of the authorities the mesh trusts.
+         *
+         * @since 1.0.0
+         */
+        public val MIN_BUNDLE_REFRESH: Duration = 1.seconds
+
+        /**
+         * The longest interval between two reads of the authorities the mesh trusts.
+         *
+         * @since 1.0.0
+         */
+        public val MAX_BUNDLE_REFRESH: Duration = 1.hours
 
         /**
          * How long the control plane keeps an instance without heartbeat, unless another duration is set.

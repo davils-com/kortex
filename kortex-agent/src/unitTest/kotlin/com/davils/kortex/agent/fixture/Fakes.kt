@@ -22,16 +22,20 @@ import com.davils.kapi.runtime.core.destination.destinationPolicy
 import com.davils.kapi.runtime.server.Kapi
 import com.davils.kapi.runtime.server.mount
 import com.davils.kortex.controlplane.api.model.ControlPlaneAccessPolicy
-import com.davils.kortex.controlplane.api.model.ControlPlaneEndpoint
+import com.davils.kortex.controlplane.api.model.ControlPlaneConditions
 import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSlice
 import com.davils.kortex.controlplane.api.model.ControlPlaneMeshEndpoint
 import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
+import com.davils.kortex.controlplane.api.model.ControlPlaneOrigin
+import com.davils.kortex.controlplane.api.model.ControlPlaneSliceEndpoint
 import com.davils.kortex.controlplane.api.server.ControlPlaneAccessRoutes
 import com.davils.kortex.controlplane.api.server.ControlPlaneAccessService
 import com.davils.kortex.controlplane.api.server.ControlPlaneCoordinationRoutes
 import com.davils.kortex.controlplane.api.server.ControlPlaneCoordinationService
 import com.davils.kortex.controlplane.api.server.ControlPlaneEndpointsRoutes
 import com.davils.kortex.controlplane.api.server.ControlPlaneEndpointsService
+import com.davils.kortex.controlplane.api.server.ControlPlaneFlagsRoutes
+import com.davils.kortex.controlplane.api.server.ControlPlaneFlagsService
 import com.davils.kortex.controlplane.api.server.ControlPlaneInstancesRoutes
 import com.davils.kortex.controlplane.api.server.ControlPlaneInstancesService
 import io.ktor.server.application.install
@@ -41,26 +45,38 @@ import io.ktor.server.testing.testApplication
 internal const val LOCALHOST: String = "localhost"
 internal const val MESH_PORT: Int = 8444
 
+internal val serving: ControlPlaneConditions = ControlPlaneConditions(serving = true, stale = false)
+
+internal val origin: ControlPlaneOrigin = ControlPlaneOrigin(cell = "default", region = "default")
+
 internal fun sliceOf(service: String, vararg instances: String): ControlPlaneEndpointSlice = ControlPlaneEndpointSlice(
     metadata = ControlPlaneMetadata(name = service),
+    service = service,
+    origin = origin,
     endpoints = instances.map { instance ->
-        ControlPlaneEndpoint(instance = instance, mesh = ControlPlaneMeshEndpoint(host = instance, port = MESH_PORT))
+        val mesh = ControlPlaneMeshEndpoint(host = instance, port = MESH_PORT)
+        ControlPlaneSliceEndpoint(instance = instance, mesh = mesh, conditions = serving)
     },
 )
 
-internal fun policyOf(target: String, source: String, operations: List<String>? = null): ControlPlaneAccessPolicy =
-    ControlPlaneAccessPolicy(
-        metadata = ControlPlaneMetadata(name = "$source-to-$target"),
-        target = target,
-        sources = listOf(source),
-        operations = operations,
-    )
+internal fun policyOf(
+    target: String,
+    source: String,
+    operations: List<String>? = null,
+    name: String = "$source-to-$target",
+): ControlPlaneAccessPolicy = ControlPlaneAccessPolicy(
+    metadata = ControlPlaneMetadata(name = name),
+    target = target,
+    sources = listOf(source),
+    operations = operations,
+)
 
 internal fun withFakes(
     instances: ControlPlaneInstancesService = FakeInstances(),
     endpoints: ControlPlaneEndpointsService = FakeEndpoints(slices = emptyList(), changes = emptyList()),
     access: ControlPlaneAccessService = FakeAccess(policies = emptyList(), changes = emptyList()),
     coordination: ControlPlaneCoordinationService = FakeCoordination(),
+    flags: ControlPlaneFlagsService = FakeFlags(flags = emptyList(), changes = emptyList()),
     block: suspend (ApiClient) -> Unit,
 ) {
     testApplication {
@@ -71,6 +87,7 @@ internal fun withFakes(
                 mount(ControlPlaneEndpointsRoutes(endpoints))
                 mount(ControlPlaneAccessRoutes(access))
                 mount(ControlPlaneCoordinationRoutes(coordination))
+                mount(ControlPlaneFlagsRoutes(flags))
             }
         }
         val http = createClient { followRedirects = false }

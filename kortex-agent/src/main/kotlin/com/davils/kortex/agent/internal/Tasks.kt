@@ -30,6 +30,7 @@ internal class Tasks(
     val registration: Registration,
     private val informers: List<Informer<*>>,
     private val renewal: Renewal<*>,
+    private val refresh: BundleRefresh,
 ) {
     private val loops: AtomicReference<List<Job>> = AtomicReference(emptyList())
     private val registering: AtomicReference<Job?> = AtomicReference(null)
@@ -38,7 +39,9 @@ internal class Tasks(
 
     fun begin(scope: CoroutineScope, dispatcher: CoroutineDispatcher) {
         val watching = informers.map { informer -> scope.launch(dispatcher) { informer.run() } }
-        loops.store(watching + scope.launch(dispatcher) { renewal.run() })
+        val renewing = scope.launch(dispatcher) { renewal.run() }
+        val refreshing = scope.launch(dispatcher) { refresh.run() }
+        loops.store(watching + renewing + refreshing)
         registering.store(scope.launch(dispatcher) { registration.run() })
     }
 

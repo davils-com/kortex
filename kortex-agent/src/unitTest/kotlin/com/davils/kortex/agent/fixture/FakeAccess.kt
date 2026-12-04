@@ -50,10 +50,12 @@ internal class FakeAccess(
     @Volatile
     var refusals: Int = 0
 
-    override suspend fun listAccessPolicies(): ControlPlaneListAccessPoliciesResponse {
+    override suspend fun listAccessPolicies(limit: Int?, `continue`: String?): ControlPlaneListAccessPoliciesResponse {
         refusals -= 1
         if (refusals >= 0) return ControlPlaneListAccessPoliciesResponse.Forbidden(denied)
-        return ControlPlaneListAccessPoliciesResponse.Ok(ControlPlaneAccessPolicyList(policies, LISTED_VERSION))
+        return ControlPlaneListAccessPoliciesResponse.Ok(
+            ControlPlaneAccessPolicyList(items = policies, resourceVersion = LISTED_VERSION),
+        )
     }
 
     override suspend fun watchAccessPolicies(resourceVersion: Long?): ControlPlaneWatchAccessPoliciesResponse =
@@ -81,10 +83,14 @@ internal class FakeAccess(
     override suspend fun getRoleBinding(name: String): ControlPlaneGetRoleBindingResponse =
         ControlPlaneGetRoleBindingResponse.Forbidden(denied)
 
-    override suspend fun listRoleBindings(): ControlPlaneListRoleBindingsResponse =
+    override suspend fun listRoleBindings(limit: Int?, `continue`: String?): ControlPlaneListRoleBindingsResponse =
         ControlPlaneListRoleBindingsResponse.Forbidden(denied)
 
-    override suspend fun listRoles(): ControlPlaneListRolesResponse = ControlPlaneListRolesResponse.Forbidden(denied)
+    override suspend fun listRoles(limit: Int?, `continue`: String?): ControlPlaneListRolesResponse =
+        ControlPlaneListRolesResponse
+            .Forbidden(
+                denied,
+            )
 
     override suspend fun putAccessPolicy(
         name: String,

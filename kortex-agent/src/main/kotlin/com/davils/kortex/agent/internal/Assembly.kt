@@ -17,18 +17,26 @@
 package com.davils.kortex.agent.internal
 
 import com.davils.kollect.core.health.HealthStatus
-import com.davils.kore.core.outcome.getOrNull
+import com.davils.konfetti.core.publish.Emitter
 import com.davils.kortex.agent.AgentConfiguration
+import com.davils.kortex.agent.AgentEvent
 import com.davils.kortex.agent.MeshAgent
+import com.davils.kortex.agent.MeshCredentials
+import com.davils.kortex.authority.Enrolled
 import com.davils.kortex.authority.renew
+import com.davils.kortex.authority.trustBundle
 import com.davils.kortex.client.ServiceClients
 import com.davils.kortex.controlplane.api.client.ControlPlaneAccessClient
+import com.davils.kortex.controlplane.api.client.ControlPlaneConfigsClient
 import com.davils.kortex.controlplane.api.client.ControlPlaneEndpointsClient
+import com.davils.kortex.controlplane.api.client.ControlPlaneFederationClient
+import com.davils.kortex.controlplane.api.client.ControlPlaneFlagsClient
 import com.davils.kortex.controlplane.api.client.ControlPlaneInstancesClient
 import com.davils.kortex.controlplane.api.model.ControlPlaneEndpoint
 import com.davils.kortex.controlplane.api.model.ControlPlaneInstance
 import com.davils.kortex.controlplane.api.model.ControlPlaneInstanceSpec
 import com.davils.kortex.controlplane.api.model.ControlPlaneInstanceStatus
+import com.davils.kortex.controlplane.api.model.ControlPlaneLocality
 import com.davils.kortex.controlplane.api.model.ControlPlaneMeshEndpoint
 import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
 import com.davils.kortex.core.plugin.Pipeline
@@ -48,13 +56,23 @@ internal fun instanceOf(advertised: Advertised, meshPort: Int?, ipc: String?, is
     val mesh = meshPort?.let { port -> ControlPlaneMeshEndpoint(host = advertised.host, port = port) }
     val local = ipc?.takeIf { advertised.hostId != null }
     val endpoint = ControlPlaneEndpoint(instance = name, mesh = mesh, ipc = local, host = advertised.hostId)
-    val spec = ControlPlaneInstanceSpec(service = advertised.service, version = advertised.version, endpoint = endpoint)
+    val spec = ControlPlaneInstanceSpec(
+        service = advertised.service,
+        version = advertised.version,
+        endpoint = endpoint,
+        zone = advertised.zone,
+    )
     return ControlPlaneInstance(
         metadata = ControlPlaneMetadata(name = name),
         spec = spec,
         status = ControlPlaneInstanceStatus(ready = isReady),
         ttlSeconds = advertised.ttl.inWholeSeconds.toInt(),
     )
+}
+
+internal fun validityOf(credentials: MeshCredentials): Validity {
+    val certificate = credentials.current.identity.certificate
+    return Validity(notBefore = certificate.notBefore, notAfter = certificate.notAfter)
 }
 
 internal fun isReadyOf(isSynced: Boolean, status: HealthStatus?): Boolean = isSynced && status != HealthStatus.Down
@@ -69,29 +87,104 @@ internal fun Pipeline.agentOf(assembly: Assembly): MeshAgent {
     }
     val api = assembly.clients.api(settings.controlPlane)
     val discovery = settings.discovery
+    discovery?.locate(settings.zone)
     val hostId = settings.hostId
     val slices = discovery?.let { found ->
         Informer(slicesOf(ControlPlaneEndpointsClient(api)), settings.heartbeat) { known ->
-            found.replace(endpointsOf(known, hostId))
+            found.replace(endpointsOf(slices = known, hostId = hostId, zone = settings.zone))
         }
     }
     val policies = Informer(policiesOf(ControlPlaneAccessClient(api)), settings.heartbeat, assembly.access::update)
-    val informers = listOfNotNull(slices, policies.takeIf { settings.isAccessEnforced })
+    val tuning = ConfigTuning(service = identity.name, instance = identity.instance.toString())
+    val configs = Informer(configsOf(ControlPlaneConfigsClient(api)), settings.heartbeat, tuning::update)
+    val feed = FlagFeed(identity.name)
+    val flags = Informer(flagsOf(ControlPlaneFlagsClient(api)), settings.heartbeat, feed::update)
+    val federation = Informer(trustBundlesOf(ControlPlaneFederationClient(api)), settings.heartbeat) { known ->
+        credentials.federate(peersOf(material.crypto, known.values))
+        assembly.access.federate(cellsOf(known.values))
+    }
+    val informers = listOfNotNull(slices, policies.takeIf { settings.isAccessEnforced }, configs, flags, federation)
     val health = assembly.health
     val readiness: suspend () -> Boolean = {
         val report = health?.readiness()
         isReadyOf(isSynced = informers.all { informer -> informer.isSynced }, status = report?.status)
     }
-    val advertised = Advertised(
-        name = identity.instance.toString(),
-        service = identity.name,
-        version = identity.version.toString(),
-        host = settings.host,
-        hostId = settings.hostId,
-        ttl = settings.instanceTtl,
+    val registration = registrationOf(
+        assembly = assembly,
+        advertised = advertisedOf(settings),
+        readiness = readiness,
+        tuning = tuning,
+        placed = { locality -> discovery?.place(locality) },
     )
+    val renewal = renewalOf(assembly, material)
+    val refresh = refreshOf(assembly, material)
+    val tasks = Tasks(registration = registration, informers = informers, renewal = renewal, refresh = refresh)
+    val certificateHealth = { RenewalSchedule.healthOf(validityOf(credentials), clock.now()) }
+    return MeshAgent(
+        credentials = credentials,
+        discovery = discovery,
+        tasks = tasks,
+        certificateHealth = certificateHealth,
+        registrationHealth = registration::health,
+        tuning = tuning,
+        flags = feed,
+    )
+}
+
+private fun Pipeline.advertisedOf(settings: AgentConfiguration): Advertised = Advertised(
+    name = identity.instance.toString(),
+    service = identity.name,
+    version = identity.version.toString(),
+    host = settings.host,
+    hostId = settings.hostId,
+    zone = settings.zone,
+    ttl = settings.instanceTtl,
+)
+
+private fun Pipeline.renewalOf(assembly: Assembly, material: Material): Renewal<Enrolled> {
+    val settings = assembly.settings
+    val credentials = material.credentials
+    val validity = { validityOf(credentials) }
+    return Renewal(
+        renewing = {
+            renew(
+                clients = assembly.clients,
+                crypto = material.crypto,
+                service = settings.authority,
+                keyType = settings.keyType,
+            )
+        },
+        validity = validity,
+        rotate = credentials::rotate,
+        recovering = settings.recovery,
+        clock = clock,
+        entropy = entropy,
+        report = RenewalReport(events = events, meters = meters, validity = validity, clock = clock),
+    )
+}
+
+private fun Pipeline.refreshOf(assembly: Assembly, material: Material): BundleRefresh {
+    val settings = assembly.settings
+    return BundleRefresh(
+        fetch = { trustBundle(clients = assembly.clients, crypto = material.crypto, service = settings.authority) },
+        apply = material.credentials::refresh,
+        interval = settings.bundleRefresh,
+        entropy = entropy,
+    )
+}
+
+private fun Pipeline.registrationOf(
+    assembly: Assembly,
+    advertised: Advertised,
+    readiness: suspend () -> Boolean,
+    tuning: ConfigTuning,
+    placed: (ControlPlaneLocality?) -> Unit,
+): Registration {
+    val settings = assembly.settings
     val listeners = assembly.listeners
-    val registration = Registration(
+    val api = assembly.clients.api(settings.controlPlane)
+    val registrationEvents = Emitter(events, AgentEvent.TOPIC)
+    return Registration(
         client = ControlPlaneInstancesClient(api),
         name = advertised.name,
         describe = { isReady ->
@@ -100,22 +193,10 @@ internal fun Pipeline.agentOf(assembly: Assembly): MeshAgent {
         },
         readiness = readiness,
         interval = settings.heartbeat,
+        entropy = entropy,
+        timeSource = timeSource,
+        report = { event -> registrationEvents.emit { event } },
+        signals = { signalsOf(meters).copy(applied = tuning.acknowledgements()) },
+        placed = placed,
     )
-    val renewal = Renewal(
-        renewing = {
-            val renewed = renew(
-                clients = assembly.clients,
-                crypto = material.crypto,
-                service = settings.authority,
-                keyType = settings.keyType,
-            )
-            renewed.getOrNull()
-        },
-        expiry = { credentials.current.identity.certificate.notAfter },
-        rotate = credentials::rotate,
-        clock = clock,
-        floor = settings.heartbeat,
-    )
-    val tasks = Tasks(registration = registration, informers = informers, renewal = renewal)
-    return MeshAgent(credentials = credentials, discovery = discovery, tasks = tasks)
 }

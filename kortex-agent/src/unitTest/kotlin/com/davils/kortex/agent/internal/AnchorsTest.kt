@@ -1,0 +1,174 @@
+/*
+ * Copyright 2026 Davils
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.davils.kortex.agent.internal
+
+import com.davils.kore.core.outcome.Outcome
+import com.davils.kore.core.random.Entropy
+import com.davils.kortex.authority.EnrollmentFailure
+import com.davils.kortex.authority.TrustAnchors
+import com.davils.kortex.fixture.pki.TestPki
+import com.davils.krypt.spiffe.TrustDomain
+import com.davils.krypt.x509.Certificate
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+
+private const val SEQUENCE: Long = 5L
+private const val SERVICE: String = "service"
+private const val ORDERS: String = "orders"
+
+private suspend fun rootOf(): Certificate {
+    val pki = TestPki.create()
+    return pki.bundles.bundles
+        .single()
+        .x509Authorities
+        .single()
+}
+
+private suspend fun anchoredOf(sequence: Long = SEQUENCE): Anchored {
+    val pki = TestPki.create()
+    return Anchored.of(pki.trustDomain, listOf(rootOf()), sequence)
+}
+
+private fun Anchored.takes(offered: List<Certificate>, sequence: Long, isOverlapRequired: Boolean): Boolean =
+    isAccepted(current = this, offered = offered, sequence = sequence, isOverlapRequired = isOverlapRequired)
+
+class AnchorsTest : FunSpec({
+    context("the anchors of other cells") {
+        test("are kept for foreign trust domains with one to eight authorities, at most for sixty-four cells") {
+            val current = anchoredOf()
+            val root = rootOf()
+            val peers = (0..Anchored.MAX_PEERS).associate { index ->
+                TrustDomain.of(
+                    "cell-$index.test",
+                ) to listOf(root)
+            }
+            val offered = peers +
+                mapOf(
+                    current.trustDomain to listOf(root),
+                    TrustDomain.of("empty.test") to emptyList(),
+                    TrustDomain.of("crowded.test") to List(MAX_ANCHORS + 1) { root },
+                )
+            val federated = current.federated(offered)
+            federated.peers.size shouldBe Anchored.MAX_PEERS
+            federated.peers.keys.none { domain -> domain.name in setOf("empty.test", "crowded.test") } shouldBe true
+            federated.trusts(current.trustDomain.idOf(SERVICE, ORDERS)) shouldBe true
+            federated.trusts(TrustDomain.of("cell-0.test").idOf(SERVICE, ORDERS)) shouldBe true
+            federated.trusts(TrustDomain.of("stranger.test").idOf(SERVICE, ORDERS)) shouldBe false
+            federated.bundles.bundles.size shouldBe Anchored.MAX_PEERS + 1
+        }
+    }
+
+    context("anchors that come with a new certificate") {
+        test("are taken at the same or a higher version") {
+            val current = anchoredOf()
+            val offered = listOf(rootOf(), rootOf())
+            current.takes(offered, SEQUENCE, isOverlapRequired = false) shouldBe true
+            current.takes(offered, SEQUENCE + 1, isOverlapRequired = false) shouldBe true
+            current.takes(offered, SEQUENCE - 1, isOverlapRequired = false) shouldBe false
+        }
+
+        test("are refused when there are none or more than eight") {
+            val current = anchoredOf()
+            val eight = List(MAX_ANCHORS) { rootOf() }
+            current.takes(emptyList(), SEQUENCE, isOverlapRequired = false) shouldBe false
+            current.takes(eight, SEQUENCE, isOverlapRequired = false) shouldBe true
+            current.takes(eight + rootOf(), SEQUENCE, isOverlapRequired = false) shouldBe false
+        }
+    }
+
+    context("anchors read without a new certificate") {
+        test("must keep one of the anchors in use") {
+            val current = anchoredOf()
+            val kept = current.anchors + rootOf()
+            current.takes(kept, SEQUENCE, isOverlapRequired = true) shouldBe true
+            current.takes(listOf(rootOf()), SEQUENCE + 1, isOverlapRequired = true) shouldBe false
+        }
+    }
+
+    context("the anchors that follow an offer") {
+        test("are the offered ones when they are taken and the current ones otherwise") {
+            val current = anchoredOf()
+            val offered = current.anchors + rootOf()
+            val pki = TestPki.create()
+            val taken = anchoredAfter(
+                current = current,
+                trustDomain = pki.trustDomain,
+                offered = offered,
+                sequence = SEQUENCE + 1,
+                isOverlapRequired = true,
+            )
+            taken.anchors shouldBe offered
+            taken.sequence shouldBe SEQUENCE + 1
+            val kept = anchoredAfter(
+                current = current,
+                trustDomain = pki.trustDomain,
+                offered = offered,
+                sequence = SEQUENCE - 1,
+                isOverlapRequired = true,
+            )
+            kept shouldBe current
+        }
+    }
+
+    context("the refresh of the anchors") {
+        test("hands on what it read, ignores what failed and waits about its interval") {
+            val root = rootOf()
+            val applied = mutableListOf<Long>()
+            val answers = ArrayDeque(
+                listOf<() -> Outcome<TrustAnchors, EnrollmentFailure>>(
+                    { Outcome.Success(TrustAnchors(listOf(root), SEQUENCE)) },
+                    { Outcome.Failure(EnrollmentFailure.Unreachable) },
+                    { error("unreachable") },
+                ),
+            )
+            val refresh = BundleRefresh(
+                fetch = { answers.removeFirst().invoke() },
+                apply = { anchors -> applied += anchors.sequence },
+                interval = 10.minutes,
+                entropy = Entropy { 0L },
+            )
+            repeat(answers.size) { refresh.refresh() }
+            applied shouldBe listOf(SEQUENCE)
+            refresh.pause() shouldBe 9.minutes
+            TrustAnchors(emptyList(), 1L).toString() shouldBe "TrustAnchors(0, sequence=1)"
+        }
+
+        test("reads again and again while it runs") {
+            var reads = 0
+            val refresh = BundleRefresh(
+                fetch = {
+                    reads += 1
+                    Outcome.Failure(EnrollmentFailure.Unavailable)
+                },
+                apply = { },
+                interval = 10.milliseconds,
+                entropy = Entropy { 0L },
+            )
+            val running = launch { refresh.run() }
+            withTimeout(10.seconds) {
+                while (reads < 2) delay(10.milliseconds)
+            }
+            running.cancel()
+        }
+    }
+})

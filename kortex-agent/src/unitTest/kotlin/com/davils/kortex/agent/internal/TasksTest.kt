@@ -16,8 +16,12 @@
 
 package com.davils.kortex.agent.internal
 
+import com.davils.kollect.core.meterRegistry
+import com.davils.kore.core.outcome.Outcome
+import com.davils.kore.core.random.SecureEntropy
 import com.davils.kortex.agent.fixture.FakeInstances
 import com.davils.kortex.agent.fixture.withFakes
+import com.davils.kortex.authority.EnrollmentFailure
 import com.davils.kortex.controlplane.api.client.ControlPlaneInstancesClient
 import com.davils.kortex.controlplane.api.model.ControlPlaneEndpoint
 import com.davils.kortex.controlplane.api.model.ControlPlaneInstance
@@ -64,17 +68,35 @@ class TasksTest : FunSpec({
                     readiness = { true },
                     interval = 50.milliseconds,
                 )
-                val renewal = Renewal(
-                    renewing = { "renewed" },
-                    expiry = { Clock.System.now() + 1.hours },
+                val validity = { Validity(notBefore = Clock.System.now(), notAfter = Clock.System.now() + 1.hours) }
+                val renewal = Renewal<String>(
+                    renewing = { Outcome.Success("renewed") },
+                    validity = validity,
                     rotate = { },
                     clock = Clock.System,
-                    floor = 50.milliseconds,
+                    entropy = SecureEntropy,
+                    report = RenewalReport(
+                        events = null,
+                        meters = meterRegistry(),
+                        validity = validity,
+                        clock = Clock.System,
+                    ),
                 )
-                val tasks = Tasks(registration = registration, informers = emptyList(), renewal = renewal)
+                val refresh = BundleRefresh(
+                    fetch = { Outcome.Failure(EnrollmentFailure.Unavailable) },
+                    apply = { },
+                    interval = 1.hours,
+                    entropy = SecureEntropy,
+                )
+                val tasks = Tasks(
+                    registration = registration,
+                    informers = emptyList(),
+                    renewal = renewal,
+                    refresh = refresh,
+                )
                 tasks.isSynced shouldBe true
                 tasks.withdraw()
-                fake.deletes shouldBe 1
+                fake.deletes shouldBe 0
                 val scope = CoroutineScope(SupervisorJob() + dispatcher)
                 tasks.begin(scope, dispatcher)
                 withTimeout(10.seconds) {

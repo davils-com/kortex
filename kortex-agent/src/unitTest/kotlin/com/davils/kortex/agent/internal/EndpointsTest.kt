@@ -22,10 +22,13 @@ import com.davils.konnect.ipc.core.address.IpcName
 import com.davils.konnect.ipc.core.address.IpcScope
 import com.davils.kortex.agent.MeshDiscovery
 import com.davils.kortex.client.Endpoint
-import com.davils.kortex.controlplane.api.model.ControlPlaneEndpoint
+import com.davils.kortex.controlplane.api.model.ControlPlaneConditions
 import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSlice
+import com.davils.kortex.controlplane.api.model.ControlPlaneLocality
 import com.davils.kortex.controlplane.api.model.ControlPlaneMeshEndpoint
 import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
+import com.davils.kortex.controlplane.api.model.ControlPlaneOrigin
+import com.davils.kortex.controlplane.api.model.ControlPlaneSliceEndpoint
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -36,12 +39,39 @@ private const val ADDRESS: String = "10.0.0.1"
 private const val ORDERS: String = "orders"
 private const val PAYMENTS: String = "payments"
 private const val NAMED: String = "user:orders"
+private const val WEIGHT: Int = 3
+private const val CELL: String = "cell-a"
+private const val ZONE: String = "zone-a"
+private const val REGION: String = "eu"
 
 private val reachable: ControlPlaneMeshEndpoint = ControlPlaneMeshEndpoint(ADDRESS, PORT)
 private val meshed: Endpoint = Endpoint.Mesh(ADDRESS, Port(PORT))
 
-private fun endpoint(host: String?, ipc: String?, mesh: ControlPlaneMeshEndpoint? = reachable): ControlPlaneEndpoint =
-    ControlPlaneEndpoint(instance = "i1", mesh = mesh, ipc = ipc, host = host)
+private val taking: ControlPlaneConditions = ControlPlaneConditions(serving = true, stale = false)
+private val lost: ControlPlaneConditions = ControlPlaneConditions(serving = false, stale = true, staleSince = 1L)
+private val origin: ControlPlaneOrigin = ControlPlaneOrigin(cell = "default", region = "default")
+
+private fun endpoint(
+    host: String?,
+    ipc: String?,
+    mesh: ControlPlaneMeshEndpoint? = reachable,
+    conditions: ControlPlaneConditions = taking,
+): ControlPlaneSliceEndpoint =
+    ControlPlaneSliceEndpoint(instance = "i1", mesh = mesh, ipc = ipc, host = host, conditions = conditions)
+
+private fun sliceOf(
+    name: String,
+    service: String,
+    vararg endpoints: ControlPlaneSliceEndpoint,
+): ControlPlaneEndpointSlice = ControlPlaneEndpointSlice(
+    metadata = ControlPlaneMetadata(name),
+    service = service,
+    origin = origin,
+    endpoints = endpoints.toList(),
+)
+
+private fun lostAt(mesh: ControlPlaneMeshEndpoint): ControlPlaneSliceEndpoint =
+    endpoint(host = null, ipc = null, mesh = mesh, conditions = lost)
 
 class EndpointsTest : FunSpec({
     context("an IPC address in its text form") {
@@ -72,8 +102,8 @@ class EndpointsTest : FunSpec({
 
         test("fill the discovery, which forgets the services without endpoints") {
             val slices = mapOf(
-                ORDERS to ControlPlaneEndpointSlice(ControlPlaneMetadata(ORDERS), listOf(endpoint(null, null))),
-                PAYMENTS to ControlPlaneEndpointSlice(ControlPlaneMetadata(PAYMENTS), emptyList()),
+                ORDERS to sliceOf(name = ORDERS, service = ORDERS, endpoint(null, null)),
+                PAYMENTS to sliceOf(name = PAYMENTS, service = PAYMENTS),
             )
             val discovery = MeshDiscovery()
             discovery.endpoints(ORDERS) shouldBe emptyList()
@@ -82,6 +112,37 @@ class EndpointsTest : FunSpec({
             discovery.endpoints(ORDERS) shouldBe listOf(meshed)
             discovery.endpoints(PAYMENTS) shouldBe emptyList()
             discovery.toString() shouldContain ORDERS
+        }
+
+        test("merge the slices of a service and use lost instances only when no other is left") {
+            val other = ControlPlaneMeshEndpoint("10.0.0.2", PORT)
+            val slices = mapOf(
+                "orders-a" to sliceOf(name = "orders-a", service = ORDERS, endpoint(null, null)),
+                "orders-b" to sliceOf(name = "orders-b", service = ORDERS, lostAt(other)),
+                PAYMENTS to sliceOf(name = PAYMENTS, service = PAYMENTS, lostAt(other)),
+            )
+            val found = endpointsOf(slices, NODE)
+            found[ORDERS]?.all shouldBe listOf(meshed)
+            found[PAYMENTS]?.all shouldBe listOf(Endpoint.Mesh("10.0.0.2", Port(PORT)))
+        }
+
+        test("carry the cell and region of their slice and their weight, and learn the place of the caller") {
+            val weighty = endpoint(host = null, ipc = null).copy(weight = WEIGHT)
+            val found = endpointsOf(mapOf(ORDERS to sliceOf(name = ORDERS, service = ORDERS, weighty)), NODE)
+            val mesh = found.getValue(ORDERS).all.single() as Endpoint.Mesh
+            mesh.cell shouldBe origin.cell
+            mesh.region shouldBe origin.region
+            mesh.weight shouldBe WEIGHT
+            val discovery = MeshDiscovery()
+            discovery.locate(ZONE)
+            discovery.place(null)
+            discovery.cell shouldBe null
+            discovery.place(ControlPlaneLocality(cell = CELL, region = REGION))
+            discovery.zone shouldBe ZONE
+            discovery.cell shouldBe CELL
+            discovery.region shouldBe REGION
+            discovery.place(ControlPlaneLocality(cell = CELL, region = REGION, zone = "zone-b"))
+            discovery.zone shouldBe "zone-b"
         }
     }
 })

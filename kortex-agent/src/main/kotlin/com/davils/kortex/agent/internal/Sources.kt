@@ -18,18 +18,32 @@ package com.davils.kortex.agent.internal
 
 import com.davils.kapi.runtime.client.stream.StreamEvent
 import com.davils.kortex.controlplane.api.client.ControlPlaneAccessClient
+import com.davils.kortex.controlplane.api.client.ControlPlaneConfigsClient
 import com.davils.kortex.controlplane.api.client.ControlPlaneEndpointsClient
+import com.davils.kortex.controlplane.api.client.ControlPlaneFederationClient
+import com.davils.kortex.controlplane.api.client.ControlPlaneFlagsClient
 import com.davils.kortex.controlplane.api.model.ControlPlaneAccessPolicy
+import com.davils.kortex.controlplane.api.model.ControlPlaneConfig
 import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSlice
 import com.davils.kortex.controlplane.api.model.ControlPlaneEventType
+import com.davils.kortex.controlplane.api.model.ControlPlaneFlag
+import com.davils.kortex.controlplane.api.model.ControlPlaneTrustBundle
 import com.davils.kortex.controlplane.api.operation.ControlPlaneListAccessPoliciesResult
+import com.davils.kortex.controlplane.api.operation.ControlPlaneListConfigsResult
 import com.davils.kortex.controlplane.api.operation.ControlPlaneListEndpointSlicesResult
+import com.davils.kortex.controlplane.api.operation.ControlPlaneListFlagsResult
+import com.davils.kortex.controlplane.api.operation.ControlPlaneListTrustBundlesResult
 import kotlinx.coroutines.flow.map
 
-internal fun <T> seenOf(type: ControlPlaneEventType, name: String?, resource: T?): Seen<T> {
+internal fun <T> seenOf(type: ControlPlaneEventType, name: String?, resource: T?, revision: Long = 0L): Seen<T> {
+    val bookmark = Seen.Bookmark(revision).takeIf { type == ControlPlaneEventType.BOOKMARK }
+    return bookmark ?: changeOf(type = type, name = name, resource = resource, revision = revision)
+}
+
+private fun <T> changeOf(type: ControlPlaneEventType, name: String?, resource: T?, revision: Long): Seen<T> {
     if (name == null) return Seen.Lost
-    val put = resource?.takeIf { type == ControlPlaneEventType.PUT }?.let { found -> Seen.Put(name, found) }
-    val deleted = Seen.Deleted(name).takeIf { type == ControlPlaneEventType.DELETED }
+    val put = resource?.takeIf { type == ControlPlaneEventType.PUT }?.let { found -> Seen.Put(name, found, revision) }
+    val deleted = Seen.Deleted(name, revision).takeIf { type == ControlPlaneEventType.DELETED }
     return put ?: deleted ?: Seen.Lost
 }
 
@@ -50,7 +64,14 @@ internal fun slicesOf(client: ControlPlaneEndpointsClient): Source<ControlPlaneE
     },
     watch = { after ->
         client.watchEndpointSlicesStream(resourceVersion = after).map { event ->
-            seenOf(event) { change -> seenOf(type = change.type, name = change.name, resource = change.resource) }
+            seenOf(event) { change ->
+                seenOf(
+                    type = change.type,
+                    name = change.name,
+                    resource = change.resource,
+                    revision = change.resourceVersion,
+                )
+            }
         }
     },
 )
@@ -67,7 +88,86 @@ internal fun policiesOf(client: ControlPlaneAccessClient): Source<ControlPlaneAc
     },
     watch = { after ->
         client.watchAccessPoliciesStream(resourceVersion = after).map { event ->
-            seenOf(event) { change -> seenOf(type = change.type, name = change.name, resource = change.resource) }
+            seenOf(event) { change ->
+                seenOf(
+                    type = change.type,
+                    name = change.name,
+                    resource = change.resource,
+                    revision = change.resourceVersion,
+                )
+            }
+        }
+    },
+)
+
+internal fun configsOf(client: ControlPlaneConfigsClient): Source<ControlPlaneConfig> = Source(
+    list = {
+        val listed = client.listConfigs() as? ControlPlaneListConfigsResult.Ok
+        listed?.let { found ->
+            Listing(
+                items = found.body.items.associateBy { config -> config.metadata.name },
+                version = found.body.resourceVersion,
+            )
+        }
+    },
+    watch = { after ->
+        client.watchConfigsStream(resourceVersion = after).map { event ->
+            seenOf(event) { change ->
+                seenOf(
+                    type = change.type,
+                    name = change.name,
+                    resource = change.resource,
+                    revision = change.resourceVersion,
+                )
+            }
+        }
+    },
+)
+
+internal fun flagsOf(client: ControlPlaneFlagsClient): Source<ControlPlaneFlag> = Source(
+    list = {
+        val listed = client.listFlags() as? ControlPlaneListFlagsResult.Ok
+        listed?.let { found ->
+            Listing(
+                items = found.body.items.associateBy { flag -> flag.metadata.name },
+                version = found.body.resourceVersion,
+            )
+        }
+    },
+    watch = { after ->
+        client.watchFlagsStream(resourceVersion = after).map { event ->
+            seenOf(event) { change ->
+                seenOf(
+                    type = change.type,
+                    name = change.name,
+                    resource = change.resource,
+                    revision = change.resourceVersion,
+                )
+            }
+        }
+    },
+)
+
+internal fun trustBundlesOf(client: ControlPlaneFederationClient): Source<ControlPlaneTrustBundle> = Source(
+    list = {
+        val listed = client.listTrustBundles() as? ControlPlaneListTrustBundlesResult.Ok
+        listed?.let { found ->
+            Listing(
+                items = found.body.items.associateBy { bundle -> bundle.metadata.name },
+                version = found.body.resourceVersion,
+            )
+        }
+    },
+    watch = { after ->
+        client.watchTrustBundlesStream(resourceVersion = after).map { event ->
+            seenOf(event) { change ->
+                seenOf(
+                    type = change.type,
+                    name = change.name,
+                    resource = change.resource,
+                    revision = change.resourceVersion,
+                )
+            }
         }
     },
 )

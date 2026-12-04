@@ -29,7 +29,14 @@ import kotlin.time.Duration
 internal fun <T> appliedOf(items: Map<String, T>, seen: Seen<T>): Map<String, T> = when (seen) {
     is Seen.Put -> items + (seen.name to seen.resource)
     is Seen.Deleted -> items - seen.name
-    is Seen.Lost -> items
+    is Seen.Bookmark, is Seen.Lost -> items
+}
+
+internal fun revisionOf(seen: Seen<*>): Long? = when (seen) {
+    is Seen.Put -> seen.revision
+    is Seen.Deleted -> seen.revision
+    is Seen.Bookmark -> seen.revision
+    is Seen.Lost -> null
 }
 
 internal class Informer<T>(
@@ -39,6 +46,7 @@ internal class Informer<T>(
 ) {
     private val synced: AtomicBoolean = AtomicBoolean(false)
     private val items: AtomicReference<Map<String, T>> = AtomicReference(emptyMap())
+    private val version: AtomicReference<Long?> = AtomicReference(null)
 
     val isSynced: Boolean get() = synced.load()
 
@@ -50,11 +58,23 @@ internal class Informer<T>(
     }
 
     suspend fun follow() {
-        val listed = source.list() ?: return
+        val after = version.load() ?: relisted() ?: return
+        val changes = source.watch(after).takeWhile { seen -> seen !is Seen.Lost }
+        changes.collect { seen -> applied(seen) }
+        version.store(null)
+    }
+
+    private suspend fun relisted(): Long? {
+        val listed = source.list() ?: return null
         publish(listed.items)
         synced.store(true)
-        val changes = source.watch(listed.version).takeWhile { seen -> seen !is Seen.Lost }
-        changes.collect { seen -> publish(appliedOf(items.load(), seen)) }
+        version.store(listed.version)
+        return listed.version
+    }
+
+    private fun applied(seen: Seen<T>) {
+        publish(appliedOf(items.load(), seen))
+        revisionOf(seen)?.let { revision -> version.store(revision) }
     }
 
     private fun publish(found: Map<String, T>) {

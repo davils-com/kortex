@@ -16,9 +16,9 @@
 
 package com.davils.kortex.agent
 
-import com.davils.knot.configuration.core.resolve.Resolution
+import com.davils.konfig.core.resolve.Resolution
 import com.davils.kore.core.outcome.Outcome
-import com.davils.kortex.configuration.Configured
+import com.davils.kortex.core.configuration.Configured
 import com.davils.kortex.fixture.configuration.MemoryMaterials
 import com.davils.kortex.fixture.configuration.checkRoundTrips
 import com.davils.kortex.fixture.configuration.resolutionOf
@@ -31,17 +31,20 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 private const val HOST: String = "orders-0.prod.example"
 private const val NODE: String = "node-7"
 private const val QUICK_REFUSALS: Int = 3
 
+private const val HOST_LINE: String = "host: $HOST"
+
 class AgentSectionTest : FunSpec({
     context("the section agent") {
         test("sets the registration of the instance and the primitives of the materials") {
             val text = yamlOf(
-                "host: $HOST",
+                HOST_LINE,
                 "hostId: $NODE",
                 "controlPlane: registry",
                 "authority: issuer",
@@ -77,9 +80,14 @@ class AgentSectionTest : FunSpec({
                 ViolationCodes.OUT_OF_RANGE,
                 ViolationCodes.OUT_OF_RANGE,
             )
-            val quick = yamlOf("host: $HOST", "authority: ''", "heartbeat: 1ms", "instanceTtl: 1ms")
+            val quick = yamlOf(HOST_LINE, "authority: ''", "heartbeat: 1ms", "instanceTtl: 1ms")
             val refused = AgentSection.definition.resolutionOf(quick).shouldBeInstanceOf<Resolution.Rejected>()
             refused.diagnostics.count { diagnostic -> diagnostic.isError } shouldBe QUICK_REFUSALS
+            listOf("500ms", "2h").forEach { refresh ->
+                val slow = yamlOf(HOST_LINE, "bundleRefresh: $refresh")
+                val outOfRange = AgentSection.definition.resolutionOf(slow).shouldBeInstanceOf<Resolution.Rejected>()
+                outOfRange.diagnostics.count { diagnostic -> diagnostic.isError } shouldBe 1
+            }
         }
     }
 
@@ -92,6 +100,7 @@ class AgentSectionTest : FunSpec({
                 authority = "issuer",
                 heartbeat = 2.seconds,
                 instanceTtl = 20.seconds,
+                bundleRefresh = 10.minutes,
                 isAccessEnforced = false,
                 keyType = KeyType.P384,
             )

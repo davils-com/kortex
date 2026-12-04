@@ -22,7 +22,7 @@ import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.text.SafeText
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
-import com.davils.kortex.configuration.DurationText
+import com.davils.kortex.core.configuration.DurationText
 import com.davils.krypt.core.algorithm.KeyType
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -46,10 +46,12 @@ private const val RANGE: String = "must lie within the range of the agent"
  *
  * @property host the host name or address under which other services reach this instance; required.
  * @property hostId the name of the host this instance runs on, or `null` to keep every call on the mesh.
+ * @property zone the zone this instance runs in, or `null` when the mesh has no zones.
  * @property controlPlane the name of the service of the control plane.
  * @property authority the name of the service of the authority.
  * @property heartbeat how often the instance tells the control plane that it lives.
  * @property instanceTtl how long the instance stays registered without a heartbeat.
+ * @property bundleRefresh how often the agent reads the authorities the mesh trusts.
  * @property isAccessEnforced whether the access policies guard the mesh listener, written as `enforceAccess`.
  * @property keyType the type of the keys of the certificates of the instance.
  * @since 1.0.0
@@ -58,12 +60,15 @@ private const val RANGE: String = "must lie within the range of the agent"
 public class AgentModel(
     public val host: String = "",
     public val hostId: String? = null,
+    public val zone: String? = null,
     public val controlPlane: String = AgentBuilder.DEFAULT_CONTROL_PLANE,
     public val authority: String = AgentBuilder.DEFAULT_AUTHORITY,
     @Serializable(with = DurationText::class)
     public val heartbeat: Duration = AgentBuilder.DEFAULT_HEARTBEAT,
     @Serializable(with = DurationText::class)
     public val instanceTtl: Duration = AgentBuilder.DEFAULT_INSTANCE_TTL,
+    @Serializable(with = DurationText::class)
+    public val bundleRefresh: Duration = AgentBuilder.DEFAULT_BUNDLE_REFRESH,
     @SerialName("enforceAccess")
     public val isAccessEnforced: Boolean = true,
     public val keyType: KeyType = KeyType.P256,
@@ -72,10 +77,12 @@ public class AgentModel(
         get() = listOf(
             host,
             hostId,
+            zone,
             controlPlane,
             authority,
             heartbeat,
             instanceTtl,
+            bundleRefresh,
             isAccessEnforced,
             keyType,
         )
@@ -93,6 +100,8 @@ public class AgentModel(
         if (!isBeating) fail(::heartbeat, RANGE, ViolationCodes.OUT_OF_RANGE)
         val isLiving = instanceTtl in AgentBuilder.MIN_INSTANCE_TTL..AgentBuilder.MAX_INSTANCE_TTL
         if (!isLiving) fail(::instanceTtl, RANGE, ViolationCodes.OUT_OF_RANGE)
+        val isRefreshing = bundleRefresh in AgentBuilder.MIN_BUNDLE_REFRESH..AgentBuilder.MAX_BUNDLE_REFRESH
+        if (!isRefreshing) fail(::bundleRefresh, RANGE, ViolationCodes.OUT_OF_RANGE)
     }
 
     /**

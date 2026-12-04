@@ -22,6 +22,7 @@ import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.principal.Principal
 import com.davils.kortex.controlplane.api.model.ControlPlaneAccessPolicy
 import com.davils.kortex.server.MeshAuthorizer
+import com.davils.kortex.server.OperationGuard
 import com.davils.krypt.spiffe.SpiffeId
 import com.davils.krypt.spiffe.TrustDomain
 import kotlin.concurrent.atomics.AtomicReference
@@ -34,20 +35,52 @@ internal fun serviceOf(id: SpiffeId, trustDomain: TrustDomain): String? {
     return segments?.takeIf { found -> found.first() == SERVICE_SEGMENT }?.last()
 }
 
-internal class Access(private val service: String, private val trustDomain: TrustDomain) : MeshAuthorizer {
-    private val permitted: AtomicReference<Set<String>> = AtomicReference(emptySet())
+internal class Access(
+    private val service: String,
+    private val trustDomain: TrustDomain,
+) : MeshAuthorizer, OperationGuard {
+    private val permitted: AtomicReference<Set<AccessSource>> = AtomicReference(emptySet())
+    private val scoped: AtomicReference<Map<AccessSource, Set<String>>> = AtomicReference(emptyMap())
+    private val cells: AtomicReference<Map<TrustDomain, String>> = AtomicReference(emptyMap())
 
     fun update(policies: Map<String, ControlPlaneAccessPolicy>) {
-        val granting = policies.values.filter { policy ->
-            policy.target == service && policy.operations.isNullOrEmpty()
-        }
-        val sources = granting.flatMap { policy -> policy.sources }
-        permitted.store(sources.toSet())
+        val mine = policies.values.filter { policy -> policy.target == service }
+        val scopes = mine.map { policy -> policy to policy.operations.orEmpty() }
+        val (narrow, wide) = scopes.partition { (_, operations) -> operations.isNotEmpty() }
+        permitted.store(wide.flatMap { (policy, _) -> sourcesOf(policy) }.toSet())
+        val pairs = narrow.flatMap { (policy, operations) -> sourcesOf(policy).map { source -> source to operations } }
+        val grouped = pairs.groupBy(keySelector = { pair -> pair.first }, valueTransform = { pair -> pair.second })
+        scoped.store(grouped.mapValues { (_, lists) -> lists.flatten().toSet() })
+    }
+
+    fun federate(domains: Map<TrustDomain, String>) {
+        cells.store(domains)
     }
 
     override suspend fun allows(caller: Principal): Boolean {
-        val id = SpiffeId.parse(caller.id).getOrNull()
-        val peer = id?.let { found -> serviceOf(found, trustDomain) }
-        return peer != null && (peer == service || peer in permitted.load())
+        val peer = peerOf(caller) ?: return false
+        return isWhole(peer) || peer in scoped.load()
+    }
+
+    override suspend fun allows(operation: String, caller: Principal?): Boolean {
+        val peer = caller?.let(::peerOf) ?: return false
+        return isWhole(peer) || operation in scoped.load()[peer].orEmpty()
+    }
+
+    private fun sourcesOf(policy: ControlPlaneAccessPolicy): List<AccessSource> {
+        val reach = listOf<String?>(null) + policy.cells.orEmpty()
+        return policy.sources.flatMap { source -> reach.map { cell -> AccessSource(cell = cell, service = source) } }
+    }
+
+    private fun isWhole(peer: AccessSource): Boolean =
+        peer == AccessSource(cell = null, service = service) || peer in permitted.load()
+
+    private fun peerOf(caller: Principal): AccessSource? {
+        val id = SpiffeId.parse(caller.id).getOrNull() ?: return null
+        val isOwn = id.memberOf(trustDomain)
+        val cell = cells.load()[id.trustDomain].takeUnless { isOwn }
+        val isKnown = isOwn || cell != null
+        val service = serviceOf(id, id.trustDomain).takeIf { isKnown }
+        return service?.let { name -> AccessSource(cell = cell, service = name) }
     }
 }

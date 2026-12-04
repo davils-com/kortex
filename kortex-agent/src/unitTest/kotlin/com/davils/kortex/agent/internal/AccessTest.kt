@@ -25,30 +25,80 @@ import io.kotest.matchers.shouldBe
 private const val DOMAIN: String = "kortex.test"
 private const val PAYMENTS: String = "payments"
 private const val ORDERS: String = "orders"
+private const val AUDIT: String = "audit"
+private const val SHIPPING: String = "shipping"
+private const val LIST: String = "listPayments"
+private const val REFUND: String = "refund"
+private const val PEER_CELL: String = "cell-b"
+private const val PEER_DOMAIN: String = "cell-b.test"
+private const val FAR_DOMAIN: String = "cell-c.test"
 
 private fun idOf(service: String, domain: String = DOMAIN): String = "spiffe://$domain/service/$service"
 
 class AccessTest : FunSpec({
     context("the access to a service") {
-        test("is granted to its own instances and to the sources of its policies without operations") {
+        test("is granted to its own instances and the sources of its policies, with operations or without") {
             val access = Access(service = PAYMENTS, trustDomain = TrustDomain.of(DOMAIN))
             access.allows(principal(idOf(PAYMENTS))) shouldBe true
             access.allows(principal(idOf(ORDERS))) shouldBe false
             val policies = listOf(
                 policyOf(target = PAYMENTS, source = ORDERS),
-                policyOf(target = "billing", source = "shipping"),
-                policyOf(target = PAYMENTS, source = "audit", operations = listOf("refund")),
+                policyOf(target = "billing", source = SHIPPING),
+                policyOf(target = PAYMENTS, source = AUDIT, operations = listOf("refund")),
                 policyOf(target = PAYMENTS, source = "ledger", operations = emptyList()),
             )
             access.update(policies.associateBy { policy -> policy.metadata.name })
             access.allows(principal(idOf(ORDERS))) shouldBe true
             access.allows(principal(idOf("ledger"))) shouldBe true
-            access.allows(principal(idOf("shipping"))) shouldBe false
-            access.allows(principal(idOf("audit"))) shouldBe false
+            access.allows(principal(idOf(SHIPPING))) shouldBe false
+            access.allows(principal(idOf(AUDIT))) shouldBe true
             access.allows(principal(idOf(ORDERS, domain = "other.test"))) shouldBe false
             access.allows(principal("spiffe://$DOMAIN/node/orders")) shouldBe false
             access.allows(principal("spiffe://$DOMAIN/service/orders/extra")) shouldBe false
             access.allows(principal("ipc:orders")) shouldBe false
+        }
+
+        test("lets the source of a policy with operations call exactly those operations") {
+            val access = Access(service = PAYMENTS, trustDomain = TrustDomain.of(DOMAIN))
+            val policies = listOf(
+                policyOf(target = PAYMENTS, source = ORDERS),
+                policyOf(target = PAYMENTS, source = AUDIT, operations = listOf(REFUND)),
+                policyOf(name = "audit-reads", target = PAYMENTS, source = AUDIT, operations = listOf(LIST)),
+            )
+            access.update(policies.associateBy { policy -> policy.metadata.name })
+            access.allows(REFUND, principal(idOf(AUDIT))) shouldBe true
+            access.allows(LIST, principal(idOf(AUDIT))) shouldBe true
+            access.allows("pay", principal(idOf(AUDIT))) shouldBe false
+            access.allows("pay", principal(idOf(ORDERS))) shouldBe true
+            access.allows("pay", principal(idOf(PAYMENTS))) shouldBe true
+            access.allows(REFUND, principal(idOf(SHIPPING))) shouldBe false
+            access.allows(REFUND, null) shouldBe false
+        }
+
+        test("reaches the instances of another cell only when a policy names that cell and the cell is federated") {
+            val access = Access(service = PAYMENTS, trustDomain = TrustDomain.of(DOMAIN))
+            val wide = policyOf(target = PAYMENTS, source = ORDERS).copy(cells = listOf(PEER_CELL))
+            val narrow = policyOf(name = "audit-reads", target = PAYMENTS, source = AUDIT, operations = listOf(LIST))
+            access.update(
+                listOf(wide, narrow.copy(cells = listOf(PEER_CELL))).associateBy { policy -> policy.metadata.name },
+            )
+            val peerOrders = principal(idOf(ORDERS, domain = PEER_DOMAIN))
+            access.allows(peerOrders) shouldBe false
+            val domains = mapOf(
+                TrustDomain.of(PEER_DOMAIN) to PEER_CELL,
+                TrustDomain.of(FAR_DOMAIN) to "cell-c",
+                TrustDomain.of(DOMAIN) to "own",
+            )
+            access.federate(domains)
+            access.allows(peerOrders) shouldBe true
+            access.allows(principal(idOf(ORDERS))) shouldBe true
+            access.allows(LIST, principal(idOf(AUDIT, domain = PEER_DOMAIN))) shouldBe true
+            access.allows(REFUND, principal(idOf(AUDIT, domain = PEER_DOMAIN))) shouldBe false
+            access.allows(principal(idOf(ORDERS, domain = FAR_DOMAIN))) shouldBe false
+            access.allows(principal(idOf(PAYMENTS, domain = PEER_DOMAIN))) shouldBe false
+            access.allows(principal("spiffe://$PEER_DOMAIN/node/orders")) shouldBe false
+            access.allows(LIST, principal("ipc:orders")) shouldBe false
+            access.allows(LIST, principal(idOf(SHIPPING, domain = PEER_DOMAIN))) shouldBe false
         }
     }
 })
