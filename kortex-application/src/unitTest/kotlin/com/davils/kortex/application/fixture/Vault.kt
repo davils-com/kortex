@@ -16,8 +16,8 @@
 
 package com.davils.kortex.application.fixture
 
-import com.davils.knot.configuration.core.secret.SecretResolution
-import com.davils.knot.configuration.core.secret.SecretResolver
+import com.davils.konfig.core.secret.SecretResolution
+import com.davils.konfig.core.secret.SecretResolver
 
 internal object Vault : SecretResolver {
     override val scheme: String = "vault"

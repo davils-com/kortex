@@ -16,15 +16,15 @@
 
 package com.davils.kortex.application.internal
 
-import com.davils.knot.configuration.catalog.CatalogBuilder
-import com.davils.knot.configuration.catalog.CatalogWriting
-import com.davils.knot.configuration.catalog.catalog
-import com.davils.knot.configuration.catalog.catalogTarget
-import com.davils.knot.configuration.catalog.previousCatalog
-import com.davils.knot.filesystem.core.FileSystem
-import com.davils.knot.filesystem.core.file.getOrNull
+import com.davils.katalog.core.FileSystem
+import com.davils.katalog.core.file.getOrNull
+import com.davils.konfig.catalog.CatalogBuilder
+import com.davils.konfig.catalog.CatalogWriting
+import com.davils.konfig.catalog.catalog
+import com.davils.konfig.catalog.catalogTarget
+import com.davils.konfig.catalog.previousCatalog
 import com.davils.kortex.application.ApplicationConfiguration
-import com.davils.kortex.configuration.Section
+import com.davils.kortex.core.configuration.Section
 
 internal suspend fun writeSchemas(
     configuration: ApplicationConfiguration,

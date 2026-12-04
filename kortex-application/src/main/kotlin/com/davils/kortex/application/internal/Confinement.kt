@@ -16,10 +16,10 @@
 
 package com.davils.kortex.application.internal
 
-import com.davils.knot.filesystem.core.FileSystem
-import com.davils.knot.filesystem.core.file.fold
-import com.davils.knot.filesystem.core.path.Path
-import com.davils.knot.filesystem.core.path.RelativePath
+import com.davils.katalog.core.FileSystem
+import com.davils.katalog.core.file.fold
+import com.davils.katalog.core.path.Path
+import com.davils.katalog.core.path.RelativePath
 
 private const val GROUP_AND_OTHERS: Int = 0x3F
 

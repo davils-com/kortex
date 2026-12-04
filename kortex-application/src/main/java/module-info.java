@@ -21,11 +21,9 @@
 module com.davils.kortex.application {
     requires transitive kotlin.stdlib;
     requires transitive com.davils.kortex.core;
-    requires transitive com.davils.kortex.configuration;
-    requires transitive com.davils.knot.configuration.store;
-    requires com.davils.knot.configuration.catalog;
-    requires com.davils.knot.filesystem.core;
-    requires com.davils.knot.filesystem.local;
+    requires transitive com.davils.konfig.store;
+    requires com.davils.konfig.catalog;
+    requires com.davils.katalog.local;
 
     exports com.davils.kortex.application;
 }

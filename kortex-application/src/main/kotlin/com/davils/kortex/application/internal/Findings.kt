@@ -16,9 +16,9 @@
 
 package com.davils.kortex.application.internal
 
-import com.davils.knot.configuration.core.diagnostic.ConfigDiagnostic
-import com.davils.kortex.configuration.SectionFailure
-import com.davils.kortex.configuration.SectionProblem
+import com.davils.konfig.core.diagnostic.ConfigDiagnostic
+import com.davils.kortex.core.configuration.SectionFailure
+import com.davils.kortex.core.configuration.SectionProblem
 
 private const val LOCATED: String = "config:"
 private const val ARROW: String = " -> "

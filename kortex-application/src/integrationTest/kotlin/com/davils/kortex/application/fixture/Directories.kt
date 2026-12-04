@@ -16,15 +16,15 @@
 
 package com.davils.kortex.application.fixture
 
-import com.davils.knot.filesystem.core.FileSystem
-import com.davils.knot.filesystem.core.file.FilePermissions
-import com.davils.knot.filesystem.core.file.getOrNull
-import com.davils.knot.filesystem.core.fileSystem
-import com.davils.knot.filesystem.core.path.Path
-import com.davils.knot.filesystem.core.path.Scheme
-import com.davils.knot.filesystem.core.writeText
-import com.davils.knot.filesystem.directories.HostPath
-import com.davils.knot.filesystem.local.local
+import com.davils.katalog.core.FileSystem
+import com.davils.katalog.core.file.FilePermissions
+import com.davils.katalog.core.file.getOrNull
+import com.davils.katalog.core.fileSystem
+import com.davils.katalog.core.path.Path
+import com.davils.katalog.core.path.Scheme
+import com.davils.katalog.core.writeText
+import com.davils.katalog.directories.HostPath
+import com.davils.katalog.local.local
 import kotlinx.coroutines.coroutineScope
 import kotlin.io.path.absolutePathString
 import kotlin.io.path.createTempDirectory

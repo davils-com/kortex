@@ -16,14 +16,14 @@
 
 package com.davils.kortex.application.fixture
 
+import com.davils.katalog.core.FileSystem
+import com.davils.katalog.core.file.FilePermissions
+import com.davils.katalog.core.fileSystem
+import com.davils.katalog.core.memory.memory
+import com.davils.katalog.core.path.Path
+import com.davils.katalog.core.write
 import com.davils.knot.environment.Environment
 import com.davils.knot.environment.environment
-import com.davils.knot.filesystem.core.FileSystem
-import com.davils.knot.filesystem.core.file.FilePermissions
-import com.davils.knot.filesystem.core.fileSystem
-import com.davils.knot.filesystem.core.memory.memory
-import com.davils.knot.filesystem.core.path.Path
-import com.davils.knot.filesystem.core.write
 import com.davils.knot.testing.RecordingShutdownRuntime
 import com.davils.kortex.application.internal.Ground
 import com.davils.kortex.application.internal.Layout

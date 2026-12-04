@@ -17,7 +17,7 @@
 package com.davils.kortex.application.internal
 
 import com.davils.knot.shutdown.process.install
-import com.davils.kore.core.failure.contained
+import com.davils.kore.core.failure.isolated
 import com.davils.kore.core.outcome.failureOrNull
 import com.davils.kortex.application.ApplicationExit
 import com.davils.kortex.application.Settings
@@ -28,7 +28,7 @@ internal class Run(private val launch: Launched) {
     private val configuration = launch.configuration
 
     suspend fun started(settings: Settings): ApplicationExit {
-        val assembled = contained { assembled(settings) }
+        val assembled = isolated { assembled(settings) }
         val failure = assembled.exceptionOrNull()
         if (failure != null) return exit(ApplicationExit.CONFIGURATION, errors = refusalOf(failure) + LINE)
         return ran(assembled.getOrThrow())

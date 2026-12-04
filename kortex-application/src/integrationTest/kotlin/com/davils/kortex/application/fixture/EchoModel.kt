@@ -16,7 +16,7 @@
 
 package com.davils.kortex.application.fixture
 
-import com.davils.knot.configuration.core.secret.Secret
+import com.davils.konfig.core.secret.Secret
 import kotlinx.serialization.Serializable
 
 @Serializable

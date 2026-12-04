@@ -16,11 +16,11 @@
 
 package com.davils.kortex.application
 
-import com.davils.knot.configuration.core.secret.SecretResolver
+import com.davils.konfig.core.secret.SecretResolver
 import com.davils.kore.core.annotation.DavilsDsl
 import com.davils.kore.core.dsl.ValidatingBuilder
-import com.davils.kortex.configuration.Section
 import com.davils.kortex.core.ServiceBuilder
+import com.davils.kortex.core.configuration.Section
 import com.davils.krypt.primitive.Crypto
 
 /**

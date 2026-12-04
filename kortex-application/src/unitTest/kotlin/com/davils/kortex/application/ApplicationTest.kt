@@ -16,8 +16,8 @@
 
 package com.davils.kortex.application
 
-import com.davils.knot.configuration.core.secret.SecretResolution
-import com.davils.knot.configuration.core.secret.SecretResolver
+import com.davils.konfig.core.secret.SecretResolution
+import com.davils.konfig.core.secret.SecretResolver
 import com.davils.kore.core.validation.report.ValidationException
 import com.davils.kortex.application.fixture.ANCHOR
 import com.davils.kortex.application.fixture.CERTIFICATES
@@ -27,8 +27,8 @@ import com.davils.kortex.application.fixture.KEY
 import com.davils.kortex.application.fixture.MemoryGround
 import com.davils.kortex.application.fixture.SHARED
 import com.davils.kortex.application.fixture.greeter
-import com.davils.kortex.configuration.install
 import com.davils.kortex.core.ServiceBuilder
+import com.davils.kortex.core.configuration.install
 import com.davils.kortex.core.plugin.createPlugin
 import com.davils.kortex.fixture.configuration.MemoryMaterials
 import com.davils.kortex.fixture.configuration.yamlOf

@@ -16,9 +16,9 @@
 
 package com.davils.kortex.application.fixture
 
-import com.davils.knot.configuration.core.restart.RequiresRestart
-import com.davils.knot.configuration.core.secret.Secret
-import com.davils.kortex.configuration.TlsMaterial
+import com.davils.konfig.core.restart.RequiresRestart
+import com.davils.konfig.core.secret.Secret
+import com.davils.kortex.core.configuration.TlsMaterial
 import kotlinx.serialization.Serializable
 
 @Serializable

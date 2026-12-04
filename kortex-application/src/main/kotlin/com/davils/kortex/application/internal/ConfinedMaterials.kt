@@ -16,11 +16,11 @@
 
 package com.davils.kortex.application.internal
 
-import com.davils.knot.filesystem.core.FileSystem
-import com.davils.knot.filesystem.core.file.FileFailure
-import com.davils.knot.filesystem.core.file.FileResult
-import com.davils.knot.filesystem.core.path.Path
-import com.davils.knot.filesystem.core.readBytes
+import com.davils.katalog.core.FileSystem
+import com.davils.katalog.core.file.FileFailure
+import com.davils.katalog.core.file.FileResult
+import com.davils.katalog.core.path.Path
+import com.davils.katalog.core.readBytes
 import com.davils.krypt.keystore.material.MaterialRead
 import com.davils.krypt.keystore.material.MaterialRef
 import com.davils.krypt.keystore.material.MaterialSource

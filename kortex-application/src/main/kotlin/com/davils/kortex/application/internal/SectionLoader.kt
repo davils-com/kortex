@@ -19,16 +19,16 @@
 package com.davils.kortex.application.internal
 
 import com.davils.kaml.document.pointer.JsonPointer
-import com.davils.knot.configuration.core.ConfigurationViolationCodes
-import com.davils.knot.configuration.core.diagnostic.ConfigDiagnostic
-import com.davils.knot.configuration.core.origin.ConfigScope
-import com.davils.knot.configuration.store.ConfigStore
-import com.davils.knot.configuration.store.Opening
-import com.davils.knot.configuration.store.OpeningBuilder
+import com.davils.konfig.core.ConfigurationViolationCodes
+import com.davils.konfig.core.diagnostic.ConfigDiagnostic
+import com.davils.konfig.core.origin.ConfigScope
+import com.davils.konfig.store.ConfigStore
+import com.davils.konfig.store.Opening
+import com.davils.konfig.store.OpeningBuilder
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.text.SafeText
 import com.davils.kortex.application.ProfileNames
-import com.davils.kortex.configuration.Section
+import com.davils.kortex.core.configuration.Section
 
 private const val LAYER: String = "layer-"
 private const val PREFIX_SEPARATOR: String = "_"

@@ -18,22 +18,22 @@
 
 package com.davils.kortex.application.internal
 
-import com.davils.knot.configuration.core.secret.environmentSecrets
-import com.davils.knot.configuration.store.ConfigStore
-import com.davils.knot.configuration.store.configStore
-import com.davils.knot.configuration.store.storage.ConfigStorage
-import com.davils.knot.configuration.store.storage.fileStorage
-import com.davils.knot.configuration.store.storage.memoryStorage
-import com.davils.knot.filesystem.core.FileSystem
-import com.davils.knot.filesystem.core.path.Path
+import com.davils.katalog.core.FileSystem
+import com.davils.katalog.core.path.Path
+import com.davils.konfig.core.secret.environmentSecrets
+import com.davils.konfig.store.ConfigStore
+import com.davils.konfig.store.configStore
+import com.davils.konfig.store.storage.ConfigStorage
+import com.davils.konfig.store.storage.fileStorage
+import com.davils.konfig.store.storage.memoryStorage
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.text.SafeText
 import com.davils.kortex.application.ApplicationExit
 import com.davils.kortex.application.Settings
-import com.davils.kortex.configuration.Configured
-import com.davils.kortex.configuration.Materials
-import com.davils.kortex.configuration.Section
+import com.davils.kortex.core.configuration.Configured
+import com.davils.kortex.core.configuration.Materials
+import com.davils.kortex.core.configuration.Section
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 

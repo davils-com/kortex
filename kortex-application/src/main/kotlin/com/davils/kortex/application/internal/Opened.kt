@@ -16,13 +16,13 @@
 
 package com.davils.kortex.application.internal
 
-import com.davils.knot.configuration.core.diagnostic.ConfigDiagnostic
-import com.davils.knot.configuration.store.Config
+import com.davils.konfig.core.diagnostic.ConfigDiagnostic
+import com.davils.konfig.store.Config
 import com.davils.kore.core.outcome.Outcome
-import com.davils.kortex.configuration.Configured
-import com.davils.kortex.configuration.Materials
-import com.davils.kortex.configuration.Section
-import com.davils.kortex.configuration.SectionFailure
+import com.davils.kortex.core.configuration.Configured
+import com.davils.kortex.core.configuration.Materials
+import com.davils.kortex.core.configuration.Section
+import com.davils.kortex.core.configuration.SectionFailure
 
 internal class Opened<M, B>(val section: Section<M, B>, val config: Config<M>, val warnings: List<ConfigDiagnostic>) {
     val id: String get() = section.id

@@ -16,9 +16,9 @@
 
 package com.davils.kortex.application.fixture
 
-import com.davils.knot.configuration.core.configuration
-import com.davils.kortex.configuration.Section
-import com.davils.kortex.configuration.section
+import com.davils.konfig.core.configuration
+import com.davils.kortex.core.configuration.Section
+import com.davils.kortex.core.configuration.section
 import com.davils.kortex.core.plugin.Plugin
 import com.davils.kortex.core.plugin.createPlugin
 import com.davils.krypt.tls.TlsRole

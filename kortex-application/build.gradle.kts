@@ -29,11 +29,9 @@ kreate {
 
 dependencies {
     api(project(":kortex-core"))
-    api(project(":kortex-configuration"))
-    api(libs.knot.configuration.store)
-    implementation(libs.knot.configuration.catalog)
-    implementation(libs.knot.filesystem.core)
-    implementation(libs.knot.filesystem.local)
+    api(libs.konfig.store)
+    implementation(libs.konfig.catalog)
+    implementation(libs.katalog.local)
 }
 
 val testConfigurations: Set<String> = setOf("unitTestImplementation", "integrationTestImplementation")

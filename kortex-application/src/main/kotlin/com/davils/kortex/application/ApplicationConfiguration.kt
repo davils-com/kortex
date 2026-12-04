@@ -18,15 +18,15 @@
 
 package com.davils.kortex.application
 
-import com.davils.knot.configuration.core.secret.ENVIRONMENT_SCHEME
-import com.davils.knot.configuration.core.secret.SecretResolver
-import com.davils.knot.configuration.store.FILE_SCHEME
+import com.davils.konfig.core.secret.ENVIRONMENT_SCHEME
+import com.davils.konfig.core.secret.SecretResolver
+import com.davils.konfig.store.FILE_SCHEME
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.collection.immutableList
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
-import com.davils.kortex.configuration.Section
 import com.davils.kortex.core.ServiceBuilder
+import com.davils.kortex.core.configuration.Section
 import com.davils.krypt.primitive.Crypto
 
 private const val MAXIMUM_NAME: Int = 63

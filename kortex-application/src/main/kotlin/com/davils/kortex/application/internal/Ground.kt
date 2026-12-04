@@ -16,8 +16,8 @@
 
 package com.davils.kortex.application.internal
 
+import com.davils.katalog.core.FileSystem
 import com.davils.knot.environment.Environment
-import com.davils.knot.filesystem.core.FileSystem
 import com.davils.knot.shutdown.process.ShutdownRuntime
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope

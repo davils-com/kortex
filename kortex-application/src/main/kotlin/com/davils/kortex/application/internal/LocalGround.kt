@@ -16,14 +16,14 @@
 
 package com.davils.kortex.application.internal
 
+import com.davils.katalog.core.FileSystem
+import com.davils.katalog.core.fileSystem
+import com.davils.katalog.core.memory.memory
+import com.davils.katalog.core.mount.MountBuilder
+import com.davils.katalog.directories.HostPath
+import com.davils.katalog.local.SymbolicLinkPolicy
+import com.davils.katalog.local.local
 import com.davils.knot.environment.Environment
-import com.davils.knot.filesystem.core.FileSystem
-import com.davils.knot.filesystem.core.fileSystem
-import com.davils.knot.filesystem.core.memory.memory
-import com.davils.knot.filesystem.core.mount.MountBuilder
-import com.davils.knot.filesystem.directories.HostPath
-import com.davils.knot.filesystem.local.SymbolicLinkPolicy
-import com.davils.knot.filesystem.local.local
 import com.davils.knot.shutdown.process.ShutdownRuntime
 import com.davils.kore.core.processEnvironment
 import kotlinx.coroutines.CoroutineDispatcher

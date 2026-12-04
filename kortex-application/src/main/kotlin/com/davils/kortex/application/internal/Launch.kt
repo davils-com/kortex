@@ -16,7 +16,7 @@
 
 package com.davils.kortex.application.internal
 
-import com.davils.knot.filesystem.core.FileSystem
+import com.davils.katalog.core.FileSystem
 import com.davils.kore.core.arguments.report.ParameterException
 import com.davils.kortex.application.ApplicationConfiguration
 import com.davils.kortex.application.ApplicationExit

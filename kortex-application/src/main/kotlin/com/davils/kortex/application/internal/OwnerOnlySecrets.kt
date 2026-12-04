@@ -16,13 +16,13 @@
 
 package com.davils.kortex.application.internal
 
-import com.davils.knot.configuration.core.secret.SecretResolution
-import com.davils.knot.configuration.core.secret.SecretResolver
-import com.davils.knot.configuration.store.FILE_SCHEME
-import com.davils.knot.configuration.store.fileSecrets
-import com.davils.knot.filesystem.core.FileSystem
-import com.davils.knot.filesystem.core.file.getOrNull
-import com.davils.knot.filesystem.core.path.Path
+import com.davils.katalog.core.FileSystem
+import com.davils.katalog.core.file.getOrNull
+import com.davils.katalog.core.path.Path
+import com.davils.konfig.core.secret.SecretResolution
+import com.davils.konfig.core.secret.SecretResolver
+import com.davils.konfig.store.FILE_SCHEME
+import com.davils.konfig.store.fileSecrets
 
 internal class OwnerOnlySecrets(private val fileSystem: FileSystem, private val root: Path) : SecretResolver {
     private val files: SecretResolver = fileSecrets(fileSystem = fileSystem, root = root)

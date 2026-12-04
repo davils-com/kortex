@@ -22,7 +22,7 @@ import com.davils.kaml.core.YamlParseResult
 import com.davils.kaml.core.node.YamlNode
 import com.davils.kaml.core.yaml
 import com.davils.kaml.document.pointer.at
-import com.davils.knot.configuration.store.InspectedResource
+import com.davils.konfig.store.InspectedResource
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.text.SafeText
 import com.davils.kortex.application.ApplicationConfiguration

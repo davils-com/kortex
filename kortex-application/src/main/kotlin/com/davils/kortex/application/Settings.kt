@@ -20,9 +20,9 @@ package com.davils.kortex.application
 
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.collection.immutableList
-import com.davils.kortex.configuration.Configured
-import com.davils.kortex.configuration.Materials
-import com.davils.kortex.configuration.Section
+import com.davils.kortex.core.configuration.Configured
+import com.davils.kortex.core.configuration.Materials
+import com.davils.kortex.core.configuration.Section
 
 /**
  * The configuration an application loaded, handed to the assembly of its service: the configuration of every

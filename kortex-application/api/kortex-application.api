@@ -6,8 +6,8 @@ public final class com/davils/kortex/application/ApplicationBuilder : com/davils
 	protected fun getSubject ()Ljava/lang/String;
 	public final fun getVersion ()Ljava/lang/String;
 	public final fun isProcessHooked ()Z
-	public final fun secrets (Lcom/davils/knot/configuration/core/secret/SecretResolver;)V
-	public final fun sections ([Lcom/davils/kortex/configuration/Section;)V
+	public final fun secrets (Lcom/davils/konfig/core/secret/SecretResolver;)V
+	public final fun sections ([Lcom/davils/kortex/core/configuration/Section;)V
 	public final fun service (Lkotlin/jvm/functions/Function2;)V
 	public final fun setCrypto (Lcom/davils/krypt/primitive/Crypto;)V
 	public final fun setName (Ljava/lang/String;)V
@@ -55,9 +55,9 @@ public final class com/davils/kortex/application/ProfileNames {
 }
 
 public final class com/davils/kortex/application/Settings {
-	public final fun get (Lcom/davils/kortex/configuration/Section;)Lcom/davils/kortex/configuration/Configured;
+	public final fun get (Lcom/davils/kortex/core/configuration/Section;)Lcom/davils/kortex/core/configuration/Configured;
 	public final fun getFingerprint ()Ljava/lang/String;
-	public final fun getMaterials ()Lcom/davils/kortex/configuration/Materials;
+	public final fun getMaterials ()Lcom/davils/kortex/core/configuration/Materials;
 	public final fun getProfiles ()Ljava/util/List;
 	public final fun isMock ()Z
 	public final fun isProduction ()Z

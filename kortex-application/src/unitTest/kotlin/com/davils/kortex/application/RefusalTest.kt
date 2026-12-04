@@ -16,7 +16,7 @@
 
 package com.davils.kortex.application
 
-import com.davils.knot.configuration.core.configuration
+import com.davils.konfig.core.configuration
 import com.davils.kortex.application.fixture.ANCHOR
 import com.davils.kortex.application.fixture.Greeted
 import com.davils.kortex.application.fixture.GreeterBuilder
@@ -25,10 +25,10 @@ import com.davils.kortex.application.fixture.GreeterSection
 import com.davils.kortex.application.fixture.MemoryGround
 import com.davils.kortex.application.fixture.UNBOUND
 import com.davils.kortex.application.fixture.greeter
-import com.davils.kortex.configuration.Section
-import com.davils.kortex.configuration.install
-import com.davils.kortex.configuration.section
 import com.davils.kortex.core.ServiceBuilder
+import com.davils.kortex.core.configuration.Section
+import com.davils.kortex.core.configuration.install
+import com.davils.kortex.core.configuration.section
 import com.davils.kortex.fixture.configuration.MemoryMaterials
 import com.davils.kortex.fixture.configuration.yamlOf
 import com.davils.kortex.fixture.pki.TestPki

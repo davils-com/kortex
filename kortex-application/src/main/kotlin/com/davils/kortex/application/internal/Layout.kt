@@ -16,8 +16,8 @@
 
 package com.davils.kortex.application.internal
 
-import com.davils.knot.filesystem.core.path.Path
-import com.davils.knot.filesystem.core.path.Scheme
+import com.davils.katalog.core.path.Path
+import com.davils.katalog.core.path.Scheme
 
 internal class Layout(val configs: List<String>, val secrets: String?, val schema: String?) {
     val layers: List<Scheme> get() = configs.indices.map { index -> Scheme.of("$CONFIG$index") }
