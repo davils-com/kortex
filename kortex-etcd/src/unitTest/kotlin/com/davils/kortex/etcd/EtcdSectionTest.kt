@@ -19,14 +19,14 @@
 package com.davils.kortex.etcd
 
 import com.davils.kaml.serialization.yamlFormat
-import com.davils.knot.configuration.core.resolve.Resolution
-import com.davils.knot.configuration.core.secret.Secret
 import com.davils.knot.environment.environment
+import com.davils.konfig.core.resolve.Resolution
+import com.davils.konfig.core.secret.Secret
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
-import com.davils.kortex.configuration.Configured
-import com.davils.kortex.configuration.SectionFailure
-import com.davils.kortex.configuration.install
+import com.davils.kortex.core.configuration.Configured
+import com.davils.kortex.core.configuration.SectionFailure
+import com.davils.kortex.core.configuration.install
 import com.davils.kortex.fixture.configuration.MemoryMaterials
 import com.davils.kortex.fixture.configuration.resolutionOf
 import com.davils.kortex.fixture.configuration.valueOf

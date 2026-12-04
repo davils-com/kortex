@@ -30,7 +30,6 @@ kreate {
 dependencies {
     api(project(":kortex-core"))
     api(libs.kvant.core)
-    api(project(":kortex-configuration"))
     implementation(libs.kvant.shutdown)
 }
 

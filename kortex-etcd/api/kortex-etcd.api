@@ -50,13 +50,13 @@ public final class com/davils/kortex/etcd/EtcdKt {
 public final class com/davils/kortex/etcd/EtcdModel : com/davils/kore/core/validation/Validatable {
 	public static final field Companion Lcom/davils/kortex/etcd/EtcdModel$Companion;
 	public fun <init> ()V
-	public fun <init> (Ljava/util/List;Lcom/davils/kortex/configuration/TlsMaterial;Ljava/lang/String;Lcom/davils/knot/configuration/core/secret/Secret;Lcom/davils/kortex/etcd/EtcdTimeouts;Z)V
-	public synthetic fun <init> (Ljava/util/List;Lcom/davils/kortex/configuration/TlsMaterial;Ljava/lang/String;Lcom/davils/knot/configuration/core/secret/Secret;Lcom/davils/kortex/etcd/EtcdTimeouts;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/List;Lcom/davils/kortex/core/configuration/TlsMaterial;Ljava/lang/String;Lcom/davils/konfig/core/secret/Secret;Lcom/davils/kortex/etcd/EtcdTimeouts;Z)V
+	public synthetic fun <init> (Ljava/util/List;Lcom/davils/kortex/core/configuration/TlsMaterial;Ljava/lang/String;Lcom/davils/konfig/core/secret/Secret;Lcom/davils/kortex/etcd/EtcdTimeouts;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getEndpoints ()Ljava/util/List;
-	public final fun getPassword ()Lcom/davils/knot/configuration/core/secret/Secret;
+	public final fun getPassword ()Lcom/davils/konfig/core/secret/Secret;
 	public final fun getTimeouts ()Lcom/davils/kortex/etcd/EtcdTimeouts;
-	public final fun getTls ()Lcom/davils/kortex/configuration/TlsMaterial;
+	public final fun getTls ()Lcom/davils/kortex/core/configuration/TlsMaterial;
 	public final fun getUser ()Ljava/lang/String;
 	public fun hashCode ()I
 	public final fun isConnectedOnStart ()Z
@@ -69,7 +69,7 @@ public final class com/davils/kortex/etcd/EtcdModel$Companion {
 }
 
 public final class com/davils/kortex/etcd/EtcdSectionKt {
-	public static final fun getEtcdSection ()Lcom/davils/kortex/configuration/Section;
+	public static final fun getEtcdSection ()Lcom/davils/kortex/core/configuration/Section;
 }
 
 public final class com/davils/kortex/etcd/EtcdTimeouts {

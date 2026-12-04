@@ -16,10 +16,10 @@
 
 package com.davils.kortex.etcd
 
-import com.davils.knot.configuration.core.configuration
-import com.davils.knot.configuration.core.validated
-import com.davils.kortex.configuration.Section
-import com.davils.kortex.configuration.section
+import com.davils.konfig.core.configuration
+import com.davils.konfig.core.validated
+import com.davils.kortex.core.configuration.Section
+import com.davils.kortex.core.configuration.section
 import com.davils.krypt.tls.TlsRole
 import com.davils.kvant.core.endpoint.Endpoint
 

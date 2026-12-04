@@ -18,13 +18,13 @@
 
 package com.davils.kortex.etcd
 
-import com.davils.knot.configuration.core.secret.Secret
+import com.davils.konfig.core.secret.Secret
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.collection.immutableList
 import com.davils.kore.core.text.SafeText
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
-import com.davils.kortex.configuration.TlsMaterial
+import com.davils.kortex.core.configuration.TlsMaterial
 import com.davils.kvant.core.endpoint.Endpoint
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

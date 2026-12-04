@@ -16,7 +16,7 @@
 
 package com.davils.kortex.etcd
 
-import com.davils.kortex.configuration.DurationText
+import com.davils.kortex.core.configuration.DurationText
 import com.davils.kvant.core.config.TimeoutsBuilder
 import kotlinx.serialization.Serializable
 import kotlin.time.Duration
