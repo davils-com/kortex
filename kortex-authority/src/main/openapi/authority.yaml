@@ -42,6 +42,7 @@ paths:
   /authority/enrollments:
     post:
       operationId: enroll
+      x-kapi-criticality: critical
       tags: [enrollment]
       summary: Issues the first certificate of a service for a join token.
       requestBody:
@@ -66,6 +67,7 @@ paths:
   /authority/renewals:
     post:
       operationId: renew
+      x-kapi-criticality: critical-plus
       tags: [certificates]
       summary: Issues a new certificate for the SPIFFE id the caller calls as.
       requestBody:
@@ -90,6 +92,7 @@ paths:
   /authority/bundle:
     get:
       operationId: bundle
+      x-kapi-criticality: critical-plus
       tags: [trust]
       summary: Returns the authorities the mesh trusts.
       responses:
@@ -102,6 +105,7 @@ paths:
   /authority/revocations:
     get:
       operationId: revocations
+      x-kapi-criticality: critical
       tags: [trust]
       summary: Returns the latest revocation list of the authority, in DER.
       responses:
@@ -178,9 +182,11 @@ components:
           $ref: '#/components/schemas/Der'
     Issued:
       type: object
-      required: [certificates, authorities]
+      required: [certificates, authorities, sequence]
       additionalProperties: false
       properties:
+        sequence:
+          $ref: '#/components/schemas/Sequence'
         certificates:
           type: array
           description: The certificate first, then the authorities that issued it, up to but without the root.
@@ -195,11 +201,20 @@ components:
           maxItems: 8
           items:
             $ref: '#/components/schemas/Der'
+    Sequence:
+      type: integer
+      format: int64
+      minimum: 0
+      description: >-
+        The version of the authorities the mesh trusts. It grows with every change of them, so that an agent never
+        takes the authorities of an authority that was not yet told of a change.
     Bundle:
       type: object
-      required: [authorities]
+      required: [authorities, sequence]
       additionalProperties: false
       properties:
+        sequence:
+          $ref: '#/components/schemas/Sequence'
         authorities:
           type: array
           minItems: 1

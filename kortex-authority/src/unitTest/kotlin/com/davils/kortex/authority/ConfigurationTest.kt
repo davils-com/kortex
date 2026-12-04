@@ -19,12 +19,15 @@ package com.davils.kortex.authority
 import com.davils.konnect.core.port.Port
 import com.davils.kore.core.validation.violation.ViolationCode
 import com.davils.kortex.authority.fixture.ORDERS
+import com.davils.kortex.authority.fixture.Root
 import com.davils.kortex.authority.fixture.SERVICE
 import com.davils.kortex.authority.fixture.TRUST_DOMAIN
+import com.davils.kortex.authority.fixture.intermediateOf
 import com.davils.kortex.authority.fixture.rootOf
 import com.davils.krypt.core.SecretText
 import com.davils.krypt.core.algorithm.KeyType
 import com.davils.krypt.spiffe.TrustDomain
+import com.davils.krypt.x509.name.GeneralName
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
@@ -39,6 +42,7 @@ private const val HANDED_OVER: String = "0011223344556677.handed"
 private const val CERTIFICATE: String = "certificate"
 private const val SIGNER: String = "signer"
 private const val TRUST_DOMAIN_PATH: String = "trustDomain"
+private const val OTHER_DOMAIN: String = "other.test"
 
 private fun AuthorityBuilder.refusals(): List<Pair<String, ViolationCode>> =
     validate().errors.map { violation -> violation.path.toString() to violation.code }
@@ -79,6 +83,35 @@ class ConfigurationTest : FunSpec({
                 "certificate" to ViolationCodes.MISMATCH,
                 SIGNER to ViolationCodes.MISMATCH,
             )
+        }
+
+        test("takes in a federation only the intermediate its root signed for its trust domain alone") {
+            val root = rootOf(name = "federation")
+            val builderOf = { cell: Root ->
+                val builder = AuthorityBuilder()
+                builder.crypto = cell.crypto
+                builder.certificate = cell.certificate
+                builder.signer = cell.signer
+                builder.trustDomain = TRUST_DOMAIN
+                builder.federationRoot = root.certificate
+                builder
+            }
+            val federated = { cell: Root -> builderOf(cell).refusals() }
+            builderOf(root.intermediateOf()).build().federationRoot shouldBe root.certificate
+            val refusal = listOf("federationRoot" to ViolationCodes.FEDERATION_CONSTRAINT)
+            federated(root.intermediateOf(permitted = listOf(GeneralName.Uri(OTHER_DOMAIN)))) shouldBe refusal
+            val excluding = root.intermediateOf(
+                permitted = emptyList(),
+                excluded = listOf(GeneralName.Uri(OTHER_DOMAIN)),
+            )
+            federated(excluding) shouldBe refusal
+            val wider = listOf(GeneralName.Uri(TRUST_DOMAIN), GeneralName.Uri(OTHER_DOMAIN))
+            federated(root.intermediateOf(permitted = wider)) shouldBe refusal
+            federated(root.intermediateOf(pathLength = 1)) shouldBe refusal
+            federated(rootOf(name = "elsewhere").intermediateOf()) shouldBe refusal
+            val nameless = builderOf(root.intermediateOf())
+            nameless.trustDomain = ""
+            nameless.refusals() shouldBe listOf(TRUST_DOMAIN_PATH to ViolationCodes.MISSING) + refusal
         }
 
         test("refuses every duration out of its range, at the limits and past them") {

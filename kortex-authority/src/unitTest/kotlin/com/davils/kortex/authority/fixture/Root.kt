@@ -16,11 +16,17 @@
 
 package com.davils.kortex.authority.fixture
 
+import com.davils.kore.core.outcome.getOrNull
+import com.davils.kortex.fixture.pki.MemoryRepository
 import com.davils.krypt.authority.CertificateAuthority
+import com.davils.krypt.authority.IssuanceRequest
+import com.davils.krypt.authority.profile.CertificateProfile
 import com.davils.krypt.core.algorithm.KeyType
 import com.davils.krypt.primitive.Crypto
 import com.davils.krypt.primitive.signature.Signer
 import com.davils.krypt.x509.Certificate
+import com.davils.krypt.x509.extension.NameConstraints
+import com.davils.krypt.x509.name.GeneralName
 import com.davils.krypt.x509.name.distinguishedName
 import kotlin.time.Duration.Companion.days
 
@@ -43,4 +49,28 @@ internal suspend fun rootOf(name: String = "kortex-unit-authority"): Root {
         validity = ROOT_DAYS.days,
     )
     return Root(crypto = crypto, certificate = certificate, signer = signer)
+}
+
+internal suspend fun Root.intermediateOf(
+    trustDomain: String = TRUST_DOMAIN,
+    permitted: List<GeneralName> = listOf(GeneralName.Uri(trustDomain)),
+    excluded: List<GeneralName> = emptyList(),
+    pathLength: Int? = 0,
+): Root {
+    val pair = crypto.keys.generate(KeyType.P256)
+    val request = IssuanceRequest(
+        subject = distinguishedName { commonName(trustDomain) },
+        publicKey = pair.publicKey,
+        profile = CertificateProfile.intermediate(pathLength),
+        validity = ROOT_DAYS.days,
+        nameConstraints = NameConstraints(permitted = permitted, excluded = excluded),
+    )
+    val root = CertificateAuthority(
+        crypto = crypto,
+        certificate = certificate,
+        signer = signer,
+        repository = MemoryRepository(),
+    )
+    val issued = checkNotNull(root.issue(request).getOrNull()) { "The root refused the intermediate" }
+    return Root(crypto = crypto, certificate = issued, signer = crypto.signatures.signer(pair.privateKey))
 }

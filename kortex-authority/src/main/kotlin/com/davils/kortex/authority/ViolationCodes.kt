@@ -44,4 +44,12 @@ public object ViolationCodes {
      * @since 1.0.0
      */
     public val MISMATCH: ViolationCode = ViolationCode("kortex.authority.mismatch")
+
+    /**
+     * The certificate of a federated authority is not the intermediate its offline root signed for its trust domain
+     * alone.
+     *
+     * @since 1.0.0
+     */
+    public val FEDERATION_CONSTRAINT: ViolationCode = ViolationCode("kortex.authority.federation-constraint")
 }

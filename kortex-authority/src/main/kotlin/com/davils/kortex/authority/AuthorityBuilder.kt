@@ -127,7 +127,9 @@ public class AuthorityBuilder internal constructor() : ValidatingBuilder<Authori
 
     /**
      * How long an issued X.509-SVID is valid, more than zero and at most [MAX_VALIDITY]; [DEFAULT_VALIDITY] by
-     * default. A short validity takes the place of revocation on the mesh.
+     * default. A short validity takes the place of revocation on the mesh; a long one lets the mesh outlive an outage
+     * of every authority for longer, since an agent renews at half of the validity: twelve hours keep the mesh up
+     * through about six hours without an authority.
      *
      * @throws IllegalStateException when the builder was already evaluated.
      * @since 1.0.0
@@ -190,6 +192,36 @@ public class AuthorityBuilder internal constructor() : ValidatingBuilder<Authori
         }
 
     /**
+     * The version of [anchors], zero or more; zero by default. Raise it with every change of the anchors on every
+     * authority of the mesh: an agent takes the anchors of a bundle only when its version is at least the highest it
+     * saw, so an authority that was not told of a change cannot take a new anchor away again.
+     *
+     * @throws IllegalStateException when the builder was already evaluated.
+     * @since 1.0.0
+     */
+    public var bundleSequence: Long = 0L
+        set(value) {
+            checkOpen()
+            field = value
+        }
+
+    /**
+     * The offline root of a federation of cells, or `null` when the mesh is one cell alone; `null` by default. With
+     * a root, [certificate] must be the intermediate the root signed for this cell: an authority with a path length
+     * of zero whose name constraints permit the URI of [trustDomain] and nothing else, so that a compromised cell
+     * cannot speak for another. The configuration refuses any other certificate, and the authority refuses to start
+     * when its certificate does not validate against the root.
+     *
+     * @throws IllegalStateException when the builder was already evaluated.
+     * @since 1.0.0
+     */
+    public var federationRoot: Certificate? = null
+        set(value) {
+            checkOpen()
+            field = value
+        }
+
+    /**
      * Names certificates the authority issued before it ran, such as the own identity of a member of the control
      * plane from [ownIdentity]; they are recorded after the authority started, as soon as etcd takes writes, so that
      * they can be revoked. While etcd has no leader or cannot be reached, the authority tries again every
@@ -216,6 +248,8 @@ public class AuthorityBuilder internal constructor() : ValidatingBuilder<Authori
         crlInterval = crlInterval,
         crlValidity = crlValidity,
         leadership = leadership,
+        bundleSequence = bundleSequence,
+        federationRoot = federationRoot,
         recorded = recorded.toList(),
     )
 
@@ -230,7 +264,7 @@ public class AuthorityBuilder internal constructor() : ValidatingBuilder<Authori
          *
          * @since 1.0.0
          */
-        public val DEFAULT_VALIDITY: Duration = 1.hours
+        public val DEFAULT_VALIDITY: Duration = 12.hours
 
         /**
          * The longest validity of an X.509-SVID, which the SPIFFE profile of krypt allows.

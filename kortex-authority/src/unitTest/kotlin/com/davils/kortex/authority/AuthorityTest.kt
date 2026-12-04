@@ -29,6 +29,7 @@ import com.davils.kortex.authority.fixture.ORDERS
 import com.davils.kortex.authority.fixture.Root
 import com.davils.kortex.authority.fixture.SERVICE
 import com.davils.kortex.authority.fixture.TRUST_DOMAIN
+import com.davils.kortex.authority.fixture.intermediateOf
 import com.davils.kortex.authority.fixture.rootOf
 import com.davils.kortex.authority.fixture.value
 import com.davils.kortex.authority.internal.api.CertificatesApi
@@ -44,6 +45,7 @@ import com.davils.krypt.spiffe.TrustDomain
 import com.davils.krypt.x509.request.CertificationRequest
 import com.davils.krypt.x509.request.CertificationRequests
 import com.davils.kvant.core.EtcdClient
+import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
@@ -76,6 +78,20 @@ private suspend fun <R> withAuthority(root: Root, block: suspend (IssuingAuthori
                 leadership = 2.seconds
             }
         }) { tested -> block(checkNotNull(tested.plugin(Authority)), checkNotNull(tested.plugin(Etcd))) }
+    }
+
+private suspend fun <R> withFederated(cell: Root, federation: Root, block: suspend (IssuingAuthority) -> R): R =
+    withMemoryEtcd { etcd ->
+        withTestService(configure = {
+            install(Etcd) { memory(etcd) }
+            install(Authority) {
+                crypto = cell.crypto
+                certificate = cell.certificate
+                signer = cell.signer
+                trustDomain = TRUST_DOMAIN
+                federationRoot = federation.certificate
+            }
+        }) { tested -> block(checkNotNull(tested.plugin(Authority))) }
     }
 
 private suspend fun Root.request(): CertificationRequest {
@@ -257,6 +273,14 @@ class AuthorityTest : FunSpec({
                 withPrincipal(principal(token.subject.text)) { certificates.renew(renewal) }
                     .shouldBeInstanceOf<AuthorityRenewResponse.Ok>()
             }
+        }
+
+        test("starts in a federation only with an intermediate that validates against the root") {
+            val federation = rootOf(name = "federation")
+            val cell = federation.intermediateOf()
+            withFederated(cell, federation) { authority -> authority.trustDomain shouldBe TrustDomain.of(TRUST_DOMAIN) }
+            val impostor = rootOf(name = "federation")
+            shouldThrowAny { withFederated(cell, impostor) { } }
         }
     }
 })

@@ -23,9 +23,11 @@ import com.davils.kortex.authority.api.server.AuthorityTrustRoutes
 import com.davils.kortex.authority.internal.api.CertificatesApi
 import com.davils.kortex.authority.internal.api.EnrollmentApi
 import com.davils.kortex.authority.internal.api.TrustApi
+import com.davils.kortex.authority.internal.isRootedIn
 import com.davils.kortex.authority.internal.issuance.Issuer
 import com.davils.kortex.authority.internal.issuance.Publisher
 import com.davils.kortex.authority.internal.state.EtcdRepository
+import com.davils.kortex.authority.internal.state.JournaledRepository
 import com.davils.kortex.authority.internal.state.Recording
 import com.davils.kortex.authority.internal.state.Tokens
 import com.davils.kortex.core.plugin.Plugin
@@ -80,8 +82,14 @@ public val Authority: Plugin<AuthorityBuilder, AuthorityConfiguration, IssuingAu
             val crypto = material.crypto
             val certificate = material.certificate
             val trustDomain = material.trustDomain
+            val root = settings.federationRoot
+            val isRooted = root == null || isRootedIn(crypto = crypto, certificate = certificate, root = root)
+            check(isRooted) { "The certificate of the authority does not validate against the federation root" }
             val client = etcd.get()
-            val repository = EtcdRepository(client = client, crypto = crypto)
+            val repository = JournaledRepository(
+                inner = EtcdRepository(client = client, crypto = crypto),
+                pause = settings.leadership,
+            )
             val policy = issuancePolicy {
                 uriPrefixes(trustDomain.id.text + "/")
                 maximumValidity = settings.validity
@@ -118,6 +126,7 @@ public val Authority: Plugin<AuthorityBuilder, AuthorityConfiguration, IssuingAu
             scope.launch(dispatcher) { publisher.run() }
             val recording = Recording(repository = repository, pause = settings.leadership)
             scope.launch(dispatcher) { recording.run(settings.recorded) }
+            scope.launch(dispatcher) { repository.flush() }
             started.complete(instance)
             instance
         }

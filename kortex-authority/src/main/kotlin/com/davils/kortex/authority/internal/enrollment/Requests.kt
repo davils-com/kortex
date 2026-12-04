@@ -16,12 +16,15 @@
 
 package com.davils.kortex.authority.internal.enrollment
 
-import com.davils.kore.core.failure.contained
+import com.davils.kore.core.failure.isolated
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kortex.authority.Enrolled
 import com.davils.kortex.authority.EnrollmentFailure
+import com.davils.kortex.authority.TrustAnchors
+import com.davils.kortex.authority.api.model.AuthorityBundle
 import com.davils.kortex.authority.api.model.AuthorityIssued
+import com.davils.kortex.authority.api.operation.AuthorityBundleResult
 import com.davils.kortex.authority.api.operation.AuthorityEnrollResult
 import com.davils.kortex.authority.api.operation.AuthorityRenewResult
 import com.davils.krypt.core.algorithm.KeyType
@@ -91,13 +94,31 @@ internal class Requests(private val crypto: Crypto, private val keyType: KeyType
                 identity = identity,
                 subject = named,
                 anchors = anchors.filterNotNull(),
+                sequence = issued.sequence,
             )
         }
         return enrolled?.let { found -> Outcome.Success(found) } ?: Outcome.Failure(EnrollmentFailure.Malformed)
     }
 
+    fun anchorsOf(result: AuthorityBundleResult): Outcome<TrustAnchors, EnrollmentFailure> = when (result) {
+        is AuthorityBundleResult.Ok -> anchorsOf(result.body)
+
+        is AuthorityBundleResult.Failed -> Outcome.Failure(EnrollmentFailure.Unreachable)
+
+        is AuthorityBundleResult.Unexpected, is AuthorityBundleResult.Malformed -> Outcome.Failure(
+            EnrollmentFailure.Malformed,
+        )
+    }
+
+    private fun anchorsOf(bundle: AuthorityBundle): Outcome<TrustAnchors, EnrollmentFailure> {
+        val read = bundle.authorities.map(::certificateOf)
+        val anchors = read.filterNotNull().takeIf { found -> found.size == read.size }
+        val trusted = anchors?.let { found -> TrustAnchors(anchors = found, sequence = bundle.sequence) }
+        return trusted?.let { found -> Outcome.Success(found) } ?: Outcome.Failure(EnrollmentFailure.Malformed)
+    }
+
     private fun certificateOf(text: String): Certificate? {
-        val der = contained { Base64.Default.decode(text) }.getOrNull() ?: return null
+        val der = isolated { Base64.Default.decode(text) }.getOrNull() ?: return null
         return certificates.decode(ByteString(der)).getOrNull()
     }
 

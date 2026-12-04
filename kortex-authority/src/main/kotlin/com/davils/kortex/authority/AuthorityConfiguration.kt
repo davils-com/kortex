@@ -18,7 +18,9 @@ package com.davils.kortex.authority
 
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
+import com.davils.kortex.authority.ViolationCodes.FEDERATION_CONSTRAINT
 import com.davils.kortex.authority.internal.Material
+import com.davils.kortex.authority.internal.isFederatedBy
 import com.davils.krypt.primitive.Crypto
 import com.davils.krypt.primitive.signature.Signer
 import com.davils.krypt.spiffe.TrustDomain
@@ -41,6 +43,8 @@ import kotlin.time.Duration
  * @property crlInterval how often the elected leader publishes a revocation list.
  * @property crlValidity how long a published revocation list is valid.
  * @property leadership how long the leadership of the revocation lists outlives a leader that stopped answering.
+ * @property bundleSequence the version of the anchors.
+ * @property federationRoot the offline root of the federation of cells, or `null` for a cell alone.
  * @property recorded the certificates issued before the store existed, recorded as soon as the store takes writes.
  * @since 1.0.0
  */
@@ -56,6 +60,8 @@ public class AuthorityConfiguration internal constructor(
     public val crlInterval: Duration,
     public val crlValidity: Duration,
     public val leadership: Duration,
+    public val bundleSequence: Long,
+    public val federationRoot: Certificate? = null,
     public val recorded: List<Certificate>,
 ) : Validatable {
     /**
@@ -91,6 +97,15 @@ public class AuthorityConfiguration internal constructor(
         }
         val isLeadershipFitting = leadership in AuthorityBuilder.MIN_LEADERSHIP..AuthorityBuilder.MAX_LEADERSHIP
         if (!isLeadershipFitting) fail(::leadership, RANGE, ViolationCodes.OUT_OF_RANGE)
+        if (bundleSequence < 0L) fail(::bundleSequence, "must not be negative", ViolationCodes.OUT_OF_RANGE)
+        federated(issuing)
+    }
+
+    private fun ValidationScope.federated(issuing: Certificate) {
+        val root = federationRoot ?: return
+        if (!isFederatedBy(issuing, root, trustDomain)) {
+            fail(::federationRoot, "must have signed the certificate for its trust domain", FEDERATION_CONSTRAINT)
+        }
     }
 
     override fun toString(): String = "AuthorityConfiguration(${trustDomain?.name.orEmpty()}, validity=$validity)"

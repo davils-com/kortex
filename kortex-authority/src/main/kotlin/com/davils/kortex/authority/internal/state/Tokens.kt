@@ -18,7 +18,7 @@
 
 package com.davils.kortex.authority.internal.state
 
-import com.davils.kore.core.failure.contained
+import com.davils.kore.core.failure.isolated
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.random.Entropy
@@ -92,7 +92,7 @@ internal class Tokens(private val client: EtcdClient, private val crypto: Crypto
     private fun readOf(token: String): Pair<String, ByteArray>? {
         val parts = token.split(SEPARATOR).takeIf { found -> found.size == 2 } ?: return null
         val id = parts.first().takeIf { part -> part.length == ID_BYTES * 2 && part.all(::isHex) }
-        val decoded = contained { encoding.decode(parts.last()) }
+        val decoded = isolated { encoding.decode(parts.last()) }
         val secret = decoded.getOrNull()?.takeIf { bytes -> bytes.size == SECRET_BYTES }
         return pairOf(id = id, secret = secret)
     }
@@ -108,7 +108,7 @@ internal class Tokens(private val client: EtcdClient, private val crypto: Crypto
     }
 
     private suspend fun matchingOf(kept: KeyValue, secret: ByteArray): WireToken? {
-        val record = contained { tokenOf(kept.value) }.getOrNull()
+        val record = isolated { tokenOf(kept.value) }.getOrNull()
         val digest = crypto.digests.digest(ByteString(secret))
         return record?.takeIf { found -> ConstantTime.equals(first = digest, second = ByteString(found.digest)) }
     }

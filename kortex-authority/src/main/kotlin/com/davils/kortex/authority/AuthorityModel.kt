@@ -23,8 +23,8 @@ import com.davils.kore.core.collection.immutableList
 import com.davils.kore.core.text.SafeText
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
-import com.davils.kortex.configuration.DurationText
-import com.davils.kortex.configuration.isTrustDomain
+import com.davils.kortex.core.configuration.DurationText
+import com.davils.kortex.core.configuration.isTrustDomain
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -42,7 +42,7 @@ private const val RANGE: String = "must lie within the range of the authority"
  *   trustDomain: prod.example
  *   certificate: authority/ca.pem
  *   anchors: [authority/root.pem]
- *   validity: 1h
+ *   validity: 12h
  * ```
  *
  * Immutable and thread-safe.
@@ -56,6 +56,7 @@ private const val RANGE: String = "must lie within the range of the authority"
  * @property crlInterval how often the revocation list is published.
  * @property crlValidity how long a revocation list is valid.
  * @property leadership the term of the lead that publishes revocation lists.
+ * @property bundleSequence the version of the anchors, raised with every change of them.
  * @since 1.0.0
  */
 @Serializable
@@ -76,6 +77,7 @@ public class AuthorityModel(
     public val crlValidity: Duration = AuthorityBuilder.DEFAULT_CRL_VALIDITY,
     @Serializable(with = DurationText::class)
     public val leadership: Duration = AuthorityBuilder.DEFAULT_LEADERSHIP,
+    public val bundleSequence: Long = 0L,
 ) : Validatable {
     /**
      * The names of the certificates of the anchors of the mesh.
@@ -104,6 +106,7 @@ public class AuthorityModel(
             crlInterval,
             crlValidity,
             leadership,
+            bundleSequence,
         )
 
     /**
@@ -122,6 +125,7 @@ public class AuthorityModel(
         if (!isPublished) fail(::crlInterval, RANGE, ViolationCodes.OUT_OF_RANGE)
         val isLeading = leadership in AuthorityBuilder.MIN_LEADERSHIP..AuthorityBuilder.MAX_LEADERSHIP
         if (!isLeading) fail(::leadership, RANGE, ViolationCodes.OUT_OF_RANGE)
+        if (bundleSequence < 0L) fail(::bundleSequence, "must not be negative", ViolationCodes.OUT_OF_RANGE)
     }
 
     /**

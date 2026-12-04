@@ -17,6 +17,7 @@
 package com.davils.kortex.authority.internal.api
 
 import com.davils.kortex.authority.AuthorityFailure
+import com.davils.kortex.authority.IssuingAuthority
 import com.davils.kortex.authority.api.model.AuthorityError
 import com.davils.kortex.authority.api.model.AuthorityErrorCode
 import com.davils.kortex.authority.api.model.AuthorityIssued
@@ -33,5 +34,8 @@ private val codes: Map<AuthorityFailure, AuthorityErrorCode> = mapOf(
 
 internal fun errorOf(failure: AuthorityFailure): AuthorityError = AuthorityError(code = codes.getValue(failure))
 
-internal fun issuedOf(certificates: List<Certificate>, anchors: List<Certificate>): AuthorityIssued =
-    AuthorityIssued(certificates = certificates.map(::textOf), authorities = anchors.map(::textOf))
+internal fun issuedOf(certificates: List<Certificate>, issuing: IssuingAuthority): AuthorityIssued = AuthorityIssued(
+    certificates = certificates.map(::textOf),
+    authorities = issuing.anchors.map(::textOf),
+    sequence = issuing.bundleSequence,
+)

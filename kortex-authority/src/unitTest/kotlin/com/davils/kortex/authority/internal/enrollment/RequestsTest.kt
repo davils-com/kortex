@@ -19,10 +19,13 @@ package com.davils.kortex.authority.internal.enrollment
 import com.davils.kapi.runtime.client.call.CallFailure
 import com.davils.kapi.runtime.core.response.Headers
 import com.davils.kore.core.outcome.failureOrNull
+import com.davils.kore.core.outcome.getOrNull
 import com.davils.kortex.authority.EnrollmentFailure
+import com.davils.kortex.authority.api.model.AuthorityBundle
 import com.davils.kortex.authority.api.model.AuthorityError
 import com.davils.kortex.authority.api.model.AuthorityErrorCode
 import com.davils.kortex.authority.api.model.AuthorityIssued
+import com.davils.kortex.authority.api.operation.AuthorityBundleResult
 import com.davils.kortex.authority.api.operation.AuthorityEnrollResult
 import com.davils.kortex.authority.api.operation.AuthorityRenewResult
 import com.davils.kortex.authority.fixture.rootOf
@@ -35,6 +38,8 @@ import kotlin.io.encoding.Base64
 private const val STATUS: Int = 418
 
 private val error: AuthorityError = AuthorityError(code = AuthorityErrorCode.UNAVAILABLE)
+
+private const val SEQUENCE: Long = 3L
 
 class RequestsTest : FunSpec({
     context("the answer of an authority") {
@@ -82,15 +87,39 @@ class RequestsTest : FunSpec({
             val prepared = requests.prepare()
             val anchor = Base64.Default.encode(root.certificate.encoded.toByteArray())
             val answers = listOf(
-                AuthorityIssued(certificates = listOf("!!!!"), authorities = listOf(anchor)),
-                AuthorityIssued(certificates = listOf("AQID"), authorities = listOf(anchor)),
-                AuthorityIssued(certificates = listOf(anchor), authorities = listOf(anchor)),
-                AuthorityIssued(certificates = listOf(anchor), authorities = listOf("AQID")),
+                AuthorityIssued(certificates = listOf("!!!!"), authorities = listOf(anchor), sequence = 0L),
+                AuthorityIssued(certificates = listOf("AQID"), authorities = listOf(anchor), sequence = 0L),
+                AuthorityIssued(certificates = listOf(anchor), authorities = listOf(anchor), sequence = 0L),
+                AuthorityIssued(certificates = listOf(anchor), authorities = listOf("AQID"), sequence = 0L),
             )
             answers.forEach { issued ->
                 val result = AuthorityRenewResult.Ok(issued, Headers.Empty)
                 requests.renewed(prepared, result).failureOrNull() shouldBe EnrollmentFailure.Malformed
             }
+        }
+    }
+    context("the authorities a mesh trusts") {
+        test("are read with their version, and what breaks the format or fails is named") {
+            val root = rootOf()
+            val requests = Requests(crypto = root.crypto, keyType = KeyType.P256)
+            val anchor = Base64.Default.encode(root.certificate.encoded.toByteArray())
+            val read = requests.anchorsOf(
+                AuthorityBundleResult.Ok(
+                    AuthorityBundle(authorities = listOf(anchor), sequence = SEQUENCE),
+                    Headers.Empty,
+                ),
+            )
+            read.getOrNull()?.sequence shouldBe SEQUENCE
+            read.getOrNull()?.anchors shouldBe listOf(root.certificate)
+            val broken = AuthorityBundleResult.Ok(
+                AuthorityBundle(authorities = listOf(anchor, "AQID"), sequence = SEQUENCE),
+                Headers.Empty,
+            )
+            requests.anchorsOf(broken).failureOrNull() shouldBe EnrollmentFailure.Malformed
+            val failed = AuthorityBundleResult.Failed(CallFailure.TimedOut)
+            requests.anchorsOf(failed).failureOrNull() shouldBe EnrollmentFailure.Unreachable
+            val odd = AuthorityBundleResult.Malformed(status = 200, reason = "odd")
+            requests.anchorsOf(odd).failureOrNull() shouldBe EnrollmentFailure.Malformed
         }
     }
 })

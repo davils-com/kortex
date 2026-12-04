@@ -16,13 +16,13 @@
 
 package com.davils.kortex.authority.internal.api
 
-import com.davils.kore.core.failure.contained
+import com.davils.kore.core.failure.isolated
 import com.davils.krypt.x509.Certificate
 import kotlinx.io.bytestring.ByteString
 import kotlin.io.encoding.Base64
 
 internal fun derOf(text: String): ByteString? {
-    val decoded = contained { Base64.Default.decode(text) }
+    val decoded = isolated { Base64.Default.decode(text) }
     return decoded.getOrNull()?.let(::ByteString)
 }
 

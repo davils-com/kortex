@@ -3,10 +3,12 @@ public final class com/davils/kortex/authority/AuthorityBuilder : com/davils/kor
 	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
 	protected fun assemble ()Lcom/davils/kortex/authority/AuthorityConfiguration;
 	public final fun getAnchors ()Ljava/util/List;
+	public final fun getBundleSequence ()J
 	public final fun getCertificate ()Lcom/davils/krypt/x509/Certificate;
 	public final fun getCrlInterval-UwyO8pc ()J
 	public final fun getCrlValidity-UwyO8pc ()J
 	public final fun getCrypto ()Lcom/davils/krypt/primitive/Crypto;
+	public final fun getFederationRoot ()Lcom/davils/krypt/x509/Certificate;
 	public final fun getIntermediates ()Ljava/util/List;
 	public final fun getLeadership-UwyO8pc ()J
 	public final fun getSigner ()Lcom/davils/krypt/primitive/signature/Signer;
@@ -16,10 +18,12 @@ public final class com/davils/kortex/authority/AuthorityBuilder : com/davils/kor
 	public final fun getValidity-UwyO8pc ()J
 	public final fun record ([Lcom/davils/krypt/x509/Certificate;)V
 	public final fun setAnchors (Ljava/util/List;)V
+	public final fun setBundleSequence (J)V
 	public final fun setCertificate (Lcom/davils/krypt/x509/Certificate;)V
 	public final fun setCrlInterval-LRDsOJo (J)V
 	public final fun setCrlValidity-LRDsOJo (J)V
 	public final fun setCrypto (Lcom/davils/krypt/primitive/Crypto;)V
+	public final fun setFederationRoot (Lcom/davils/krypt/x509/Certificate;)V
 	public final fun setIntermediates (Ljava/util/List;)V
 	public final fun setLeadership-LRDsOJo (J)V
 	public final fun setSigner (Lcom/davils/krypt/primitive/signature/Signer;)V
@@ -44,9 +48,12 @@ public final class com/davils/kortex/authority/AuthorityBuilder$Companion {
 }
 
 public final class com/davils/kortex/authority/AuthorityConfiguration : com/davils/kore/core/validation/Validatable {
+	public synthetic fun <init> (Lcom/davils/krypt/primitive/Crypto;Lcom/davils/krypt/x509/Certificate;Lcom/davils/krypt/primitive/signature/Signer;Lcom/davils/krypt/spiffe/TrustDomain;Ljava/util/List;Ljava/util/List;JJJJJJLcom/davils/krypt/x509/Certificate;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAnchors ()Ljava/util/List;
+	public final fun getBundleSequence ()J
 	public final fun getCrlInterval-UwyO8pc ()J
 	public final fun getCrlValidity-UwyO8pc ()J
+	public final fun getFederationRoot ()Lcom/davils/krypt/x509/Certificate;
 	public final fun getIntermediates ()Ljava/util/List;
 	public final fun getLeadership-UwyO8pc ()J
 	public final fun getRecorded ()Ljava/util/List;
@@ -97,10 +104,11 @@ public final class com/davils/kortex/authority/AuthorityKt {
 public final class com/davils/kortex/authority/AuthorityModel : com/davils/kore/core/validation/Validatable {
 	public static final field Companion Lcom/davils/kortex/authority/AuthorityModel$Companion;
 	public fun <init> ()V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;JJJJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;JJJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;JJJJJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;JJJJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAnchors ()Ljava/util/List;
+	public final fun getBundleSequence ()J
 	public final fun getCertificate ()Ljava/lang/String;
 	public final fun getCrlInterval-UwyO8pc ()J
 	public final fun getCrlValidity-UwyO8pc ()J
@@ -119,12 +127,17 @@ public final class com/davils/kortex/authority/AuthorityModel$Companion {
 }
 
 public final class com/davils/kortex/authority/AuthoritySectionKt {
-	public static final fun getAuthoritySection ()Lcom/davils/kortex/configuration/Section;
+	public static final fun getAuthoritySection ()Lcom/davils/kortex/core/configuration/Section;
+}
+
+public final class com/davils/kortex/authority/CellAuthoritiesKt {
+	public static final fun isCellAuthority (Lcom/davils/krypt/x509/Certificate;Ljava/lang/String;)Z
 }
 
 public final class com/davils/kortex/authority/Enrolled {
 	public final fun getAnchors ()Ljava/util/List;
 	public final fun getIdentity ()Lcom/davils/krypt/keystore/Identity;
+	public final fun getSequence ()J
 	public final fun getSubject ()Lcom/davils/krypt/spiffe/SpiffeId;
 	public fun toString ()Ljava/lang/String;
 }
@@ -198,10 +211,13 @@ public final class com/davils/kortex/authority/EnrollmentsKt {
 	public static final fun enroll (Lcom/davils/krypt/primitive/Crypto;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static final fun renew (Lcom/davils/kortex/client/ServiceClients;Lcom/davils/krypt/primitive/Crypto;Ljava/lang/String;Lcom/davils/krypt/core/algorithm/KeyType;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun renew$default (Lcom/davils/kortex/client/ServiceClients;Lcom/davils/krypt/primitive/Crypto;Ljava/lang/String;Lcom/davils/krypt/core/algorithm/KeyType;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static final fun trustBundle (Lcom/davils/kortex/client/ServiceClients;Lcom/davils/krypt/primitive/Crypto;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun trustBundle$default (Lcom/davils/kortex/client/ServiceClients;Lcom/davils/krypt/primitive/Crypto;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
 public final class com/davils/kortex/authority/IssuingAuthority {
 	public final fun getAnchors ()Ljava/util/List;
+	public final fun getBundleSequence ()J
 	public final fun getConfiguration ()Lcom/davils/kortex/authority/AuthorityConfiguration;
 	public final fun getTrustDomain ()Lcom/davils/krypt/spiffe/TrustDomain;
 	public final fun issue (Lcom/davils/krypt/x509/request/CertificationRequest;Lcom/davils/krypt/spiffe/SpiffeId;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -225,8 +241,16 @@ public final class com/davils/kortex/authority/OwnIdentitiesKt {
 	public static synthetic fun ownIdentity-TUY-ock$default (Lcom/davils/krypt/primitive/Crypto;Lcom/davils/krypt/x509/Certificate;Lcom/davils/krypt/primitive/signature/Signer;Lcom/davils/krypt/spiffe/SpiffeId;JLcom/davils/krypt/core/algorithm/KeyType;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
+public final class com/davils/kortex/authority/TrustAnchors {
+	public fun <init> (Ljava/util/List;J)V
+	public final fun getAnchors ()Ljava/util/List;
+	public final fun getSequence ()J
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/davils/kortex/authority/ViolationCodes {
 	public static final field INSTANCE Lcom/davils/kortex/authority/ViolationCodes;
+	public final fun getFEDERATION_CONSTRAINT-J_S2PC0 ()Ljava/lang/String;
 	public final fun getMISMATCH-J_S2PC0 ()Ljava/lang/String;
 	public final fun getMISSING-J_S2PC0 ()Ljava/lang/String;
 	public final fun getOUT_OF_RANGE-J_S2PC0 ()Ljava/lang/String;
@@ -250,11 +274,12 @@ public final class com/davils/kortex/authority/api/client/AuthorityTrustClient {
 
 public final class com/davils/kortex/authority/api/model/AuthorityBundle : com/davils/kore/core/validation/Validatable {
 	public static final field Companion Lcom/davils/kortex/authority/api/model/AuthorityBundle$Companion;
-	public fun <init> (Ljava/util/List;)V
-	public final fun copy (Ljava/util/List;)Lcom/davils/kortex/authority/api/model/AuthorityBundle;
-	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/model/AuthorityBundle;Ljava/util/List;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/model/AuthorityBundle;
+	public fun <init> (JLjava/util/List;)V
+	public final fun copy (JLjava/util/List;)Lcom/davils/kortex/authority/api/model/AuthorityBundle;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/model/AuthorityBundle;JLjava/util/List;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/model/AuthorityBundle;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAuthorities ()Ljava/util/List;
+	public final fun getSequence ()J
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
@@ -325,12 +350,13 @@ public final class com/davils/kortex/authority/api/model/AuthorityErrorCode$Comp
 
 public final class com/davils/kortex/authority/api/model/AuthorityIssued : com/davils/kore/core/validation/Validatable {
 	public static final field Companion Lcom/davils/kortex/authority/api/model/AuthorityIssued$Companion;
-	public fun <init> (Ljava/util/List;Ljava/util/List;)V
-	public final fun copy (Ljava/util/List;Ljava/util/List;)Lcom/davils/kortex/authority/api/model/AuthorityIssued;
-	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/model/AuthorityIssued;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/model/AuthorityIssued;
+	public fun <init> (JLjava/util/List;Ljava/util/List;)V
+	public final fun copy (JLjava/util/List;Ljava/util/List;)Lcom/davils/kortex/authority/api/model/AuthorityIssued;
+	public static synthetic fun copy$default (Lcom/davils/kortex/authority/api/model/AuthorityIssued;JLjava/util/List;Ljava/util/List;ILjava/lang/Object;)Lcom/davils/kortex/authority/api/model/AuthorityIssued;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAuthorities ()Ljava/util/List;
 	public final fun getCertificates ()Ljava/util/List;
+	public final fun getSequence ()J
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V

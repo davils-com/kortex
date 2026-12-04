@@ -55,6 +55,13 @@ public class IssuingAuthority internal constructor(
     public val anchors: List<Certificate> get() = configuration.anchors
 
     /**
+     * The version of [anchors].
+     *
+     * @since 1.0.0
+     */
+    public val bundleSequence: Long get() = configuration.bundleSequence
+
+    /**
      * Hands out a join token with which the service [service] enrolls once, as
      * `spiffe://<trust domain>/service/<service>`.
      *

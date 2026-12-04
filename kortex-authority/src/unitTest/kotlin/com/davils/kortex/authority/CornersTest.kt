@@ -98,6 +98,7 @@ private fun configurationOf(
     crlInterval = 1.seconds,
     crlValidity = 1.days,
     leadership = 2.seconds,
+    bundleSequence = 0L,
     recorded = emptyList(),
 )
 
@@ -293,8 +294,8 @@ class CornersTest : FunSpec({
             val named = ca.issue(namedRequest).value()
             val anchor = textOf(root.certificate)
             val answers = listOf(
-                AuthorityIssued(certificates = listOf(textOf(unnamed)), authorities = listOf(anchor)),
-                AuthorityIssued(certificates = listOf(textOf(named)), authorities = listOf("AQID")),
+                AuthorityIssued(certificates = listOf(textOf(unnamed)), authorities = listOf(anchor), sequence = 0L),
+                AuthorityIssued(certificates = listOf(textOf(named)), authorities = listOf("AQID"), sequence = 0L),
             )
             answers.forEach { issued ->
                 val checked2 = requests
@@ -304,7 +305,11 @@ class CornersTest : FunSpec({
                     )
                 checked2.failureOrNull() shouldBe EnrollmentFailure.Malformed
             }
-            val accepted = AuthorityIssued(certificates = listOf(textOf(named)), authorities = listOf(anchor))
+            val accepted = AuthorityIssued(
+                certificates = listOf(textOf(named)),
+                authorities = listOf(anchor),
+                sequence = 0L,
+            )
             val checked1 = requests
                 .renewed(
                     prepared,

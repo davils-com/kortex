@@ -19,6 +19,7 @@ package com.davils.kortex.authority
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kortex.authority.api.client.AuthorityCertificatesClient
 import com.davils.kortex.authority.api.client.AuthorityEnrollmentClient
+import com.davils.kortex.authority.api.client.AuthorityTrustClient
 import com.davils.kortex.authority.api.model.AuthorityEnrollmentRequest
 import com.davils.kortex.authority.api.model.AuthorityRenewalRequest
 import com.davils.kortex.authority.internal.enrollment.Requests
@@ -86,4 +87,25 @@ public suspend fun renew(
     }
     val result = AuthorityCertificatesClient(api).renew(AuthorityRenewalRequest(request = prepared.request))
     return requests.renewed(prepared = prepared, result = result)
+}
+
+/**
+ * Reads the authorities the mesh trusts from the authority, through the target [service] of [clients], with their
+ * version. An agent takes them only when their version is at least the highest it saw and they keep at least one of
+ * the authorities it trusts, so that the anchors of a mesh can be rotated without a failed handshake.
+ *
+ * @param clients the clients of the service, which reach the authority with the current certificate.
+ * @param crypto the primitives of krypt.
+ * @param service the name of the service of the authority.
+ * @return the authorities with their version, or why they could not be read.
+ * @since 1.0.0
+ */
+public suspend fun trustBundle(
+    clients: ServiceClients,
+    crypto: Crypto,
+    service: String = EnrollmentBuilder.DEFAULT_SERVICE,
+): Outcome<TrustAnchors, EnrollmentFailure> {
+    val requests = Requests(crypto = crypto, keyType = KeyType.P256)
+    val result = AuthorityTrustClient(clients.api(service)).bundle()
+    return requests.anchorsOf(result)
 }

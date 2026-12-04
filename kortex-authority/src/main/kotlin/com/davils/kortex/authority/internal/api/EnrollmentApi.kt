@@ -32,7 +32,7 @@ internal class EnrollmentApi(private val authority: suspend () -> IssuingAuthori
         ) ?: return AuthorityEnrollResponse.BadRequest(errorOf(AuthorityFailure.InvalidRequest))
         return when (val issued = issuing.enrolled(token = body.token, request = request)) {
             is Outcome.Success -> AuthorityEnrollResponse.Ok(
-                issuedOf(certificates = issued.value, anchors = issuing.anchors),
+                issuedOf(certificates = issued.value, issuing = issuing),
             )
 
             is Outcome.Failure -> refusalOf(issued.failure)

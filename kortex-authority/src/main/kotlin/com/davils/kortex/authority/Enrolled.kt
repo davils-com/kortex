@@ -29,12 +29,14 @@ import com.davils.krypt.x509.Certificate
  * @property identity the key and the certificate, for the TLS contexts of the service.
  * @property subject the SPIFFE id of the service.
  * @property anchors the authorities the mesh trusts.
+ * @property sequence the version of [anchors], as the authority numbered them.
  * @since 1.0.0
  */
 public class Enrolled internal constructor(
     public val identity: Identity,
     public val subject: SpiffeId,
     public val anchors: List<Certificate>,
+    public val sequence: Long,
 ) {
     override fun toString(): String = "Enrolled($subject, until=${identity.certificate.notAfter})"
 }

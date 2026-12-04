@@ -16,10 +16,10 @@
 
 package com.davils.kortex.authority
 
-import com.davils.knot.configuration.core.configuration
-import com.davils.knot.configuration.core.validated
-import com.davils.kortex.configuration.Section
-import com.davils.kortex.configuration.section
+import com.davils.konfig.core.configuration
+import com.davils.konfig.core.validated
+import com.davils.kortex.core.configuration.Section
+import com.davils.kortex.core.configuration.section
 
 private const val SECTION: String = "authority"
 private const val CERTIFICATE: String = "/certificate"
@@ -59,5 +59,6 @@ public val AuthoritySection: Section<AuthorityModel, AuthorityBuilder> =
             crlInterval = model.crlInterval
             crlValidity = model.crlValidity
             leadership = model.leadership
+            bundleSequence = model.bundleSequence
         }
     }

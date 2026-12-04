@@ -33,8 +33,11 @@ internal class TrustApi(
     private val authority: suspend () -> IssuingAuthority,
     private val etcd: suspend () -> EtcdClient,
 ) : AuthorityTrustService {
-    override suspend fun bundle(): AuthorityBundleResponse =
-        AuthorityBundleResponse.Ok(AuthorityBundle(authorities = authority().anchors.map(::textOf)))
+    override suspend fun bundle(): AuthorityBundleResponse {
+        val issuing = authority()
+        val bundle = AuthorityBundle(authorities = issuing.anchors.map(::textOf), sequence = issuing.bundleSequence)
+        return AuthorityBundleResponse.Ok(bundle)
+    }
 
     override suspend fun revocations(): AuthorityRevocationsResponse {
         val client = etcd()
