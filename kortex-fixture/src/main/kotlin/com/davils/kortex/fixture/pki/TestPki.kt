@@ -34,6 +34,7 @@ import com.davils.krypt.tls.TlsContext
 import com.davils.krypt.tls.TlsRole
 import com.davils.krypt.tls.tls
 import com.davils.krypt.tls.trust.RevocationMode
+import com.davils.krypt.x509.Certificate
 import com.davils.krypt.x509.name.DistinguishedName
 import com.davils.krypt.x509.name.GeneralName
 import com.davils.krypt.x509.name.distinguishedName
@@ -41,18 +42,19 @@ import com.davils.krypt.x509.path.TrustAnchor
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 
-public class TestPki private constructor(
+public class TestPki internal constructor(
     private val authority: CertificateAuthority,
     private val crypto: Crypto,
     public val trustDomain: TrustDomain,
 ) {
     public val anchor: TrustAnchor get() = TrustAnchor.of(authority.certificate)
 
-    public val bundles: BundleSet
-        get() {
-            val bundle = TrustBundle(trustDomain = trustDomain, x509Authorities = listOf(authority.certificate))
-            return BundleSet(listOf(bundle))
-        }
+    public val certificate: Certificate get() = authority.certificate
+
+    public val bundle: TrustBundle
+        get() = TrustBundle(trustDomain = trustDomain, x509Authorities = listOf(authority.certificate))
+
+    public val bundles: BundleSet get() = BundleSet(listOf(bundle))
 
     public fun idOf(service: String): SpiffeId = trustDomain.idOf(SERVICE_SEGMENT, service)
 
@@ -78,11 +80,12 @@ public class TestPki private constructor(
         role: TlsRole,
         identity: Identity? = null,
         isSystemIncluded: Boolean = false,
+        trusted: List<TrustAnchor> = listOf(anchor),
         configure: TlsConfigurationBuilder.() -> Unit = {},
     ): TlsContext {
         val configuration = tls(role, crypto) {
             trust {
-                anchors = listOf(anchor)
+                anchors = trusted
                 revocation = RevocationMode.Off
                 this.isSystemIncluded = isSystemIncluded
             }

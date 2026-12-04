@@ -16,17 +16,17 @@
 
 package com.davils.kortex.fixture.configuration
 
-import com.davils.knot.configuration.core.ConfigDefinition
-import com.davils.knot.configuration.core.document.ConfigDocuments
-import com.davils.knot.configuration.core.document.DocumentParsing
-import com.davils.knot.configuration.core.layer.ConfigLayer
-import com.davils.knot.configuration.core.layer.LayerRole
-import com.davils.knot.configuration.core.origin.ConfigOrigin
-import com.davils.knot.configuration.core.origin.ConfigScope
-import com.davils.knot.configuration.core.resolve.Resolution
-import com.davils.knot.configuration.core.resolve.resolver
-import com.davils.knot.configuration.core.secret.environmentSecrets
 import com.davils.knot.environment.Environment
+import com.davils.konfig.core.ConfigDefinition
+import com.davils.konfig.core.document.ConfigDocuments
+import com.davils.konfig.core.document.DocumentParsing
+import com.davils.konfig.core.layer.ConfigLayer
+import com.davils.konfig.core.layer.LayerRole
+import com.davils.konfig.core.origin.ConfigOrigin
+import com.davils.konfig.core.origin.ConfigScope
+import com.davils.konfig.core.resolve.Resolution
+import com.davils.konfig.core.resolve.resolver
+import com.davils.konfig.core.secret.environmentSecrets
 
 public const val CONFIGURATION_FILE: String = "service.yaml"
 

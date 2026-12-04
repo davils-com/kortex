@@ -16,7 +16,7 @@
 
 package com.davils.kortex.fixture.configuration
 
-import com.davils.kortex.configuration.Materials
+import com.davils.kortex.core.configuration.Materials
 import com.davils.krypt.keystore.Identity
 import com.davils.krypt.keystore.material.MaterialRead
 import com.davils.krypt.keystore.material.MaterialRef

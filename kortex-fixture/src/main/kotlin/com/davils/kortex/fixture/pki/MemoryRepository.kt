@@ -23,7 +23,7 @@ import com.davils.krypt.x509.Certificate
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-internal class MemoryRepository : AuthorityRepository {
+public class MemoryRepository : AuthorityRepository {
     private val lock = Mutex()
     private val issued: MutableList<Certificate> = mutableListOf()
     private val revoked: MutableList<Revocation> = mutableListOf()

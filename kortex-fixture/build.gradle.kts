@@ -36,6 +36,6 @@ dependencies {
     api(libs.konnect.core)
     api(libs.testcontainers)
     api(project(":kortex-etcd"))
-    api(project(":kortex-configuration"))
+    api(project(":kortex-core"))
     api(libs.kvant.testing)
 }
