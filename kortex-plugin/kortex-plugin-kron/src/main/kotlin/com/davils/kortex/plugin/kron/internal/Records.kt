@@ -16,7 +16,7 @@
 
 package com.davils.kortex.plugin.kron.internal
 
-import com.davils.kore.core.failure.contained
+import com.davils.kore.core.failure.isolated
 import com.davils.kron.core.JobId
 import com.davils.kron.core.JobOutcome
 import com.davils.kron.core.JobRecord
@@ -44,7 +44,7 @@ internal object Records {
     }
 
     fun decode(id: JobId, text: String): JobRecord? {
-        val decoded = contained {
+        val decoded = isolated {
             val fields = Json.parseToJsonElement(text) as JsonObject
             JobRecord(
                 id = id,

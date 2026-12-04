@@ -54,15 +54,15 @@ public final class com/davils/kortex/plugin/redis/RedisKt {
 public final class com/davils/kortex/plugin/redis/RedisModel : com/davils/kore/core/validation/Validatable {
 	public static final field Companion Lcom/davils/kortex/plugin/redis/RedisModel$Companion;
 	public fun <init> ()V
-	public synthetic fun <init> (Lcom/davils/kortex/plugin/redis/RedisEndpoint;Ljava/lang/String;Lcom/davils/knot/configuration/core/secret/Secret;Lcom/davils/kortex/configuration/TlsMaterial;ZLcom/davils/kortex/plugin/redis/RedisPool;Lcom/davils/kortex/plugin/redis/RedisTimeouts;ZJILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Lcom/davils/kortex/plugin/redis/RedisEndpoint;Ljava/lang/String;Lcom/davils/knot/configuration/core/secret/Secret;Lcom/davils/kortex/configuration/TlsMaterial;ZLcom/davils/kortex/plugin/redis/RedisPool;Lcom/davils/kortex/plugin/redis/RedisTimeouts;ZJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lcom/davils/kortex/plugin/redis/RedisEndpoint;Ljava/lang/String;Lcom/davils/konfig/core/secret/Secret;Lcom/davils/kortex/core/configuration/TlsMaterial;ZLcom/davils/kortex/plugin/redis/RedisPool;Lcom/davils/kortex/plugin/redis/RedisTimeouts;ZJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lcom/davils/kortex/plugin/redis/RedisEndpoint;Ljava/lang/String;Lcom/davils/konfig/core/secret/Secret;Lcom/davils/kortex/core/configuration/TlsMaterial;ZLcom/davils/kortex/plugin/redis/RedisPool;Lcom/davils/kortex/plugin/redis/RedisTimeouts;ZJLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getDrainTimeout-UwyO8pc ()J
 	public final fun getEndpoint ()Lcom/davils/kortex/plugin/redis/RedisEndpoint;
-	public final fun getPassword ()Lcom/davils/knot/configuration/core/secret/Secret;
+	public final fun getPassword ()Lcom/davils/konfig/core/secret/Secret;
 	public final fun getPool ()Lcom/davils/kortex/plugin/redis/RedisPool;
 	public final fun getTimeouts ()Lcom/davils/kortex/plugin/redis/RedisTimeouts;
-	public final fun getTls ()Lcom/davils/kortex/configuration/TlsMaterial;
+	public final fun getTls ()Lcom/davils/kortex/core/configuration/TlsMaterial;
 	public final fun getUser ()Ljava/lang/String;
 	public fun hashCode ()I
 	public final fun isConnectedOnStart ()Z
@@ -95,7 +95,7 @@ public final class com/davils/kortex/plugin/redis/RedisPool$Companion {
 }
 
 public final class com/davils/kortex/plugin/redis/RedisSectionKt {
-	public static final fun getRedisSection ()Lcom/davils/kortex/configuration/Section;
+	public static final fun getRedisSection ()Lcom/davils/kortex/core/configuration/Section;
 }
 
 public final class com/davils/kortex/plugin/redis/RedisTimeouts {

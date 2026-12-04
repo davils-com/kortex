@@ -55,16 +55,16 @@ public final class com/davils/kortex/plugin/postgres/PostgresKt {
 public final class com/davils/kortex/plugin/postgres/PostgresModel : com/davils/kore/core/validation/Validatable {
 	public static final field Companion Lcom/davils/kortex/plugin/postgres/PostgresModel$Companion;
 	public fun <init> ()V
-	public synthetic fun <init> (Ljava/lang/String;Lcom/davils/kortex/plugin/postgres/PostgresEndpoint;Ljava/lang/String;Lcom/davils/knot/configuration/core/secret/Secret;Lcom/davils/kortex/configuration/TlsMaterial;ZLcom/davils/kortex/plugin/postgres/PostgresPool;Lcom/davils/kortex/plugin/postgres/PostgresTimeouts;ZJILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/lang/String;Lcom/davils/kortex/plugin/postgres/PostgresEndpoint;Ljava/lang/String;Lcom/davils/knot/configuration/core/secret/Secret;Lcom/davils/kortex/configuration/TlsMaterial;ZLcom/davils/kortex/plugin/postgres/PostgresPool;Lcom/davils/kortex/plugin/postgres/PostgresTimeouts;ZJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Lcom/davils/kortex/plugin/postgres/PostgresEndpoint;Ljava/lang/String;Lcom/davils/konfig/core/secret/Secret;Lcom/davils/kortex/core/configuration/TlsMaterial;ZLcom/davils/kortex/plugin/postgres/PostgresPool;Lcom/davils/kortex/plugin/postgres/PostgresTimeouts;ZJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Lcom/davils/kortex/plugin/postgres/PostgresEndpoint;Ljava/lang/String;Lcom/davils/konfig/core/secret/Secret;Lcom/davils/kortex/core/configuration/TlsMaterial;ZLcom/davils/kortex/plugin/postgres/PostgresPool;Lcom/davils/kortex/plugin/postgres/PostgresTimeouts;ZJLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getApplicationName ()Ljava/lang/String;
 	public final fun getDrainTimeout-UwyO8pc ()J
 	public final fun getEndpoint ()Lcom/davils/kortex/plugin/postgres/PostgresEndpoint;
-	public final fun getPassword ()Lcom/davils/knot/configuration/core/secret/Secret;
+	public final fun getPassword ()Lcom/davils/konfig/core/secret/Secret;
 	public final fun getPool ()Lcom/davils/kortex/plugin/postgres/PostgresPool;
 	public final fun getTimeouts ()Lcom/davils/kortex/plugin/postgres/PostgresTimeouts;
-	public final fun getTls ()Lcom/davils/kortex/configuration/TlsMaterial;
+	public final fun getTls ()Lcom/davils/kortex/core/configuration/TlsMaterial;
 	public final fun getUser ()Ljava/lang/String;
 	public fun hashCode ()I
 	public final fun isConnectedOnStart ()Z
@@ -97,7 +97,7 @@ public final class com/davils/kortex/plugin/postgres/PostgresPool$Companion {
 }
 
 public final class com/davils/kortex/plugin/postgres/PostgresSectionKt {
-	public static final fun getPostgresSection ()Lcom/davils/kortex/configuration/Section;
+	public static final fun getPostgresSection ()Lcom/davils/kortex/core/configuration/Section;
 }
 
 public final class com/davils/kortex/plugin/postgres/PostgresTimeouts {

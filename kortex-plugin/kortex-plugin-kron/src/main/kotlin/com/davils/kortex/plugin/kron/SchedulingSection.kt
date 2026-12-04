@@ -16,10 +16,10 @@
 
 package com.davils.kortex.plugin.kron
 
-import com.davils.knot.configuration.core.configuration
-import com.davils.knot.configuration.core.validated
-import com.davils.kortex.configuration.Section
-import com.davils.kortex.configuration.section
+import com.davils.konfig.core.configuration
+import com.davils.konfig.core.validated
+import com.davils.kortex.core.configuration.Section
+import com.davils.kortex.core.configuration.section
 import com.davils.kron.core.JobContext
 import com.davils.kron.core.JobId
 import com.davils.kron.core.cron.CronExpression

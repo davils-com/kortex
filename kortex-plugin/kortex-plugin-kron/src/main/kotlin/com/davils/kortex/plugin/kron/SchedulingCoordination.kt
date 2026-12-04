@@ -16,7 +16,7 @@
 
 package com.davils.kortex.plugin.kron
 
-import com.davils.kortex.configuration.DurationText
+import com.davils.kortex.core.configuration.DurationText
 import kotlinx.serialization.Serializable
 import kotlin.time.Duration
 

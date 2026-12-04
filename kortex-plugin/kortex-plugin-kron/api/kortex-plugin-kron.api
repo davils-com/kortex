@@ -181,9 +181,9 @@ public final class com/davils/kortex/plugin/kron/SchedulingModel$Companion {
 }
 
 public final class com/davils/kortex/plugin/kron/SchedulingSectionKt {
-	public static final fun getSchedulingSection ()Lcom/davils/kortex/configuration/Section;
-	public static final fun schedulingSection (Ljava/util/Map;)Lcom/davils/kortex/configuration/Section;
-	public static synthetic fun schedulingSection$default (Ljava/util/Map;ILjava/lang/Object;)Lcom/davils/kortex/configuration/Section;
+	public static final fun getSchedulingSection ()Lcom/davils/kortex/core/configuration/Section;
+	public static final fun schedulingSection (Ljava/util/Map;)Lcom/davils/kortex/core/configuration/Section;
+	public static synthetic fun schedulingSection$default (Ljava/util/Map;ILjava/lang/Object;)Lcom/davils/kortex/core/configuration/Section;
 }
 
 public final class com/davils/kortex/plugin/kron/SkipReason : java/lang/Enum {

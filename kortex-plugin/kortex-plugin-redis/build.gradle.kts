@@ -29,7 +29,6 @@ kreate {
 dependencies {
     api(project(":kortex-core"))
     api(libs.kredis.core)
-    api(project(":kortex-configuration"))
     implementation(libs.kredis.shutdown)
 }
 

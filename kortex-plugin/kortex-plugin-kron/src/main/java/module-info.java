@@ -21,7 +21,6 @@
 module com.davils.kortex.plugin.kron {
     requires transitive kotlin.stdlib;
     requires transitive com.davils.kortex.core;
-    requires transitive com.davils.kortex.configuration;
     requires transitive com.davils.kron.core;
     requires transitive kotlinx.datetime;
     requires com.davils.kron.knot;

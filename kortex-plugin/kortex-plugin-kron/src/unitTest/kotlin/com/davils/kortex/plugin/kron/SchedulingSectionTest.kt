@@ -16,12 +16,12 @@
 
 package com.davils.kortex.plugin.kron
 
-import com.davils.knot.configuration.core.resolve.Resolution
+import com.davils.konfig.core.resolve.Resolution
 import com.davils.kore.core.outcome.Outcome
-import com.davils.kortex.configuration.Configured
-import com.davils.kortex.configuration.SectionFailure
-import com.davils.kortex.configuration.SectionProblem
-import com.davils.kortex.configuration.install
+import com.davils.kortex.core.configuration.Configured
+import com.davils.kortex.core.configuration.SectionFailure
+import com.davils.kortex.core.configuration.SectionProblem
+import com.davils.kortex.core.configuration.install
 import com.davils.kortex.fixture.configuration.MemoryMaterials
 import com.davils.kortex.fixture.configuration.checkRoundTrips
 import com.davils.kortex.fixture.configuration.resolutionOf

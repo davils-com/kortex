@@ -18,7 +18,7 @@ package com.davils.kortex.plugin.kron
 
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
-import com.davils.kortex.configuration.DurationText
+import com.davils.kortex.core.configuration.DurationText
 import com.davils.kron.core.cron.CronExpression
 import com.davils.kron.core.cron.CronParsing
 import com.davils.kron.core.job.Misfire

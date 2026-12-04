@@ -22,7 +22,6 @@ module com.davils.kortex.plugin.redis {
     requires transitive kotlin.stdlib;
     requires transitive com.davils.kortex.core;
     requires transitive com.davils.kredis.core;
-    requires transitive com.davils.kortex.configuration;
     requires com.davils.kredis.shutdown;
 
     exports com.davils.kortex.plugin.redis;

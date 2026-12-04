@@ -18,13 +18,13 @@
 
 package com.davils.kortex.plugin.redis
 
-import com.davils.knot.configuration.core.secret.Secret
+import com.davils.konfig.core.secret.Secret
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.text.SafeText
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
-import com.davils.kortex.configuration.DurationText
-import com.davils.kortex.configuration.TlsMaterial
+import com.davils.kortex.core.configuration.DurationText
+import com.davils.kortex.core.configuration.TlsMaterial
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.time.Duration

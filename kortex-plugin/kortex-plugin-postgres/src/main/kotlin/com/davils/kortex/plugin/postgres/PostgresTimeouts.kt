@@ -16,7 +16,7 @@
 
 package com.davils.kortex.plugin.postgres
 
-import com.davils.kortex.configuration.DurationText
+import com.davils.kortex.core.configuration.DurationText
 import com.davils.kostgres.core.connection.ConnectionBuilder
 import kotlinx.serialization.Serializable
 import kotlin.time.Duration

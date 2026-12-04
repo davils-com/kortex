@@ -18,7 +18,7 @@ package com.davils.kortex.plugin.kron.internal
 
 import com.davils.konfetti.core.EventBus
 import com.davils.konfetti.core.Topic
-import com.davils.kore.core.failure.contained
+import com.davils.kore.core.failure.isolated
 import com.davils.kortex.plugin.kron.SchedulingEvent
 
 internal class Announcer(bus: EventBus) {
@@ -26,7 +26,7 @@ internal class Announcer(bus: EventBus) {
 
     fun announce(event: SchedulingEvent) {
         val target = topic.takeIf { listened -> listened.hasConsumers } ?: return
-        contained { target.offer(event) }
+        isolated { target.offer(event) }
     }
 
     private companion object {
