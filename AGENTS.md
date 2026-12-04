@@ -8,30 +8,27 @@ over the local IPC of Konnect. A control plane in the manner of Kubernetes keeps
 through kvant, so that no mesh runs without etcd, an authority issues the certificates of the mesh, and every API, the
 always-present ones in
 `openapi.yaml` included, is generated from an OpenAPI 3.2 document by kapi. Kortex is built on Kore, krypt, Konnect,
-kapi, kollect, Knot, konfetti and kontinuity, follows their rules and never logs: it reports through events, meters,
-spans and health, and the optional `kortex-plugin-kheck` turns its events into logs. It is published under the Apache
+kapi, kollect, Knot, konfig, katalog, kheck, kontext, konfetti and kontinuity, follows their rules and never logs: it reports through events, meters,
+spans and health, and the plugin `Logging` of the core turns its events into logs. It is published under the Apache
 License 2.0 and is built for critical infrastructure, with security and correctness first.
 
 ## Repository
 
 | Module | Artifact | Purpose |
 |---|---|---|
-| `kortex-core` | `com.davils:kortex-core` | The kernel: the service, its identity and lifecycle, plugins with dependencies and contributions, the pipeline plugins read from, the coordinated shutdown, trace context and deadlines |
-| `kortex-server` | `com.davils:kortex-server` | The listeners: the plugin `Server` with a public listener on Netty that terminates TLS 1.3 of krypt with h2 and http/1.1 by ALPN, an IPC listener of Konnect and a bootstrap listener over TLS without client certificates, routes contributed per exposure, admission and drain; the standard plugins `Health`, `Info` and `Metrics` generated from `openapi.yaml` |
-| `kortex-client` | `com.davils:kortex-client` | The plugin `Clients`: calls to other services on the mesh with mutual TLS of krypt and over the IPC of Konnect, spread across their instances by round robin or the power of two choices, with outlier ejection, the resilience of kapi and the trace and deadline of the caller sent along |
+| `kortex-core` | `com.davils:kortex-core` | The kernel: the service, its identity and lifecycle, plugins with dependencies and contributions, the pipeline plugins read from, the coordinated shutdown, trace context and deadlines. In `configuration`, the configuration of services without I/O: a `Section` turns a model of konfig, read and validated by konfig, into the configuration of its plugin, with TLS contexts and secrets built from key material that `Materials` loads through the `MaterialSource` of the application. In `kontext`, the plugin `Kontext`: a container of kontext on the dispatcher and with the telemetry of the pipeline, the instances of bound plugins as singles, profiles that switch between live and mock variants of a module, its health in the readiness and its close in the release phase; the only way Kortex reaches kontext. In `kheck`, the plugin `Logging`: the events of the service as structured records of kheck; the only code that logs |
+| `kortex-server` | `com.davils:kortex-server` | The listeners: the plugin `Server` with a public listener on Netty that terminates TLS 1.3 of krypt with h2 and http/1.1 by ALPN, an IPC listener of Konnect and a bootstrap listener over TLS without client certificates, routes contributed per exposure, the adaptive admission of kontinuity by criticality before the body of a call is read, and drain; the standard plugins `Health`, `Info` and `Metrics` generated from `openapi.yaml` |
+| `kortex-client` | `com.davils:kortex-client` | The plugin `Clients`: calls to other services on the mesh with mutual TLS of krypt and over the IPC of Konnect, spread across their instances by weight with round robin or the power of two choices, preferring the own zone, cell and region by the health of each, with outlier ejection, a retry budget and an adaptive throttle of kontinuity shared per service, and the trace, deadline and criticality of the caller sent along |
 | `kortex-etcd` | `com.davils:kortex-etcd` | The plugin `Etcd`: the `EtcdClient` of kvant over mutual TLS with the telemetry of the pipeline, a read of its probe key on start, a health indicator of readiness and its release in the shutdown; the only way Kortex reaches etcd |
-| `kortex-configuration` | `com.davils:kortex-configuration` | The configuration of services without I/O: a `Section` turns a model of knot, read and validated by knot, into the configuration of its plugin, with TLS contexts and secrets built from key material that `Materials` loads through the `MaterialSource` of the application |
-| `kortex-kontext` | `com.davils:kortex-kontext` | The plugin `Kontext`: a container of kontext on the dispatcher and with the telemetry of the pipeline, the instances of bound plugins as singles, profiles that switch between live and mock variants of a module, its health in the readiness and its close in the release phase; the only way Kortex reaches kontext |
-| `kortex-application` | `com.davils:kortex-application` | The entry point of a service: `application(arguments, scope) { }` with the command line of kore, the configuration of every section from files, profiles, the environment and overrides through the file system and the store of Knot, secrets and key material from a confined directory, the guardrails of production, `--check`, `--print-config`, `--explain` and `--schema`, and the service run until its shutdown; the only module that reads the file system, the environment or the command line |
+| `kortex-application` | `com.davils:kortex-application` | The entry point of a service: `application(arguments, scope) { }` with the command line of kore, the configuration of every section from files, profiles, the environment and overrides through the file system of katalog and the store of konfig, secrets and key material from a confined directory, the guardrails of production, `--check`, `--print-config`, `--explain` and `--schema`, and the service run until its shutdown; the only module that reads the file system, the environment or the command line |
 | `kortex-authority` | `com.davils:kortex-authority` | The plugin `Authority`: the certificate authority of a mesh on krypt, whose signer stays with the application, issuing X.509-SVIDs on the bootstrap listener for single-use join tokens and on the mesh for renewals, with its state in etcd and its revocation lists published by the instance that holds a mutex of etcd; `enroll` and `renew` for the services |
-| `kortex-control-plane` | `com.davils:kortex-control-plane` | The plugin `ControlPlane`: the registry of a mesh in the manner of Kubernetes in etcd, with instances under leases, endpoint slices kept by a controller under a mutex of etcd, roles, role bindings and access policies, list and watch from a resource version, the leases, claims and records of the coordination of every service, served from `control-plane.yaml` on the mesh and denying by default |
+| `kortex-control-plane` | `com.davils:kortex-control-plane` | The plugin `ControlPlane`: the registry of a mesh in the manner of Kubernetes in etcd, with instances under leases in the zones of its cell, endpoint slices of up to 256 endpoints per slice kept by a controller under a mutex of etcd that keeps lost instances as stale and holds removals in a panic, roles, role bindings and access policies, list and watch from a resource version served from a watch cache per kind, trust bundles and peerings that federate cells under one offline root and import the endpoints other cells export, the leases, claims and records of the coordination of every service, served from `control-plane.yaml` on the mesh and denying by default |
 | `kortex-plugin/kortex-plugin-postgres` | `com.davils:kortex-plugin-postgres` | The plugin `Postgres`: a `Database` of kostgres with the telemetry of the pipeline, reached on start, a health indicator of readiness and its drain and close in the shutdown |
 | `kortex-plugin/kortex-plugin-redis` | `com.davils:kortex-plugin-redis` | The plugin `Redis`: a `Client` of kredis with the telemetry of the pipeline, reached on start, a health indicator of readiness and its drain and close in the shutdown |
-| `kortex-plugin/kortex-plugin-kheck` | `com.davils:kortex-plugin-kheck` | The plugin `Logging`: the events of the service as structured records of kheck; the only module that logs |
 | `kortex-plugin/kortex-plugin-kron` | `com.davils:kortex-plugin-kron` | The plugin `Scheduling`: a `Scheduler` of kron with the clock, the randomness and the telemetry of the pipeline, jobs from its configuration and from `ScheduledJobs`, its health and its drain in the shutdown; with the `Coordination` of the service, its coordinated jobs run on the leading instance only and every fire at most once |
 | `kortex-testing` | `com.davils:kortex-testing` | Test support for services: `withTestService`, a service started for one test with a deterministic instance and stopped afterwards |
 | `kortex-fixture` | - | The one test harness of this repository: a public key infrastructure in memory that issues SPIFFE identities and TLS contexts, Postgres and Redis, etcd in memory through kvant-testing with `BrokenEtcd` for failures, and etcd of three members under mutual TLS and roles in Testcontainers; never published |
-| `kortex-agent` | `com.davils:kortex-agent` | The plugin `Agent`, which runs in every service of a mesh like a kubelet: `MeshCredentials` with the TLS contexts of the mesh from an enrollment, renewed at half of their remaining life; the instance registered with the control plane, kept alive by heartbeats and reported ready from the watches and `Health`; `MeshDiscovery` for the clients, filled from a watch of the endpoint slices; a `MeshAuthorizer` of the access policies on the mesh listener; the `Coordination` of the service through the control plane; deregistration while the service announces its shutdown |
+| `kortex-agent` | `com.davils:kortex-agent` | The plugin `Agent`, which runs in every service of a mesh like a kubelet: `MeshCredentials` with the TLS contexts of the mesh from an enrollment, renewed at half of their lifetime with jitter and backoff, with the anchors of the mesh read and rotated by their sequence; the instance registered with the control plane, kept alive by heartbeats and reported ready from the watches and `Health`; `MeshDiscovery` for the clients, filled from a watch of the endpoint slices; a `MeshAuthorizer` of the access policies on the mesh listener; the `Coordination` of the service through the control plane; deregistration while the service announces its shutdown |
 | `kortex-benchmark` | - | Throughput benchmarks with JMH: the registry of the control plane on the etcd in memory and calls between two services over mutual TLS and IPC; never published |
 | `kortex-bom` | `com.davils:kortex-bom` | The bill of materials: one version for every published Kortex module |
 | `build-logic` | - | One convention plugin per Kreate concern, composed by `kortex.jvm-library` for a library module, `kortex.fixture` for the harness, `kortex.benchmark` for the benchmarks, `kortex.bom` for the BOM and `kortex.root` for the root project; they hold nothing but `plugins { }` and `kreate { }` |
@@ -41,9 +38,10 @@ the commit that creates its folder; an optional integration lives in `kortex-plu
 `com.davils:kortex-plugin-<name>` and enters `settings.gradle.kts` through the list of plugins there; the modules that are never published, `kortex-fixture` and `kortex-benchmark`,
 stay out of the BOM and the workflow.
 
-Every module builds on `kortex-core`. Knot, konfetti, kollect and Kore are direct dependencies of the core; kostgres,
-kredis, kheck and kron are reached only through their plugins in `kortex-plugin/`. Kortex reaches
-kontext only through `kortex-kontext`: no `GlobalContainer`, no `ContainerHolder`, and nothing of Kortex resolves
+Every module builds on `kortex-core`. Kore, the shutdown and the failure handling of Knot, konfig, katalog, konfetti,
+kollect, kheck, kontext and the TLS of krypt are direct dependencies of the core, never optional ones; kostgres, kredis
+and kron are reached only through their plugins in `kortex-plugin/`. Kortex reaches kontext only through the plugin
+`Kontext` of the core: no `GlobalContainer`, no `ContainerHolder`, and nothing of Kortex resolves
 with the blocking `get` of a container. Postgres and Redis are never needed by the control plane: the state of a mesh lives in etcd alone, reached
 only through `kortex-etcd`, and only the control plane and the authority require it; every other service reaches that
 state through the API of the control plane.
@@ -127,7 +125,7 @@ not analyse them. Code that kapi generates follows them by construction and is e
   Kore with a failure type of its module; exceptions are left to programming errors and to failures of the code a
   caller hands in. `require`, `check` and `error` never guard input a caller cannot validate beforehand.
 - **Foreign code is contained.** Every call into code a caller hands in, such as a plugin, a service implementation,
-  a signer, a credentials provider or a material source, runs inside `contained` or `attempted` of Kore or calls
+  a signer, a credentials provider or a material source, runs inside `isolated` or `attempted` of Kore or calls
   `rethrowIfFatal()` first in its `catch`.
 - **Nothing blocks.** Every operation that waits is a suspend function or a `Flow`. No `runBlocking`, no
   `Thread.sleep`, no blocking socket. Work of the JDK that may block, such as the delegated tasks of an `SSLEngine`,
@@ -146,7 +144,7 @@ not analyse them. Code that kapi generates follows them by construction and is e
   `TimeSource` and the secure randomness of the pipeline; the leases of etcd run on the time of etcd, and the etcd in
   memory of the tests on the time source its test hands in.
 - **No logging.** Kortex reports through konfetti events, kollect meters and spans and kollect health. Only
-  `kortex-plugin-kheck` writes log records, and only from those events.
+  the plugin `Logging` of the core writes log records, and only from those events.
 
 ## Security rules
 
@@ -160,7 +158,7 @@ the answers of other services. Kortex is built so that a mistake of a caller fai
   implements, such as krypt's signers and material sources. The exceptions are the socket of a named IPC address,
   which Konnect places in the directory it manages, and `kortex-application`, the entry point that stands in for the
   application: it reads the command line and the environment, and reads the disk only through the file system of
-  Knot, below the directories its command line names. Configuration directories are mounted read-only, links are
+  katalog, below the directories its command line names. Configuration directories are mounted read-only, links are
   followed only inside a mount, a secret file and a private key that others may read are refused, every read is
   bounded, and the only directory it writes to is the one `--schema` names. It never logs and never prints: what it
   has to say is returned in `ApplicationExit`.
@@ -253,7 +251,7 @@ the answers of other services. Kortex is built so that a mistake of a caller fai
 - Dependencies are declared in `gradle/libs.versions.toml`. Libraries of JetBrains and of Davils may be added when
   they are needed; every other dependency needs the approval of a maintainer. Ktor with its Netty server engine and
   its Java client engine is approved; the native transports of Netty are excluded, so it runs on NIO. An
-  integration with another Davils library that a consumer may not want, such as kostgres, kredis, kheck or kron, is a
+  integration with another Davils library that a consumer may not want, such as kostgres, kredis or kron, is a
   plugin of its own in `kortex-plugin/`. kvant with grpc-java is approved for `kortex-etcd`; the risk scores of
   grpc-netty-shaded and Guava were approved by the maintainer on 2026-12-01.
 - Only `repo.davils.com` serves `com.davils` and its subgroups, through `exclusiveContent`. Everything else comes from

@@ -48,9 +48,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Client` of kredis in the scope, on the dispatcher and with the meters, tracer, events and clock of the service,
   reach the server once on start unless switched off, contribute a health indicator to readiness and drain and close
   through the shutdowns of kostgres and kredis.
-- **`kortex-plugin-kheck`.** The plugin `Logging` and `EventBus.logServiceEvents` log the events of the service through
-  kheck. The optional integrations live in `kortex-plugin/` as `com.davils:kortex-plugin-<name>` with the packages
-  `com.davils.kortex.plugin.<name>`.
+- **`kortex-core`, logging.** The plugin `Logging` and `EventBus.logServiceEvents` in `com.davils.kortex.core.kheck`
+  log the events of the service through kheck. The optional integrations live in `kortex-plugin/` as
+  `com.davils:kortex-plugin-<name>` with the packages `com.davils.kortex.plugin.<name>`.
 - **`kortex-core`.** A plugin's `shutdown { instance -> }` receives the instance its start returned.
 - **`kortex-server`, the mesh listener.** `server { mesh { } }` binds a listener on Netty that requires TLS 1.3 with
   the certificate of every peer and an authorizer, such as by SPIFFE ids, and serves the routes of `Exposure.Mesh`.
@@ -114,18 +114,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and of calls between two services over mutual TLS and over IPC.
 - **`kortex-fixture`, etcd.** etcd in memory through kvant-testing, `BrokenEtcd` for failures and conflicts, and etcd
   of three members under mutual TLS and roles in Testcontainers, pinned by digest.
-- **`kortex-configuration`.** A `Section` turns a model of knot, read and validated by knot, into the configuration of
-  its plugin without I/O of its own: `install(plugin, configured) { }` applies it before the code of the caller, which
-  overrides it. `Materials` loads identities, anchors and certificates through the `MaterialSource` of the application,
+- **`kortex-core`, configuration.** A `Section` in `com.davils.kortex.core.configuration` turns a model of konfig,
+  read and validated by konfig, into the configuration of its plugin without I/O of its own:
+  `install(plugin, configured) { }` applies it before the code of the caller, which overrides it. `Materials` loads identities, anchors and certificates through the `MaterialSource` of the application,
   `TlsMaterial` describes the key material of a TLS context without the trust store of the JDK, `DurationText` reads
   durations such as `5s`, and every problem of a section is reported at once under its JSON pointer.
 - **Sections of every plugin.** `ServerSection` (`server`), `ClientsSection` (`clients`), `EtcdSection` (`etcd`),
   `ControlPlaneSection` (`control-plane`), `AuthoritySection` (`authority`), `AgentSection` (`agent`),
   `PostgresSection` (`postgres`), `RedisSection` (`redis`) and `SchedulingSection` (`scheduling`), whose jobs bind
   to the actions the code registers; a section that turns TLS off says so for the guardrails of production.
-- **`kortex-kontext`.** The plugin `Kontext` holds a container of kontext on the dispatcher and with the telemetry of
-  the service, binds the instances of plugins with `bind(plugin)`, picks the live or mock variants of its modules by
-  `profile`, contributes its health to readiness and closes the container in the release phase of the shutdown.
+- **`kortex-core`, dependency injection.** The plugin `Kontext` in `com.davils.kortex.core.kontext` holds a
+  container of kontext on the dispatcher and with the telemetry of the service, binds the instances of plugins with
+  `bind(plugin)`, picks the live or mock variants of its modules by `profile`, contributes its health to readiness and closes the container in the release phase of the shutdown.
 - **`kortex-application`.** `application(arguments, scope) { }` is the entry point of a service: it reads every
   section from `application.yaml` of the directories of `--config`, the files of the profiles of `--profile`, the
   environment (`KORTEX_<SECTION>_…`) and `--set`, resolves secrets from `${env:…}`, `${file:…}` below `--secrets` and
@@ -133,5 +133,159 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   in the profile `production` refuses the profile `mock`, plaintext sections and plaintext secrets. `--check`,
   `--print-config` with masked secrets and a SHA-256 fingerprint, `--explain`, `--schema`, `--version` and `--help`
   end without starting; otherwise the service is assembled from `Settings`, its shutdown installed in the process
-  and the exit code of the shutdown returned. The configuration directories are mounted read-only through Knot and
+  and the exit code of the shutdown returned. The configuration directories are mounted read-only through katalog and
   no link is followed out of them.
+- **Telemetry of the listeners.** Every listener records `kapi.server.requests` and `kapi.server.request.duration`
+  in the meters of the service.
+- **Criticality and early rejection.** `CallCriticality` carries the `Criticality` of Kore, how important a call is,
+  in `kortex-criticality`;
+  a client sends it and the deadline along, caps the timeout of a call at its deadline and sends no call whose
+  deadline passed. A listener that honours deadlines answers a call with less than `minimumDeadline` (5 ms) left
+  with 504 before any work, and every refusal before work names its reason in `kortex-rejection` (`deadline`,
+  `overload`, `drain`); `Rejection` reads it.
+- **Admission of the listeners.** Every listener admits calls before their body is read through the admission hook
+  of kapi: an adaptive limit of kontinuity (Gradient2 by default; AIMD, Vegas or fixed) per listener, shares by
+  criticality so that `sheddable` calls are refused first, permits held back for `critical-plus` calls such as the
+  probes and heartbeats, permits of their own for streams, and a refusal with 504 of a call whose deadline is shorter
+  than its operation usually takes. A refusal answers 503 with `kortex-rejection: overload` and a `Retry-After` of one
+  to three seconds. `admission { }` on the public, mesh and IPC listeners and in the section `server` sets the mode
+  (`Enforce`, `Observe`, `Off`), the algorithm and the bounds. A caller on the mesh or over IPC may lower the
+  criticality of a call and raise it up to `critical`; the level reaches the calls a handler makes. `ServerEvent`
+  reports when shedding starts and stops, `kortex.server.admission.rejected` counts refusals and the readiness
+  indicator `server_admission` degrades after thirty seconds of refused `critical` calls. Every operation of
+  `openapi.yaml`, `control-plane.yaml` and `authority.yaml` declares its `x-kapi-criticality`.
+- **Retry budgets and adaptive throttling of the clients.** The API clients of one service share one retry budget
+  of kontinuity (a tenth of the calls, at least one retry a second, over ten seconds) and one adaptive throttle in
+  the manner of Google SRE, which replaces the circuit breaker and counts 429, 503 and every `kortex-rejection` as a
+  refusal. No retry outlives the deadline of a call, and a call refused for its deadline is never retried; a call
+  refused for overload or drain reached no handler and is retried even when it is not idempotent (`unserved` of
+  kapi 1.4.0).
+  `resilience { }` of the clients and of each target, and in the section `clients`, sets the attempts, the budget and
+  the throttle. An instance that answers `kortex-rejection: overload` is left out for the `Retry-After` it asked for,
+  at least a second and at most a minute, without counting as a failure of its ejection.
+- **Watch cache of the control plane.** Every kind of the registry is mirrored into a cache of the control plane
+  through an isolated mirror of kvant: lists are answered from the cache once it saw the revision etcd answers for
+  the kind (waiting at most three seconds, else read from etcd), watches resume from a bounded history and are fanned
+  out through bounded buffers that evict a watcher which falls behind instead of holding up the others, a watch that
+  sees no change for ten seconds gets a `bookmark` event with the revision the cache has seen, a cache that
+  lost its history syncs again and sends the difference to its watchers, and the authorization of every call reads
+  the roles and bindings from the cache without a read of etcd. The readiness indicator `control_plane_cache` is down
+  until every cache synced. The informers of the agent resume a broken watch after the last change they saw and list
+  again only when the control plane cancels the watch. The endpoint controller reads the instances and slices from the caches too, the slices only
+  once the cache saw the revision etcd answers.
+- **Verification under load.** `OverloadIntegrationTest` of `kortex-server` drives a listener with a fixed limit at
+  three and five times the load it serves: it keeps at least nine tenths of the calls it serves alone, refuses the
+  rest at once with `kortex-rejection: overload`, serves critical calls at least as well as sheddable ones and answers
+  its probes throughout. `kortex-benchmark` measures the evaluation of a flag (`FlagEvaluationBenchmark`), the
+  admission of a listener (`AdmissionBenchmark`), a check of the rights of a caller (`AuthorizerBenchmark`) and the
+  pick of an endpoint (`BalancerBenchmark`), through `@DavilsInternal` seams of the modules: `EndpointPicker`,
+  `AccessIndex` and `listenerAdmissionOf`. The balancer keeps the tiers of a list of endpoints until it changes and
+  picks by weight without building lists.
+- **Verification of static stability.** `StaticStabilityIntegrationTest` of `kortex-agent` stops the control plane
+  and the authority of a mesh for longer than three times the time to live of an instance and sees no failed call;
+  takes the leader from etcd and sees the certificates renewed through the journal of the authority while calls go
+  on; starts the control plane again on the same etcd, after which the endpoints stay and no call fails; lets the
+  certificates expire while the authority is down and sees the services enroll again through their `recovery`; and
+  rotates the authority to a new root along the runbook (both anchors, then the new signer, then the new anchor
+  alone) without a failed call.
+- **Acceptance of rollouts and staged configs.** In fifty seeded runs of a traffic model, a canary that answers two
+  in a hundred calls more with a server error at one percent of the calls is rolled back within two intervals, and
+  a canary as healthy as the stable version is promoted without a single false rollback. A staged config that every
+  instance refuses reaches the canary alone before it falls back, and a section keeps its last good value once its
+  source, such as the control plane, breaks.
+- **Pages and limits of the control plane.** Every list takes `limit` (1 to 10 000) and `continue`: the first page
+  holds a snapshot of the list for a minute (at most 16 per kind), the next pages read it at the same revision, and a
+  token the control plane no longer holds answers 410 with `expired`, so that the caller lists again. A caller holds
+  at most 16 watches on one instance of the control plane; the next one answers 429 with `exhausted` and
+  `Retry-After: 5`. The authorizer answers from an index of the rights of every subject, rebuilt only when the roles
+  or bindings change, and the endpoint controller groups the instances and slices by service once per pass.
+- **Handshakes under load.** A listener with TLS runs at most 256 handshakes at once and closes every further
+  connection before its handshake starts, so that a storm of reconnects cannot exhaust it.
+- **Meters of the watch cache.** `kortex.controlplane.cache.items`, `.revision` and `.resyncs` and
+  `kortex.controlplane.watch.subscribers` and `.evictions`, each by kind.
+- **Registration that survives the control plane.** The agent spreads its heartbeats by a fifth of their interval,
+  publishes `AgentEvent.RegistrationLost` when the control plane has not confirmed the instance for three heartbeats
+  and `RegistrationRestored` when it does again, and contributes the readiness indicator `mesh_control_plane`,
+  degraded meanwhile and never down.
+- **Access to single operations.** `OperationGuard`, contributed under `OperationGuards`, decides on the mesh
+  listener whether a caller may call one operation, before the body of the call is read; a refusal or a failure of a
+  guard answers 403, whatever the mode of the admission. The agent guards with the access policies of the control
+  plane: a policy that names operations lets its sources call exactly those.
+- **Calls stay in their zone.** `Endpoint.Mesh` carries the zone of its instance and `Discovery.zone` the zone of
+  the caller; the agent fills both. A call prefers the instances of its own zone while that zone has at least two and
+  enough of them are healthy, spilling over to other zones in proportion to the failed ones (with an
+  overprovisioning of 1.4), and once fewer than half of all instances are healthy it uses every one, ejected ones too.
+- **Calls stay in their cell and region.** `Endpoint.Mesh` carries the cell and region of the slice of its instance
+  and a weight from 1 to 128, and `Discovery.cell` and `region` the place the control plane stamped on the caller.
+  The calls fall into tiers of the own zone, the own cell, the own region and other regions, each taking the share its
+  healthy instances carry, stretched by the overprovisioning, before the next tier; other regions take calls only
+  with `isCrossRegion`. `clients { locality { mode; overprovisioning; panicThreshold; minZoneEndpoints;
+  isCrossRegion } }` and the section `clients/locality` set it. Round robin and the power of two choices pick by
+  weight.
+- **Certificates through outages.** `AgentBuilder.recovery` lets a service enroll again once its certificate
+  expired or the authority refused to renew it for good, such as with a fresh join token of the application. The
+  authority keeps up to 10 000 issued certificates in a journal while etcd does not take writes, so that renewals go
+  on, and writes them once it does; a full journal refuses further issuance with 503.
+- **Rollouts.** The control plane keeps `rollouts`: a version of a service that takes a share of its calls by steps
+  in basis points, each held for its pause, while its share of server errors rises by no more than the analysis
+  allows (by default 0.5 % over 60 s and at least 100 calls); after two failed intervals the rollout falls back to the
+  old version, after the last step it is promoted. The status is written by the control plane only. The agent sends
+  the calls and server errors of its server with every heartbeat, kept under the lease of the instance only while a
+  rollout of its service progresses; the leader judges them per version and writes the share into the `split` of the
+  endpoint slices, which `MeshDiscovery` follows for every call.
+- **Judgement of rollouts.** An interval fails when the canary burns its error budget more than 14.4 times as fast
+  as `objective` allows, when its share of errors is higher by more than `maxErrorIncrease` and a one-sided
+  two-proportion z-test is sure of it at `confidence`, or when it is slower at `latencyPercentile` by more than
+  `maxLatencyIncrease`; too few calls for `inconclusiveLimit` intervals in a row fall back as well. The status keeps
+  the latest 32 analyses. The agent sends the buckets of the times its listeners of the mesh and IPC took, fixed to
+  14 bounds with the attribute `exposure`, and leaves out the calls its admission refused for overload, which
+  `kortex.server.admission.refused` counts while it enforces. `pause`, `resume`, `abort` and `promote` act on a
+  rollout, each with a verb of its own; a rollout that has not ended cannot be deleted. A step may name `zones`, so
+  that only callers in those zones send its share to the canary.
+- **Configuration that changes while a service runs.** The control plane keeps `configs`: a JSON merge patch of one
+  section for every instance of a service, which every service may read. `tunable` of the core resolves a section
+  from the configuration the service started with and the latest patch of its `TuningSource`s through konfig,
+  refuses a patch whose result the section does not allow or that reaches a secret and keeps the last good value;
+  the agent contributes the configs of its service under `TuningSources`, and `Clients` follow the section `clients`
+  for the ejection of failed instances.
+- **Staged configuration.** A config with `staged` reaches one canary instance first and then the shares of its
+  steps, each held for its interval and passed only when every instance it covers applied the patch; a refusal by
+  any instance falls back to the patch the service had before. The control plane writes the `status` (phase,
+  generation, step, share, canary, stable patch) alone. `TuningSource.acknowledge` tells a source whether a section
+  applied a patch; the agent sends what its sections acknowledged with its heartbeats, kept only while a config of
+  its service is staged.
+- **Feature flags.** `Flags` in `kortex-core` evaluates `Flag`s (bool, int, text or up to eight variants) without
+  suspending or locking against the `FlagDefinition`s of its `FlagSource`s: the first `FlagRule` whose versions,
+  cells, regions and zones name the evaluation and whose share in basis points draws its instance or subject chooses
+  the value, then the fallback, then the default; a value the flag cannot read counts in `kortex.flags.errors`. The
+  control plane keeps `flags`, readable by every service, and the agent contributes those of its service.
+- **Logs of every plugin.** `EventLogs` lets a plugin contribute an `EventLog` of its topic, which `Logging` writes;
+  the agent contributes its own.
+- **The certificate of a service.** The agent renews at half of the lifetime, give or take a tenth, tries again after
+  pauses that grow to five minutes and an eighth of the remaining life, publishes `AgentEvent`s, counts renewals in
+  `kortex.agent.certificate.renewals`, shows the remaining life in `kortex.agent.certificate.remaining` and reports
+  `mesh_certificate`, degraded in the last quarter and down once expired. SVIDs live twelve hours by default.
+- **Rotation of the anchors of a mesh.** The authority numbers its anchors with `bundleSequence` and hands them out
+  with every certificate and on `/authority/bundle`; the agent reads them every `bundleRefresh` (five minutes) through
+  `trustBundle` and takes them, and those of a renewal, into both TLS contexts and the bundle of its authorizer when
+  their version is at least the highest it saw and, without a new certificate, they keep an anchor in use.
+- **Cells, zones and endpoint slices.** The control plane governs a `cell` of a `region` with optional `zones`,
+  refuses an instance of another zone and stamps the locality on every instance. A service has up to 64 slices of up
+  to 256 endpoints, packed so that an endpoint stays in its slice; every endpoint names its version, zone, weight and
+  conditions, and every slice its service and origin. Instances that stop are written `terminating` and leave the
+  slices at once.
+- **Dampening of the endpoint controller.** An instance whose lease expired stays in its slice as stale for two
+  minutes and only half of the stale endpoints leave at once; when more than half of the ready instances vanish at
+  once, nothing is removed for five minutes. The agent uses stale endpoints only when no other is left, so a lost
+  control plane or etcd no longer empties the endpoints of a mesh.
+- **Federation of cells.** A cell is one control plane with its own etcd, authority and trust domain; an offline root
+  signs one intermediate per cell with a path length of zero and name constraints of exactly its trust domain.
+  `AuthorityBuilder.federationRoot` refuses any other certificate and an authority whose certificate does not
+  validate against the root. The control plane keeps `trustbundles` and `peerings`: with `federationRoots` and
+  `crypto` it takes the bundle of another cell only when it chains to a root, is constrained to its trust domain and
+  its sequence grows. Its leader fetches the bundle of every peer from its authority and the slices of its `imports`
+  from its control plane through `Clients`, writes them fenced under their own names, marks them stale after half of
+  `importTtlSeconds` without an answer and removes them after it; a failing peer never stops the leader. A peer's
+  control plane lists only the slices of this cell of the services its peering `exports`, and nothing without one.
+  The agent trusts the anchors of every federated trust domain, maps them to their cells, and lets an instance of
+  another cell call only when an access policy names that cell in `cells`.
