@@ -16,27 +16,42 @@
 
 plugins {
     id("kortex.jvm-library")
+    id("kortex.serialization")
 }
 
 kreate {
     project {
         description = "The kernel of Kortex: the service, its identity and lifecycle, plugins with dependencies and " +
-            "contributions, the pipeline plugins read from, the coordinated shutdown, trace context and deadlines."
+            "contributions, the pipeline plugins read from, the coordinated shutdown, trace context and deadlines, " +
+            "the configuration of services through sections of Knot, the container of kontext and the logging of " +
+            "the events of a service through kheck."
     }
 }
 
 dependencies {
     api(libs.kore.core)
     api(libs.knot.shutdown)
+    api(libs.knot.failure)
+    api(libs.konfig.core)
+    api(libs.katalog.core)
     api(libs.konfetti.core)
     api(libs.kollect.core)
+    api(libs.kheck.api)
+    api(libs.kontext.core)
+    api(libs.krypt.tls)
+    api(libs.krypt.spiffe)
+    api(libs.krypt.keystore)
     api(libs.kotlinx.coroutines.core)
 }
 
 val testConfigurations: Set<String> = setOf("unitTestImplementation", "integrationTestImplementation")
 
 configurations.matching { configuration -> configuration.name in testConfigurations }.configureEach {
+    dependencies.add(project.dependencies.project(mapOf("path" to ":kortex-testing")))
+    dependencies.add(project.dependencies.project(mapOf("path" to ":kortex-fixture")))
     dependencies.add(project.dependencies.create(libs.kotlinx.coroutines.test.get()))
     dependencies.add(project.dependencies.create(libs.konfetti.testing.get()))
     dependencies.add(project.dependencies.create(libs.knot.testing.get()))
+    dependencies.add(project.dependencies.create(libs.kheck.testing.get()))
+    dependencies.add(project.dependencies.create(libs.kontext.testing.get()))
 }

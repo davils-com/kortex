@@ -16,7 +16,7 @@
 
 package com.davils.kortex.core.internal.plugin
 
-import com.davils.kore.core.failure.contained
+import com.davils.kore.core.failure.isolated
 import com.davils.kore.core.validation.Validatable
 import com.davils.kortex.core.ServiceIdentity
 import com.davils.kortex.core.plugin.Plugin
@@ -24,7 +24,7 @@ import com.davils.kortex.core.plugin.Plugin
 internal class Installation<C : Validatable, I : Any>(val plugin: Plugin<*, C, I>, private val configuration: C) {
     fun record(identity: ServiceIdentity, board: ContributionBoard): Assembled<C, I> {
         val recording = Recording<C, I>(configuration = configuration, identity = identity, board = board)
-        val outcome = contained { plugin.setup(recording) }
+        val outcome = isolated { plugin.setup(recording) }
         return Assembled(plugin = plugin, recording = recording, failure = outcome.exceptionOrNull())
     }
 }
