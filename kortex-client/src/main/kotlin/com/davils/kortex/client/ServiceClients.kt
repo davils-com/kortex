@@ -28,8 +28,11 @@ import com.davils.kortex.client.internal.Ejection
 import com.davils.kortex.client.internal.Propagation
 import com.davils.kortex.client.internal.Resolution
 import com.davils.kortex.client.internal.ServiceEngine
+import com.davils.kortex.client.internal.ServiceResilience
 import com.davils.kortex.client.internal.isServiceName
+import com.davils.kortex.client.internal.isUnserved
 import com.davils.kortex.core.plugin.Pipeline
+import com.davils.kortex.core.tuning.Tunable
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
 import java.util.concurrent.ConcurrentHashMap
@@ -45,6 +48,12 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
  * instance whose calls failed [ClientsConfiguration.ejectionFailures] times in a row is left out for
  * [ClientsConfiguration.ejection], unless it is the last one.
  *
+ * The API clients of one service share one retry budget and one adaptive throttle, set as the resilience and the
+ * protection of every [api] client before its own configuration runs; see [Resilience]. A call refused with
+ * `kortex-rejection: overload` or `drain` reached no handler and is retried on another instance even when it is not
+ * idempotent, as long as its body can be sent again; a call refused for its deadline is never retried. Only the
+ * listeners of Kortex write `kortex-rejection`; a route must never set it itself.
+ *
  * Thread-safe.
  *
  * @property configuration how the clients reach the services.
@@ -53,10 +62,12 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 public class ServiceClients internal constructor(
     public val configuration: ClientsConfiguration,
     private val pipeline: Pipeline,
+    private val tuned: Tunable<ClientsModel>,
 ) {
     private val resolution: Resolution = Resolution(configuration.targets, configuration.discovery)
     private val clients: ConcurrentHashMap<String, HttpClient> = ConcurrentHashMap()
     private val engines: ConcurrentHashMap<String, ServiceEngine> = ConcurrentHashMap()
+    private val resiliences: ConcurrentHashMap<String, ServiceResilience> = ConcurrentHashMap()
     private val closed: AtomicBoolean = AtomicBoolean(false)
 
     /**
@@ -95,6 +106,9 @@ public class ServiceClients internal constructor(
      */
     public fun api(service: String, configure: ClientSettingsBuilder.() -> Unit = {}): ApiClient {
         val http = http(service)
+        val shared = resiliences.computeIfAbsent(service) { name ->
+            ServiceResilience(service = name, settings = configuration.resilienceOf(name), pipeline = pipeline)
+        }
         return apiClient(http) {
             name = service
             baseUrl = SCHEME + service
@@ -103,6 +117,9 @@ public class ServiceClients internal constructor(
             tracer = pipeline.tracer
             events = pipeline.events
             timeSource = pipeline.timeSource
+            resilience = shared.resilience
+            protection = shared.protection
+            unserved = ::isUnserved
             intercept(CallPhase.Prepare, Propagation.NAME, Propagation)
             configure()
         }
@@ -122,12 +139,13 @@ public class ServiceClients internal constructor(
             isIpcPreferred = configuration.isIpcPreferred,
             entropy = pipeline.entropy,
             timeSource = pipeline.timeSource,
+            locality = configuration.locality,
         )
         val engine = ServiceEngine(
             service = service,
             discovery = resolution,
             balancer = balancer,
-            ejection = Ejection(failures = configuration.ejectionFailures, duration = configuration.ejection),
+            ejection = ::ejectionNow,
             tls = configuration.tlsOf(service),
             ipcDispatcher = pipeline.dispatcher,
         )
@@ -137,6 +155,11 @@ public class ServiceClients internal constructor(
             expectSuccess = false
             install(HttpTimeout)
         }
+    }
+
+    private fun ejectionNow(): Ejection {
+        val model = tuned.value.value
+        return Ejection(failures = model.ejectionFailures, duration = model.ejection)
     }
 
     private companion object {

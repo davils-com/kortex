@@ -17,11 +17,18 @@
 package com.davils.kortex.client.internal
 
 import com.davils.kore.core.failure.attempted
+import com.davils.kore.core.failure.isolated
 import com.davils.kortex.client.Discovery
 import com.davils.kortex.client.Endpoint
 import com.davils.kortex.client.Target
 
 internal class Resolution(private val targets: Map<String, Target>, private val discovery: Discovery?) : Discovery {
+    override val zone: String? get() = isolated { discovery?.zone }.getOrNull()
+
+    override val cell: String? get() = isolated { discovery?.cell }.getOrNull()
+
+    override val region: String? get() = isolated { discovery?.region }.getOrNull()
+
     override suspend fun endpoints(service: String): List<Endpoint> {
         val static = targets[service]?.endpoints.orEmpty()
         val source = discovery ?: return static

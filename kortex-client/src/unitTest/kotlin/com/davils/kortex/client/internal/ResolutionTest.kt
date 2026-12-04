@@ -26,6 +26,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 
 private const val PAYMENTS: String = "payments"
+private const val BROKEN: String = "broken"
 
 private val staticAddress: IpcAddress = IpcAddress.Named(IpcName("payments-static"))
 private val static: Endpoint = Endpoint.Ipc(staticAddress)
@@ -53,6 +54,31 @@ class ResolutionTest : FunSpec({
         test("fall back to the static ones when the discovery names none or fails") {
             resolutionOf(Discovery { emptyList() }).endpoints(PAYMENTS) shouldBe listOf(static)
             resolutionOf(Discovery { error("The discovery is down") }).endpoints(PAYMENTS) shouldBe listOf(static)
+        }
+    }
+
+    context("the place of the caller") {
+        test("is that of the discovery, and unknown without one or when it fails") {
+            val none = resolutionOf(null)
+            listOf(none.zone, none.cell, none.region) shouldBe listOf(null, null, null)
+            val placed = object : Discovery {
+                override val zone: String = "zone-a"
+                override val cell: String = "cell-a"
+                override val region: String = "eu"
+
+                override suspend fun endpoints(service: String): List<Endpoint> = emptyList()
+            }
+            val known = resolutionOf(placed)
+            listOf(known.zone, known.cell, known.region) shouldBe listOf("zone-a", "cell-a", "eu")
+            val broken = object : Discovery {
+                override val zone: String get() = error(BROKEN)
+                override val cell: String get() = error(BROKEN)
+                override val region: String get() = error(BROKEN)
+
+                override suspend fun endpoints(service: String): List<Endpoint> = emptyList()
+            }
+            val failing = resolutionOf(broken)
+            listOf(failing.zone, failing.cell, failing.region) shouldBe listOf(null, null, null)
         }
     }
 })

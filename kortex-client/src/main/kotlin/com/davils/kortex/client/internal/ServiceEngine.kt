@@ -46,7 +46,7 @@ internal class ServiceEngine(
     private val service: String,
     private val discovery: Discovery,
     private val balancer: Balancer,
-    private val ejection: Ejection,
+    private val ejection: () -> Ejection,
     tls: TlsContext?,
     private val ipcDispatcher: CoroutineDispatcher,
 ) : HttpClientEngineBase(ENGINE_PREFIX + service) {
@@ -61,7 +61,12 @@ internal class ServiceEngine(
     override suspend fun execute(data: HttpRequestData): HttpResponseData {
         val endpoints = discovery.endpoints(service)
         val isMeshOnly = data.isSseRequest() || data.isUpgradeRequest()
-        val chosen = balancer.choose(endpoints, isMeshOnly = isMeshOnly, isMeshReachable = mesh != null)
+        val chosen = balancer.choose(
+            endpoints = endpoints,
+            isMeshOnly = isMeshOnly,
+            isMeshReachable = mesh != null,
+            place = Place(zone = discovery.zone, cell = discovery.cell, region = discovery.region),
+        )
             ?: throw UnreachableServiceException(service)
         return sent(chosen, data)
     }
@@ -76,10 +81,12 @@ internal class ServiceEngine(
         state.enter()
         try {
             val response = engineOf(state.endpoint).execute(rewritten(data, state.endpoint))
-            state.succeeded()
+            val penalty = penaltyOf(response.headers)
+            penalty?.let(state::penalized) ?: state.succeeded()
             return response
         } catch (failure: IOException) {
-            state.failed(limit = ejection.failures, ejection = ejection.duration)
+            val current = ejection()
+            state.failed(limit = current.failures, ejection = current.duration)
             throw failure
         } finally {
             state.leave()

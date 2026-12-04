@@ -46,6 +46,7 @@ private const val MAX_PORT: Int = 65_535
  * @property port the port of the service on the mesh, 9443 by default.
  * @property ipc the IPC name of the service on the same host, or `null` for none.
  * @property ipcScope whether the IPC name lies with the user or the system.
+ * @property resilience how the calls to the service are retried and throttled, or `null` for that of the clients.
  * @since 1.0.0
  */
 @Serializable
@@ -54,8 +55,9 @@ public class ClientsTarget(
     public val port: Int = MESH_PORT,
     public val ipc: String? = null,
     public val ipcScope: IpcScope = IpcScope.User,
+    public val resilience: ClientsResilience? = null,
 ) : Validatable {
-    private val facts: List<Any?> get() = listOf(host, port, ipc, ipcScope)
+    private val facts: List<Any?> get() = listOf(host, port, ipc, ipcScope, resilience)
 
     /**
      * Requires a host that names something, a port and an IPC name Konnect accepts.
@@ -68,6 +70,8 @@ public class ClientsTarget(
         if (port !in 1..MAX_PORT) fail(::port, "must be a port from 1 to $MAX_PORT", ViolationCodes.INVALID_PORT)
         val isNamed = ipc?.let(IpcName::parseOrNull) != null || ipc == null
         if (!isNamed) fail(::ipc, "must be an IPC name such as payments", ViolationCodes.INVALID_IPC_NAME)
+        val retrying = resilience
+        if (retrying != null) within(::resilience) { with(retrying) { validate() } }
     }
 
     /**
@@ -97,6 +101,6 @@ public class ClientsTarget(
         val shownHost = listOfNotNull(host).joinToString { name -> SafeText.quoted(name) }
         val shownIpc = listOfNotNull(ipc).joinToString { name -> SafeText.quoted(name) }
         return "ClientsTarget(host=${shownHost.ifEmpty { "none" }}, port=$port, ipc=${shownIpc.ifEmpty { "none" }}, " +
-            "ipcScope=$ipcScope)"
+            "ipcScope=$ipcScope, resilience=${resilience ?: "default"})"
     }
 }

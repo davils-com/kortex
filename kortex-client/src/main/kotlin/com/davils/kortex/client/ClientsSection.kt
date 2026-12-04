@@ -16,13 +16,13 @@
 
 package com.davils.kortex.client
 
-import com.davils.knot.configuration.core.configuration
-import com.davils.knot.configuration.core.validated
+import com.davils.konfig.core.configuration
+import com.davils.konfig.core.validated
 import com.davils.konnect.core.port.Port
 import com.davils.konnect.ipc.core.address.IpcAddress
 import com.davils.konnect.ipc.core.address.IpcName
-import com.davils.kortex.configuration.Section
-import com.davils.kortex.configuration.section
+import com.davils.kortex.core.configuration.Section
+import com.davils.kortex.core.configuration.section
 import com.davils.krypt.tls.TlsRole
 
 private const val SECTION: String = "clients"
@@ -59,10 +59,16 @@ public val ClientsSection: Section<ClientsModel, ClientsBuilder> =
             isIpcPreferred = model.isIpcPreferred
             ejectionFailures = model.ejectionFailures
             ejection = model.ejection
+            val shared = model.resilience
+            if (shared != null) resilience { shared.applyTo(this) }
+            val placing = model.locality
+            if (placing != null) locality { placing.applyTo(this) }
             model.targets.forEach { (service, target) ->
                 target(service) {
                     target.host?.let { host -> mesh(host = host, port = Port(target.port)) }
                     target.ipc?.let { name -> ipc(IpcAddress.Named(name = IpcName(name), scope = target.ipcScope)) }
+                    val own = target.resilience
+                    if (own != null) resilience { own.applyTo(this) }
                 }
             }
         }

@@ -18,6 +18,8 @@ package com.davils.kortex.client
 
 import com.davils.kortex.core.plugin.Plugin
 import com.davils.kortex.core.plugin.createPlugin
+import com.davils.kortex.core.tuning.TuningSources
+import com.davils.kortex.core.tuning.tunable
 
 private const val CLOSE_TASK: String = "clients.close"
 
@@ -35,10 +37,20 @@ private const val CLOSE_TASK: String = "clients.close"
 public val Clients: Plugin<ClientsBuilder, ClientsConfiguration, ServiceClients> =
     createPlugin(name = "clients", configuration = ::ClientsBuilder) {
         val settings = configuration
+        val sources = collect(TuningSources)
         shutdown { instance ->
             release {
                 task(CLOSE_TASK) { action { instance.close() } }
             }
         }
-        start { ServiceClients(settings, this) }
+        start {
+            val baseline = ClientsModel(ejectionFailures = settings.ejectionFailures, ejection = settings.ejection)
+            val tuned = tunable(
+                definition = ClientsSection.definition,
+                baseline = baseline,
+                sources = sources.all(),
+                scope = scope,
+            )
+            ServiceClients(configuration = settings, pipeline = this, tuned = tuned)
+        }
     }

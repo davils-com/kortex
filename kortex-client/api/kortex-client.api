@@ -19,6 +19,8 @@ public final class com/davils/kortex/client/ClientsBuilder : com/davils/kore/cor
 	protected fun getSubject ()Ljava/lang/String;
 	public final fun getTls ()Lcom/davils/krypt/tls/TlsContext;
 	public final fun isIpcPreferred ()Z
+	public final fun locality (Lkotlin/jvm/functions/Function1;)V
+	public final fun resilience (Lkotlin/jvm/functions/Function1;)V
 	public final fun setBalancing (Lcom/davils/kortex/client/Balancing;)V
 	public final fun setDiscovery (Lcom/davils/kortex/client/Discovery;)V
 	public final fun setEjection-LRDsOJo (J)V
@@ -34,10 +36,13 @@ public final class com/davils/kortex/client/ClientsBuilder$Companion {
 }
 
 public final class com/davils/kortex/client/ClientsConfiguration : com/davils/kore/core/validation/Validatable {
+	public synthetic fun <init> (Ljava/util/Map;Lcom/davils/krypt/tls/TlsContext;Lcom/davils/kortex/client/Discovery;Lcom/davils/kortex/client/Balancing;ZIJLcom/davils/kortex/client/Resilience;Lcom/davils/kortex/client/Locality;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getBalancing ()Lcom/davils/kortex/client/Balancing;
 	public final fun getDiscovery ()Lcom/davils/kortex/client/Discovery;
 	public final fun getEjection-UwyO8pc ()J
 	public final fun getEjectionFailures ()I
+	public final fun getLocality ()Lcom/davils/kortex/client/Locality;
+	public final fun getResilience ()Lcom/davils/kortex/client/Resilience;
 	public final fun getTargets ()Ljava/util/Map;
 	public final fun getTls ()Lcom/davils/krypt/tls/TlsContext;
 	public final fun isIpcPreferred ()Z
@@ -49,17 +54,39 @@ public final class com/davils/kortex/client/ClientsKt {
 	public static final fun getClients ()Lcom/davils/kortex/core/plugin/Plugin;
 }
 
+public final class com/davils/kortex/client/ClientsLocality : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/client/ClientsLocality$Companion;
+	public fun <init> ()V
+	public fun <init> (Lcom/davils/kortex/client/LocalityMode;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (Lcom/davils/kortex/client/LocalityMode;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMinZoneEndpoints ()Ljava/lang/Integer;
+	public final fun getMode ()Lcom/davils/kortex/client/LocalityMode;
+	public final fun getOverprovisioning ()Ljava/lang/Double;
+	public final fun getPanicThreshold ()Ljava/lang/Double;
+	public fun hashCode ()I
+	public final fun isCrossRegion ()Ljava/lang/Boolean;
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/client/ClientsLocality$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class com/davils/kortex/client/ClientsModel : com/davils/kore/core/validation/Validatable {
 	public static final field Companion Lcom/davils/kortex/client/ClientsModel$Companion;
 	public fun <init> ()V
-	public synthetic fun <init> (Lcom/davils/kortex/configuration/TlsMaterial;Ljava/util/List;Lcom/davils/kortex/client/Balancing;ZIJLjava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Lcom/davils/kortex/configuration/TlsMaterial;Ljava/util/List;Lcom/davils/kortex/client/Balancing;ZIJLjava/util/Map;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lcom/davils/kortex/core/configuration/TlsMaterial;Ljava/util/List;Lcom/davils/kortex/client/Balancing;ZIJLjava/util/Map;Lcom/davils/kortex/client/ClientsResilience;Lcom/davils/kortex/client/ClientsLocality;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lcom/davils/kortex/core/configuration/TlsMaterial;Ljava/util/List;Lcom/davils/kortex/client/Balancing;ZIJLjava/util/Map;Lcom/davils/kortex/client/ClientsResilience;Lcom/davils/kortex/client/ClientsLocality;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBalancing ()Lcom/davils/kortex/client/Balancing;
 	public final fun getEjection-UwyO8pc ()J
 	public final fun getEjectionFailures ()I
+	public final fun getLocality ()Lcom/davils/kortex/client/ClientsLocality;
+	public final fun getResilience ()Lcom/davils/kortex/client/ClientsResilience;
 	public final fun getTargets ()Ljava/util/Map;
-	public final fun getTls ()Lcom/davils/kortex/configuration/TlsMaterial;
+	public final fun getTls ()Lcom/davils/kortex/core/configuration/TlsMaterial;
 	public final fun getTrustDomains ()Ljava/util/List;
 	public fun hashCode ()I
 	public final fun isIpcPreferred ()Z
@@ -71,20 +98,42 @@ public final class com/davils/kortex/client/ClientsModel$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class com/davils/kortex/client/ClientsResilience : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/client/ClientsResilience$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Double;Lkotlin/time/Duration;Ljava/lang/Double;Lkotlin/time/Duration;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Double;Lkotlin/time/Duration;Ljava/lang/Double;Lkotlin/time/Duration;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMaxAttempts ()Ljava/lang/Integer;
+	public final fun getMinRetriesPerSecond ()Ljava/lang/Double;
+	public final fun getRetryRatio ()Ljava/lang/Double;
+	public final fun getRetryWindow-FghU774 ()Lkotlin/time/Duration;
+	public final fun getThrottleMultiplier ()Ljava/lang/Double;
+	public final fun getThrottleWindow-FghU774 ()Lkotlin/time/Duration;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/client/ClientsResilience$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class com/davils/kortex/client/ClientsSectionKt {
-	public static final fun getClientsSection ()Lcom/davils/kortex/configuration/Section;
+	public static final fun getClientsSection ()Lcom/davils/kortex/core/configuration/Section;
 }
 
 public final class com/davils/kortex/client/ClientsTarget : com/davils/kore/core/validation/Validatable {
 	public static final field Companion Lcom/davils/kortex/client/ClientsTarget$Companion;
 	public fun <init> ()V
-	public fun <init> (Ljava/lang/String;ILjava/lang/String;Lcom/davils/konnect/ipc/core/address/IpcScope;)V
-	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;Lcom/davils/konnect/ipc/core/address/IpcScope;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;ILjava/lang/String;Lcom/davils/konnect/ipc/core/address/IpcScope;Lcom/davils/kortex/client/ClientsResilience;)V
+	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;Lcom/davils/konnect/ipc/core/address/IpcScope;Lcom/davils/kortex/client/ClientsResilience;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getHost ()Ljava/lang/String;
 	public final fun getIpc ()Ljava/lang/String;
 	public final fun getIpcScope ()Lcom/davils/konnect/ipc/core/address/IpcScope;
 	public final fun getPort ()I
+	public final fun getResilience ()Lcom/davils/kortex/client/ClientsResilience;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
@@ -96,6 +145,9 @@ public final class com/davils/kortex/client/ClientsTarget$Companion {
 
 public abstract interface com/davils/kortex/client/Discovery {
 	public abstract fun endpoints (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getCell ()Ljava/lang/String;
+	public fun getRegion ()Ljava/lang/String;
+	public fun getZone ()Ljava/lang/String;
 }
 
 public abstract interface com/davils/kortex/client/Endpoint {
@@ -110,12 +162,122 @@ public final class com/davils/kortex/client/Endpoint$Ipc : com/davils/kortex/cli
 }
 
 public final class com/davils/kortex/client/Endpoint$Mesh : com/davils/kortex/client/Endpoint {
-	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public static final field Companion Lcom/davils/kortex/client/Endpoint$Mesh$Companion;
+	public static final field MAX_WEIGHT I
+	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCell ()Ljava/lang/String;
 	public final fun getHost ()Ljava/lang/String;
 	public final fun getPort-KoCe0UA ()I
+	public final fun getRegion ()Ljava/lang/String;
+	public final fun getWeight ()I
+	public final fun getZone ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/client/Endpoint$Mesh$Companion {
+}
+
+public final class com/davils/kortex/client/EndpointPicker {
+	public fun <init> (Lcom/davils/kortex/client/Balancing;Lcom/davils/kore/core/random/Entropy;Lkotlin/time/TimeSource$WithComparableMarks;)V
+	public final fun pick (Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/davils/kortex/client/Endpoint;
+}
+
+public final class com/davils/kortex/client/Locality : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/client/Locality$Companion;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMinZoneEndpoints ()I
+	public final fun getMode ()Lcom/davils/kortex/client/LocalityMode;
+	public final fun getOverprovisioning ()D
+	public final fun getPanicThreshold ()D
+	public fun hashCode ()I
+	public final fun isCrossRegion ()Z
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/client/LocalityBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public static final field Companion Lcom/davils/kortex/client/LocalityBuilder$Companion;
+	public static final field DEFAULT_OVERPROVISIONING D
+	public static final field DEFAULT_PANIC_THRESHOLD D
+	public static final field DEFAULT_ZONE_ENDPOINTS I
+	public static final field MAX_OVERPROVISIONING D
+	public static final field MAX_ZONE_ENDPOINTS I
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kortex/client/Locality;
+	public final fun getMinZoneEndpoints ()I
+	public final fun getMode ()Lcom/davils/kortex/client/LocalityMode;
+	public final fun getOverprovisioning ()D
+	public final fun getPanicThreshold ()D
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun isCrossRegion ()Z
+	public final fun setCrossRegion (Z)V
+	public final fun setMinZoneEndpoints (I)V
+	public final fun setMode (Lcom/davils/kortex/client/LocalityMode;)V
+	public final fun setOverprovisioning (D)V
+	public final fun setPanicThreshold (D)V
+}
+
+public final class com/davils/kortex/client/LocalityBuilder$Companion {
+}
+
+public final class com/davils/kortex/client/LocalityMode : java/lang/Enum {
+	public static final field Off Lcom/davils/kortex/client/LocalityMode;
+	public static final field Prefer Lcom/davils/kortex/client/LocalityMode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kortex/client/LocalityMode;
+	public static fun values ()[Lcom/davils/kortex/client/LocalityMode;
+}
+
+public final class com/davils/kortex/client/Resilience : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/client/Resilience$Companion;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMaxAttempts ()I
+	public final fun getMinRetriesPerSecond ()D
+	public final fun getRetryRatio ()D
+	public final fun getRetryWindow-UwyO8pc ()J
+	public final fun getThrottleMultiplier ()D
+	public final fun getThrottleWindow-UwyO8pc ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/client/ResilienceBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public static final field Companion Lcom/davils/kortex/client/ResilienceBuilder$Companion;
+	public static final field DEFAULT_MAX_ATTEMPTS I
+	public static final field DEFAULT_MIN_RETRIES_PER_SECOND D
+	public static final field DEFAULT_MULTIPLIER D
+	public static final field DEFAULT_RETRY_RATIO D
+	public static final field MAX_ATTEMPTS I
+	public static final field MAX_MULTIPLIER D
+	public static final field MAX_RETRIES_PER_SECOND D
+	public static final field MAX_RETRY_RATIO D
+	public static final field MIN_MULTIPLIER D
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kortex/client/Resilience;
+	public final fun getMaxAttempts ()I
+	public final fun getMinRetriesPerSecond ()D
+	public final fun getRetryRatio ()D
+	public final fun getRetryWindow-UwyO8pc ()J
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun getThrottleMultiplier ()D
+	public final fun getThrottleWindow-UwyO8pc ()J
+	public final fun setMaxAttempts (I)V
+	public final fun setMinRetriesPerSecond (D)V
+	public final fun setRetryRatio (D)V
+	public final fun setRetryWindow-LRDsOJo (J)V
+	public final fun setThrottleMultiplier (D)V
+	public final fun setThrottleWindow-LRDsOJo (J)V
+}
+
+public final class com/davils/kortex/client/ResilienceBuilder$Companion {
+	public final fun getDEFAULT_RETRY_WINDOW-UwyO8pc ()J
+	public final fun getDEFAULT_THROTTLE_WINDOW-UwyO8pc ()J
+	public final fun getMAX_WINDOW-UwyO8pc ()J
+	public final fun getMIN_WINDOW-UwyO8pc ()J
 }
 
 public final class com/davils/kortex/client/ServiceClients {
@@ -127,7 +289,9 @@ public final class com/davils/kortex/client/ServiceClients {
 }
 
 public final class com/davils/kortex/client/Target : com/davils/kore/core/validation/Validatable {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Lcom/davils/krypt/tls/TlsContext;Lcom/davils/kortex/client/Resilience;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getEndpoints ()Ljava/util/List;
+	public final fun getResilience ()Lcom/davils/kortex/client/Resilience;
 	public final fun getService ()Ljava/lang/String;
 	public final fun getTls ()Lcom/davils/krypt/tls/TlsContext;
 	public fun toString ()Ljava/lang/String;
@@ -141,6 +305,7 @@ public final class com/davils/kortex/client/TargetBuilder : com/davils/kore/core
 	public final fun getTls ()Lcom/davils/krypt/tls/TlsContext;
 	public final fun ipc (Lcom/davils/konnect/ipc/core/address/IpcAddress;)V
 	public final fun mesh-CRs6AN8 (Ljava/lang/String;I)V
+	public final fun resilience (Lkotlin/jvm/functions/Function1;)V
 	public final fun setTls (Lcom/davils/krypt/tls/TlsContext;)V
 }
 

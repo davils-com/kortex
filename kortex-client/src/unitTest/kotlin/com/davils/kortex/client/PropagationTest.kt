@@ -21,6 +21,8 @@ import com.davils.kapi.runtime.client.call.Exchange
 import com.davils.kapi.runtime.client.call.apiCall
 import com.davils.kapi.runtime.client.pipeline.CallPhase
 import com.davils.kapi.runtime.core.response.Headers
+import com.davils.kore.core.concurrency.Criticality
+import com.davils.kortex.core.criticality.CallCriticality
 import com.davils.kortex.core.deadline.CallDeadline
 import com.davils.kortex.core.trace.TraceContext
 import com.davils.kortex.testing.withTestService
@@ -39,20 +41,32 @@ private const val OK: Int = 200
 private const val STATE: String = "vendor=value"
 
 private val BUDGET: Duration = 30.seconds
+private val SHORT: Duration = 1.seconds
 
-private suspend fun headersSent(context: CoroutineContext): Map<String, String> =
+private suspend fun callsSent(context: CoroutineContext, limit: Duration? = null): List<Call> =
     withTestService(configure = { install(Clients) { discovery = Discovery { emptyList() } } }) { tested ->
         val clients = checkNotNull(tested.plugin(Clients))
         val sent = mutableListOf<Call>()
         val client = clients.api(PAYMENTS) {
+            isDefaultResilience = false
             intercept(CallPhase.Send, "answer") { trip ->
-                sent += trip.call
-                trip.withExchange(Exchange.Answered(status = OK, headers = Headers.Empty, content = ByteString()))
+                val answered = Exchange.Answered(status = OK, headers = Headers.Empty, content = ByteString())
+                if (trip.exchange == null) sent += trip.call
+                trip.withExchange(trip.exchange ?: answered)
             }
         }
-        withContext(context) { client.execute(apiCall(operation = "echo", method = "GET") { path("/echo") }) }
-        sent.single().headers.associate { entry -> entry.name to entry.value }
+        val call = apiCall(operation = "echo", method = "GET") {
+            path("/echo")
+            limit?.let { found -> timeout(request = found) }
+        }
+        withContext(context) { client.execute(call) }
+        sent.toList()
     }
+
+private suspend fun headersSent(context: CoroutineContext): Map<String, String> {
+    val sent = callsSent(context).single()
+    return sent.headers.associate { entry -> entry.name to entry.value }
+}
 
 class PropagationTest : FunSpec({
     context("a call of kapi") {
@@ -76,6 +90,24 @@ class PropagationTest : FunSpec({
             headers[TraceContext.TRACEPARENT] shouldBe null
             val remaining = checkNotNull(headers[CallDeadline.HEADER]).toLong()
             (remaining in 1L..BUDGET.inWholeMilliseconds) shouldBe true
+            headers[CallCriticality.HEADER] shouldBe null
+        }
+
+        test("sends the criticality of the call") {
+            val headers = headersSent(CallCriticality(Criticality.Sheddable))
+            headers[CallCriticality.HEADER] shouldBe "sheddable"
+        }
+
+        test("allows a request no more time than its deadline leaves, and keeps a shorter timeout of its own") {
+            val bounded = callsSent(CallDeadline.after(BUDGET)).single()
+            val request = checkNotNull(bounded.timeout?.request)
+            (request <= BUDGET) shouldBe true
+            val own = callsSent(CallDeadline.after(BUDGET), limit = SHORT).single()
+            own.timeout?.request shouldBe SHORT
+        }
+
+        test("never sends a call whose deadline has passed") {
+            callsSent(CallDeadline.after(Duration.ZERO)) shouldBe emptyList()
         }
     }
 })

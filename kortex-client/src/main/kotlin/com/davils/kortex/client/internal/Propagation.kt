@@ -16,8 +16,13 @@
 
 package com.davils.kortex.client.internal
 
+import com.davils.kapi.runtime.client.call.Call
+import com.davils.kapi.runtime.client.call.CallFailure
+import com.davils.kapi.runtime.client.call.Exchange
 import com.davils.kapi.runtime.client.pipeline.Interceptor
 import com.davils.kapi.runtime.client.pipeline.RoundTrip
+import com.davils.kortex.core.criticality.CallCriticality
+import com.davils.kortex.core.criticality.currentCriticality
 import com.davils.kortex.core.deadline.CallDeadline
 import com.davils.kortex.core.deadline.currentDeadline
 import com.davils.kortex.core.trace.TraceContext
@@ -27,16 +32,26 @@ internal object Propagation : Interceptor {
     const val NAME: String = "kortex-propagation"
 
     override suspend fun intercept(trip: RoundTrip): RoundTrip {
-        val trace = currentTrace()?.child()
         val deadline = currentDeadline()
-        if (trace == null && deadline == null) return trip
-        val call = trip.call.change {
+        if (deadline?.isExpired == true) return trip.withExchange(Exchange.Failed(CallFailure.TimedOut))
+        return trip.withCall(propagated(trip.call, deadline))
+    }
+
+    private suspend fun propagated(call: Call, deadline: CallDeadline?): Call {
+        val trace = currentTrace()?.child()
+        val criticality = currentCriticality()
+        return call.change {
             trace?.let { context ->
                 header(name = TraceContext.TRACEPARENT, value = context.traceparent)
                 if (context.state.isNotEmpty()) header(name = TraceContext.TRACESTATE, value = context.state)
             }
-            deadline?.let { remaining -> header(name = CallDeadline.HEADER, value = remaining.header) }
+            deadline?.let { found ->
+                header(name = CallDeadline.HEADER, value = found.header)
+                val limit = call.timeout
+                val request = listOfNotNull(limit?.request, found.remaining).min()
+                timeout(request = request, connect = limit?.connect, socket = limit?.socket)
+            }
+            criticality?.let { found -> header(name = CallCriticality.HEADER, value = found.header) }
         }
-        return trip.withCall(call)
     }
 }

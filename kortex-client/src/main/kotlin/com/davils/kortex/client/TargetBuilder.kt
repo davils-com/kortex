@@ -32,6 +32,7 @@ import com.davils.krypt.tls.TlsContext
 @DavilsDsl
 public class TargetBuilder internal constructor(private val service: String) : ValidatingBuilder<Target>() {
     private val endpoints: MutableList<Endpoint> = mutableListOf()
+    private var resilience: Resilience? = null
 
     override val subject: String get() = "target"
 
@@ -74,5 +75,16 @@ public class TargetBuilder internal constructor(private val service: String) : V
         endpoints += Endpoint.Ipc(address)
     }
 
-    override fun assemble(): Target = Target(service = service, endpoints = endpoints.toList(), tls = tls)
+    /**
+     * Configures how the calls to this service are retried and throttled, in place of the resilience of the clients.
+     *
+     * @param block the configuration, starting at the defaults.
+     * @since 1.0.0
+     */
+    public fun resilience(block: ResilienceBuilder.() -> Unit) {
+        resilience = nested(ResilienceBuilder(Resilience.DEFAULT), ::resilience, block)
+    }
+
+    override fun assemble(): Target =
+        Target(service = service, endpoints = endpoints.toList(), tls = tls, resilience = resilience)
 }

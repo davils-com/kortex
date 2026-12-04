@@ -43,6 +43,8 @@ import kotlin.time.Duration.Companion.seconds
 @DavilsDsl
 public class ClientsBuilder internal constructor() : ValidatingBuilder<ClientsConfiguration>() {
     private val targets: MutableMap<String, Target> = linkedMapOf()
+    private var resilience: Resilience? = null
+    private var locality: Locality? = null
 
     override val subject: String get() = "clients"
 
@@ -123,6 +125,26 @@ public class ClientsBuilder internal constructor() : ValidatingBuilder<ClientsCo
         }
 
     /**
+     * Configures how the calls to every service are retried and throttled; a target may declare its own.
+     *
+     * @param block the configuration, starting at the defaults.
+     * @since 1.0.0
+     */
+    public fun resilience(block: ResilienceBuilder.() -> Unit) {
+        resilience = nested(ResilienceBuilder(Resilience.DEFAULT), ::resilience, block)
+    }
+
+    /**
+     * Configures how the calls prefer the endpoints of their own zone, cell and region; see [Locality].
+     *
+     * @param block the configuration, starting at the defaults.
+     * @since 1.0.0
+     */
+    public fun locality(block: LocalityBuilder.() -> Unit) {
+        locality = nested(LocalityBuilder(), ::locality, block)
+    }
+
+    /**
      * Describes a service this service calls; once per service.
      *
      * @param service the name of the service.
@@ -142,6 +164,8 @@ public class ClientsBuilder internal constructor() : ValidatingBuilder<ClientsCo
         isIpcPreferred = isIpcPreferred,
         ejectionFailures = ejectionFailures,
         ejection = ejection,
+        resilience = resilience ?: Resilience.DEFAULT,
+        locality = locality ?: Locality.DEFAULT,
     )
 
     /**

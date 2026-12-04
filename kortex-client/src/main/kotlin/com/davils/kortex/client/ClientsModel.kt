@@ -23,9 +23,9 @@ import com.davils.kore.core.collection.immutableList
 import com.davils.kore.core.collection.immutableMap
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
-import com.davils.kortex.configuration.DurationText
-import com.davils.kortex.configuration.TlsMaterial
-import com.davils.kortex.configuration.isTrustDomain
+import com.davils.kortex.core.configuration.DurationText
+import com.davils.kortex.core.configuration.TlsMaterial
+import com.davils.kortex.core.configuration.isTrustDomain
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -61,6 +61,9 @@ import kotlin.time.Duration
  * @property ejectionFailures how many failures in a row eject an instance.
  * @property ejection how long an ejected instance is left out.
  * @param targetsByService the services the service calls, written as `targets`.
+ * @property resilience how the calls to every service are retried and throttled, or `null` for the defaults.
+ * @property locality how the calls prefer the endpoints of their own zone, cell and region, or `null` for the
+ *   defaults.
  * @since 1.0.0
  */
 @Serializable
@@ -76,6 +79,8 @@ public class ClientsModel(
     public val ejection: Duration = ClientsBuilder.DEFAULT_EJECTION,
     @SerialName("targets")
     private val targetsByService: Map<String, ClientsTarget> = emptyMap(),
+    public val resilience: ClientsResilience? = null,
+    public val locality: ClientsLocality? = null,
 ) : Validatable {
     /**
      * The trust domains whose services may be called, such as `prod.example`.
@@ -102,6 +107,8 @@ public class ClientsModel(
             ejectionFailures,
             ejection,
             targetsByService,
+            resilience,
+            locality,
         )
 
     /**
@@ -115,6 +122,10 @@ public class ClientsModel(
         val isNamed = trustDomains.all(::isTrustDomain)
         if (!isNamed) fail(::trustDomains, "must name trust domains", ViolationCodes.INVALID_TRUST_DOMAIN)
         each(::targets, targets) { target -> with(target) { validate() } }
+        val retrying = resilience
+        if (retrying != null) within(::resilience) { with(retrying) { validate() } }
+        val placing = locality
+        if (placing != null) within(::locality) { with(placing) { validate() } }
     }
 
     /**
@@ -143,5 +154,6 @@ public class ClientsModel(
     override fun toString(): String =
         "ClientsModel(tls=${tls ?: "none"}, trustDomainNames=$trustDomainNames, balancing=$balancing, " +
             "isIpcPreferred=$isIpcPreferred, ejectionFailures=$ejectionFailures, ejection=$ejection, " +
-            "targetsByService=$targetsByService)"
+            "targetsByService=$targetsByService, resilience=${resilience ?: "default"}, " +
+            "locality=${locality ?: "default"})"
 }

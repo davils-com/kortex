@@ -1,0 +1,88 @@
+/*
+ * Copyright 2026 Davils
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.davils.kortex.client.internal
+
+import com.davils.kapi.runtime.client.retry.CallProtection
+import com.davils.kapi.runtime.client.retry.CallRetry
+import com.davils.kapi.runtime.client.retry.CallThrottle
+import com.davils.kontinuity.core.Environment
+import com.davils.kontinuity.core.backoff.exponential
+import com.davils.kontinuity.core.backoff.jittered
+import com.davils.kontinuity.core.backoff.proportional
+import com.davils.kontinuity.core.environment
+import com.davils.kontinuity.policy.Policy
+import com.davils.kontinuity.policy.resilience
+import com.davils.kontinuity.retry.Retry
+import com.davils.kontinuity.retry.RetryBudget
+import com.davils.kontinuity.retry.retry
+import com.davils.kontinuity.retry.retryBudget
+import com.davils.kortex.client.Resilience
+import com.davils.kortex.core.deadline.CallDeadline
+import com.davils.kortex.core.plugin.Pipeline
+import kotlinx.coroutines.currentCoroutineContext
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+
+internal class ServiceResilience(service: String, settings: Resilience, pipeline: Pipeline) {
+    private val environment: Environment = environment {
+        timeSource = pipeline.timeSource
+        tracer = pipeline.tracer
+        entropy(pipeline.entropy)
+        meters(pipeline.meters)
+        events(pipeline.events)
+        scope(pipeline.scope)
+    }
+
+    val budget: RetryBudget = retryBudget(environment) {
+        ratio = settings.retryRatio
+        minRetriesPerSecond = settings.minRetriesPerSecond
+        window = settings.retryWindow
+    }
+
+    val throttle: CallThrottle = CallProtection.throttle(
+        name = "kortex-client-throttle-$service",
+        multiplier = settings.throttleMultiplier,
+        window = settings.throttleWindow,
+        isRejection = ::isRefusal,
+        environment = environment,
+    )
+
+    private val retry: Retry = retry(name = "kortex-client-retry-$service", environment = environment) {
+        maxAttempts = settings.maxAttempts
+        backoff = exponential(initial = INITIAL_BACKOFF, maximum = MAX_BACKOFF).jittered(proportional())
+        budget = this@ServiceResilience.budget
+        remaining = ::remaining
+        results = retryable
+        interval = CallRetry.interval(maximum = MAX_SERVER_DELAY, clock = pipeline.clock)
+    }
+
+    val resilience: Policy = resilience(name = "kortex-client-$service", environment = environment) { retry(retry) }
+
+    val protection: Policy = resilience(name = "kortex-client-protection-$service", environment = environment) {
+        stage(throttle)
+    }
+
+    private companion object {
+        private val INITIAL_BACKOFF: Duration = 200.milliseconds
+        private val MAX_BACKOFF: Duration = 10.seconds
+        private val MAX_SERVER_DELAY: Duration = 1.minutes
+
+        private suspend fun remaining(): Duration? = currentCoroutineContext()[CallDeadline]?.remaining
+    }
+}

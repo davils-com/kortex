@@ -34,6 +34,8 @@ import kotlin.time.Duration
  * @property isIpcPreferred whether a call takes an endpoint over IPC when there is one.
  * @property ejectionFailures the failures in a row before an endpoint is left out.
  * @property ejection how long a failed endpoint is left out.
+ * @property resilience how the calls to every service without a resilience of its own are retried and throttled.
+ * @property locality how the calls prefer the endpoints of their own zone, cell and region.
  * @since 1.0.0
  */
 public class ClientsConfiguration internal constructor(
@@ -44,6 +46,8 @@ public class ClientsConfiguration internal constructor(
     public val isIpcPreferred: Boolean,
     public val ejectionFailures: Int,
     public val ejection: Duration,
+    public val resilience: Resilience,
+    public val locality: Locality = Locality.DEFAULT,
 ) : Validatable {
     override fun ValidationScope.validate() {
         each(::targets, targets) { target -> checkTarget(target) }
@@ -56,6 +60,8 @@ public class ClientsConfiguration internal constructor(
     }
 
     internal fun tlsOf(service: String): TlsContext? = targets[service]?.tls ?: tls
+
+    internal fun resilienceOf(service: String): Resilience = targets[service]?.resilience ?: resilience
 
     override fun toString(): String = "ClientsConfiguration(targets=${targets.keys}, balancing=$balancing)"
 

@@ -19,8 +19,11 @@ package com.davils.kortex.client.internal
 import com.davils.kore.core.random.Entropy
 import com.davils.kortex.client.Balancing
 import com.davils.kortex.client.Endpoint
+import com.davils.kortex.client.Locality
+import com.davils.kortex.client.LocalityMode
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.concurrent.atomics.AtomicLong
+import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.fetchAndIncrement
 import kotlin.time.TimeSource
@@ -31,19 +34,85 @@ internal class Balancer(
     private val isIpcPreferred: Boolean,
     private val entropy: Entropy,
     private val timeSource: TimeSource.WithComparableMarks,
+    private val locality: Locality = Locality.DEFAULT,
 ) {
     private val states: ConcurrentHashMap<Endpoint, EndpointState> = ConcurrentHashMap()
+    private val meshRoutes: AtomicReference<Route?> = AtomicReference(null)
+    private val anyRoutes: AtomicReference<Route?> = AtomicReference(null)
     private val turn: AtomicLong = AtomicLong(0L)
+    private val spread: AtomicLong = AtomicLong(0L)
+    private val isRouted: Boolean = locality.mode == LocalityMode.Prefer
 
-    fun choose(endpoints: List<Endpoint>, isMeshOnly: Boolean, isMeshReachable: Boolean): EndpointState? {
+    fun choose(
+        endpoints: List<Endpoint>,
+        isMeshOnly: Boolean,
+        isMeshReachable: Boolean,
+        place: Place = Place(zone = null, cell = null, region = null),
+    ): EndpointState? {
+        val route = routeOf(
+            endpoints = endpoints,
+            isMeshOnly = isMeshOnly,
+            isMeshReachable = isMeshReachable,
+            place = place,
+        )
+        val candidates = route.candidates
+        val healthy = candidates.count { state -> !state.isEjected }
+        val isPanicking = healthy < candidates.size * locality.panicThreshold
+        if (isPanicking || !isRouted) return pick(candidates, isHealthyOnly = !isPanicking)
+        val tier = tierOf(route.tiers)
+        return tier?.let { found -> pick(route.tiers[found], isHealthyOnly = true) }
+    }
+
+    private fun routeOf(endpoints: List<Endpoint>, isMeshOnly: Boolean, isMeshReachable: Boolean, place: Place): Route {
+        val held = meshRoutes.takeIf { isMeshOnly } ?: anyRoutes
+        val current = held.load()?.takeIf { route -> route.isFor(endpoints, place, isMeshReachable) }
+        return current ?: built(
+            endpoints = endpoints,
+            isMeshOnly = isMeshOnly,
+            isMeshReachable = isMeshReachable,
+            place = place,
+        ).also { route -> held.store(route) }
+    }
+
+    private fun built(endpoints: List<Endpoint>, isMeshOnly: Boolean, isMeshReachable: Boolean, place: Place): Route {
         states.keys.retainAll(endpoints.toSet())
         val reachable = endpoints.filter { endpoint -> isEligible(endpoint, isMeshOnly, isMeshReachable) }
         val onHost = reachable.filterIsInstance<Endpoint.Ipc>()
         val local = onHost.takeIf { isIpcPreferred }.orEmpty()
         val preferred = local.ifEmpty { reachable }
-        val candidates = statesOf(preferred)
-        val healthy = candidates.filterNot { state -> state.isEjected }
-        return pick(healthy.ifEmpty { candidates })
+        val allowed = preferred.filter { endpoint -> isAllowed(endpoint, place) }
+        val candidates = statesOf(allowed)
+        return Route(
+            endpoints = endpoints,
+            place = place,
+            isMeshReachable = isMeshReachable,
+            candidates = candidates,
+            tiers = tiersOf(candidates, place),
+        )
+    }
+
+    private fun isAllowed(endpoint: Endpoint, place: Place): Boolean =
+        !isRouted || locality.isCrossRegion || tierOf(endpoint, place) < FAR_TIER
+
+    private fun tiersOf(candidates: List<EndpointState>, place: Place): List<List<EndpointState>> {
+        val tiers = candidates.associateWith { state -> tierOf(state.endpoint, place) }
+        val zoned = tiers.values.count { tier -> tier == ZONE_TIER }
+        val isZoneSmall = zoned < locality.minZoneEndpoints
+        val merged = candidates.groupBy { state ->
+            val tier = tiers.getValue(state)
+            CELL_TIER.takeIf { tier == ZONE_TIER && isZoneSmall } ?: tier
+        }
+        return (ZONE_TIER..FAR_TIER).map { tier -> merged[tier].orEmpty() }
+    }
+
+    private fun tierOf(tiers: List<List<EndpointState>>): Int? {
+        val shares = DoubleArray(tiers.size) { index ->
+            val group = tiers[index]
+            val healthy = group.count { state -> !state.isEjected }
+            shareOf(healthy = healthy, total = group.size, overprovisioning = locality.overprovisioning)
+        }
+        val drawn = spread.fetchAndIncrement() * GOLDEN_RATIO % 1.0
+        return tierAt(loadsOf(shares), drawn)
     }
 
     private fun isEligible(endpoint: Endpoint, isMeshOnly: Boolean, isMeshReachable: Boolean): Boolean =
@@ -56,17 +125,41 @@ internal class Balancer(
         states.computeIfAbsent(endpoint) { added -> EndpointState(added, timeSource) }
     }
 
-    private fun pick(candidates: List<EndpointState>): EndpointState? {
-        if (candidates.size < 2) return candidates.firstOrNull()
+    private fun pick(group: List<EndpointState>, isHealthyOnly: Boolean): EndpointState? {
+        val total = group.sumOf { state -> weightIn(state, isHealthyOnly) }
+        if (total == 0) return null
         return when (balancing) {
-            Balancing.RoundRobin -> candidates[(turn.fetchAndIncrement() % candidates.size).toInt()]
-            Balancing.PowerOfTwo -> lessLoaded(candidates)
+            Balancing.RoundRobin -> weightedAt(group, (turn.fetchAndIncrement() % total).toInt(), isHealthyOnly)
+            Balancing.PowerOfTwo -> lessLoaded(group, total, isHealthyOnly)
         }
     }
 
-    private fun lessLoaded(candidates: List<EndpointState>): EndpointState {
-        val first = candidates[entropy.nextInt(candidates.size)]
-        val second = candidates[entropy.nextInt(candidates.size)]
-        return first.takeIf { first.inFlight <= second.inFlight } ?: second
+    private fun weightIn(state: EndpointState, isHealthyOnly: Boolean): Int {
+        val isTaking = !isHealthyOnly || !state.isEjected
+        return weightOf(state.endpoint).takeIf { isTaking } ?: 0
+    }
+
+    private fun weightedAt(group: List<EndpointState>, point: Int, isHealthyOnly: Boolean): EndpointState {
+        var remaining = point
+        return group.first { state ->
+            val weight = weightIn(state, isHealthyOnly)
+            val isHit = remaining < weight
+            remaining -= weight
+            isHit
+        }
+    }
+
+    private fun lessLoaded(group: List<EndpointState>, total: Int, isHealthyOnly: Boolean): EndpointState {
+        val bits = entropy.nextLong()
+        val first = weightedAt(group, ((bits ushr HALF_BITS) % total).toInt(), isHealthyOnly)
+        val second = weightedAt(group, ((bits and LOW_BITS) % total).toInt(), isHealthyOnly)
+        val isFirstLighter = first.inFlight * weightOf(second.endpoint) <= second.inFlight * weightOf(first.endpoint)
+        return first.takeIf { isFirstLighter } ?: second
+    }
+
+    private companion object {
+        private const val GOLDEN_RATIO: Double = 0.618_033_988_749_895
+        private const val HALF_BITS: Int = 32
+        private const val LOW_BITS: Long = 0xFFFF_FFFFL
     }
 }

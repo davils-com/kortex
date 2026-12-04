@@ -28,15 +28,31 @@ public sealed interface Endpoint {
     /**
      * An instance on the mesh.
      *
+     * Two endpoints are the same instance when their host and port are; the zone, cell, region and weight only steer
+     * which one a call prefers, see [Locality].
+     *
      * @property host the host name or IP address of the instance.
      * @property port the port of its mesh listener.
-     * @throws IllegalArgumentException when [host] is blank or [port] is 0.
+     * @property zone the zone the instance runs in, or `null` when unknown.
+     * @property cell the cell the instance runs in, or `null` for the cell of the caller.
+     * @property region the region the instance runs in, or `null` for the region of the caller.
+     * @property weight the share of the calls the instance takes against the others of its tier, from 1 to
+     *   [MAX_WEIGHT].
+     * @throws IllegalArgumentException when [host] is blank, [port] is 0 or [weight] is out of its range.
      * @since 1.0.0
      */
-    public class Mesh(public val host: String, public val port: Port) : Endpoint {
+    public class Mesh(
+        public val host: String,
+        public val port: Port,
+        public val zone: String? = null,
+        public val cell: String? = null,
+        public val region: String? = null,
+        public val weight: Int = 1,
+    ) : Endpoint {
         init {
             require(host.isNotBlank()) { "An endpoint on the mesh names its host" }
             require(port != Port.MIN) { "An endpoint on the mesh names its port" }
+            require(weight in 1..MAX_WEIGHT) { "The weight of an endpoint lies between 1 and $MAX_WEIGHT" }
         }
 
         override fun equals(other: Any?): Boolean = other is Mesh && other.host == host && other.port == port
@@ -44,6 +60,20 @@ public sealed interface Endpoint {
         override fun hashCode(): Int = listOf(host, port).hashCode()
 
         override fun toString(): String = "Mesh($host:${port.value})"
+
+        /**
+         * The limits of an endpoint on the mesh.
+         *
+         * @since 1.0.0
+         */
+        public companion object {
+            /**
+             * The highest weight of an endpoint.
+             *
+             * @since 1.0.0
+             */
+            public const val MAX_WEIGHT: Int = 128
+        }
     }
 
     /**

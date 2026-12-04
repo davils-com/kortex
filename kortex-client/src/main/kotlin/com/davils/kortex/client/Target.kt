@@ -29,12 +29,14 @@ import com.davils.krypt.tls.TlsContext
  * @property service the name of the service.
  * @property endpoints its static endpoints, in the order they were added.
  * @property tls the TLS context of its mesh endpoints, or null for the one of the clients.
+ * @property resilience how the calls to the service are retried and throttled, or `null` for that of the clients.
  * @since 1.0.0
  */
 public class Target internal constructor(
     public val service: String,
     public val endpoints: List<Endpoint>,
     public val tls: TlsContext?,
+    public val resilience: Resilience? = null,
 ) : Validatable {
     override fun ValidationScope.validate() {
         if (isServiceName(service)) return

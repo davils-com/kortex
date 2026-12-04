@@ -16,15 +16,15 @@
 
 package com.davils.kortex.client
 
-import com.davils.knot.configuration.core.resolve.Resolution
+import com.davils.konfig.core.resolve.Resolution
 import com.davils.konnect.ipc.core.address.IpcAddress
 import com.davils.konnect.ipc.core.address.IpcScope
 import com.davils.kore.core.outcome.Outcome
-import com.davils.kortex.configuration.Configured
-import com.davils.kortex.configuration.IdentityMaterial
-import com.davils.kortex.configuration.SectionFailure
-import com.davils.kortex.configuration.SectionProblem
-import com.davils.kortex.configuration.TlsMaterial
+import com.davils.kortex.core.configuration.Configured
+import com.davils.kortex.core.configuration.IdentityMaterial
+import com.davils.kortex.core.configuration.SectionFailure
+import com.davils.kortex.core.configuration.SectionProblem
+import com.davils.kortex.core.configuration.TlsMaterial
 import com.davils.kortex.fixture.configuration.MemoryMaterials
 import com.davils.kortex.fixture.configuration.checkRoundTrips
 import com.davils.kortex.fixture.configuration.resolutionOf
@@ -48,6 +48,11 @@ private const val PEER: String = "payments"
 private const val HOST: String = "payments.prod.example"
 private const val PORT: Int = 19_443
 private const val FAILURES: Int = 5
+private const val SMALL_RATIO: Double = 0.05
+private const val LARGE_MULTIPLIER: Double = 3.0
+private const val OVERPROVISIONED: Double = 1.2
+private const val PANIC: Double = 0.3
+private const val ZONE_ENDPOINTS: Int = 3
 private const val TLS_LINE: String = "tls: {identity: {certificates: $CHAIN, key: $KEY}, anchors: [$ANCHOR]}"
 private const val TARGETS_LINE: String = "targets:"
 private const val DOMAINS_LINE: String = "trustDomains: [${TestPki.TRUST_DOMAIN}]"
@@ -73,6 +78,78 @@ private fun configurationOf(
 }
 
 class ClientsSectionTest : FunSpec({
+    context("the resilience in the section clients") {
+        test("sets the resilience of the clients and of a target and keeps the defaults of the rest") {
+            val text = yamlOf(
+                "resilience: {maxAttempts: 2, retryWindow: 20s}",
+                TARGETS_LINE,
+                "  $PEER: {host: $HOST, resilience: {retryRatio: 0.05, throttleMultiplier: 3.0}}",
+            )
+            val model = ClientsSection.definition.valueOf(text)
+            val pki = TestPki.create()
+            val configured = ClientsSection.prepare(model, MemoryMaterials().materials()).configured()
+            val credentials = pki.meshClient(NAME, peer = PEER)
+            val configuration = configurationOf(configured) { tls = credentials }
+            configuration.resilience.maxAttempts shouldBe 2
+            configuration.resilience.retryWindow shouldBe 20.seconds
+            val own = configuration.resilienceOf(PEER)
+            own.retryRatio shouldBe SMALL_RATIO
+            own.throttleMultiplier shouldBe LARGE_MULTIPLIER
+            own.maxAttempts shouldBe ResilienceBuilder.DEFAULT_MAX_ATTEMPTS
+            configuration.resilienceOf("other") shouldBe configuration.resilience
+        }
+
+        test("refuses a resilience out of its bounds at the place it is written") {
+            val text = yamlOf(
+                "resilience: {maxAttempts: 0}",
+                TARGETS_LINE,
+                "  $PEER: {host: $HOST, resilience: {retryRatio: 2.0}}",
+            )
+            val rejected = ClientsSection.definition.resolutionOf(text).shouldBeInstanceOf<Resolution.Rejected>()
+            val errors = rejected.diagnostics.filter { diagnostic -> diagnostic.isError }
+            errors.map { diagnostic -> diagnostic.code } shouldBe listOf(
+                ViolationCodes.OUT_OF_RANGE,
+                ViolationCodes.OUT_OF_RANGE,
+            )
+        }
+    }
+
+    context("the locality in the section clients") {
+        test("sets how the calls prefer their own zone, cell and region and refuses values out of bounds") {
+            val text = yamlOf(
+                "locality:",
+                "  mode: Off",
+                "  overprovisioning: 1.2",
+                "  panicThreshold: 0.3",
+                "  minZoneEndpoints: 3",
+                "  isCrossRegion: true",
+            )
+            val model = ClientsSection.definition.valueOf(text)
+            val configured = ClientsSection.prepare(model, MemoryMaterials().materials()).configured()
+            val locality = configurationOf(configured).locality
+            locality.mode shouldBe LocalityMode.Off
+            locality.overprovisioning shouldBe OVERPROVISIONED
+            locality.panicThreshold shouldBe PANIC
+            locality.minZoneEndpoints shouldBe ZONE_ENDPOINTS
+            locality.isCrossRegion shouldBe true
+            model.locality shouldBe ClientsLocality(
+                mode = LocalityMode.Off,
+                overprovisioning = OVERPROVISIONED,
+                panicThreshold = PANIC,
+                minZoneEndpoints = ZONE_ENDPOINTS,
+                isCrossRegion = true,
+            )
+            ClientsLocality().toString() shouldBe
+                "ClientsLocality(mode=default, overprovisioning=default, panicThreshold=default, " +
+                "minZoneEndpoints=default, isCrossRegion=default)"
+            (ClientsLocality() == Any()) shouldBe false
+            val refused = ClientsSection.definition.resolutionOf(yamlOf("locality: {overprovisioning: 9.0}"))
+            val rejected = refused.shouldBeInstanceOf<Resolution.Rejected>()
+            val errors = rejected.diagnostics.filter { diagnostic -> diagnostic.isError }
+            errors.map { diagnostic -> diagnostic.code } shouldBe listOf(ViolationCodes.OUT_OF_RANGE)
+        }
+    }
+
     context("the section clients") {
         test("calls every target of the text on the mesh and over IPC with the key material of the text") {
             val pki = TestPki.create()
@@ -139,7 +216,21 @@ class ClientsSectionTest : FunSpec({
 
     context("the model of the section") {
         test("reads and writes every field and shows it") {
-            val target = ClientsTarget(host = HOST, port = PORT, ipc = PEER, ipcScope = IpcScope.System)
+            val retrying = ClientsResilience(
+                maxAttempts = 2,
+                retryRatio = 0.2,
+                minRetriesPerSecond = 3.0,
+                retryWindow = 20.seconds,
+                throttleMultiplier = 1.5,
+                throttleWindow = 30.seconds,
+            )
+            val target = ClientsTarget(
+                host = HOST,
+                port = PORT,
+                ipc = PEER,
+                ipcScope = IpcScope.System,
+                resilience = retrying,
+            )
             val identity = IdentityMaterial(certificates = CHAIN)
             val material = TlsMaterial(identity = identity, anchorNames = listOf(ANCHOR))
             val model = ClientsModel(
@@ -150,16 +241,22 @@ class ClientsSectionTest : FunSpec({
                 ejectionFailures = FAILURES,
                 ejection = 30.seconds,
                 targetsByService = mapOf(PEER to target),
+                resilience = retrying,
             )
+            checkRoundTrips(ClientsResilience.serializer(), empty = ClientsResilience(), full = retrying)
             checkRoundTrips(ClientsTarget.serializer(), empty = ClientsTarget(), full = target)
             checkRoundTrips(ClientsModel.serializer(), empty = ClientsModel(), full = model)
             model.targets shouldBe mapOf(PEER to target)
-            listOf(target, model).forEach { value ->
+            listOf(retrying, target, model).forEach { value ->
                 value shouldNotBe NAME
                 value.hashCode() shouldBe value.hashCode()
             }
-            target.toString() shouldBe """ClientsTarget(host="$HOST", port=$PORT, ipc="$PEER", ipcScope=System)"""
-            ClientsTarget().toString() shouldBe "ClientsTarget(host=none, port=9443, ipc=none, ipcScope=User)"
+            target.toString() shouldContain """ClientsTarget(host="$HOST", port=$PORT, ipc="$PEER", ipcScope=System, """
+            ClientsTarget().toString() shouldBe
+                "ClientsTarget(host=none, port=9443, ipc=none, ipcScope=User, resilience=default)"
+            retrying.toString() shouldContain "maxAttempts=2"
+            ClientsResilience().toString() shouldContain "maxAttempts=default"
+            model.toString() shouldContain "resilience=ClientsResilience("
             model.toString() shouldContain "balancing=RoundRobin"
             ClientsModel().toString() shouldContain "tls=none"
         }

@@ -23,6 +23,9 @@ import com.davils.kore.core.random.Entropy
 import com.davils.kore.core.random.SecureEntropy
 import com.davils.kortex.client.Balancing
 import com.davils.kortex.client.Endpoint
+import com.davils.kortex.client.Locality
+import com.davils.kortex.client.LocalityBuilder
+import com.davils.kortex.client.LocalityMode
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import kotlin.time.Duration
@@ -33,11 +36,31 @@ private const val FAILURES: Int = 2
 private const val PORT: Int = 9443
 private const val STEP_DIVISOR: Long = 7L
 private const val PAIR: Int = 2
+private const val HALF_BITS: Int = 32
+private const val LOW_BITS: Long = 0xFFFF_FFFFL
 private const val TURNS: Int = 4
 private const val DRAWS: Int = 32
 private const val CALLS: Int = 3
 
 private val ejection: Duration = 10.seconds
+
+private const val NEAR: String = "zone-a"
+private const val FAR: String = "zone-b"
+private const val ZONED_CALLS: Int = 24
+private const val HEAVY: Int = 3
+private const val WEIGHED_DRAWS: Int = 400
+private const val CELL_A: String = "cell-a"
+private const val CELL_B: String = "cell-b"
+private const val CELL_C: String = "cell-c"
+private const val REGION_A: String = "eu"
+private const val REGION_B: String = "us"
+
+private val nearA: Endpoint = Endpoint.Mesh(host = "10.0.1.1", port = Port(PORT), zone = NEAR)
+private val nearB: Endpoint = Endpoint.Mesh(host = "10.0.1.2", port = Port(PORT), zone = NEAR)
+private val farA: Endpoint = Endpoint.Mesh(host = "10.0.2.1", port = Port(PORT), zone = FAR)
+private val farB: Endpoint = Endpoint.Mesh(host = "10.0.2.2", port = Port(PORT), zone = FAR)
+
+private val nearby: Place = Place(zone = NEAR, cell = null, region = null)
 
 private val first: Endpoint = Endpoint.Mesh("10.0.0.7", Port(PORT))
 private val second: Endpoint = Endpoint.Mesh("10.0.0.8", Port(PORT))
@@ -53,12 +76,17 @@ private fun balancerOf(
     isIpcPreferred: Boolean = true,
     entropy: Entropy = SecureEntropy,
     timeSource: TestTimeSource = TestTimeSource(),
+    locality: Locality = LocalityBuilder().build(),
 ): Balancer = Balancer(
     balancing = balancing,
     isIpcPreferred = isIpcPreferred,
     entropy = entropy,
     timeSource = timeSource,
+    locality = locality,
 )
+
+private fun Balancer.at(endpoints: List<Endpoint>, place: Place): Endpoint? =
+    choose(endpoints = endpoints, isMeshOnly = false, isMeshReachable = true, place = place)?.endpoint
 
 private fun Balancer.next(endpoints: List<Endpoint>): Endpoint? =
     choose(endpoints, isMeshOnly = false, isMeshReachable = true)?.endpoint
@@ -111,11 +139,14 @@ class BalancerTest : FunSpec({
             val twin = counting()
             val endpoints = listOf(first, second)
             val loaded = checkNotNull(balancer.choose(endpoints, isMeshOnly = false, isMeshReachable = true))
-            twin.nextInt(PAIR)
-            twin.nextInt(PAIR)
+            twin.nextLong()
             loaded.enter()
             repeat(DRAWS) {
-                val drawn = listOf(endpoints[twin.nextInt(PAIR)], endpoints[twin.nextInt(PAIR)])
+                val bits = twin.nextLong()
+                val drawn = listOf(
+                    endpoints[((bits ushr HALF_BITS) % PAIR).toInt()],
+                    endpoints[((bits and LOW_BITS) % PAIR).toInt()],
+                )
                 val expected = drawn.firstOrNull { endpoint -> endpoint != loaded.endpoint } ?: drawn.first()
                 balancer.next(endpoints) shouldBe expected
             }
@@ -151,6 +182,104 @@ class BalancerTest : FunSpec({
             state.succeeded()
             state.failed(limit = FAILURES, ejection = ejection)
             state.isEjected shouldBe false
+        }
+    }
+    context("the zones of the endpoints") {
+        test("keep calls in the zone of the caller while it has enough healthy instances") {
+            val balancer = balancerOf()
+            val zoned = listOf(nearA, nearB, farA, farB)
+            val chosen = List(
+                ZONED_CALLS,
+            ) { balancer.choose(endpoints = zoned, isMeshOnly = false, isMeshReachable = true, place = nearby) }
+            chosen.all { state -> (state?.endpoint as? Endpoint.Mesh)?.zone == NEAR } shouldBe true
+        }
+
+        test("spill over to other zones as the instances of the zone fail, and spread all when too few remain") {
+            val time = TestTimeSource()
+            val balancer = balancerOf(timeSource = time)
+            val zoned = listOf(nearA, nearB, farA, farB)
+            val nearState = checkNotNull(balancer.choose(listOf(nearA), isMeshOnly = false, isMeshReachable = true))
+            nearState.failed(limit = 1, ejection = ejection)
+            val chosen = List(ZONED_CALLS) {
+                balancer.choose(endpoints = zoned, isMeshOnly = false, isMeshReachable = true, place = nearby)?.endpoint
+            }
+            chosen.toSet() shouldBe setOf(nearB, farA, farB)
+            val single = listOf(nearA, farA, farB)
+            val spread = List(ZONED_CALLS) {
+                balancer.at(single, nearby)
+            }
+            spread.toSet() shouldBe setOf(farA, farB)
+            val unzoned = List(
+                ZONED_CALLS,
+            ) { balancer.choose(zoned, isMeshOnly = false, isMeshReachable = true)?.endpoint }
+            (unzoned.toSet().size > 2) shouldBe true
+        }
+
+        test("use every endpoint, ejected ones too, once fewer than half of them are healthy") {
+            val balancer = balancerOf()
+            val trio = listOf(farA, farB, nearA)
+            repeat(times = 2) {
+                val state = checkNotNull(balancer.choose(trio, isMeshOnly = false, isMeshReachable = true))
+                state.failed(limit = 1, ejection = ejection)
+            }
+            val chosen = List(
+                ZONED_CALLS,
+            ) { balancer.choose(trio, isMeshOnly = false, isMeshReachable = true)?.endpoint }
+            chosen.toSet() shouldBe trio.toSet()
+        }
+    }
+
+    context("the cells and regions of the endpoints") {
+        test("keep calls in the own cell and region and reach other regions only when allowed") {
+            val placed = Place(zone = null, cell = CELL_A, region = REGION_A)
+            val own = Endpoint.Mesh(host = "10.0.3.1", port = Port(PORT), cell = CELL_A, region = REGION_A)
+            val sibling = Endpoint.Mesh(host = "10.0.3.2", port = Port(PORT), cell = CELL_B, region = REGION_A)
+            val abroad = Endpoint.Mesh(host = "10.0.3.3", port = Port(PORT), cell = CELL_C, region = REGION_B)
+            val balancer = balancerOf()
+            val chosen = List(ZONED_CALLS) {
+                balancer.at(listOf(own, sibling, abroad), placed)
+            }
+            chosen.toSet() shouldBe setOf(own)
+            balancer.at(listOf(abroad), placed) shouldBe null
+            val crossing = LocalityBuilder()
+            crossing.isCrossRegion = true
+            val open = balancerOf(locality = crossing.build())
+            open.at(listOf(abroad), placed) shouldBe abroad
+            val unrouted = LocalityBuilder()
+            unrouted.mode = LocalityMode.Off
+            val spread = balancerOf(locality = unrouted.build())
+            val anywhere = List(ZONED_CALLS) {
+                spread.at(listOf(own, abroad), placed)
+            }
+            anywhere.toSet() shouldBe setOf(own, abroad)
+        }
+    }
+
+    context("the weights of the endpoints") {
+        test("give a heavier endpoint its share of the calls in turn and when drawn by two") {
+            val heavy = Endpoint.Mesh(host = "10.0.4.1", port = Port(PORT), weight = HEAVY)
+            val light = Endpoint.Mesh(host = "10.0.4.2", port = Port(PORT))
+            val turns = balancerOf()
+            val inTurn = List(HEAVY + 1) { turns.next(listOf(heavy, light)) }
+            inTurn.count { endpoint -> endpoint == heavy } shouldBe HEAVY
+            val drawn = balancerOf(balancing = Balancing.PowerOfTwo)
+            val picked = List(WEIGHED_DRAWS) { drawn.next(listOf(heavy, light)) }
+            (picked.count { endpoint -> endpoint == heavy } > WEIGHED_DRAWS / 2) shouldBe true
+        }
+    }
+
+    context("the routes of the balancer") {
+        test("are kept for an equal list of endpoints and built again when the mesh cannot be reached") {
+            val balancer = balancerOf()
+            val endpoints = listOf(first, local)
+            balancer.next(endpoints) shouldBe local
+            balancer.next(endpoints.toList()) shouldBe local
+            val unreachable = balancer.choose(endpoints, isMeshOnly = false, isMeshReachable = false)
+            unreachable?.endpoint shouldBe local
+            val elsewhere = balancer.at(endpoints, nearby)
+            elsewhere shouldBe local
+            balancer.choose(listOf(first), isMeshOnly = false, isMeshReachable = false) shouldBe null
+            balancer.choose(listOf(first), isMeshOnly = true, isMeshReachable = true)?.endpoint shouldBe first
         }
     }
 })

@@ -27,6 +27,30 @@ package com.davils.kortex.client
  */
 public fun interface Discovery {
     /**
+     * The zone the calling service runs in, so that calls prefer the instances of its zone; `null` when unknown,
+     * and then no zone is preferred.
+     *
+     * @since 1.0.0
+     */
+    public val zone: String? get() = null
+
+    /**
+     * The cell the calling service runs in, so that calls prefer the instances of its cell; `null` when unknown, and
+     * then every instance counts as being in it.
+     *
+     * @since 1.0.0
+     */
+    public val cell: String? get() = null
+
+    /**
+     * The region the calling service runs in, so that calls stay in it; `null` when unknown, and then every instance
+     * counts as being in it.
+     *
+     * @since 1.0.0
+     */
+    public val region: String? get() = null
+
+    /**
      * Returns the endpoints of the ready instances of [service].
      *
      * @param service the name of the service.

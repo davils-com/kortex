@@ -51,7 +51,7 @@ private fun engineOf(discovery: Discovery, dispatcher: CoroutineDispatcher = Dis
         service = PAYMENTS,
         discovery = discovery,
         balancer = balancer,
-        ejection = Ejection(failures = 1, duration = 1.seconds),
+        ejection = { Ejection(failures = 1, duration = 1.seconds) },
         tls = null,
         ipcDispatcher = dispatcher,
     )

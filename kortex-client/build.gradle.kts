@@ -28,13 +28,16 @@ kreate {
 
 dependencies {
     api(project(":kortex-core"))
-    api(project(":kortex-configuration"))
     api(libs.krypt.tls)
     api(libs.konnect.ipc.core)
     api(libs.kapi.runtime.client)
     api(libs.ktor.client.core)
     implementation(libs.ktor.client.java)
     implementation(libs.konnect.ipc.client)
+    implementation(libs.kontinuity.core)
+    implementation(libs.kontinuity.retry)
+    implementation(libs.kontinuity.policy)
+    implementation(libs.kontinuity.adaptive)
 }
 
 val testConfigurations: Set<String> = setOf("unitTestImplementation", "integrationTestImplementation")
