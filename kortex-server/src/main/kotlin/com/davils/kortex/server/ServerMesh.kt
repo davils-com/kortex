@@ -23,9 +23,9 @@ import com.davils.kore.core.collection.immutableList
 import com.davils.kore.core.text.SafeText
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
-import com.davils.kortex.configuration.DurationText
-import com.davils.kortex.configuration.TlsMaterial
-import com.davils.kortex.configuration.isTrustDomain
+import com.davils.kortex.core.configuration.DurationText
+import com.davils.kortex.core.configuration.TlsMaterial
+import com.davils.kortex.core.configuration.isTrustDomain
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -59,6 +59,7 @@ private const val MAX_PORT: Int = 65_535
  * @property tls the key material of the listener, or `null` for the context of the code.
  * @param trustDomainNames the trust domains whose services may call, written as `trustDomains`.
  * @property handshakeTimeout how long a peer may take for the TLS handshake.
+ * @property admission the admission of the listener, or `null` for the defaults of its kind.
  * @since 1.0.0
  */
 @Serializable
@@ -70,6 +71,7 @@ public class ServerMesh(
     private val trustDomainNames: List<String> = emptyList(),
     @Serializable(with = DurationText::class)
     public val handshakeTimeout: Duration = HttpListenerBuilder.DEFAULT_HANDSHAKE_TIMEOUT,
+    public val admission: ServerAdmission? = null,
 ) : Validatable {
     /**
      * The trust domains whose services may call, such as `prod.example`.
@@ -79,7 +81,7 @@ public class ServerMesh(
     @Transient
     public val trustDomains: List<String> = trustDomainNames.immutableList()
 
-    private val facts: List<Any?> get() = listOf(host, port, tls, trustDomainNames, handshakeTimeout)
+    private val facts: List<Any?> get() = listOf(host, port, tls, trustDomainNames, handshakeTimeout, admission)
 
     /**
      * Requires an address, a port and, with key material, trust domains.
@@ -87,6 +89,8 @@ public class ServerMesh(
      * @since 1.0.0
      */
     override fun ValidationScope.validate() {
+        val admitting = admission
+        if (admitting != null) within(::admission) { with(admitting) { validate() } }
         if (host.isBlank()) fail(::host, "must name an address", ViolationCodes.INVALID_ADDRESS)
         if (port !in 1..MAX_PORT) fail(::port, "must be a port from 1 to $MAX_PORT", ViolationCodes.INVALID_PORT)
         val isTrusting = tls == null || trustDomains.isNotEmpty()
@@ -123,6 +127,6 @@ public class ServerMesh(
         val material = listOfNotNull(tls).joinToString()
         val shownTls = material.ifEmpty { "code" }
         return "ServerMesh(host=${SafeText.quoted(host)}, port=$port, tls=$shownTls, trustDomains=$shownDomains, " +
-            "handshakeTimeout=$handshakeTimeout)"
+            "handshakeTimeout=$handshakeTimeout, admission=${admission ?: "default"})"
     }
 }

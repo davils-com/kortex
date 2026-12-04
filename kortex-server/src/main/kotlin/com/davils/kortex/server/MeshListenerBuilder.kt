@@ -84,8 +84,25 @@ public class MeshListenerBuilder internal constructor() : ValidatingBuilder<Mesh
             field = value
         }
 
-    override fun assemble(): MeshListener =
-        MeshListener(host = host, port = port, tls = tls, handshakeTimeout = handshakeTimeout)
+    private var admission: Admission? = null
+
+    /**
+     * Configures the admission of the listener.
+     *
+     * @param block the configuration, starting at the defaults of a mesh listener.
+     * @since 1.0.0
+     */
+    public fun admission(block: AdmissionBuilder.() -> Unit) {
+        admission = nested(AdmissionBuilder(Admission.MESH), ::admission, block)
+    }
+
+    override fun assemble(): MeshListener = MeshListener(
+        host = host,
+        port = port,
+        tls = tls,
+        handshakeTimeout = handshakeTimeout,
+        admission = admission ?: Admission.MESH,
+    )
 
     /**
      * The defaults of the mesh listener.

@@ -19,6 +19,7 @@ package com.davils.kortex.server
 import com.davils.kore.core.annotation.DavilsDsl
 import com.davils.kore.core.dsl.ValidatingBuilder
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -57,6 +58,20 @@ public class ServerBuilder internal constructor() : ValidatingBuilder<ServerConf
      * @since 1.0.0
      */
     public var drainTimeout: Duration = DEFAULT_DRAIN_TIMEOUT
+        set(value) {
+            checkOpen()
+            field = value
+        }
+
+    /**
+     * The least of its deadline a call must have left when it arrives on a listener that honours deadlines, between
+     * zero and [MAX_MINIMUM_DEADLINE]; a call with less is answered with 504 and the header `kortex-rejection` before
+     * any work, because it could not finish in time anyway.
+     *
+     * @throws IllegalStateException when the builder was already evaluated.
+     * @since 1.0.0
+     */
+    public var minimumDeadline: Duration = DEFAULT_MINIMUM_DEADLINE
         set(value) {
             checkOpen()
             field = value
@@ -117,6 +132,7 @@ public class ServerBuilder internal constructor() : ValidatingBuilder<ServerConf
         mesh = mesh,
         bootstrap = bootstrap,
         drainTimeout = drainTimeout,
+        minimumDeadline = minimumDeadline,
         isListenerDeclared = isListenerDeclared,
     )
 
@@ -139,5 +155,19 @@ public class ServerBuilder internal constructor() : ValidatingBuilder<ServerConf
          * @since 1.0.0
          */
         public val MAX_DRAIN_TIMEOUT: Duration = 300.seconds
+
+        /**
+         * The least deadline a call must have left unless another one is set.
+         *
+         * @since 1.0.0
+         */
+        public val DEFAULT_MINIMUM_DEADLINE: Duration = 5.milliseconds
+
+        /**
+         * The longest least deadline.
+         *
+         * @since 1.0.0
+         */
+        public val MAX_MINIMUM_DEADLINE: Duration = 10.seconds
     }
 }

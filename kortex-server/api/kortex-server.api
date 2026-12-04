@@ -1,3 +1,76 @@
+public final class com/davils/kortex/server/Admission : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/server/Admission$Companion;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAlgorithm ()Lcom/davils/kortex/server/AdmissionAlgorithm;
+	public final fun getInitialLimit ()I
+	public final fun getMaxLimit ()I
+	public final fun getMinLimit ()I
+	public final fun getMode ()Lcom/davils/kortex/server/AdmissionMode;
+	public final fun getProbes ()I
+	public final fun getStreams ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/server/AdmissionAlgorithm : java/lang/Enum {
+	public static final field Aimd Lcom/davils/kortex/server/AdmissionAlgorithm;
+	public static final field Companion Lcom/davils/kortex/server/AdmissionAlgorithm$Companion;
+	public static final field Fixed Lcom/davils/kortex/server/AdmissionAlgorithm;
+	public static final field Gradient2 Lcom/davils/kortex/server/AdmissionAlgorithm;
+	public static final field Vegas Lcom/davils/kortex/server/AdmissionAlgorithm;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kortex/server/AdmissionAlgorithm;
+	public static fun values ()[Lcom/davils/kortex/server/AdmissionAlgorithm;
+}
+
+public final class com/davils/kortex/server/AdmissionAlgorithm$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/server/AdmissionBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public static final field Companion Lcom/davils/kortex/server/AdmissionBuilder$Companion;
+	public static final field DEFAULT_PROBES I
+	public static final field DEFAULT_STREAMS I
+	public static final field MAX_LIMIT I
+	public static final field MAX_PROBES I
+	public static final field MAX_STREAMS I
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kortex/server/Admission;
+	public final fun getAlgorithm ()Lcom/davils/kortex/server/AdmissionAlgorithm;
+	public final fun getInitialLimit ()I
+	public final fun getMaxLimit ()I
+	public final fun getMinLimit ()I
+	public final fun getMode ()Lcom/davils/kortex/server/AdmissionMode;
+	public final fun getProbes ()I
+	public final fun getStreams ()I
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun setAlgorithm (Lcom/davils/kortex/server/AdmissionAlgorithm;)V
+	public final fun setInitialLimit (I)V
+	public final fun setMaxLimit (I)V
+	public final fun setMinLimit (I)V
+	public final fun setMode (Lcom/davils/kortex/server/AdmissionMode;)V
+	public final fun setProbes (I)V
+	public final fun setStreams (I)V
+}
+
+public final class com/davils/kortex/server/AdmissionBuilder$Companion {
+}
+
+public final class com/davils/kortex/server/AdmissionMode : java/lang/Enum {
+	public static final field Companion Lcom/davils/kortex/server/AdmissionMode$Companion;
+	public static final field Enforce Lcom/davils/kortex/server/AdmissionMode;
+	public static final field Observe Lcom/davils/kortex/server/AdmissionMode;
+	public static final field Off Lcom/davils/kortex/server/AdmissionMode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kortex/server/AdmissionMode;
+	public static fun values ()[Lcom/davils/kortex/server/AdmissionMode;
+}
+
+public final class com/davils/kortex/server/AdmissionMode$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class com/davils/kortex/server/BootstrapListener : com/davils/kore/core/validation/Validatable {
 	public final fun getContext ()Lcom/davils/krypt/tls/TlsContext;
 	public final fun getHandshakeTimeout-UwyO8pc ()J
@@ -37,6 +110,7 @@ public final class com/davils/kortex/server/Exposure : java/lang/Enum {
 }
 
 public final class com/davils/kortex/server/HttpListener : com/davils/kore/core/validation/Validatable {
+	public final fun getAdmission ()Lcom/davils/kortex/server/Admission;
 	public final fun getHandshakeTimeout-UwyO8pc ()J
 	public final fun getHost ()Ljava/lang/String;
 	public final fun getPort-KoCe0UA ()I
@@ -49,6 +123,7 @@ public final class com/davils/kortex/server/HttpListener : com/davils/kore/core/
 public final class com/davils/kortex/server/HttpListenerBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
 	public static final field Companion Lcom/davils/kortex/server/HttpListenerBuilder$Companion;
 	public static final field DEFAULT_HOST Ljava/lang/String;
+	public final fun admission (Lkotlin/jvm/functions/Function1;)V
 	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
 	protected fun assemble ()Lcom/davils/kortex/server/HttpListener;
 	public final fun getHandshakeTimeout-UwyO8pc ()J
@@ -72,6 +147,7 @@ public final class com/davils/kortex/server/HttpListenerBuilder$Companion {
 
 public final class com/davils/kortex/server/IpcListener : com/davils/kore/core/validation/Validatable {
 	public final fun getAccess ()Lcom/davils/konnect/ipc/core/access/IpcAccess;
+	public final fun getAdmission ()Lcom/davils/kortex/server/Admission;
 	public final fun getListenAddress ()Lcom/davils/konnect/ipc/core/address/IpcAddress;
 	public final fun getMaxConnections ()I
 	public fun toString ()Ljava/lang/String;
@@ -82,6 +158,7 @@ public final class com/davils/kortex/server/IpcListenerBuilder : com/davils/kore
 	public static final field Companion Lcom/davils/kortex/server/IpcListenerBuilder$Companion;
 	public static final field DEFAULT_MAX_CONNECTIONS I
 	public static final field MAX_CONNECTIONS I
+	public final fun admission (Lkotlin/jvm/functions/Function1;)V
 	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
 	protected fun assemble ()Lcom/davils/kortex/server/IpcListener;
 	public final fun getAccess ()Lcom/davils/konnect/ipc/core/access/IpcAccess;
@@ -94,6 +171,10 @@ public final class com/davils/kortex/server/IpcListenerBuilder : com/davils/kore
 }
 
 public final class com/davils/kortex/server/IpcListenerBuilder$Companion {
+}
+
+public final class com/davils/kortex/server/ListenerAdmissionsKt {
+	public static final fun listenerAdmissionOf (Lcom/davils/kortex/core/plugin/Pipeline;Lcom/davils/kortex/server/Exposure;)Lcom/davils/kapi/runtime/server/admission/OperationAdmission;
 }
 
 public final class com/davils/kortex/server/Listeners {
@@ -109,6 +190,7 @@ public abstract interface com/davils/kortex/server/MeshAuthorizer {
 }
 
 public final class com/davils/kortex/server/MeshListener : com/davils/kore/core/validation/Validatable {
+	public final fun getAdmission ()Lcom/davils/kortex/server/Admission;
 	public final fun getContext ()Lcom/davils/krypt/tls/TlsContext;
 	public final fun getHandshakeTimeout-UwyO8pc ()J
 	public final fun getHost ()Ljava/lang/String;
@@ -119,6 +201,7 @@ public final class com/davils/kortex/server/MeshListener : com/davils/kore/core/
 
 public final class com/davils/kortex/server/MeshListenerBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
 	public static final field Companion Lcom/davils/kortex/server/MeshListenerBuilder$Companion;
+	public final fun admission (Lkotlin/jvm/functions/Function1;)V
 	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
 	protected fun assemble ()Lcom/davils/kortex/server/MeshListener;
 	public final fun getHandshakeTimeout-UwyO8pc ()J
@@ -136,6 +219,10 @@ public final class com/davils/kortex/server/MeshListenerBuilder$Companion {
 	public final fun getDEFAULT_PORT-KoCe0UA ()I
 }
 
+public abstract interface com/davils/kortex/server/OperationGuard {
+	public abstract fun allows (Ljava/lang/String;Lcom/davils/kore/core/principal/Principal;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public final class com/davils/kortex/server/RouteContribution {
 	public fun <init> (Ljava/util/Set;Lkotlin/jvm/functions/Function1;)V
 	public final fun getExposures ()Ljava/util/Set;
@@ -143,16 +230,38 @@ public final class com/davils/kortex/server/RouteContribution {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/davils/kortex/server/ServerAdmission : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/server/ServerAdmission$Companion;
+	public fun <init> ()V
+	public fun <init> (Lcom/davils/kortex/server/AdmissionMode;Lcom/davils/kortex/server/AdmissionAlgorithm;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Lcom/davils/kortex/server/AdmissionMode;Lcom/davils/kortex/server/AdmissionAlgorithm;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAlgorithm ()Lcom/davils/kortex/server/AdmissionAlgorithm;
+	public final fun getInitialLimit ()Ljava/lang/Integer;
+	public final fun getMaxLimit ()Ljava/lang/Integer;
+	public final fun getMinLimit ()Ljava/lang/Integer;
+	public final fun getMode ()Lcom/davils/kortex/server/AdmissionMode;
+	public final fun getProbes ()Ljava/lang/Integer;
+	public final fun getStreams ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/server/ServerAdmission$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class com/davils/kortex/server/ServerBootstrap : com/davils/kore/core/validation/Validatable {
 	public static final field Companion Lcom/davils/kortex/server/ServerBootstrap$Companion;
 	public fun <init> ()V
-	public synthetic fun <init> (Ljava/lang/String;ILcom/davils/kortex/configuration/TlsMaterial;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/lang/String;ILcom/davils/kortex/configuration/TlsMaterial;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;ILcom/davils/kortex/core/configuration/TlsMaterial;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;ILcom/davils/kortex/core/configuration/TlsMaterial;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getHandshakeTimeout-UwyO8pc ()J
 	public final fun getHost ()Ljava/lang/String;
 	public final fun getPort ()I
-	public final fun getTls ()Lcom/davils/kortex/configuration/TlsMaterial;
+	public final fun getTls ()Lcom/davils/kortex/core/configuration/TlsMaterial;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
@@ -168,16 +277,20 @@ public final class com/davils/kortex/server/ServerBuilder : com/davils/kore/core
 	protected fun assemble ()Lcom/davils/kortex/server/ServerConfiguration;
 	public final fun bootstrap (Lkotlin/jvm/functions/Function1;)V
 	public final fun getDrainTimeout-UwyO8pc ()J
+	public final fun getMinimumDeadline-UwyO8pc ()J
 	protected fun getSubject ()Ljava/lang/String;
 	public final fun http (Lkotlin/jvm/functions/Function1;)V
 	public final fun ipc (Lkotlin/jvm/functions/Function1;)V
 	public final fun mesh (Lkotlin/jvm/functions/Function1;)V
 	public final fun setDrainTimeout-LRDsOJo (J)V
+	public final fun setMinimumDeadline-LRDsOJo (J)V
 }
 
 public final class com/davils/kortex/server/ServerBuilder$Companion {
 	public final fun getDEFAULT_DRAIN_TIMEOUT-UwyO8pc ()J
+	public final fun getDEFAULT_MINIMUM_DEADLINE-UwyO8pc ()J
 	public final fun getMAX_DRAIN_TIMEOUT-UwyO8pc ()J
+	public final fun getMAX_MINIMUM_DEADLINE-UwyO8pc ()J
 }
 
 public final class com/davils/kortex/server/ServerConfiguration : com/davils/kore/core/validation/Validatable {
@@ -186,25 +299,46 @@ public final class com/davils/kortex/server/ServerConfiguration : com/davils/kor
 	public final fun getHttp ()Lcom/davils/kortex/server/HttpListener;
 	public final fun getIpc ()Lcom/davils/kortex/server/IpcListener;
 	public final fun getMesh ()Lcom/davils/kortex/server/MeshListener;
+	public final fun getMinimumDeadline-UwyO8pc ()J
 	public fun toString ()Ljava/lang/String;
 	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
 }
 
 public final class com/davils/kortex/server/ServerContributionsKt {
 	public static final fun getMeshAuthorizers ()Lcom/davils/kortex/core/plugin/ContributionKey;
+	public static final fun getOperationGuards ()Lcom/davils/kortex/core/plugin/ContributionKey;
 	public static final fun getRoutes ()Lcom/davils/kortex/core/plugin/ContributionKey;
+}
+
+public abstract interface com/davils/kortex/server/ServerEvent : com/davils/konfetti/core/Event {
+	public static final field Companion Lcom/davils/kortex/server/ServerEvent$Companion;
+}
+
+public final class com/davils/kortex/server/ServerEvent$Companion {
+	public final fun getTOPIC ()Lcom/davils/konfetti/core/TopicKey;
+}
+
+public final class com/davils/kortex/server/ServerEvent$SheddingStarted : com/davils/kortex/server/ServerEvent {
+	public final fun getExposure ()Lcom/davils/kortex/server/Exposure;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/server/ServerEvent$SheddingStopped : com/davils/kortex/server/ServerEvent {
+	public final fun getExposure ()Lcom/davils/kortex/server/Exposure;
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/davils/kortex/server/ServerHttp : com/davils/kore/core/validation/Validatable {
 	public static final field Companion Lcom/davils/kortex/server/ServerHttp$Companion;
 	public fun <init> ()V
-	public synthetic fun <init> (Ljava/lang/String;ILcom/davils/kortex/configuration/TlsMaterial;ZJILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/lang/String;ILcom/davils/kortex/configuration/TlsMaterial;ZJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;ILcom/davils/kortex/core/configuration/TlsMaterial;ZJLcom/davils/kortex/server/ServerAdmission;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;ILcom/davils/kortex/core/configuration/TlsMaterial;ZJLcom/davils/kortex/server/ServerAdmission;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAdmission ()Lcom/davils/kortex/server/ServerAdmission;
 	public final fun getHandshakeTimeout-UwyO8pc ()J
 	public final fun getHost ()Ljava/lang/String;
 	public final fun getPort ()I
-	public final fun getTls ()Lcom/davils/kortex/configuration/TlsMaterial;
+	public final fun getTls ()Lcom/davils/kortex/core/configuration/TlsMaterial;
 	public fun hashCode ()I
 	public final fun isPlaintext ()Z
 	public fun toString ()Ljava/lang/String;
@@ -218,9 +352,10 @@ public final class com/davils/kortex/server/ServerHttp$Companion {
 public final class com/davils/kortex/server/ServerIpc : com/davils/kore/core/validation/Validatable {
 	public static final field Companion Lcom/davils/kortex/server/ServerIpc$Companion;
 	public fun <init> ()V
-	public fun <init> (Ljava/lang/String;Lcom/davils/konnect/ipc/core/address/IpcScope;I)V
-	public synthetic fun <init> (Ljava/lang/String;Lcom/davils/konnect/ipc/core/address/IpcScope;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Lcom/davils/konnect/ipc/core/address/IpcScope;ILcom/davils/kortex/server/ServerAdmission;)V
+	public synthetic fun <init> (Ljava/lang/String;Lcom/davils/konnect/ipc/core/address/IpcScope;ILcom/davils/kortex/server/ServerAdmission;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAdmission ()Lcom/davils/kortex/server/ServerAdmission;
 	public final fun getMaxConnections ()I
 	public final fun getName ()Ljava/lang/String;
 	public final fun getScope ()Lcom/davils/konnect/ipc/core/address/IpcScope;
@@ -240,13 +375,14 @@ public final class com/davils/kortex/server/ServerKt {
 public final class com/davils/kortex/server/ServerMesh : com/davils/kore/core/validation/Validatable {
 	public static final field Companion Lcom/davils/kortex/server/ServerMesh$Companion;
 	public fun <init> ()V
-	public synthetic fun <init> (Ljava/lang/String;ILcom/davils/kortex/configuration/TlsMaterial;Ljava/util/List;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/lang/String;ILcom/davils/kortex/configuration/TlsMaterial;Ljava/util/List;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;ILcom/davils/kortex/core/configuration/TlsMaterial;Ljava/util/List;JLcom/davils/kortex/server/ServerAdmission;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;ILcom/davils/kortex/core/configuration/TlsMaterial;Ljava/util/List;JLcom/davils/kortex/server/ServerAdmission;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAdmission ()Lcom/davils/kortex/server/ServerAdmission;
 	public final fun getHandshakeTimeout-UwyO8pc ()J
 	public final fun getHost ()Ljava/lang/String;
 	public final fun getPort ()I
-	public final fun getTls ()Lcom/davils/kortex/configuration/TlsMaterial;
+	public final fun getTls ()Lcom/davils/kortex/core/configuration/TlsMaterial;
 	public final fun getTrustDomains ()Ljava/util/List;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -260,14 +396,15 @@ public final class com/davils/kortex/server/ServerMesh$Companion {
 public final class com/davils/kortex/server/ServerModel : com/davils/kore/core/validation/Validatable {
 	public static final field Companion Lcom/davils/kortex/server/ServerModel$Companion;
 	public fun <init> ()V
-	public synthetic fun <init> (Lcom/davils/kortex/server/ServerHttp;Lcom/davils/kortex/server/ServerMesh;Lcom/davils/kortex/server/ServerIpc;Lcom/davils/kortex/server/ServerBootstrap;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Lcom/davils/kortex/server/ServerHttp;Lcom/davils/kortex/server/ServerMesh;Lcom/davils/kortex/server/ServerIpc;Lcom/davils/kortex/server/ServerBootstrap;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lcom/davils/kortex/server/ServerHttp;Lcom/davils/kortex/server/ServerMesh;Lcom/davils/kortex/server/ServerIpc;Lcom/davils/kortex/server/ServerBootstrap;JJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lcom/davils/kortex/server/ServerHttp;Lcom/davils/kortex/server/ServerMesh;Lcom/davils/kortex/server/ServerIpc;Lcom/davils/kortex/server/ServerBootstrap;JJLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBootstrap ()Lcom/davils/kortex/server/ServerBootstrap;
 	public final fun getDrainTimeout-UwyO8pc ()J
 	public final fun getHttp ()Lcom/davils/kortex/server/ServerHttp;
 	public final fun getIpc ()Lcom/davils/kortex/server/ServerIpc;
 	public final fun getMesh ()Lcom/davils/kortex/server/ServerMesh;
+	public final fun getMinimumDeadline-UwyO8pc ()J
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
@@ -278,14 +415,15 @@ public final class com/davils/kortex/server/ServerModel$Companion {
 }
 
 public final class com/davils/kortex/server/ServerSectionKt {
-	public static final fun getServerSection ()Lcom/davils/kortex/configuration/Section;
-	public static final fun serverSection (Lcom/davils/krypt/tls/TlsContext;)Lcom/davils/kortex/configuration/Section;
-	public static synthetic fun serverSection$default (Lcom/davils/krypt/tls/TlsContext;ILjava/lang/Object;)Lcom/davils/kortex/configuration/Section;
+	public static final fun getServerSection ()Lcom/davils/kortex/core/configuration/Section;
+	public static final fun serverSection (Lcom/davils/krypt/tls/TlsContext;)Lcom/davils/kortex/core/configuration/Section;
+	public static synthetic fun serverSection$default (Lcom/davils/krypt/tls/TlsContext;ILjava/lang/Object;)Lcom/davils/kortex/core/configuration/Section;
 }
 
 public final class com/davils/kortex/server/ViolationCodes {
 	public static final field INSTANCE Lcom/davils/kortex/server/ViolationCodes;
 	public final fun getINVALID_ADDRESS-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_ADMISSION-J_S2PC0 ()Ljava/lang/String;
 	public final fun getINVALID_DURATION-J_S2PC0 ()Ljava/lang/String;
 	public final fun getINVALID_IPC_NAME-J_S2PC0 ()Ljava/lang/String;
 	public final fun getINVALID_PORT-J_S2PC0 ()Ljava/lang/String;

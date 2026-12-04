@@ -28,12 +28,14 @@ import com.davils.kore.core.validation.ValidationScope
  *
  * @property access the users that may connect.
  * @property maxConnections the most connections it holds at once.
+ * @property admission the admission of the listener.
  * @since 1.0.0
  */
 public class IpcListener internal constructor(
     private val address: IpcAddress?,
     public val access: IpcAccess,
     public val maxConnections: Int,
+    public val admission: Admission,
 ) : Validatable {
     /**
      * The address it listens on.

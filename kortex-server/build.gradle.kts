@@ -40,7 +40,6 @@ kapi {
 
 dependencies {
     api(project(":kortex-core"))
-    api(project(":kortex-configuration"))
     api(libs.krypt.tls)
     implementation(libs.krypt.spiffe)
     api(libs.konnect.ipc.core)
@@ -48,6 +47,7 @@ dependencies {
     api(libs.kapi.runtime.server)
     implementation(libs.kapi.runtime.server.tls)
     implementation(libs.kapi.runtime.server.ipc)
+    implementation(libs.kontinuity.adaptive)
     api(libs.ktor.server.core)
     api(libs.ktor.server.netty)
     runtimeOnly(libs.netty.transport.classes.epoll)

@@ -32,3 +32,11 @@ public val Routes: ContributionKey<RouteContribution> = ContributionKey("kortex.
  * @since 1.0.0
  */
 public val MeshAuthorizers: ContributionKey<MeshAuthorizer> = ContributionKey("kortex.server.mesh-authorizers")
+
+/**
+ * The guards of the operations on the mesh listener; a call proceeds only when every one allows its caller to call
+ * its operation, and every call proceeds when none is contributed.
+ *
+ * @since 1.0.0
+ */
+public val OperationGuards: ContributionKey<OperationGuard> = ContributionKey("kortex.server.operation-guards")

@@ -18,7 +18,7 @@ package com.davils.kortex.server.internal.listener
 
 import com.davils.kapi.runtime.server.PeerAttributes
 import com.davils.kapi.runtime.server.request.PeerIdentity
-import com.davils.kore.core.failure.contained
+import com.davils.kore.core.failure.isolated
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.principal.Principal
 import com.davils.kore.core.principal.PrincipalKind
@@ -59,4 +59,4 @@ private fun userOf(identity: PeerIdentity): Principal? =
     principalOf(id = IPC_PRINCIPAL_PREFIX + identity.user, kind = PrincipalKind.User)
 
 private fun principalOf(id: String, kind: PrincipalKind): Principal? =
-    contained { principal(id) { this.kind = kind } }.getOrNull()
+    isolated { principal(id) { this.kind = kind } }.getOrNull()

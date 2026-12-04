@@ -22,8 +22,8 @@ import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.text.SafeText
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
-import com.davils.kortex.configuration.DurationText
-import com.davils.kortex.configuration.TlsMaterial
+import com.davils.kortex.core.configuration.DurationText
+import com.davils.kortex.core.configuration.TlsMaterial
 import kotlinx.serialization.Serializable
 import kotlin.time.Duration
 

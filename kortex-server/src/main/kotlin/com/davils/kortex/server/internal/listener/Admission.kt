@@ -20,26 +20,20 @@ package com.davils.kortex.server.internal.listener
 
 import com.davils.kore.core.annotation.DavilsExperimental
 import com.davils.kore.core.concurrency.AdmissionGate
-import io.ktor.http.HttpHeaders
+import com.davils.kortex.core.Rejection
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCallPipeline
-import io.ktor.server.application.PipelineCall
-import io.ktor.server.application.call
-import io.ktor.server.response.respond
-import io.ktor.util.pipeline.PipelineContext
 
 private const val RETRY_SECONDS: String = "1"
 
 internal fun Application.admit(gate: AdmissionGate) {
     intercept(ApplicationCallPipeline.Setup) {
-        gate.tryEnter()?.use { proceed() } ?: refuse(this)
+        gate.tryEnter()?.use { proceed() } ?: reject(
+            context = this,
+            status = HttpStatusCode.ServiceUnavailable,
+            rejection = Rejection.Drain,
+            retryAfter = RETRY_SECONDS,
+        )
     }
-}
-
-private suspend fun refuse(context: PipelineContext<Unit, PipelineCall>) {
-    val call = context.call
-    call.response.headers.append(name = HttpHeaders.RetryAfter, value = RETRY_SECONDS)
-    call.respond(HttpStatusCode.ServiceUnavailable)
-    context.finish()
 }

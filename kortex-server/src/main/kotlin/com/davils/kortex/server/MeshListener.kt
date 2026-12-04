@@ -32,6 +32,7 @@ import kotlin.time.Duration
  * @property host the address it listens on.
  * @property port the port it listens on; 0 for one the system chooses.
  * @property handshakeTimeout how long a peer may take to complete the TLS handshake.
+ * @property admission the admission of the listener.
  * @since 1.0.0
  */
 public class MeshListener internal constructor(
@@ -39,6 +40,7 @@ public class MeshListener internal constructor(
     public val port: Port,
     private val tls: TlsContext?,
     public val handshakeTimeout: Duration,
+    public val admission: Admission,
 ) : Validatable {
     /**
      * The TLS context every connection is terminated with.

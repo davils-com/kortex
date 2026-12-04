@@ -40,6 +40,7 @@ import kotlinx.serialization.Serializable
  * @property name the name of the address, lower-case letters, digits, dots, dashes and underscores; required.
  * @property scope whether the address lies with the user or the system.
  * @property maxConnections the most connections at once.
+ * @property admission the admission of the listener, or `null` for the defaults of its kind.
  * @since 1.0.0
  */
 @Serializable
@@ -47,8 +48,9 @@ public class ServerIpc(
     public val name: String = "",
     public val scope: IpcScope = IpcScope.User,
     public val maxConnections: Int = IpcListenerBuilder.DEFAULT_MAX_CONNECTIONS,
+    public val admission: ServerAdmission? = null,
 ) : Validatable {
-    private val facts: List<Any?> get() = listOf(name, scope, maxConnections)
+    private val facts: List<Any?> get() = listOf(name, scope, maxConnections, admission)
 
     /**
      * Requires a name Konnect accepts.
@@ -56,6 +58,8 @@ public class ServerIpc(
      * @since 1.0.0
      */
     override fun ValidationScope.validate() {
+        val admitting = admission
+        if (admitting != null) within(::admission) { with(admitting) { validate() } }
         val isNamed = IpcName.parseOrNull(name) != null
         if (!isNamed) fail(::name, "must be an IPC name such as orders", ViolationCodes.INVALID_IPC_NAME)
     }
@@ -84,5 +88,6 @@ public class ServerIpc(
      * @since 1.0.0
      */
     override fun toString(): String =
-        "ServerIpc(name=${SafeText.quoted(name)}, scope=$scope, maxConnections=$maxConnections)"
+        "ServerIpc(name=${SafeText.quoted(name)}, scope=$scope, maxConnections=$maxConnections, " +
+            "admission=${admission ?: "default"})"
 }

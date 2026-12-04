@@ -28,6 +28,7 @@ import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
 import io.ktor.server.testing.testApplication
+import io.netty.channel.embedded.EmbeddedChannel
 import java.util.concurrent.Executor
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -52,6 +53,29 @@ class SecureChannelTest : FunSpec({
             shouldThrow<IllegalArgumentException> {
                 SecureChannel(context = server, executor = direct, handshakeTimeout = Duration.ZERO)
             }
+        }
+    }
+
+    context("the handshakes of a listener") {
+        test("are refused past their limit by closing the connection, and counted until they end") {
+            val pki = TestPki.create()
+            val server = pki.context(role = TlsRole.Server, identity = pki.svid("orders"))
+            val channel = SecureChannel(
+                context = server,
+                executor = direct,
+                handshakeTimeout = 1.seconds,
+                maxHandshakes = 1,
+            )
+            val first = EmbeddedChannel()
+            channel.install(first.pipeline())
+            channel.inHandshake shouldBe 1
+            val second = EmbeddedChannel()
+            channel.install(second.pipeline())
+            second.isOpen shouldBe false
+            channel.inHandshake shouldBe 1
+            first.close()
+            first.runPendingTasks()
+            channel.inHandshake shouldBe 0
         }
     }
 

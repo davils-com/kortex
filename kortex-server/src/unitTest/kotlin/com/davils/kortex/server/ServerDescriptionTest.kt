@@ -31,6 +31,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val HTTP_TLS: String = "http.tls"
 private const val SERVICE: String = "orders"
@@ -65,6 +66,25 @@ class ServerDescriptionTest : FunSpec({
                 ipc { address = orders }
                 drainTimeout = ServerBuilder.MAX_DRAIN_TIMEOUT * 2
             } shouldBe listOf("drainTimeout" to ViolationCodes.INVALID_DURATION)
+        }
+
+        test("needs a least deadline between zero and ten seconds") {
+            refusalsOf {
+                ipc { address = orders }
+                minimumDeadline = ServerBuilder.MAX_MINIMUM_DEADLINE
+            } shouldBe emptyList()
+            refusalsOf {
+                ipc { address = orders }
+                minimumDeadline = Duration.ZERO
+            } shouldBe emptyList()
+            refusalsOf {
+                ipc { address = orders }
+                minimumDeadline = ServerBuilder.MAX_MINIMUM_DEADLINE + 1.milliseconds
+            } shouldBe listOf("minimumDeadline" to ViolationCodes.INVALID_DURATION)
+            refusalsOf {
+                ipc { address = orders }
+                minimumDeadline = (-1).milliseconds
+            } shouldBe listOf("minimumDeadline" to ViolationCodes.INVALID_DURATION)
         }
 
         test("shows its listeners") {
@@ -173,6 +193,7 @@ class ServerDescriptionTest : FunSpec({
                 port = MeshListenerBuilder.DEFAULT_PORT,
                 tls = null,
                 handshakeTimeout = HttpListenerBuilder.DEFAULT_HANDSHAKE_TIMEOUT,
+                admission = Admission.MESH,
             )
             shouldThrow<IllegalStateException> { listener.context }
             listener.toString() shouldBe "MeshListener(0.0.0.0:9443)"
@@ -242,7 +263,12 @@ class ServerDescriptionTest : FunSpec({
         }
 
         test("hands out its address only when it is valid") {
-            val listener = IpcListener(address = null, access = IpcListenerBuilder().access, maxConnections = 1)
+            val listener = IpcListener(
+                address = null,
+                access = IpcListenerBuilder().access,
+                maxConnections = 1,
+                admission = Admission.IPC,
+            )
             shouldThrow<IllegalStateException> { listener.listenAddress }
             listener.toString() shouldBe "IpcListener(missing)"
         }

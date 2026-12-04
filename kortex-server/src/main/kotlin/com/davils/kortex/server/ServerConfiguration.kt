@@ -30,6 +30,7 @@ import kotlin.time.Duration
  * @property mesh the mesh listener, or null.
  * @property bootstrap the bootstrap listener, or null.
  * @property drainTimeout how long calls may finish once the shutdown drains.
+ * @property minimumDeadline the least of its deadline a call must have left when it arrives.
  * @since 1.0.0
  */
 public class ServerConfiguration internal constructor(
@@ -38,13 +39,19 @@ public class ServerConfiguration internal constructor(
     public val mesh: MeshListener?,
     public val bootstrap: BootstrapListener?,
     public val drainTimeout: Duration,
+    public val minimumDeadline: Duration,
     private val isListenerDeclared: Boolean,
 ) : Validatable {
     override fun ValidationScope.validate() {
         if (!isListenerDeclared) fail("declares no listener", ViolationCodes.NO_LISTENER)
         val isDrainValid = drainTimeout.isPositive() && drainTimeout <= ServerBuilder.MAX_DRAIN_TIMEOUT
-        if (isDrainValid) return
-        fail(::drainTimeout, "must be positive and at most five minutes", ViolationCodes.INVALID_DURATION)
+        if (!isDrainValid) {
+            fail(::drainTimeout, "must be positive and at most five minutes", ViolationCodes.INVALID_DURATION)
+        }
+        val isMinimumValid = !minimumDeadline.isNegative() && minimumDeadline <= ServerBuilder.MAX_MINIMUM_DEADLINE
+        if (!isMinimumValid) {
+            fail(::minimumDeadline, "must be between zero and ten seconds", ViolationCodes.INVALID_DURATION)
+        }
     }
 
     override fun toString(): String {

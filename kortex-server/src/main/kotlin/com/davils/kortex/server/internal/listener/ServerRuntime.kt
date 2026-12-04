@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+@file:OptIn(ExperimentalAtomicApi::class)
+
 package com.davils.kortex.server.internal.listener
 
 import com.davils.konnect.ipc.server.http.IpcHttpServer
@@ -21,6 +23,7 @@ import com.davils.konnect.ipc.server.ipcServer
 import com.davils.kore.core.annotation.DavilsExperimental
 import com.davils.kore.core.concurrency.AdmissionGate
 import com.davils.kortex.core.plugin.Pipeline
+import com.davils.kortex.server.Admission
 import com.davils.kortex.server.BootstrapListener
 import com.davils.kortex.server.Exposure
 import com.davils.kortex.server.HttpListener
@@ -28,8 +31,11 @@ import com.davils.kortex.server.IpcListener
 import com.davils.kortex.server.Listeners
 import com.davils.kortex.server.MeshAuthorizer
 import com.davils.kortex.server.MeshListener
+import com.davils.kortex.server.OperationGuard
 import com.davils.kortex.server.RouteContribution
 import com.davils.kortex.server.ServerConfiguration
+import com.davils.kortex.server.internal.admission.ListenerAdmission
+import com.davils.kortex.server.internal.admission.admissionOf
 import com.davils.kortex.server.internal.tls.SecureChannel
 import io.ktor.server.engine.connector
 import io.ktor.server.engine.embeddedServer
@@ -43,6 +49,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.update
 import kotlin.time.Duration
 
 @OptIn(DavilsExperimental::class)
@@ -50,6 +59,9 @@ internal class ServerRuntime(private val configuration: ServerConfiguration) {
     private val gate: AdmissionGate = AdmissionGate()
     private val lock: Mutex = Mutex()
     private val stoppers: MutableList<suspend () -> Unit> = mutableListOf()
+    private val admissions: AtomicReference<List<ListenerAdmission>> = AtomicReference(emptyList())
+
+    val isOverloaded: Boolean get() = admissions.load().any { admission -> admission.isDegraded }
 
     val listeners: Listeners = Listeners()
 
@@ -67,6 +79,7 @@ internal class ServerRuntime(private val configuration: ServerConfiguration) {
         pipeline: Pipeline,
         routes: List<RouteContribution>,
         authorizers: List<MeshAuthorizer> = emptyList(),
+        guards: List<OperationGuard> = emptyList(),
     ) {
         configuration.http?.let { listener -> bindHttp(pipeline, routes, listener) }
         configuration.mesh?.let { listener ->
@@ -75,6 +88,7 @@ internal class ServerRuntime(private val configuration: ServerConfiguration) {
                 routes = routes,
                 listener = listener,
                 authorizers = authorizers,
+                guards = guards,
             )
         }
         configuration.bootstrap?.let { listener -> bindBootstrap(pipeline, routes, listener) }
@@ -93,6 +107,8 @@ internal class ServerRuntime(private val configuration: ServerConfiguration) {
             serving = Serving(
                 exposure = Exposure.Public,
                 gate = gate,
+                admission = admitted(pipeline, Exposure.Public, listener.admission),
+                minimumDeadline = configuration.minimumDeadline,
                 routes = routes,
                 isSecure = listener.tls != null,
             ),
@@ -111,12 +127,20 @@ internal class ServerRuntime(private val configuration: ServerConfiguration) {
         routes: List<RouteContribution>,
         listener: MeshListener,
         authorizers: List<MeshAuthorizer>,
+        guards: List<OperationGuard>,
     ) {
         val port = bindNetwork(
             pipeline = pipeline,
             serving = Serving(
                 exposure = Exposure.Mesh,
                 gate = gate,
+                admission = admitted(
+                    pipeline = pipeline,
+                    exposure = Exposure.Mesh,
+                    settings = listener.admission,
+                    guards = guards,
+                ),
+                minimumDeadline = configuration.minimumDeadline,
                 routes = routes,
                 isSecure = true,
                 authorizers = authorizers,
@@ -138,7 +162,14 @@ internal class ServerRuntime(private val configuration: ServerConfiguration) {
     ) {
         val port = bindNetwork(
             pipeline = pipeline,
-            serving = Serving(exposure = Exposure.Bootstrap, gate = gate, routes = routes, isSecure = true),
+            serving = Serving(
+                exposure = Exposure.Bootstrap,
+                gate = gate,
+                admission = admitted(pipeline, Exposure.Bootstrap, Admission.BOOTSTRAP),
+                minimumDeadline = configuration.minimumDeadline,
+                routes = routes,
+                isSecure = true,
+            ),
             endpoint = NetworkEndpoint(
                 host = listener.host,
                 port = listener.port.value,
@@ -177,11 +208,29 @@ internal class ServerRuntime(private val configuration: ServerConfiguration) {
             access = listener.access
             maxConnections = listener.maxConnections
         }
-        val serving = Serving(exposure = Exposure.Ipc, gate = gate, routes = routes, isSecure = false)
+        val serving = Serving(
+            exposure = Exposure.Ipc,
+            gate = gate,
+            admission = admitted(pipeline, Exposure.Ipc, listener.admission),
+            minimumDeadline = configuration.minimumDeadline,
+            routes = routes,
+            isSecure = false,
+        )
         val server = embeddedServer(IpcHttpServer, configOf(pipeline, serving)) { server = endpoint }
         remember { server.stopSuspend(gracePeriodMillis = 0, timeoutMillis = STOP_MILLIS) }
         server.startSuspend(wait = false)
         listeners.bindIpc(address)
+    }
+
+    private fun admitted(
+        pipeline: Pipeline,
+        exposure: Exposure,
+        settings: Admission,
+        guards: List<OperationGuard> = emptyList(),
+    ): ListenerAdmission {
+        val admission = admissionOf(pipeline = pipeline, exposure = exposure, settings = settings, guards = guards)
+        admissions.update { known -> known + admission }
+        return admission
     }
 
     private suspend fun remember(stopper: suspend () -> Unit) {

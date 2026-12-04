@@ -18,15 +18,19 @@
 
 package com.davils.kortex.server.internal.listener
 
+import com.davils.kapi.runtime.server.admission.OperationAdmission
 import com.davils.kore.core.annotation.DavilsExperimental
 import com.davils.kore.core.concurrency.AdmissionGate
 import com.davils.kortex.server.Exposure
 import com.davils.kortex.server.MeshAuthorizer
 import com.davils.kortex.server.RouteContribution
+import kotlin.time.Duration
 
 internal class Serving(
     val exposure: Exposure,
     val gate: AdmissionGate,
+    val admission: OperationAdmission,
+    val minimumDeadline: Duration,
     val routes: List<RouteContribution>,
     val isSecure: Boolean,
     val authorizers: List<MeshAuthorizer> = emptyList(),

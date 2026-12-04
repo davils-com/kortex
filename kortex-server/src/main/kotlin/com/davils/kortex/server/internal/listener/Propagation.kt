@@ -16,6 +16,9 @@
 
 package com.davils.kortex.server.internal.listener
 
+import com.davils.kore.core.concurrency.Criticality
+import com.davils.kortex.core.Rejection
+import com.davils.kortex.core.criticality.CallCriticality
 import com.davils.kortex.core.deadline.CallDeadline
 import com.davils.kortex.core.trace.TraceContext
 import io.ktor.http.Headers
@@ -30,13 +33,18 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.time.Duration
 import kotlin.time.TimeSource
 
-internal fun Application.propagate(isDeadlineHonored: Boolean, timeSource: TimeSource) {
+internal fun Application.propagate(isDeadlineHonored: Boolean, minimumDeadline: Duration, timeSource: TimeSource) {
     intercept(ApplicationCallPipeline.Setup) {
         val headers = call.request.headers
         val deadline = deadlineOf(headers, timeSource).takeIf { isDeadlineHonored }
-        withContext(contextOf(traceOf(headers), deadline)) { bounded(context = this@intercept, deadline = deadline) }
+        val isTooLate = deadline != null && deadline.remaining < minimumDeadline
+        if (isTooLate) reject(context = this, status = HttpStatusCode.GatewayTimeout, rejection = Rejection.Deadline)
+        val criticality = criticalityOf(headers).takeIf { isDeadlineHonored }
+        val context = contextOf(traceOf(headers), deadline) + (criticality ?: EmptyCoroutineContext)
+        if (!isTooLate) withContext(context) { bounded(context = this@intercept, deadline = deadline) }
     }
 }
 
@@ -52,6 +60,11 @@ private suspend fun bounded(context: PipelineContext<Unit, PipelineCall>, deadli
 private fun contextOf(trace: TraceContext?, deadline: CallDeadline?): CoroutineContext {
     val traced: CoroutineContext = trace ?: EmptyCoroutineContext
     return traced + (deadline ?: EmptyCoroutineContext)
+}
+
+private fun criticalityOf(headers: Headers): CallCriticality? {
+    val requested = headers[CallCriticality.HEADER]?.let(CallCriticality::parse) ?: return null
+    return CallCriticality(requested.level.atMost(Criticality.Critical))
 }
 
 private fun traceOf(headers: Headers): TraceContext? {

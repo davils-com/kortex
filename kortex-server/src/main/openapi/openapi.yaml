@@ -41,6 +41,7 @@ paths:
   /health/live:
     get:
       operationId: live
+      x-kapi-criticality: critical-plus
       tags: [health]
       summary: Whether the service lives.
       description: >-
@@ -54,6 +55,7 @@ paths:
   /health/ready:
     get:
       operationId: ready
+      x-kapi-criticality: critical-plus
       tags: [health]
       summary: Whether the service is ready for traffic.
       description: >-
@@ -67,6 +69,7 @@ paths:
   /health/startup:
     get:
       operationId: startup
+      x-kapi-criticality: critical-plus
       tags: [health]
       summary: Whether the service has started.
       description: Fails until every plugin of the service started, and passes from then on.
@@ -78,6 +81,7 @@ paths:
   /info:
     get:
       operationId: info
+      x-kapi-criticality: sheddable-plus
       tags: [info]
       summary: Who the service is.
       responses:
@@ -90,6 +94,7 @@ paths:
   /metrics:
     get:
       operationId: metrics
+      x-kapi-criticality: sheddable-plus
       tags: [metrics]
       summary: The meters of the service.
       description: The meters in the text exposition format of Prometheus.

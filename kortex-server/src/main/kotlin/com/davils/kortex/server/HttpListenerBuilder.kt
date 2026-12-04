@@ -99,12 +99,25 @@ public class HttpListenerBuilder internal constructor() : ValidatingBuilder<Http
             field = value
         }
 
+    private var admission: Admission? = null
+
+    /**
+     * Configures the admission of the listener.
+     *
+     * @param block the configuration, starting at the defaults of a public listener.
+     * @since 1.0.0
+     */
+    public fun admission(block: AdmissionBuilder.() -> Unit) {
+        admission = nested(AdmissionBuilder(Admission.PUBLIC), ::admission, block)
+    }
+
     override fun assemble(): HttpListener = HttpListener(
         host = host,
         port = port,
         tls = tls,
         isTlsDisabled = isTlsDisabled,
         handshakeTimeout = handshakeTimeout,
+        admission = admission ?: Admission.PUBLIC,
     )
 
     /**

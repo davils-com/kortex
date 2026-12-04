@@ -16,15 +16,15 @@
 
 package com.davils.kortex.server
 
-import com.davils.knot.configuration.core.resolve.Resolution
+import com.davils.konfig.core.resolve.Resolution
 import com.davils.konnect.ipc.core.address.IpcAddress
 import com.davils.konnect.ipc.core.address.IpcScope
 import com.davils.kore.core.outcome.Outcome
-import com.davils.kortex.configuration.Configured
-import com.davils.kortex.configuration.IdentityMaterial
-import com.davils.kortex.configuration.SectionFailure
-import com.davils.kortex.configuration.SectionProblem
-import com.davils.kortex.configuration.TlsMaterial
+import com.davils.kortex.core.configuration.Configured
+import com.davils.kortex.core.configuration.IdentityMaterial
+import com.davils.kortex.core.configuration.SectionFailure
+import com.davils.kortex.core.configuration.SectionProblem
+import com.davils.kortex.core.configuration.TlsMaterial
 import com.davils.kortex.fixture.configuration.MemoryMaterials
 import com.davils.kortex.fixture.configuration.checkRoundTrips
 import com.davils.kortex.fixture.configuration.resolutionOf
@@ -40,6 +40,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 private const val CHAIN: String = "server/server.pem"
@@ -52,6 +53,7 @@ private const val MESH_PORT: Int = 19_443
 private const val BOOTSTRAP_PORT: Int = 19_444
 private const val CONNECTIONS: Int = 8
 private const val IDENTITY_LINES: String = "{identity: {certificates: $CHAIN, key: $KEY}, anchors: [$ANCHOR]}"
+private const val FIXED_LIMITS: String = "initialLimit: 8, minLimit: 8, maxLimit: 8"
 private const val MESH_LINE: String = "mesh: {port: $MESH_PORT}"
 
 private suspend fun materialsOf(pki: TestPki): MemoryMaterials {
@@ -80,10 +82,12 @@ class ServerSectionTest : FunSpec({
                 "ipc: {name: $NAME, scope: System, maxConnections: $CONNECTIONS}",
                 "bootstrap: {port: $BOOTSTRAP_PORT, tls: $IDENTITY_LINES}",
                 "drainTimeout: 20s",
+                "minimumDeadline: 20ms",
             )
             val model = ServerSection.definition.valueOf(text)
             val configuration = configurationOf(ServerSection.prepare(model, materialsOf(pki).materials()).configured())
             configuration.drainTimeout shouldBe 20.seconds
+            configuration.minimumDeadline shouldBe 20.milliseconds
             ServerSection.isPlaintext(model) shouldBe false
             val http = checkNotNull(configuration.http)
             http.host shouldBe HOST
@@ -111,6 +115,31 @@ class ServerSectionTest : FunSpec({
             configuration.http shouldBe null
             configuration.ipc shouldBe null
             configuration.bootstrap shouldBe null
+        }
+
+        test("sets the admission of every listener the text names and keeps the defaults of the others") {
+            val pki = TestPki.create()
+            val text = yamlOf(
+                "http: {port: $PUBLIC_PORT, plaintext: true, admission: {mode: observe, algorithm: aimd}}",
+                "mesh: {port: $MESH_PORT, admission: {maxLimit: 4096, probes: 32, streams: 64}}",
+                "ipc: {name: $NAME, admission: {mode: off, algorithm: fixed, $FIXED_LIMITS}}",
+            )
+            val model = ServerSection.definition.valueOf(text)
+            val configured = serverSection(meshTls = pki.meshServer(NAME)).prepare(model, MemoryMaterials().materials())
+            val configuration = configurationOf(configured.configured())
+            checkNotNull(configuration.http).admission.toString() shouldBe
+                "Admission(Observe, Aimd, limit=64 in 16..1024, probes=16, streams=1024)"
+            checkNotNull(configuration.mesh).admission.toString() shouldBe
+                "Admission(Enforce, Gradient2, limit=64 in 16..4096, probes=32, streams=64)"
+            checkNotNull(configuration.ipc).admission.toString() shouldBe
+                "Admission(Off, Fixed, limit=8 in 8..8, probes=16, streams=1024)"
+        }
+
+        test("refuses an admission out of its bounds") {
+            val text = "ipc: {name: $NAME, admission: {probes: 0}}"
+            val rejected = ServerSection.definition.resolutionOf(text).shouldBeInstanceOf<Resolution.Rejected>()
+            val errors = rejected.diagnostics.filter { diagnostic -> diagnostic.isError }
+            errors.map { diagnostic -> diagnostic.code } shouldBe listOf(ViolationCodes.INVALID_ADMISSION)
         }
 
         test("serves plain HTTP only when the text asks for it and loads no key material then") {
@@ -173,12 +202,22 @@ class ServerSectionTest : FunSpec({
         test("reads and writes every listener and shows it") {
             val identity = IdentityMaterial(certificates = CHAIN)
             val material = TlsMaterial(identity = identity, anchorNames = listOf(ANCHOR))
+            val admission = ServerAdmission(
+                mode = AdmissionMode.Observe,
+                algorithm = AdmissionAlgorithm.Vegas,
+                initialLimit = 10,
+                minLimit = 5,
+                maxLimit = 20,
+                probes = 2,
+                streams = 3,
+            )
             val http = ServerHttp(
                 host = HOST,
                 port = PUBLIC_PORT,
                 tls = material,
                 isPlaintext = true,
                 handshakeTimeout = 5.seconds,
+                admission = admission,
             )
             val mesh = ServerMesh(
                 host = HOST,
@@ -186,8 +225,14 @@ class ServerSectionTest : FunSpec({
                 tls = material,
                 trustDomainNames = listOf(TestPki.TRUST_DOMAIN),
                 handshakeTimeout = 5.seconds,
+                admission = admission,
             )
-            val ipc = ServerIpc(name = NAME, scope = IpcScope.System, maxConnections = CONNECTIONS)
+            val ipc = ServerIpc(
+                name = NAME,
+                scope = IpcScope.System,
+                maxConnections = CONNECTIONS,
+                admission = admission,
+            )
             val bootstrap = ServerBootstrap(
                 host = HOST,
                 port = BOOTSTRAP_PORT,
@@ -200,7 +245,9 @@ class ServerSectionTest : FunSpec({
                 ipc = ipc,
                 bootstrap = bootstrap,
                 drainTimeout = 20.seconds,
+                minimumDeadline = 20.milliseconds,
             )
+            checkRoundTrips(ServerAdmission.serializer(), empty = ServerAdmission(), full = admission)
             checkRoundTrips(ServerHttp.serializer(), empty = ServerHttp(), full = http)
             checkRoundTrips(ServerMesh.serializer(), empty = ServerMesh(), full = mesh)
             checkRoundTrips(ServerIpc.serializer(), empty = ServerIpc(), full = ipc)
@@ -210,9 +257,11 @@ class ServerSectionTest : FunSpec({
                 value shouldNotBe NAME
                 value.hashCode() shouldBe value.hashCode()
             }
-            model.toString() shouldContain "ipc=ServerIpc(name=\"$NAME\", scope=System, maxConnections=$CONNECTIONS)"
+            model.toString() shouldContain
+                "ipc=ServerIpc(name=\"$NAME\", scope=System, maxConnections=$CONNECTIONS, admission="
+            ServerIpc().toString() shouldContain "admission=default"
             ServerModel().toString() shouldBe
-                "ServerModel(http=none, mesh=none, ipc=none, bootstrap=none, drainTimeout=10s)"
+                "ServerModel(http=none, mesh=none, ipc=none, bootstrap=none, drainTimeout=10s, minimumDeadline=5ms)"
             ServerMesh().toString() shouldContain "tls=code"
             mesh.toString() shouldContain TestPki.TRUST_DOMAIN
             http.toString() shouldContain "isPlaintext=true"

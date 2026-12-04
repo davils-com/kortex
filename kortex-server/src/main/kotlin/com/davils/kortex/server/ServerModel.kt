@@ -18,7 +18,7 @@ package com.davils.kortex.server
 
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
-import com.davils.kortex.configuration.DurationText
+import com.davils.kortex.core.configuration.DurationText
 import kotlinx.serialization.Serializable
 import kotlin.time.Duration
 
@@ -42,6 +42,7 @@ import kotlin.time.Duration
  * @property ipc the IPC listener, or `null` for none.
  * @property bootstrap the bootstrap listener, or `null` for none.
  * @property drainTimeout how long the shutdown lets calls in flight finish.
+ * @property minimumDeadline the least of its deadline a call must have left when it arrives.
  * @since 1.0.0
  */
 @Serializable
@@ -52,8 +53,10 @@ public class ServerModel(
     public val bootstrap: ServerBootstrap? = null,
     @Serializable(with = DurationText::class)
     public val drainTimeout: Duration = ServerBuilder.DEFAULT_DRAIN_TIMEOUT,
+    @Serializable(with = DurationText::class)
+    public val minimumDeadline: Duration = ServerBuilder.DEFAULT_MINIMUM_DEADLINE,
 ) : Validatable {
-    private val facts: List<Any?> get() = listOf(http, mesh, ipc, bootstrap, drainTimeout)
+    private val facts: List<Any?> get() = listOf(http, mesh, ipc, bootstrap, drainTimeout, minimumDeadline)
 
     /**
      * Checks every listener the section declares.
@@ -96,5 +99,5 @@ public class ServerModel(
      */
     override fun toString(): String =
         "ServerModel(http=${http ?: "none"}, mesh=${mesh ?: "none"}, ipc=${ipc ?: "none"}, " +
-            "bootstrap=${bootstrap ?: "none"}, drainTimeout=$drainTimeout)"
+            "bootstrap=${bootstrap ?: "none"}, drainTimeout=$drainTimeout, minimumDeadline=$minimumDeadline)"
 }

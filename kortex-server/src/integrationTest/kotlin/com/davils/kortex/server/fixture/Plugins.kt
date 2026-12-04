@@ -16,10 +16,14 @@
 
 package com.davils.kortex.server.fixture
 
+import com.davils.kapi.runtime.server.operation
+import com.davils.kapi.runtime.server.operation.Operation
+import com.davils.kapi.runtime.server.reply.reply
 import com.davils.kollect.core.health.Health
 import com.davils.kollect.core.health.HealthIndicator
 import com.davils.kollect.core.health.ReasonCode
 import com.davils.kore.core.principal.currentPrincipal
+import com.davils.kortex.core.criticality.currentCriticality
 import com.davils.kortex.core.deadline.currentDeadline
 import com.davils.kortex.core.health.HealthIndicators
 import com.davils.kortex.core.health.IndicatorContribution
@@ -71,7 +75,8 @@ internal fun traced(): Plugin<UnconfiguredBuilder, Unconfigured, String> = creat
             get(TRACED_PATH) {
                 val trace = currentTrace()
                 val deadline = BOUNDED.takeIf { currentDeadline() != null } ?: UNBOUNDED
-                val shown = listOf(trace?.traceId ?: UNTRACED, trace?.state.orEmpty(), deadline)
+                val criticality = currentCriticality()?.header
+                val shown = listOfNotNull(trace?.traceId ?: UNTRACED, trace?.state.orEmpty(), deadline, criticality)
                 call.respondText(shown.joinToString("|"))
             }
         },
@@ -134,5 +139,17 @@ internal fun lingering(gates: Gates): Plugin<UnconfiguredBuilder, Unconfigured, 
             }
         },
     )
+    start { gates }
+}
+
+internal const val BLOCKED_PATH: String = "/blocked"
+
+internal fun blocked(gates: Gates): Plugin<UnconfiguredBuilder, Unconfigured, Gates> = createPlugin(name = "blocked") {
+    val waiting = Operation(name = "blocked", method = "GET", path = BLOCKED_PATH) {
+        gates.entered.complete(Unit)
+        gates.release.await()
+        reply(200)
+    }
+    contribute(Routes, RouteContribution(setOf(Exposure.Public)) { operation(waiting) })
     start { gates }
 }

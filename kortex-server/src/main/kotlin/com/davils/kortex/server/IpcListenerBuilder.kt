@@ -71,8 +71,24 @@ public class IpcListenerBuilder internal constructor() : ValidatingBuilder<IpcLi
             field = value
         }
 
-    override fun assemble(): IpcListener =
-        IpcListener(address = address, access = access, maxConnections = maxConnections)
+    private var admission: Admission? = null
+
+    /**
+     * Configures the admission of the listener.
+     *
+     * @param block the configuration, starting at the defaults of a IPC listener.
+     * @since 1.0.0
+     */
+    public fun admission(block: AdmissionBuilder.() -> Unit) {
+        admission = nested(AdmissionBuilder(Admission.IPC), ::admission, block)
+    }
+
+    override fun assemble(): IpcListener = IpcListener(
+        address = address,
+        access = access,
+        maxConnections = maxConnections,
+        admission = admission ?: Admission.IPC,
+    )
 
     /**
      * The defaults and limits of the IPC listener.

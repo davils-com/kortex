@@ -33,6 +33,7 @@ import kotlin.time.Duration
  * @property tls the TLS context, or null when TLS is off.
  * @property isTlsDisabled whether it speaks plain text.
  * @property handshakeTimeout how long a client may take to complete the TLS handshake.
+ * @property admission the admission of the listener.
  * @since 1.0.0
  */
 public class HttpListener internal constructor(
@@ -41,6 +42,7 @@ public class HttpListener internal constructor(
     public val tls: TlsContext?,
     public val isTlsDisabled: Boolean,
     public val handshakeTimeout: Duration,
+    public val admission: Admission,
 ) : Validatable {
     override fun ValidationScope.validate() {
         if (host.isBlank()) fail(::host, "must name an address", ViolationCodes.INVALID_ADDRESS)

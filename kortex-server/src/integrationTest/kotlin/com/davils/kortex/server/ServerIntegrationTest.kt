@@ -17,11 +17,14 @@
 package com.davils.kortex.server
 
 import com.davils.konnect.core.port.Port
+import com.davils.kortex.core.Rejection
+import com.davils.kortex.core.criticality.CallCriticality
 import com.davils.kortex.core.deadline.CallDeadline
 import com.davils.kortex.core.trace.TraceContext
 import com.davils.kortex.fixture.pki.TestPki
 import com.davils.kortex.fixture.pki.meshClient
 import com.davils.kortex.fixture.pki.meshServer
+import com.davils.kortex.server.fixture.BLOCKED_PATH
 import com.davils.kortex.server.fixture.BOOTSTRAPPED_PATH
 import com.davils.kortex.server.fixture.BOUNDED
 import com.davils.kortex.server.fixture.BROKEN_AUTHORIZER
@@ -35,6 +38,7 @@ import com.davils.kortex.server.fixture.TRACED_PATH
 import com.davils.kortex.server.fixture.UNBOUNDED
 import com.davils.kortex.server.fixture.UNTRACED
 import com.davils.kortex.server.fixture.WHOAMI_PATH
+import com.davils.kortex.server.fixture.blocked
 import com.davils.kortex.server.fixture.bootstrapped
 import com.davils.kortex.server.fixture.failingDatabase
 import com.davils.kortex.server.fixture.guarded
@@ -56,6 +60,7 @@ import com.davils.kortex.testing.withTestService
 import com.davils.krypt.tls.TlsRole
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldStartWith
@@ -82,6 +87,8 @@ private const val LIVE: String = "/health/live"
 private const val STARTUP: String = "/health/startup"
 private const val INFO: String = "/info"
 private const val METRICS: String = "/metrics"
+private const val REQUESTS_FAMILY: String = "kapi.server.requests"
+private const val DURATION_FAMILY: String = "kapi.server.request.duration"
 private const val STATUS: String = "status"
 private const val STATE: String = "vendor=value"
 private const val SERVICE: String = "payments"
@@ -127,6 +134,9 @@ private suspend fun tracedOf(client: HttpClient, url: String, sent: Map<String, 
     val response = client.get(url) { sent.forEach { (name, value) -> header(key = name, value = value) } }
     return response.bodyAsText()
 }
+
+private const val MAX_RETRY_SECONDS: Int = 3
+private const val SHEDDABLE: String = "sheddable"
 
 class ServerIntegrationTest : FunSpec({
     context("a monolith on a public listener with TLS") {
@@ -215,6 +225,18 @@ class ServerIntegrationTest : FunSpec({
                     metrics.status shouldBe HttpStatusCode.OK
                     metrics.bodyAsText() shouldContain "# TYPE"
                 }
+            }
+        }
+
+        test("records every request of the routes in the meters of the service") {
+            val address = ipcAddress()
+            withTestService(configure = { server { ipc { this.address = address } } }) { tested ->
+                val info = ipcClientOf(address).use { client -> client.get("http://kortex$INFO") }
+                info.status shouldBe HttpStatusCode.OK
+                val snapshot = tested.meters.snapshot()
+                val families = snapshot.families.map { family -> family.descriptor.name.value }
+                families shouldContain REQUESTS_FAMILY
+                families shouldContain DURATION_FAMILY
             }
         }
     }
@@ -369,6 +391,26 @@ class ServerIntegrationTest : FunSpec({
             }
         }
 
+        test("carry the criticality a caller on IPC sent, raised at most to critical, and ignore one that names none") {
+            val address = ipcAddress()
+            withTestService(configure = {
+                install(Server) { ipc { this.address = address } }
+                install(traced())
+            }) { _ ->
+                ipcClientOf(address).use { client ->
+                    val lowered = mapOf(CallCriticality.HEADER to SHEDDABLE)
+                    tracedOf(client = client, url = IPC_TRACED, sent = lowered) shouldBe
+                        shownOf(UNTRACED, "", UNBOUNDED, SHEDDABLE)
+                    val raised = mapOf(CallCriticality.HEADER to "critical-plus")
+                    tracedOf(client = client, url = IPC_TRACED, sent = raised) shouldBe
+                        shownOf(UNTRACED, "", UNBOUNDED, "critical")
+                    val unknown = mapOf(CallCriticality.HEADER to "urgent")
+                    tracedOf(client = client, url = IPC_TRACED, sent = unknown) shouldBe
+                        shownOf(UNTRACED, "", UNBOUNDED)
+                }
+            }
+        }
+
         test("end a call that outlives its deadline with 504, and one whose deadline passed before any work") {
             val address = ipcAddress()
             val gates = Gates()
@@ -382,6 +424,8 @@ class ServerIntegrationTest : FunSpec({
                     gates.entered.isCompleted shouldBe true
                     val gone = client.get(LINGERING_URL) { header(key = CallDeadline.HEADER, value = "0") }
                     gone.status shouldBe HttpStatusCode.GatewayTimeout
+                    gone.headers[Rejection.HEADER] shouldBe Rejection.Deadline.token
+                    late.headers[Rejection.HEADER] shouldBe null
                     gates.release.complete(Unit)
                     client.get(LINGERING_URL).bodyAsText() shouldBe "late"
                 }
@@ -406,6 +450,7 @@ class ServerIntegrationTest : FunSpec({
                     val sent = mapOf(
                         TraceContext.TRACEPARENT to trace.traceparent,
                         CallDeadline.HEADER to DEADLINE_MILLIS,
+                        CallCriticality.HEADER to SHEDDABLE,
                     )
                     tracedOf(client = client, url = url, sent = sent) shouldBe shownOf(trace.traceId, "", UNBOUNDED)
                     val broken = mapOf(TraceContext.TRACEPARENT to "00-broken")
@@ -423,6 +468,46 @@ class ServerIntegrationTest : FunSpec({
                 ipcClientOf(address).use { client ->
                     val sent = mapOf(CallDeadline.HEADER to "-1")
                     tracedOf(client = client, url = IPC_TRACED, sent = sent) shouldBe shownOf(UNTRACED, "", UNBOUNDED)
+                }
+            }
+        }
+    }
+
+    context("the admission of a listener") {
+        test("refuses a call past its limit as overloaded before reading it and still answers the probes") {
+            val pki = TestPki.create()
+            val tls = publicContext(pki)
+            val gates = Gates()
+            withTestService(configure = {
+                server {
+                    http {
+                        host = LOOPBACK
+                        port = Port(0)
+                        this.tls = tls
+                        admission {
+                            algorithm = AdmissionAlgorithm.Fixed
+                            initialLimit = 1
+                            minLimit = 1
+                            maxLimit = 1
+                        }
+                    }
+                }
+                install(blocked(gates))
+            }) { tested ->
+                val port = checkNotNull(checkNotNull(tested.plugin(Server)).httpPort)
+                trustingClient(pki).use { client ->
+                    coroutineScope {
+                        val pending = async { client.get(urlOf(port, BLOCKED_PATH)) }
+                        gates.entered.await()
+                        val refused = client.get(urlOf(port, BLOCKED_PATH))
+                        refused.status shouldBe HttpStatusCode.ServiceUnavailable
+                        refused.headers[Rejection.HEADER] shouldBe Rejection.Overload.token
+                        val retryAfter = checkNotNull(refused.headers[HttpHeaders.RetryAfter]).toInt()
+                        (retryAfter in 1..MAX_RETRY_SECONDS) shouldBe true
+                        client.get(urlOf(port, READY)).status shouldBe HttpStatusCode.OK
+                        gates.release.complete(Unit)
+                        pending.await().status shouldBe HttpStatusCode.OK
+                    }
                 }
             }
         }
@@ -452,6 +537,7 @@ class ServerIntegrationTest : FunSpec({
                         val refused = refusedOf { client.get(urlOf(port, READY)) }
                         refused.status shouldBe HttpStatusCode.ServiceUnavailable
                         refused.headers[HttpHeaders.RetryAfter] shouldBe "1"
+                        refused.headers[Rejection.HEADER] shouldBe Rejection.Drain.token
                         gates.release.complete(Unit)
                         pending.await().bodyAsText() shouldBe "done"
                         stopping.await()

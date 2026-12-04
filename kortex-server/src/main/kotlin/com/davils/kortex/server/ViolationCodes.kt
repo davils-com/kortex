@@ -108,4 +108,11 @@ public object ViolationCodes {
      * @since 1.0.0
      */
     public val INVALID_IPC_NAME: ViolationCode = ViolationCode("kortex.server.invalid-ipc-name")
+
+    /**
+     * The admission of a listener has a limit, a number of probes or a number of streams out of its bounds.
+     *
+     * @since 1.0.0
+     */
+    public val INVALID_ADMISSION: ViolationCode = ViolationCode("kortex.server.invalid-admission")
 }
