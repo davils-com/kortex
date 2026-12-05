@@ -616,6 +616,28 @@ public final class com/davils/kortex/core/flags/FlagsKt {
 	public static final fun getFlags ()Lcom/davils/kortex/core/plugin/Plugin;
 }
 
+public final class com/davils/kortex/core/flags/FlagsModel : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/core/flags/FlagsModel$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCell ()Ljava/lang/String;
+	public final fun getRegion ()Ljava/lang/String;
+	public final fun getZone ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/core/flags/FlagsModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/core/flags/FlagsSectionKt {
+	public static final fun getFlagsSection ()Lcom/davils/kortex/core/configuration/Section;
+}
+
 public final class com/davils/kortex/core/health/HealthContributionsKt {
 	public static final fun getHealthIndicators ()Lcom/davils/kortex/core/plugin/ContributionKey;
 }
@@ -653,13 +675,17 @@ public final class com/davils/kortex/core/kheck/EventLogsKt {
 public final class com/davils/kortex/core/kheck/LoggingBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
 	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
 	protected fun assemble ()Lcom/davils/kortex/core/kheck/LoggingConfiguration;
+	public final fun getLevel ()Lcom/davils/kheck/api/LogLevel;
 	public final fun getLogger ()Lcom/davils/kheck/api/Logger;
 	protected fun getSubject ()Ljava/lang/String;
+	public final fun setLevel (Lcom/davils/kheck/api/LogLevel;)V
 	public final fun setLogger (Lcom/davils/kheck/api/Logger;)V
 }
 
 public final class com/davils/kortex/core/kheck/LoggingConfiguration : com/davils/kore/core/validation/Validatable {
 	public static final field Companion Lcom/davils/kortex/core/kheck/LoggingConfiguration$Companion;
+	public synthetic fun <init> (Lcom/davils/kheck/api/Logger;Lcom/davils/kheck/api/LogLevel;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getLevel ()Lcom/davils/kheck/api/LogLevel;
 	public final fun getLogger ()Lcom/davils/kheck/api/Logger;
 	public fun toString ()Ljava/lang/String;
 	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
@@ -671,6 +697,25 @@ public final class com/davils/kortex/core/kheck/LoggingConfiguration$Companion {
 
 public final class com/davils/kortex/core/kheck/LoggingKt {
 	public static final fun getLogging ()Lcom/davils/kortex/core/plugin/Plugin;
+}
+
+public final class com/davils/kortex/core/kheck/LoggingModel {
+	public static final field Companion Lcom/davils/kortex/core/kheck/LoggingModel$Companion;
+	public fun <init> ()V
+	public fun <init> (Lcom/davils/kheck/api/LogLevel;)V
+	public synthetic fun <init> (Lcom/davils/kheck/api/LogLevel;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLevel ()Lcom/davils/kheck/api/LogLevel;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/core/kheck/LoggingModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/core/kheck/LoggingSectionKt {
+	public static final fun getLoggingSection ()Lcom/davils/kortex/core/configuration/Section;
 }
 
 public final class com/davils/kortex/core/kheck/ServiceLogsKt {

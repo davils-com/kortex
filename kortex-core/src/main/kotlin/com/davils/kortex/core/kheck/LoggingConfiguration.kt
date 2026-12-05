@@ -16,6 +16,7 @@
 
 package com.davils.kortex.core.kheck
 
+import com.davils.kheck.api.LogLevel
 import com.davils.kheck.api.Logger
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
@@ -26,9 +27,13 @@ import com.davils.kore.core.validation.violation.ViolationCode
  *
  * Immutable and thread-safe.
  *
+ * @property level the lowest level that is logged.
  * @since 1.0.0
  */
-public class LoggingConfiguration internal constructor(private val configured: Logger?) : Validatable {
+public class LoggingConfiguration internal constructor(
+    private val configured: Logger?,
+    public val level: LogLevel = LogLevel.Trace,
+) : Validatable {
     /**
      * The logger.
      *
@@ -42,7 +47,7 @@ public class LoggingConfiguration internal constructor(private val configured: L
         fail(::configured, "is required", MISSING_LOGGER)
     }
 
-    override fun toString(): String = "LoggingConfiguration"
+    override fun toString(): String = "LoggingConfiguration(level=$level)"
 
     /**
      * The stable codes of the violations of the configuration.

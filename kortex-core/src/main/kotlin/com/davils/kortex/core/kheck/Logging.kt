@@ -20,6 +20,8 @@ import com.davils.kheck.api.Logger
 import com.davils.kortex.core.ServiceEvent
 import com.davils.kortex.core.plugin.Plugin
 import com.davils.kortex.core.plugin.createPlugin
+import com.davils.kortex.core.tuning.TuningSources
+import com.davils.kortex.core.tuning.tunable
 
 /**
  * Logs the events of the service through kheck, and the events of every topic contributed under [EventLogs], from the
@@ -29,9 +31,17 @@ import com.davils.kortex.core.plugin.createPlugin
  */
 public val Logging: Plugin<LoggingBuilder, LoggingConfiguration, Logger> =
     createPlugin(name = "logging", configuration = ::LoggingBuilder) {
-        val logger = configuration.logger
+        val settings = configuration
         val logs = collect(EventLogs)
+        val sources = collect(TuningSources)
         start {
+            val tuned = tunable(
+                definition = LoggingSection.definition,
+                baseline = LoggingModel(level = settings.level),
+                sources = sources.all(),
+                scope = scope,
+            )
+            val logger = LevelGate(settings.logger) { tuned.value.value.level }
             events.logServiceEvents(logger = logger, owner = scope)
             val contributed = logs.all().distinctBy { log -> log.topic }
             val followed = contributed.filter { log -> log.topic != ServiceEvent.TOPIC }

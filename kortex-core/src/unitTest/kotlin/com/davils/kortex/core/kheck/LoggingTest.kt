@@ -20,14 +20,22 @@ import com.davils.kheck.api.LogLevel
 import com.davils.kheck.api.record.LogValue
 import com.davils.kheck.testing.RecordingLogger
 import com.davils.konfetti.testing.testEventBus
+import com.davils.kore.core.outcome.Outcome
 import com.davils.kortex.core.ServiceBuilder
 import com.davils.kortex.core.ServiceEvent
 import com.davils.kortex.core.StartFailure
+import com.davils.kortex.core.configuration.Configured
 import com.davils.kortex.core.kheck.fixture.FailingGreeter
 import com.davils.kortex.core.kheck.fixture.GREETED
 import com.davils.kortex.core.kheck.fixture.Greeted
 import com.davils.kortex.core.kheck.fixture.Greeter
+import com.davils.kortex.core.plugin.createPlugin
 import com.davils.kortex.core.serviceIdentity
+import com.davils.kortex.core.tuning.RemotePatch
+import com.davils.kortex.core.tuning.TuningSource
+import com.davils.kortex.core.tuning.TuningSources
+import com.davils.kortex.fixture.configuration.MemoryMaterials
+import com.davils.kortex.fixture.configuration.checkRoundTrips
 import com.davils.kortex.testing.TestServiceDefaults
 import com.davils.kortex.testing.withTestService
 import io.kotest.assertions.throwables.shouldThrow
@@ -35,12 +43,16 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val STARTED: String = "The service started"
@@ -64,7 +76,7 @@ class LoggingTest : FunSpec({
         test("logs its start and its shutdown with its identity") {
             val logger = RecordingLogger()
             withTestService(configure = { install(Logging) { this.logger = logger } }) { tested ->
-                tested.plugin(Logging) shouldBe logger
+                tested.plugin(Logging)?.name shouldBe logger.name
                 logger.awaitMessage(STARTED)
                 logger.messages shouldContain STARTED
                 val started = logger.events.first { event -> event.message == STARTED }
@@ -103,6 +115,49 @@ class LoggingTest : FunSpec({
             }
         }
 
+        test("logs only from the level a source of tuning sends while it runs, for its children too") {
+            val logger = RecordingLogger()
+            val patches = MutableStateFlow<RemotePatch?>(null)
+            val tuning = createPlugin<Unit>(name = "tuning") {
+                contribute(TuningSources, TuningSource { _ -> patches })
+                start { }
+            }
+            withTestService(configure = {
+                install(tuning)
+                install(Logging) {
+                    this.logger = logger
+                    level = LogLevel.Debug
+                }
+            }) { tested ->
+                val gated = checkNotNull(tested.plugin(Logging))
+                gated.isEnabled(LogLevel.Debug) shouldBe true
+                gated.isEnabled(LogLevel.Trace) shouldBe false
+                val level = JsonPrimitive(LogLevel.Error.name)
+                patches.value = RemotePatch(patch = JsonObject(mapOf("level" to level)), source = "test", revision = 1L)
+                var polls = 0
+                while (gated.isEnabled(LogLevel.Info) && polls < POLLS) {
+                    delay(POLL_MILLIS.milliseconds)
+                    polls += 1
+                }
+                gated.child("child").isEnabled(LogLevel.Info) shouldBe false
+                gated.isEnabled(LogLevel.Error) shouldBe true
+                tested.stop()
+                delay(POLL_MILLIS.milliseconds)
+                logger.messages shouldNotContain STOPPING
+            }
+            LoggingModel(LogLevel.Warn).toString() shouldBe "LoggingModel(level=Warn)"
+            (LoggingModel() == LoggingModel(LogLevel.Trace)) shouldBe true
+            (LoggingModel() == Any()) shouldBe false
+            LoggingModel().hashCode() shouldBe LogLevel.Trace.hashCode()
+            val sectioned = LoggingSection.prepare(LoggingModel(LogLevel.Warn), MemoryMaterials().materials())
+            val configured = sectioned.shouldBeInstanceOf<Outcome.Success<Configured<LoggingBuilder>>>().value
+            val builder = LoggingBuilder()
+            builder.logger = logger
+            configured.applyTo(builder)
+            builder.build().level shouldBe LogLevel.Warn
+            checkRoundTrips(LoggingModel.serializer(), empty = LoggingModel(), full = LoggingModel(LogLevel.Warn))
+        }
+
         test("needs a logger") {
             val builder = LoggingBuilder()
             builder.logger shouldBe null
@@ -110,7 +165,7 @@ class LoggingTest : FunSpec({
                 listOf(LoggingConfiguration.MISSING_LOGGER)
             val configuration = LoggingConfiguration(null)
             shouldThrow<IllegalStateException> { configuration.logger }
-            configuration.toString() shouldBe "LoggingConfiguration"
+            configuration.toString() shouldBe "LoggingConfiguration(level=Trace)"
         }
     }
 

@@ -16,6 +16,7 @@
 
 package com.davils.kortex.core.kheck
 
+import com.davils.kheck.api.LogLevel
 import com.davils.kheck.api.Logger
 import com.davils.kore.core.annotation.DavilsDsl
 import com.davils.kore.core.dsl.ValidatingBuilder
@@ -43,5 +44,19 @@ public class LoggingBuilder internal constructor() : ValidatingBuilder<LoggingCo
             field = value
         }
 
-    override fun assemble(): LoggingConfiguration = LoggingConfiguration(logger)
+    /**
+     * The lowest level that is logged, [LogLevel.Trace] unless it is set, so that only the logger filters; the
+     * section `logging` that a source of tuning sends while the service runs, such as from the control plane, replaces
+     * it until the source sends another.
+     *
+     * @throws IllegalStateException when the builder was already evaluated.
+     * @since 1.0.0
+     */
+    public var level: LogLevel = LogLevel.Trace
+        set(value) {
+            checkOpen()
+            field = value
+        }
+
+    override fun assemble(): LoggingConfiguration = LoggingConfiguration(configured = logger, level = level)
 }

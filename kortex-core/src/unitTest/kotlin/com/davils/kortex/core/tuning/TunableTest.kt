@@ -20,14 +20,30 @@ import com.davils.konfig.core.ConfigDefinition
 import com.davils.konfig.core.configuration
 import com.davils.kortex.core.configuration.fixture.GatewayModel
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
+import io.kotest.property.Arb
+import io.kotest.property.arbitrary.boolean
+import io.kotest.property.arbitrary.choice
+import io.kotest.property.arbitrary.constant
+import io.kotest.property.arbitrary.double
+import io.kotest.property.arbitrary.element
+import io.kotest.property.arbitrary.int
+import io.kotest.property.arbitrary.list
+import io.kotest.property.arbitrary.long
+import io.kotest.property.arbitrary.map
+import io.kotest.property.arbitrary.string
+import io.kotest.property.checkAll
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.time.Duration.Companion.milliseconds
@@ -158,4 +174,52 @@ class TunableTest : FunSpec({
             (patch == Any()) shouldBe false
         }
     }
+
+    context("a merge patch a source made up") {
+        test("never fails, and either applies a valid value or keeps the last one and counts the refusal") {
+            checkAll(jsonObjects) { made ->
+                val tunable = Tunable(baseline)
+                val patch = RemotePatch(patch = made, source = SOURCE, revision = 1L)
+                tunable.apply(definition = definition, baseline = baseline, patch = patch, sources = emptyList())
+                val isRefused = tunable.rejections == 1
+                val isKept = tunable.value.value == baseline
+                (!isRefused || isKept).shouldBeTrue()
+            }
+        }
+    }
 })
+
+private const val MOST_DEPTH: Int = 3
+private const val MOST_MEMBERS: Int = 4
+private const val DEEP: Int = 64
+
+private val keys: Arb<String> = Arb.choice(
+    Arb.element("host", "port", "password", "tls", SEALED_FIELD),
+    Arb.string(0..12),
+)
+
+private val leaves: Arb<JsonElement> = Arb.choice(
+    Arb.string(0..40).map(::JsonPrimitive),
+    Arb.long().map(::JsonPrimitive),
+    Arb.double().map(::JsonPrimitive),
+    Arb.boolean().map(::JsonPrimitive),
+    Arb.constant(JsonNull),
+)
+
+private fun elementsOf(depth: Int): Arb<JsonElement> {
+    if (depth == 0) return leaves
+    val inner = elementsOf(depth - 1)
+    val arrays = Arb.list(inner, 0..MOST_MEMBERS).map(::JsonArray)
+    val maps = Arb.map(keyArb = keys, valueArb = inner, minSize = 0, maxSize = MOST_MEMBERS)
+    val objects = maps.map(::JsonObject)
+    return Arb.choice(leaves, arrays, objects)
+}
+
+private val nested: Arb<JsonObject> = Arb.int(1..DEEP).map { depth ->
+    (1..depth).fold(JsonObject(mapOf("port" to JsonPrimitive(1)))) { inner, _ -> JsonObject(mapOf("tls" to inner)) }
+}
+
+private val members: Arb<Map<String, JsonElement>> =
+    Arb.map(keyArb = keys, valueArb = elementsOf(MOST_DEPTH), minSize = 0, maxSize = MOST_MEMBERS)
+
+private val jsonObjects: Arb<JsonObject> = Arb.choice(members.map(::JsonObject), nested)
