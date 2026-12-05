@@ -23,6 +23,7 @@ import com.davils.kortex.controlplane.fixture.awaitThat
 import com.davils.kortex.controlplane.fixture.fenceOf
 import com.davils.kortex.controlplane.internal.api.Parts
 import com.davils.kortex.controlplane.internal.federation.fixture.FakePeers
+import com.davils.kortex.controlplane.internal.federation.fixture.OWN_CELL
 import com.davils.kortex.controlplane.internal.federation.fixture.PEER_CELL
 import com.davils.kortex.controlplane.internal.federation.fixture.PEER_DOMAIN
 import com.davils.kortex.controlplane.internal.federation.fixture.bundleOf
@@ -40,6 +41,7 @@ import kotlin.time.Instant
 
 private const val FIRST_SLICE: String = "orders-b-000"
 private const val SECOND_SLICE: String = "orders-b-001"
+private const val OWN_SLICE: String = "orders-own-000"
 private const val TTL_SECONDS: Int = 60
 private const val DEFAULT_TTL_SECONDS: Int = 300
 
@@ -150,6 +152,38 @@ class FederationControllerTest : FunSpec({
                 clock.now += (TTL_SECONDS / 2).seconds
                 controller.tick(fence)
                 parts.isStale(FIRST_SLICE).shouldBeNull()
+            }
+        }
+
+        test("drops the imports and the trust bundle of a peer once its peering is deleted and keeps its own slices") {
+            val federation = TestFederation.create()
+            val peer = federation.cell(PEER_DOMAIN)
+            withFederatedParts(federation) { parts, _ ->
+                parts.peerings.put(peeringOf(ttlSeconds = TTL_SECONDS))
+                awaitThat { parts.peeringCache.snapshot.items.size == 1 }
+                parts.endpointSlices.put(sliceOf(name = OWN_SLICE, cell = OWN_CELL))
+                val peers = FakePeers(
+                    bundle = federation.bundleOf(peer, sequence = 1L),
+                    slices = listOf(sliceOf(FIRST_SLICE)),
+                )
+                val controller = FederationController(
+                    parts = parts,
+                    peers = peers,
+                    check = checkNotNull(parts.federation),
+                    clock = Ticking(Instant.fromEpochSeconds(1_800_000_000L)),
+                )
+                val fence = fenceOf(parts)
+                controller.tick(fence)
+                parts.sliceNames() shouldBe listOf(FIRST_SLICE, OWN_SLICE)
+                parts.bundleSequence() shouldBe 1L
+                parts.peerings.delete(name = PEER_CELL, version = null)
+                awaitThat {
+                    val held = parts.peeringCache.snapshot.items
+                    held.isEmpty()
+                }
+                controller.tick(fence)
+                parts.sliceNames() shouldBe listOf(OWN_SLICE)
+                parts.bundleSequence().shouldBeNull()
             }
         }
 

@@ -36,13 +36,31 @@ internal class FederationController(
     private val heard: MutableMap<String, Instant> = mutableMapOf()
 
     suspend fun tick(fence: Fence) {
-        val peerings = parts.peeringCache.snapshot.items.values
-        heard.keys.retainAll(peerings.map { peering -> peering.cell }.toSet())
+        val snapshot = parts.peeringCache.snapshot
+        val peerings = snapshot.items.values
+        val cells = peerings.map { peering -> peering.cell }.toSet()
+        heard.keys.retainAll(cells)
         peerings.forEach { peering ->
             attempted {
                 exchanged(peering, fence)
                 imported(peering, fence)
             }
+        }
+        if (snapshot.isSynced) attempted { forgotten(cells, fence) }
+    }
+
+    private suspend fun forgotten(cells: Set<String>, fence: Fence) {
+        val own = parts.locality.cell
+        val slices = parts.endpointSlices.list()
+        val held = slices.getOrNull()?.items.orEmpty()
+        held.filter { slice -> slice.origin.cell != own && slice.origin.cell !in cells }.forEach { slice ->
+            dropped(slice, fence)
+        }
+        val bundles = parts.trustBundles.list()
+        val trusted = bundles.getOrNull()?.items.orEmpty()
+        trusted.filter { bundle -> bundle.cell !in cells }.forEach { bundle ->
+            val version = bundle.metadata.resourceVersion
+            parts.trustBundles.delete(name = bundle.metadata.name, version = version, fence = fence)
         }
     }
 
