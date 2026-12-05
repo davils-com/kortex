@@ -35,6 +35,7 @@ internal const val ORDERS: String = "orders"
 internal const val SERVICE: String = "service"
 
 private const val ROOT_DAYS: Int = 30
+private const val INTERMEDIATE_DAYS: Int = ROOT_DAYS - 1
 
 internal class Root(val crypto: Crypto, val certificate: Certificate, val signer: Signer)
 
@@ -62,7 +63,7 @@ internal suspend fun Root.intermediateOf(
         subject = distinguishedName { commonName(trustDomain) },
         publicKey = pair.publicKey,
         profile = CertificateProfile.intermediate(pathLength),
-        validity = ROOT_DAYS.days,
+        validity = INTERMEDIATE_DAYS.days,
         nameConstraints = NameConstraints(permitted = permitted, excluded = excluded),
     )
     val root = CertificateAuthority(
