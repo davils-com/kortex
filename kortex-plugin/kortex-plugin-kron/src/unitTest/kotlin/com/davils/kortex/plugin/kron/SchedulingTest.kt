@@ -28,6 +28,9 @@ import com.davils.kortex.core.coordination.CoordinationFailure
 import com.davils.kortex.core.coordination.Fence
 import com.davils.kortex.core.coordination.Leadership
 import com.davils.kortex.core.plugin.createPlugin
+import com.davils.kortex.core.tuning.RemotePatch
+import com.davils.kortex.core.tuning.TuningSource
+import com.davils.kortex.core.tuning.TuningSources
 import com.davils.kortex.etcd.Etcd
 import com.davils.kortex.fixture.etcd.memory
 import com.davils.kortex.fixture.etcd.withMemoryEtcd
@@ -45,8 +48,12 @@ import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withTimeout
 import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -56,6 +63,14 @@ import kotlin.time.Duration.Companion.seconds
 
 private const val SPEC_TIMEOUT: Long = 240_000L
 private const val SERVICE: String = "orders"
+private const val PAUSED_JOB: String = "paused-job"
+private const val RUNNING_JOB: String = "running-job"
+
+private fun pausing(jobs: List<String>): RemotePatch {
+    val listed = JsonArray(jobs.map(::JsonPrimitive))
+    return RemotePatch(patch = JsonObject(mapOf("paused" to listed)), source = "test", revision = jobs.size.toLong())
+}
+
 private const val CONTRIBUTOR: String = "contributor"
 private const val FIRST: String = "first"
 private const val SECOND: String = "second"
@@ -270,6 +285,32 @@ class SchedulingTest : FunSpec({
             }) { _ ->
                 awaitThat { runs.size >= 2 }
                 fake.claimed.isEmpty() shouldBe true
+            }
+        }
+    }
+
+    context("the jobs a source of tuning pauses") {
+        test("skip their fires while the paused list names them and fire again once it no longer does") {
+            val patches = MutableStateFlow<RemotePatch?>(pausing(listOf(PAUSED_JOB)))
+            val tuning = createPlugin<Unit>(name = "tuning") {
+                contribute(TuningSources, TuningSource { _ -> patches })
+                start { }
+            }
+            val runs = ConcurrentLinkedQueue<String>()
+            withTestService(configure = {
+                install(tuning)
+                install(Scheduling) {
+                    coordination = CoordinationMode.LOCAL
+                    job(JobId(PAUSED_JOB), every(tick)) { runs += PAUSED_JOB }
+                    job(JobId(RUNNING_JOB), every(tick)) { runs += RUNNING_JOB }
+                }
+            }) { _ ->
+                awaitThat { runs.count { name -> name == RUNNING_JOB } >= 2 }
+                runs.clear()
+                awaitThat { runs.count { name -> name == RUNNING_JOB } >= 2 }
+                runs.contains(PAUSED_JOB) shouldBe false
+                patches.value = pausing(emptyList())
+                awaitThat { runs.contains(PAUSED_JOB) }
             }
         }
     }

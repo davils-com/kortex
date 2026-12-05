@@ -159,8 +159,8 @@ public final class com/davils/kortex/plugin/kron/SchedulingKt {
 public final class com/davils/kortex/plugin/kron/SchedulingModel : com/davils/kore/core/validation/Validatable {
 	public static final field Companion Lcom/davils/kortex/plugin/kron/SchedulingModel$Companion;
 	public fun <init> ()V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;IIIIJLcom/davils/kortex/plugin/kron/SchedulingCoordination;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;IIIIJLcom/davils/kortex/plugin/kron/SchedulingCoordination;Ljava/util/Map;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;IIIIJLcom/davils/kortex/plugin/kron/SchedulingCoordination;Ljava/util/Map;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;IIIIJLcom/davils/kortex/plugin/kron/SchedulingCoordination;Ljava/util/Map;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCoordination ()Lcom/davils/kortex/plugin/kron/SchedulingCoordination;
 	public final fun getDrainTimeout-UwyO8pc ()J
@@ -170,6 +170,7 @@ public final class com/davils/kortex/plugin/kron/SchedulingModel : com/davils/ko
 	public final fun getMaxJobs ()I
 	public final fun getName ()Ljava/lang/String;
 	public final fun getParallelism ()I
+	public final fun getPaused ()Ljava/util/List;
 	public final fun getZone ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -190,6 +191,7 @@ public final class com/davils/kortex/plugin/kron/SkipReason : java/lang/Enum {
 	public static final field FENCED Lcom/davils/kortex/plugin/kron/SkipReason;
 	public static final field INDETERMINATE Lcom/davils/kortex/plugin/kron/SkipReason;
 	public static final field NOT_LEADING Lcom/davils/kortex/plugin/kron/SkipReason;
+	public static final field PAUSED Lcom/davils/kortex/plugin/kron/SkipReason;
 	public static final field TAKEN Lcom/davils/kortex/plugin/kron/SkipReason;
 	public static final field UNAVAILABLE Lcom/davils/kortex/plugin/kron/SkipReason;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;

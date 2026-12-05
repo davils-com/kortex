@@ -25,4 +25,5 @@ internal class Prepared(
     val scope: CoroutineScope,
     val lead: Lead?,
     val coordinated: List<JobDefinition>,
+    val gate: Gate,
 )

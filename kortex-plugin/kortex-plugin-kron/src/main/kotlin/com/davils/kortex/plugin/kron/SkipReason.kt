@@ -57,4 +57,12 @@ public enum class SkipReason {
      * @since 1.0.0
      */
     UNAVAILABLE,
+
+    /**
+     * The job is paused by the `paused` list of the section `scheduling` that a source of tuning, such as the control
+     * plane, sent while the service runs; it fires again once the list no longer names it.
+     *
+     * @since 1.0.0
+     */
+    PAUSED,
 }

@@ -24,8 +24,11 @@ import com.davils.kortex.core.health.IndicatorContribution
 import com.davils.kortex.core.plugin.Pipeline
 import com.davils.kortex.core.plugin.Plugin
 import com.davils.kortex.core.plugin.createPlugin
+import com.davils.kortex.core.tuning.TuningSources
+import com.davils.kortex.core.tuning.tunable
 import com.davils.kortex.plugin.kron.internal.Announcer
 import com.davils.kortex.plugin.kron.internal.CoordinatedJobStore
+import com.davils.kortex.plugin.kron.internal.Gate
 import com.davils.kortex.plugin.kron.internal.Lead
 import com.davils.kortex.plugin.kron.internal.Prepared
 import com.davils.kron.core.JobContext
@@ -64,6 +67,7 @@ public val Scheduling: Plugin<SchedulingBuilder, SchedulingConfiguration, Schedu
         val settings = configuration
         val contributed = collect(ScheduledJobs)
         val coordinations = collect(Coordinations)
+        val sources = collect(TuningSources)
         val prepared = CompletableDeferred<Prepared>()
         val indicator = HealthIndicator { prepared.await().scheduler.check() }
         contribute(
@@ -74,11 +78,18 @@ public val Scheduling: Plugin<SchedulingBuilder, SchedulingConfiguration, Schedu
         start {
             val definitions = settings.jobs + contributed.all()
             val coordination = coordinationOf(settings.coordination, coordinations.all())
+            val tuned = tunable(
+                definition = schedulingDefinition,
+                baseline = SchedulingModel(),
+                sources = sources.all(),
+                scope = scope,
+            )
             val made = prepare(
                 pipeline = this,
                 settings = settings,
                 definitions = definitions,
                 coordination = coordination,
+                gate = Gate(tuned = tuned, announcer = Announcer(events)),
             )
             prepared.complete(made)
             made.scheduler
@@ -103,6 +114,7 @@ private suspend fun prepare(
     settings: SchedulingConfiguration,
     definitions: List<JobDefinition>,
     coordination: Coordination?,
+    gate: Gate,
 ): Prepared {
     val scope = CoroutineScope(pipeline.scope.coroutineContext + pipeline.dispatcher)
     val lease = LEASE_PREFIX + settings.name + LEASE_SUFFIX
@@ -135,13 +147,14 @@ private suspend fun prepare(
         tracer = pipeline.tracer
     }
     val local = definitions.filter { definition -> definition.id !in ids }
-    scheduled(running, local) { definition -> definition.action }
-    return Prepared(scheduler = running, scope = scope, lead = lead, coordinated = coordinated)
+    scheduled(running, local) { definition -> gate.gated(definition.id, definition.action) }
+    return Prepared(scheduler = running, scope = scope, lead = lead, coordinated = coordinated, gate = gate)
 }
 
 private suspend fun coordinate(pipeline: Pipeline, settings: SchedulingConfiguration, prepared: Prepared, lead: Lead) {
     val running = prepared.scheduler
-    scheduled(running, prepared.coordinated) { definition -> lead.guarded(definition) }
+    val gate = prepared.gate
+    scheduled(running, prepared.coordinated) { definition -> gate.gated(definition.id, lead.guarded(definition)) }
     val ids = prepared.coordinated.map { definition -> definition.id }.toSet()
     val jobs = running.jobs.value.filter { job -> job.id in ids }
     jobs.forEach { job -> job.pause() }

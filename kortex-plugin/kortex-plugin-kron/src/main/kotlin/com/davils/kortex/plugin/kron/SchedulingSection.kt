@@ -16,6 +16,7 @@
 
 package com.davils.kortex.plugin.kron
 
+import com.davils.konfig.core.ConfigDefinition
 import com.davils.konfig.core.configuration
 import com.davils.konfig.core.validated
 import com.davils.kortex.core.configuration.Section
@@ -32,6 +33,9 @@ import kotlin.time.Duration
 
 private const val SECTION: String = "scheduling"
 private const val JOBS: String = "/jobs/"
+
+internal val schedulingDefinition: ConfigDefinition<SchedulingModel> =
+    configuration<SchedulingModel>(SECTION) { validated() }
 
 /**
  * The section `scheduling` of the configuration of a service, which configures [Scheduling] from a
@@ -55,25 +59,24 @@ private const val JOBS: String = "/jobs/"
  */
 public fun schedulingSection(
     actions: Map<String, suspend JobContext.() -> Unit> = emptyMap(),
-): Section<SchedulingModel, SchedulingBuilder> =
-    section(configuration<SchedulingModel>(SECTION) { validated() }) { model ->
-        val enabled = model.jobs.filterValues(SchedulingJob::isEnabled)
-        enabled.keys.filterNot(actions::containsKey).forEach { id -> unbound(at = JOBS + id) }
-        val coordination = model.coordination
-        configure {
-            name = model.name
-            zone = TimeZone.of(model.zone)
-            parallelism = model.parallelism
-            failureThreshold = model.failureThreshold
-            maxJobs = model.maxJobs
-            eventCapacity = model.eventCapacity
-            drainTimeout = model.drainTimeout
-            this.coordination = coordination.mode
-            leadership = coordination.leadership
-            claimRetention = coordination.claimRetention
-            enabled.forEach { (id, job) -> scheduled(id = id, job = job, action = actions.getValue(id)) }
-        }
+): Section<SchedulingModel, SchedulingBuilder> = section(schedulingDefinition) { model ->
+    val enabled = model.jobs.filterValues(SchedulingJob::isEnabled)
+    enabled.keys.filterNot(actions::containsKey).forEach { id -> unbound(at = JOBS + id) }
+    val coordination = model.coordination
+    configure {
+        name = model.name
+        zone = TimeZone.of(model.zone)
+        parallelism = model.parallelism
+        failureThreshold = model.failureThreshold
+        maxJobs = model.maxJobs
+        eventCapacity = model.eventCapacity
+        drainTimeout = model.drainTimeout
+        this.coordination = coordination.mode
+        leadership = coordination.leadership
+        claimRetention = coordination.claimRetention
+        enabled.forEach { (id, job) -> scheduled(id = id, job = job, action = actions.getValue(id)) }
     }
+}
 
 /**
  * The section `scheduling` for a service whose jobs all come from the code; see [schedulingSection].

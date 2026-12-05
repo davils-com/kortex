@@ -32,6 +32,8 @@ import kotlinx.serialization.Transient
 import kotlin.time.Duration
 
 private const val UTC: String = "UTC"
+private const val MAX_PAUSED: Int = 256
+private const val PAUSED_MESSAGE: String = "must name at most $MAX_PAUSED jobs by ids kron accepts"
 
 /**
  * The section `scheduling` of the configuration of a service: its scheduler of kron and the triggers of its jobs,
@@ -57,6 +59,8 @@ private const val UTC: String = "UTC"
  * @property drainTimeout how long the shutdown lets runs finish.
  * @property coordination how coordinated jobs are coordinated.
  * @param jobsById the jobs by their ids, written as `jobs`.
+ * @property paused the ids of the jobs that skip their fires, the one setting a source of tuning such as the control
+ *   plane may change while the service runs; an empty list pauses none.
  * @since 1.0.0
  */
 @Serializable
@@ -72,6 +76,7 @@ public class SchedulingModel(
     public val coordination: SchedulingCoordination = SchedulingCoordination(),
     @SerialName("jobs")
     private val jobsById: Map<String, SchedulingJob> = emptyMap(),
+    public val paused: List<String> = emptyList(),
 ) : Validatable {
     /**
      * The triggers and options of the jobs, by the ids the code binds their actions to.
@@ -92,6 +97,7 @@ public class SchedulingModel(
             drainTimeout,
             coordination,
             jobsById,
+            paused,
         )
 
     /**
@@ -103,6 +109,8 @@ public class SchedulingModel(
         if (!isZone(zone)) fail(::zone, "must be a time zone such as Europe/Berlin", ViolationCodes.INVALID_ZONE)
         val isNamed = jobs.keys.all { id -> JobId.parseOrNull(id) != null }
         if (!isNamed) fail(::jobs, "must name jobs by ids kron accepts", ViolationCodes.INVALID_JOB)
+        val isPausing = paused.size <= MAX_PAUSED && paused.all { id -> JobId.parseOrNull(id) != null }
+        if (!isPausing) fail(::paused, PAUSED_MESSAGE, ViolationCodes.INVALID_JOB)
         each(::jobs, jobs) { job -> with(job) { validate() } }
     }
 
@@ -131,5 +139,5 @@ public class SchedulingModel(
      */
     override fun toString(): String = "SchedulingModel(name=$name, zone=$zone, parallelism=$parallelism, " +
         "failureThreshold=$failureThreshold, maxJobs=$maxJobs, eventCapacity=$eventCapacity, " +
-        "drainTimeout=$drainTimeout, coordination=$coordination, jobsById=$jobsById)"
+        "drainTimeout=$drainTimeout, coordination=$coordination, jobsById=$jobsById, paused=$paused)"
 }
