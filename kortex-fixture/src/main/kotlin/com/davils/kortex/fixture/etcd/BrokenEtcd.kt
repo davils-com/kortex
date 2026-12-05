@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+@file:OptIn(ExperimentalAtomicApi::class)
+
 package com.davils.kortex.fixture.etcd
 
 import com.davils.kvant.core.EtcdClient
@@ -40,6 +42,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.encodeToByteString
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.incrementAndFetch
 import kotlin.time.Duration
 
 public const val CONFLICT: String = "conflict"
@@ -61,13 +67,23 @@ public class BrokenEtcd(private val inner: EtcdClient) : EtcdClient by inner {
     @Volatile
     public var isWatchCrashing: Boolean = false
 
+    private val counted: ConcurrentHashMap<String, AtomicInt> = ConcurrentHashMap()
+
+    public val calls: Map<String, Int> get() = counted.mapValues { (_, count) -> count.load() }
+
     override val kv: KeyValueStore = BrokenKv(inner.kv)
 
     override val leases: Leases = BrokenLeases(inner.leases)
 
     override val watcher: Watcher = BrokenWatcher(inner.watcher)
 
+    public fun forgetCalls() {
+        counted.clear()
+    }
+
     private fun check(operation: String) {
+        val count = counted.computeIfAbsent(operation) { _ -> AtomicInt(0) }
+        count.incrementAndFetch()
         if (isBroken || operation in failing) throw EtcdException(EtcdFailure.Unreachable)
     }
 

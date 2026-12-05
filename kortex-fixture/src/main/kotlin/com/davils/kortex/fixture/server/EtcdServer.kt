@@ -81,6 +81,11 @@ public class EtcdServer private constructor(
         command.exec()
     }
 
+    public fun kill(member: Int) {
+        val command = docker().killContainerCmd(containers[member].containerId)
+        command.exec()
+    }
+
     public fun unpause(member: Int) {
         val command = docker().unpauseContainerCmd(containers[member].containerId)
         command.exec()
