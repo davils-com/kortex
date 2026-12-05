@@ -160,6 +160,7 @@ style:
     active: true
     excludes:
       - '**/core/ServiceEvent.kt'
+      - '**/core/kheck/LoggingModel.kt'
       - '**/core/StartFailure.kt'
       - '**/core/plugin/Plugin.kt'
       - '**/core/plugin/ContributionKey.kt'
@@ -168,6 +169,7 @@ style:
       - '**/server/internal/listener/Serving.kt'
       - '**/server/ServerEvent.kt'
       - '**/server/internal/admission/Shedding.kt'
+      - '**/controlplane/ControlPlaneEvent.kt'
       - '**/controlplane/internal/cache/CacheLimits.kt'
       - '**/controlplane/internal/cache/Snapshot.kt'
       - '**/controlplane/internal/cache/fixture/Cached.kt'
