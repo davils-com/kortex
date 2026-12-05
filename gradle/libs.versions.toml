@@ -22,7 +22,7 @@ kapi = "1.4.0"
 kostgres = "1.0.0"
 kredis = "1.0.0"
 # The etcd client of Davils; the only way Kortex reaches etcd.
-kvant = "1.2.0"
+kvant = "1.2.1"
 # The scheduler of Davils, reached only through kortex-plugin-kron.
 kron = "1.0.0"
 kotlinx-datetime = "0.8.0"
