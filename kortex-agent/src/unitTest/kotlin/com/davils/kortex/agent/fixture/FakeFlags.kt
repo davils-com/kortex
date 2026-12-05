@@ -38,7 +38,11 @@ internal class FakeFlags(
     @Volatile
     var refusals: Int = 0
 
-    override suspend fun listFlags(limit: Int?, `continue`: String?): ControlPlaneListFlagsResponse {
+    override suspend fun listFlags(
+        limit: Int?,
+        `continue`: String?,
+        minResourceVersion: Long?,
+    ): ControlPlaneListFlagsResponse {
         refusals -= 1
         if (refusals >= 0) return ControlPlaneListFlagsResponse.Forbidden(refused)
         return ControlPlaneListFlagsResponse.Ok(
@@ -52,9 +56,8 @@ internal class FakeFlags(
     override suspend fun deleteFlag(name: String, resourceVersion: Long?): ControlPlaneDeleteFlagResponse =
         ControlPlaneDeleteFlagResponse.Forbidden(refused)
 
-    override suspend fun getFlag(name: String): ControlPlaneGetFlagResponse = ControlPlaneGetFlagResponse.Forbidden(
-        refused,
-    )
+    override suspend fun getFlag(name: String, minResourceVersion: Long?): ControlPlaneGetFlagResponse =
+        ControlPlaneGetFlagResponse.Forbidden(refused)
 
     override suspend fun putFlag(name: String, body: ControlPlaneFlag): ControlPlanePutFlagResponse =
         ControlPlanePutFlagResponse.Forbidden(refused)

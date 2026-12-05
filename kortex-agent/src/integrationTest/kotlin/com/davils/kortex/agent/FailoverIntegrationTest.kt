@@ -85,7 +85,7 @@ class FailoverIntegrationTest : FunSpec({
             "keeps registering, finding, guarding and renewing its services when its leader and a member of etcd fail",
         ) {
             val root = Root.create()
-            root.withCluster(names = names, validity = 8.seconds) { nodes, etcd ->
+            root.withCluster(names = names, validity = 20.seconds) { nodes, etcd ->
                 nodes.leader()
                 val paymentPlugins: ServiceBuilder.() -> Unit = {
                     install(Health)

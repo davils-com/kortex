@@ -39,7 +39,11 @@ internal class FakeEndpoints(
     @Volatile
     var watchedAfter: Long? = null
 
-    override suspend fun listEndpointSlices(limit: Int?, `continue`: String?): ControlPlaneListEndpointSlicesResponse {
+    override suspend fun listEndpointSlices(
+        limit: Int?,
+        `continue`: String?,
+        minResourceVersion: Long?,
+    ): ControlPlaneListEndpointSlicesResponse {
         refusals -= 1
         if (refusals >= 0) return ControlPlaneListEndpointSlicesResponse.ServiceUnavailable(unavailable)
         return ControlPlaneListEndpointSlicesResponse.Ok(
@@ -52,8 +56,10 @@ internal class FakeEndpoints(
         return ControlPlaneWatchEndpointSlicesResponse.Ok(changes.asFlow())
     }
 
-    override suspend fun getEndpointSlice(name: String): ControlPlaneGetEndpointSliceResponse =
-        ControlPlaneGetEndpointSliceResponse.ServiceUnavailable(unavailable)
+    override suspend fun getEndpointSlice(
+        name: String,
+        minResourceVersion: Long?,
+    ): ControlPlaneGetEndpointSliceResponse = ControlPlaneGetEndpointSliceResponse.ServiceUnavailable(unavailable)
 
     companion object {
         const val LISTED_VERSION: Long = 7L

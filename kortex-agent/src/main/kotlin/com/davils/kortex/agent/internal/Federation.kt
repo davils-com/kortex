@@ -36,6 +36,13 @@ internal fun peersOf(
     return read.toMap()
 }
 
+internal fun regionsOf(bundles: Collection<ControlPlaneTrustBundle>): Map<String, Set<String>> {
+    val placed = bundles.mapNotNull { bundle -> bundle.region?.let { region -> region to bundle.cell } }
+    return placed
+        .groupBy(keySelector = { pair -> pair.first }, valueTransform = { pair -> pair.second })
+        .mapValues { (_, cells) -> cells.toSet() }
+}
+
 internal fun cellsOf(bundles: Collection<ControlPlaneTrustBundle>): Map<TrustDomain, String> {
     val read = bundles.mapNotNull { bundle ->
         val domain = TrustDomain.parse(bundle.trustDomain).getOrNull()

@@ -14,15 +14,20 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kortex.agent.internal
 
 import com.davils.kollect.core.meter.ExplicitBounds
 import com.davils.kollect.core.meterRegistry
 import com.davils.konnect.core.port.Port
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kortex.agent.MeshDiscovery
 import com.davils.kortex.agent.fixture.sliceOf
 import com.davils.kortex.client.Endpoint
 import com.davils.kortex.controlplane.api.model.ControlPlaneSplit
+import com.davils.kortex.controlplane.api.model.ControlPlaneSplitBy
+import com.davils.kortex.core.flags.bucketOf
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import kotlin.time.Duration.Companion.milliseconds
@@ -43,6 +48,9 @@ private const val SLOW_BOUND: Double = 1.0
 private const val SERVED: Long = 90L
 private const val FAILED: Long = 10L
 private const val SHED: Long = 4L
+private const val HALF: Int = 5_000
+private const val CALLERS: Int = 40
+private const val SEED: String = "orders-2"
 
 private val stable: Endpoint = Endpoint.Mesh(host = STABLE_HOST, port = Port(PORT))
 private val canary: Endpoint = Endpoint.Mesh(host = CANARY_HOST, port = Port(PORT))
@@ -84,6 +92,32 @@ class DestinationsTest : FunSpec({
             outside.weight shouldBe 0
             val inside = endpointsOf(mapOf(SERVICE to gated), hostId = null, zone = "zone-a").getValue(SERVICE)
             inside.weight shouldBe ALL
+        }
+    }
+
+    context("a split by callers") {
+        test("sends every call of a caller in its bucket to the canary and none of a caller outside it") {
+            val slice = sliceOf(SERVICE, STABLE_HOST, CANARY_HOST)
+            val versioned = slice.copy(
+                endpoints = slice.endpoints.mapIndexed { index, endpoint ->
+                    endpoint.copy(version = STABLE_VERSION.takeIf { index == 0 } ?: CANARY_VERSION)
+                },
+                split = ControlPlaneSplit(
+                    canary = CANARY_VERSION,
+                    weight = HALF,
+                    splitBy = ControlPlaneSplitBy.CALLERS,
+                    seed = SEED,
+                ),
+            )
+            val callers = List(CALLERS) { index -> "instance-$index" }
+            val weights = callers.associateWith { caller ->
+                endpointsOf(mapOf(SERVICE to versioned), hostId = null, caller = caller).getValue(SERVICE).weight
+            }
+            weights.forEach { (caller, weight) ->
+                val isInside = bucketOf(salt = SEED, key = caller) < HALF
+                weight shouldBe (ALL.takeIf { isInside } ?: 0)
+            }
+            weights.values.toSet() shouldBe setOf(0, ALL)
         }
     }
 

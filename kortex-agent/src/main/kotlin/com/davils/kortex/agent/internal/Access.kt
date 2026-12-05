@@ -42,8 +42,15 @@ internal class Access(
     private val permitted: AtomicReference<Set<AccessSource>> = AtomicReference(emptySet())
     private val scoped: AtomicReference<Map<AccessSource, Set<String>>> = AtomicReference(emptyMap())
     private val cells: AtomicReference<Map<TrustDomain, String>> = AtomicReference(emptyMap())
+    private val regions: AtomicReference<Map<String, Set<String>>> = AtomicReference(emptyMap())
+    private val held: AtomicReference<Map<String, ControlPlaneAccessPolicy>> = AtomicReference(emptyMap())
 
     fun update(policies: Map<String, ControlPlaneAccessPolicy>) {
+        held.store(policies)
+        granted(policies)
+    }
+
+    private fun granted(policies: Map<String, ControlPlaneAccessPolicy>) {
         val mine = policies.values.filter { policy -> policy.target == service }
         val scopes = mine.map { policy -> policy to policy.operations.orEmpty() }
         val (narrow, wide) = scopes.partition { (_, operations) -> operations.isNotEmpty() }
@@ -53,8 +60,10 @@ internal class Access(
         scoped.store(grouped.mapValues { (_, lists) -> lists.flatten().toSet() })
     }
 
-    fun federate(domains: Map<TrustDomain, String>) {
+    fun federate(domains: Map<TrustDomain, String>, regions: Map<String, Set<String>> = emptyMap()) {
         cells.store(domains)
+        this.regions.store(regions)
+        granted(held.load())
     }
 
     override suspend fun allows(caller: Principal): Boolean {
@@ -68,7 +77,9 @@ internal class Access(
     }
 
     private fun sourcesOf(policy: ControlPlaneAccessPolicy): List<AccessSource> {
-        val reach = listOf<String?>(null) + policy.cells.orEmpty()
+        val known = regions.load()
+        val regional = policy.regions.orEmpty().flatMap { region -> known[region].orEmpty() }
+        val reach = (listOf<String?>(null) + policy.cells.orEmpty() + regional).distinct()
         return policy.sources.flatMap { source -> reach.map { cell -> AccessSource(cell = cell, service = source) } }
     }
 

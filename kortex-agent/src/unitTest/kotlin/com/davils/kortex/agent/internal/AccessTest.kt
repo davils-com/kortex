@@ -18,6 +18,8 @@ package com.davils.kortex.agent.internal
 
 import com.davils.kore.core.principal.principal
 import com.davils.kortex.agent.fixture.policyOf
+import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
+import com.davils.kortex.controlplane.api.model.ControlPlaneTrustBundle
 import com.davils.krypt.spiffe.TrustDomain
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -32,6 +34,8 @@ private const val REFUND: String = "refund"
 private const val PEER_CELL: String = "cell-b"
 private const val PEER_DOMAIN: String = "cell-b.test"
 private const val FAR_DOMAIN: String = "cell-c.test"
+private const val FAR_CELL: String = "cell-c"
+private const val REGION: String = "eu"
 
 private fun idOf(service: String, domain: String = DOMAIN): String = "spiffe://$domain/service/$service"
 
@@ -99,6 +103,31 @@ class AccessTest : FunSpec({
             access.allows(principal("spiffe://$PEER_DOMAIN/node/orders")) shouldBe false
             access.allows(LIST, principal("ipc:orders")) shouldBe false
             access.allows(LIST, principal(idOf(SHIPPING, domain = PEER_DOMAIN))) shouldBe false
+        }
+
+        test("reaches every federated cell of a region a policy names, also one whose bundle arrives later") {
+            val access = Access(service = PAYMENTS, trustDomain = TrustDomain.of(DOMAIN))
+            val regional = policyOf(target = PAYMENTS, source = ORDERS).copy(regions = listOf(REGION))
+            access.update(mapOf(regional.metadata.name to regional))
+            val peerOrders = principal(idOf(ORDERS, domain = PEER_DOMAIN))
+            val farOrders = principal(idOf(ORDERS, domain = FAR_DOMAIN))
+            access.federate(domains = mapOf(TrustDomain.of(PEER_DOMAIN) to PEER_CELL))
+            access.allows(peerOrders) shouldBe false
+            val domains = mapOf(TrustDomain.of(PEER_DOMAIN) to PEER_CELL, TrustDomain.of(FAR_DOMAIN) to FAR_CELL)
+            access.federate(domains = domains, regions = mapOf(REGION to setOf(PEER_CELL), "us" to setOf(FAR_CELL)))
+            access.allows(peerOrders) shouldBe true
+            access.allows(farOrders) shouldBe false
+            val bundles = listOf(
+                ControlPlaneTrustBundle(
+                    metadata = ControlPlaneMetadata(name = PEER_CELL),
+                    cell = PEER_CELL,
+                    region = REGION,
+                    trustDomain = PEER_DOMAIN,
+                    certificates = listOf("pem"),
+                    sequence = 1L,
+                ),
+            )
+            regionsOf(bundles) shouldBe mapOf(REGION to setOf(PEER_CELL))
         }
     }
 })

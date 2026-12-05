@@ -50,7 +50,11 @@ internal class FakeAccess(
     @Volatile
     var refusals: Int = 0
 
-    override suspend fun listAccessPolicies(limit: Int?, `continue`: String?): ControlPlaneListAccessPoliciesResponse {
+    override suspend fun listAccessPolicies(
+        limit: Int?,
+        `continue`: String?,
+        minResourceVersion: Long?,
+    ): ControlPlaneListAccessPoliciesResponse {
         refusals -= 1
         if (refusals >= 0) return ControlPlaneListAccessPoliciesResponse.Forbidden(denied)
         return ControlPlaneListAccessPoliciesResponse.Ok(
@@ -74,23 +78,29 @@ internal class FakeAccess(
         resourceVersion: Long?,
     ): ControlPlaneDeleteRoleBindingResponse = ControlPlaneDeleteRoleBindingResponse.Forbidden(denied)
 
-    override suspend fun getAccessPolicy(name: String): ControlPlaneGetAccessPolicyResponse =
+    override suspend fun getAccessPolicy(name: String, minResourceVersion: Long?): ControlPlaneGetAccessPolicyResponse =
         ControlPlaneGetAccessPolicyResponse.Forbidden(denied)
 
-    override suspend fun getRole(name: String): ControlPlaneGetRoleResponse =
+    override suspend fun getRole(name: String, minResourceVersion: Long?): ControlPlaneGetRoleResponse =
         ControlPlaneGetRoleResponse.Forbidden(denied)
 
-    override suspend fun getRoleBinding(name: String): ControlPlaneGetRoleBindingResponse =
+    override suspend fun getRoleBinding(name: String, minResourceVersion: Long?): ControlPlaneGetRoleBindingResponse =
         ControlPlaneGetRoleBindingResponse.Forbidden(denied)
 
-    override suspend fun listRoleBindings(limit: Int?, `continue`: String?): ControlPlaneListRoleBindingsResponse =
-        ControlPlaneListRoleBindingsResponse.Forbidden(denied)
+    override suspend fun listRoleBindings(
+        limit: Int?,
+        `continue`: String?,
+        minResourceVersion: Long?,
+    ): ControlPlaneListRoleBindingsResponse = ControlPlaneListRoleBindingsResponse.Forbidden(denied)
 
-    override suspend fun listRoles(limit: Int?, `continue`: String?): ControlPlaneListRolesResponse =
-        ControlPlaneListRolesResponse
-            .Forbidden(
-                denied,
-            )
+    override suspend fun listRoles(
+        limit: Int?,
+        `continue`: String?,
+        minResourceVersion: Long?,
+    ): ControlPlaneListRolesResponse = ControlPlaneListRolesResponse
+        .Forbidden(
+            denied,
+        )
 
     override suspend fun putAccessPolicy(
         name: String,

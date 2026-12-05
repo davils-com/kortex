@@ -76,7 +76,7 @@ internal class FakeInstances : ControlPlaneInstancesService {
         return ControlPlaneHeartbeatInstanceResponse.NoContent
     }
 
-    override suspend fun getInstance(name: String): ControlPlaneGetInstanceResponse {
+    override suspend fun getInstance(name: String, minResourceVersion: Long?): ControlPlaneGetInstanceResponse {
         val found = stored ?: return ControlPlaneGetInstanceResponse.NotFound(missing)
         return ControlPlaneGetInstanceResponse.Ok(found)
     }
@@ -87,8 +87,11 @@ internal class FakeInstances : ControlPlaneInstancesService {
         return ControlPlaneDeleteInstanceResponse.NoContent
     }
 
-    override suspend fun listInstances(limit: Int?, `continue`: String?): ControlPlaneListInstancesResponse =
-        ControlPlaneListInstancesResponse.Forbidden(denied)
+    override suspend fun listInstances(
+        limit: Int?,
+        `continue`: String?,
+        minResourceVersion: Long?,
+    ): ControlPlaneListInstancesResponse = ControlPlaneListInstancesResponse.Forbidden(denied)
 
     override suspend fun watchInstances(resourceVersion: Long?): ControlPlaneWatchInstancesResponse =
         ControlPlaneWatchInstancesResponse.Forbidden(denied)

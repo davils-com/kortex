@@ -14,17 +14,23 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kortex.agent.internal
 
 import com.davils.konnect.core.port.Port
 import com.davils.konnect.ipc.core.address.IpcAddress
 import com.davils.konnect.ipc.core.address.IpcName
 import com.davils.konnect.ipc.core.address.IpcScope
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.failure.isolated
 import com.davils.kortex.client.Endpoint
 import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSlice
 import com.davils.kortex.controlplane.api.model.ControlPlaneOrigin
 import com.davils.kortex.controlplane.api.model.ControlPlaneSliceEndpoint
+import com.davils.kortex.controlplane.api.model.ControlPlaneSplit
+import com.davils.kortex.controlplane.api.model.ControlPlaneSplitBy
+import com.davils.kortex.core.flags.bucketOf
 
 private const val SCHEME_SEPARATOR: Char = ':'
 
@@ -69,10 +75,13 @@ internal fun endpointOf(
     return address?.let(Endpoint::Ipc) ?: mesh?.getOrNull()
 }
 
+private const val ALL_POINTS: Int = 10_000
+
 internal fun endpointsOf(
     slices: Map<String, ControlPlaneEndpointSlice>,
     hostId: String?,
     zone: String? = null,
+    caller: String? = null,
 ): Map<String, Destinations> {
     val byService = slices.values.groupBy { slice -> slice.service }
     return byService.mapValues { (_, parts) ->
@@ -84,9 +93,17 @@ internal fun endpointsOf(
         Destinations(
             all = chosen.mapNotNull { (endpoint, origin) -> endpointOf(endpoint, hostId, origin) },
             canary = canary.mapNotNull { (endpoint, origin) -> endpointOf(endpoint, hostId, origin) },
-            weight = split?.let { found -> found.weight.takeIf { isGated(found.zones, zone) } ?: 0 },
+            weight = split?.let { found -> weightOf(split = found, zone = zone, caller = caller) },
         )
     }
 }
 
 private fun isGated(zones: List<String>?, zone: String?): Boolean = zones.isNullOrEmpty() || zone in zones
+
+private fun weightOf(split: ControlPlaneSplit, zone: String?, caller: String?): Int {
+    val gated = split.weight.takeIf { isGated(split.zones, zone) } ?: 0
+    val isByCaller = split.splitBy == ControlPlaneSplitBy.CALLERS
+    if (!isByCaller) return gated
+    val bucket = bucketOf(salt = split.seed.orEmpty(), key = caller.orEmpty())
+    return ALL_POINTS.takeIf { bucket < gated } ?: 0
+}

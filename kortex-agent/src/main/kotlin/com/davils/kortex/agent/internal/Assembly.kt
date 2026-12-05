@@ -89,9 +89,10 @@ internal fun Pipeline.agentOf(assembly: Assembly): MeshAgent {
     val discovery = settings.discovery
     discovery?.locate(settings.zone)
     val hostId = settings.hostId
+    val instance = identity.instance.toString()
     val slices = discovery?.let { found ->
         Informer(slicesOf(ControlPlaneEndpointsClient(api)), settings.heartbeat) { known ->
-            found.replace(endpointsOf(slices = known, hostId = hostId, zone = settings.zone))
+            found.replace(endpointsOf(slices = known, hostId = hostId, zone = settings.zone, caller = instance))
         }
     }
     val policies = Informer(policiesOf(ControlPlaneAccessClient(api)), settings.heartbeat, assembly.access::update)
@@ -101,7 +102,7 @@ internal fun Pipeline.agentOf(assembly: Assembly): MeshAgent {
     val flags = Informer(flagsOf(ControlPlaneFlagsClient(api)), settings.heartbeat, feed::update)
     val federation = Informer(trustBundlesOf(ControlPlaneFederationClient(api)), settings.heartbeat) { known ->
         credentials.federate(peersOf(material.crypto, known.values))
-        assembly.access.federate(cellsOf(known.values))
+        assembly.access.federate(domains = cellsOf(known.values), regions = regionsOf(known.values))
     }
     val informers = listOfNotNull(slices, policies.takeIf { settings.isAccessEnforced }, configs, flags, federation)
     val health = assembly.health
