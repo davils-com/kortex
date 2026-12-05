@@ -22,10 +22,12 @@ import com.davils.kortex.core.Service
 import com.davils.kortex.core.ServiceBuilder
 import com.davils.kortex.core.service
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.future.future
+import kotlinx.coroutines.launch
 import java.util.concurrent.Executors
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
@@ -38,6 +40,8 @@ internal class Harness : AutoCloseable {
     private val started: MutableList<Service> = mutableListOf()
 
     fun <T> joined(block: suspend CoroutineScope.() -> T): T = scope.future(block = block).join()
+
+    fun launched(block: suspend CoroutineScope.() -> Unit): Job = scope.launch(block = block)
 
     fun <T> immediate(block: suspend () -> T): T {
         var outcome: Result<T>? = null
