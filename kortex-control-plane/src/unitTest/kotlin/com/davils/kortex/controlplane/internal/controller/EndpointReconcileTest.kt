@@ -17,12 +17,14 @@
 package com.davils.kortex.controlplane.internal.controller
 
 import com.davils.kore.core.outcome.getOrNull
+import com.davils.kortex.controlplane.ControlPlaneEvent
 import com.davils.kortex.controlplane.api.model.ControlPlaneConditions
 import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSlice
 import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
 import com.davils.kortex.controlplane.api.model.ControlPlaneOrigin
 import com.davils.kortex.controlplane.api.model.ControlPlaneSliceEndpoint
 import com.davils.kortex.controlplane.fixture.ORDERS
+import com.davils.kortex.controlplane.fixture.PAYMENTS
 import com.davils.kortex.controlplane.fixture.Ticking
 import com.davils.kortex.controlplane.fixture.instanceOf
 import com.davils.kortex.controlplane.fixture.withParts
@@ -80,9 +82,32 @@ private fun foreignSliceOf(name: String, cell: String): ControlPlaneEndpointSlic
 
 class EndpointReconcileTest : FunSpec({
     context("a reconcile of the endpoint controller") {
+        test("of the dirty services rewrites only their slices and leaves the others for the next full pass") {
+            withParts { parts, _ ->
+                val controller = EndpointController(
+                    client = parts.client,
+                    instances = parts.instances,
+                    slices = parts.endpointSlices,
+                    leadership = 2.seconds,
+                    origin = origin,
+                    clock = Ticking(Instant.fromEpochSeconds(1_800_000_000L)),
+                )
+                val fence = fenceOf(parts)
+                parts.instances.put(instanceOf("a"))
+                parts.instances.put(instanceOf(name = "p", service = PAYMENTS))
+                controller.reconcile(fence = fence, dirty = setOf(ORDERS))
+                val written = checkNotNull(parts.endpointSlices.list().getOrNull()).items
+                written.map { slice -> slice.service } shouldBe listOf(ORDERS)
+                controller.reconcile(fence)
+                val all = checkNotNull(parts.endpointSlices.list().getOrNull()).items
+                all.map { slice -> slice.service }.toSet() shouldBe setOf(ORDERS, PAYMENTS)
+            }
+        }
+
         test("keeps lost instances stale, holds them in a panic and drops them after the retention, half at a time") {
             withParts { parts, _ ->
                 val clock = Ticking(Instant.fromEpochSeconds(1_800_000_000L))
+                val events = mutableListOf<ControlPlaneEvent>()
                 val controller = EndpointController(
                     client = parts.client,
                     instances = parts.instances,
@@ -90,6 +115,7 @@ class EndpointReconcileTest : FunSpec({
                     leadership = 2.seconds,
                     origin = origin,
                     clock = clock,
+                    hooks = ControllerHooks(report = { event -> events += event }),
                 )
                 val fence = fenceOf(parts)
                 names.forEach { name -> parts.instances.put(instanceOf(name)) }
@@ -112,6 +138,11 @@ class EndpointReconcileTest : FunSpec({
                 controller.reconcile(fence)
                 endpointsOf(parts, isStale = false) shouldBe emptyList()
                 sliceNames(parts) shouldBe emptyList()
+                events.map { event -> event.toString() } shouldBe listOf(
+                    "PanicEntered(ready=1, previous=4)",
+                    "PanicExited",
+                    "PanicEntered(ready=0, previous=1)",
+                )
             }
         }
 

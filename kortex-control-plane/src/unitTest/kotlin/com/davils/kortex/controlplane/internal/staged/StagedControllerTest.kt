@@ -19,6 +19,7 @@ package com.davils.kortex.controlplane.internal.staged
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.principal.principal
 import com.davils.kore.core.principal.withPrincipal
+import com.davils.kortex.controlplane.ControlPlaneEvent
 import com.davils.kortex.controlplane.api.model.ControlPlaneAcknowledgement
 import com.davils.kortex.controlplane.api.model.ControlPlaneConfig
 import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
@@ -79,7 +80,8 @@ private suspend fun Parts.canary(): String? {
 class StagedControllerTest : FunSpec({
     context("the staging of a config") {
         test("follows the acknowledgements of the heartbeats to its promotion or back to the stable patch") {
-            withCaches { parts ->
+            val events = mutableListOf<ControlPlaneEvent>()
+            withCaches(report = { event -> events += event }) { parts ->
                 val instances = InstancesApi { parts }
                 withPrincipal(principal(ORDERS_ID)) {
                     instances.putInstance(FIRST, instanceOf(FIRST))
@@ -128,6 +130,9 @@ class StagedControllerTest : FunSpec({
                 controller.tick(fence)
                 parts.phase() shouldBe ControlPlaneStagingStatusPhase.ROLLED_BACK
             }
+            val moved = events.filterIsInstance<ControlPlaneEvent.StagingTransitioned>()
+            moved.map { event -> event.phase } shouldBe
+                listOf(ControlPlaneStagingStatusPhase.PROMOTED, ControlPlaneStagingStatusPhase.ROLLED_BACK)
         }
 
         test("waits while nothing is staged, etcd fails or the config is gone, and counts only ready instances") {

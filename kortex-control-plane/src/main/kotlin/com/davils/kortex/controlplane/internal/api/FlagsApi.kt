@@ -29,8 +29,12 @@ import com.davils.kortex.controlplane.internal.registry.Kinds
 import kotlinx.coroutines.flow.map
 
 internal class FlagsApi(private val parts: suspend () -> Parts) : ControlPlaneFlagsService {
-    override suspend fun listFlags(limit: Int?, `continue`: String?): ControlPlaneListFlagsResponse = listed(
-        outcome = parts().flagDesk.list(limit, `continue`),
+    override suspend fun listFlags(
+        limit: Int?,
+        `continue`: String?,
+        minResourceVersion: Long?,
+    ): ControlPlaneListFlagsResponse = listed(
+        outcome = parts().flagDesk.list(limit, `continue`, minResourceVersion),
         ok = { found ->
             ControlPlaneListFlagsResponse.Ok(
                 ControlPlaneFlagList(items = found.items, resourceVersion = found.revision, `continue` = found.next),
@@ -52,8 +56,8 @@ internal class FlagsApi(private val parts: suspend () -> Parts) : ControlPlaneFl
         tooMany = { error -> ControlPlaneWatchFlagsResponse.TooManyRequests(error, RETRY_SECONDS) },
     )
 
-    override suspend fun getFlag(name: String): ControlPlaneGetFlagResponse = got(
-        outcome = parts().flagDesk.get(name),
+    override suspend fun getFlag(name: String, minResourceVersion: Long?): ControlPlaneGetFlagResponse = got(
+        outcome = parts().flagDesk.get(name, minResourceVersion),
         ok = ControlPlaneGetFlagResponse::Ok,
         forbidden = ControlPlaneGetFlagResponse::Forbidden,
         notFound = ControlPlaneGetFlagResponse::NotFound,

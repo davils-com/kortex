@@ -98,8 +98,14 @@ class RolloutsApiTest : FunSpec({
                 val again = asOperator { api.putRollout(NAME, written.copy(status = forged)) }
                 val kept = again.shouldBeInstanceOf<ControlPlanePutRolloutResponse.Ok>().body
                 kept.status?.step shouldBe 0
-                asOperator { api.getRollout(NAME) }.shouldBeInstanceOf<ControlPlaneGetRolloutResponse.Ok>()
-                asOperator { api.listRollouts(null, null) }.shouldBeInstanceOf<ControlPlaneListRolloutsResponse.Ok>()
+                asOperator { api.getRollout(NAME, null) }.shouldBeInstanceOf<ControlPlaneGetRolloutResponse.Ok>()
+                asOperator {
+                    api.listRollouts(
+                        null,
+                        null,
+                        null,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneListRolloutsResponse.Ok>()
                 asOperator { api.watchRollouts(null) }.shouldBeInstanceOf<ControlPlaneWatchRolloutsResponse.Ok>()
                 asOrders {
                     api.putRollout(

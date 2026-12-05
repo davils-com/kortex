@@ -63,10 +63,11 @@ class FederationApiTest : FunSpec({
                 val next = federation.bundleOf(peer, sequence = 2L).copy(metadata = version)
                 asOperator { api.putTrustBundle(PEER_CELL, next) }
                     .shouldBeInstanceOf<ControlPlanePutTrustBundleResponse.Ok>()
-                val read = asOrders { api.getTrustBundle(PEER_CELL) }
+                val read = asOrders { api.getTrustBundle(PEER_CELL, null) }
                 read.shouldBeInstanceOf<ControlPlaneGetTrustBundleResponse.Ok>().body.sequence shouldBe 2L
                 asOrders {
                     api.listTrustBundles(
+                        null,
                         null,
                         null,
                     )
@@ -95,11 +96,18 @@ class FederationApiTest : FunSpec({
                 val api = FederationApi { parts }
                 asOperator { api.putPeering(PEER_CELL, peeringOf()) }
                     .shouldBeInstanceOf<ControlPlanePutPeeringResponse.Ok>()
-                asOperator { api.getPeering(PEER_CELL) }.shouldBeInstanceOf<ControlPlaneGetPeeringResponse.Ok>()
-                asOperator { api.listPeerings(null, null) }.shouldBeInstanceOf<ControlPlaneListPeeringsResponse.Ok>()
+                asOperator { api.getPeering(PEER_CELL, null) }.shouldBeInstanceOf<ControlPlaneGetPeeringResponse.Ok>()
+                asOperator {
+                    api.listPeerings(
+                        null,
+                        null,
+                        null,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneListPeeringsResponse.Ok>()
                 asOperator { api.watchPeerings(null) }.shouldBeInstanceOf<ControlPlaneWatchPeeringsResponse.Ok>()
                 asOrders {
                     api.listPeerings(
+                        null,
                         null,
                         null,
                     )

@@ -16,9 +16,12 @@
 
 package com.davils.kortex.controlplane
 
+import com.davils.kollect.core.health.HealthStatus
+import com.davils.kollect.core.health.Impact
 import com.davils.kore.core.outcome.failureOrNull
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.validation.report.ValidationException
+import com.davils.kortex.client.Clients
 import com.davils.kortex.controlplane.api.model.ControlPlaneKind
 import com.davils.kortex.controlplane.api.model.ControlPlaneVerb
 import com.davils.kortex.controlplane.fixture.OPERATOR
@@ -28,6 +31,9 @@ import com.davils.kortex.controlplane.fixture.bindingOf
 import com.davils.kortex.controlplane.fixture.policyOf
 import com.davils.kortex.controlplane.fixture.roleOf
 import com.davils.kortex.core.Service
+import com.davils.kortex.core.health.HealthIndicators
+import com.davils.kortex.core.health.IndicatorContribution
+import com.davils.kortex.core.plugin.createPlugin
 import com.davils.kortex.etcd.Etcd
 import com.davils.kortex.fixture.etcd.memory
 import com.davils.kortex.fixture.etcd.withMemoryEtcd
@@ -56,6 +62,11 @@ private const val OBSERVER: String = "observer"
 
 private const val LEADING_PATIENCE: Long = 20_000L
 private const val LEADING_POLL: Long = 50L
+
+private val Indicators = createPlugin<List<IndicatorContribution>>(name = "indicators") {
+    val contributed = collect(HealthIndicators)
+    start { contributed.all() }
+}
 
 class ControlPlaneTest : FunSpec({
     timeout = SPEC_TIMEOUT
@@ -159,7 +170,31 @@ class ControlPlaneTest : FunSpec({
                 withTestService(configure = {
                     install(Etcd) { memory(etcd) }
                     install(ControlPlane) { trustDomain = TRUST_DOMAIN }
-                }) { tested -> registered(tested) }
+                    install(Indicators)
+                }) { tested ->
+                    registered(tested)
+                    val contributed = checkNotNull(tested.plugin(Indicators))
+                    val federation = contributed.single { contribution -> contribution.name == "federation" }
+                    federation.indicator.check().status shouldBe HealthStatus.Up
+                    federation.impact shouldBe Impact.Degrading
+                }
+            }
+            val federated = TestFederation.create()
+            withMemoryEtcd { etcd ->
+                withTestService(configure = {
+                    install(Etcd) { memory(etcd) }
+                    install(Clients) { }
+                    install(ControlPlane) {
+                        trustDomain = TRUST_DOMAIN
+                        federationRoots = listOf(federated.certificate)
+                        crypto = federated.crypto
+                    }
+                    install(Indicators)
+                }) { tested ->
+                    val contributed = checkNotNull(tested.plugin(Indicators))
+                    val federation = contributed.single { contribution -> contribution.name == "federation" }
+                    federation.indicator.check().status shouldBe HealthStatus.Up
+                }
             }
         }
     }

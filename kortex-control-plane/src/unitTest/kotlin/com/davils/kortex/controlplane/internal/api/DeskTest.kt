@@ -34,9 +34,11 @@ import com.davils.kortex.controlplane.fixture.bindingOf
 import com.davils.kortex.controlplane.fixture.roleOf
 import com.davils.kortex.controlplane.fixture.withEtcdParts
 import com.davils.kortex.controlplane.internal.cache.Cache
+import com.davils.kortex.controlplane.internal.cache.CacheLimits
 import com.davils.kortex.controlplane.internal.cache.healthOf
 import com.davils.kortex.controlplane.internal.registry.Change
 import com.davils.kortex.controlplane.internal.registry.Kinds
+import com.davils.kortex.fixture.etcd.BrokenEtcd
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -47,6 +49,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.io.bytestring.encodeToByteString
@@ -84,6 +87,42 @@ class DeskTest : FunSpec({
                 parts.roles.put(readerOf(FIRST))
                 val listed = checkNotNull(asOperator { parts.roleDesk.list() }.getOrNull())
                 listed.items.map { role -> role.metadata.name } shouldBe listOf(FIRST)
+            }
+        }
+
+        test("reads and lists at a revision it reached without asking etcd") {
+            withCaches { parts ->
+                val written = checkNotNull(parts.roles.put(readerOf(FIRST)).getOrNull())
+                val revision = checkNotNull(written.metadata.resourceVersion)
+                awaitThat { parts.roleCache.snapshot.revision >= revision }
+                val counted = parts.client as BrokenEtcd
+                counted.forgetCalls()
+                asOperator { parts.roleDesk.get(FIRST, minVersion = revision) }.getOrNull() shouldBe written
+                asOperator { parts.roleDesk.get(SECOND, minVersion = revision) } shouldBe
+                    Outcome.Failure(ControlPlaneFailure.Missing)
+                val listed = asOperator { parts.roleDesk.list(minVersion = revision) }.getOrNull()
+                listed?.items shouldBe listOf(written)
+                counted.calls shouldBe emptyMap()
+            }
+        }
+
+        test("reads etcd behind a bulkhead while its cache has not reached the revision") {
+            withCaches { parts ->
+                val written = checkNotNull(parts.roles.put(readerOf(FIRST)).getOrNull())
+                val revision = checkNotNull(written.metadata.resourceVersion)
+                val idle = Cache(parts.client, Kinds.roles, CacheLimits(listWait = 10.milliseconds))
+                val deskOf = { taken: Int ->
+                    Desk(
+                        resources = parts.roles,
+                        kind = Kinds.roles,
+                        authorizer = parts.authorizer,
+                        cache = idle,
+                        fallbacks = Semaphore(permits = 1, acquiredPermits = taken),
+                    )
+                }
+                asOperator { deskOf(1).list() } shouldBe Outcome.Failure(ControlPlaneFailure.Unavailable)
+                asOperator { deskOf(0).list() }.getOrNull()?.items shouldBe listOf(written)
+                asOperator { deskOf(0).get(FIRST, minVersion = revision) }.getOrNull() shouldBe written
             }
         }
 

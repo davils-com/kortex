@@ -55,9 +55,9 @@ class FlagsApiTest : FunSpec({
                 val api = FlagsApi { parts }
                 asOperator { api.putFlag(NAME, config) }.shouldBeInstanceOf<ControlPlanePutFlagResponse.Ok>()
                 asOrders { api.putFlag(NAME, config) }.shouldBeInstanceOf<ControlPlanePutFlagResponse.Forbidden>()
-                val read = asOrders { api.getFlag(NAME) }
+                val read = asOrders { api.getFlag(NAME, null) }
                 read.shouldBeInstanceOf<ControlPlaneGetFlagResponse.Ok>().body.rules shouldBe config.rules
-                asOrders { api.listFlags(null, null) }.shouldBeInstanceOf<ControlPlaneListFlagsResponse.Ok>()
+                asOrders { api.listFlags(null, null, null) }.shouldBeInstanceOf<ControlPlaneListFlagsResponse.Ok>()
                 asOrders { api.watchFlags(null) }.shouldBeInstanceOf<ControlPlaneWatchFlagsResponse.Ok>()
                 asOperator { api.deleteFlag(NAME, null) } shouldBe ControlPlaneDeleteFlagResponse.NoContent
             }

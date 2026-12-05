@@ -17,12 +17,12 @@
 package com.davils.kortex.controlplane.internal.controller
 
 import com.davils.kore.core.outcome.getOrNull
+import com.davils.kortex.controlplane.ControlPlaneEvent
 import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSlice
 import com.davils.kortex.controlplane.api.model.ControlPlaneInstance
-import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
 import com.davils.kortex.controlplane.api.model.ControlPlaneOrigin
-import com.davils.kortex.controlplane.api.model.ControlPlaneSliceEndpoint
 import com.davils.kortex.controlplane.api.model.ControlPlaneSplit
+import com.davils.kortex.controlplane.internal.registry.Change
 import com.davils.kortex.controlplane.internal.registry.Fence
 import com.davils.kortex.controlplane.internal.registry.Resources
 import com.davils.kortex.controlplane.internal.registry.coordinated
@@ -33,18 +33,16 @@ import com.davils.kvant.concurrency.lock.mutex
 import com.davils.kvant.concurrency.session
 import com.davils.kvant.core.EtcdClient
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Instant
 
 private const val BEATS: Int = 3
-private const val NO_INDEX: Int = -1
 
 internal class EndpointController(
     private val client: EtcdClient,
@@ -56,11 +54,13 @@ internal class EndpointController(
     private val policy: DampeningPolicy = DampeningPolicy(),
     private val held: Leadership = Leadership(),
     private val caches: ControllerCaches = ControllerCaches(),
-    private val judge: suspend (Fence) -> Unit = {},
+    private val hooks: ControllerHooks = ControllerHooks(),
 ) {
     private val beat: Duration = leadership / BEATS
     private var lastReady: Int = 0
     private var panicUntil: Instant = Instant.DISTANT_PAST
+    private var isPanicReported: Boolean = false
+    private val servicesOf: ConcurrentHashMap<String, String> = ConcurrentHashMap()
 
     suspend fun run() {
         while (true) {
@@ -69,10 +69,11 @@ internal class EndpointController(
         }
     }
 
-    suspend fun reconcile(fence: Fence) {
+    suspend fun reconcile(fence: Fence, dirty: Set<String>? = null) {
         val listed = cachedInstances() ?: instances.list().getOrNull()?.items ?: return
         val current = cachedSlices() ?: slices.list().getOrNull()?.items ?: return
-        reconcile(listed = listed, current = current, fence = fence)
+        if (dirty == null) listed.forEach(::servedBy)
+        reconcile(listed = listed, current = current, fence = fence, dirty = dirty)
     }
 
     private fun cachedInstances(): List<ControlPlaneInstance>? {
@@ -90,56 +91,50 @@ internal class EndpointController(
         listed: List<ControlPlaneInstance>,
         current: List<ControlPlaneEndpointSlice>,
         fence: Fence,
+        dirty: Set<String>? = null,
     ) {
         val now = clock.now()
         val ready = listed.count { instance -> instance.status.ready }
+        val isPanickingBefore = now < panicUntil || isPanicReported
         if (Dampening.isPanic(previousReady = lastReady, ready = ready, policy = policy)) {
             panicUntil = now + policy.panicHold
+            if (!isPanickingBefore) hooks.report(ControlPlaneEvent.PanicEntered(ready = ready, previous = lastReady))
         }
         lastReady = ready
         val isPanicking = now < panicUntil
+        if (isPanickingBefore && !isPanicking) hooks.report(ControlPlaneEvent.PanicExited)
+        isPanicReported = isPanicking
+        val planning = Planning(origin = origin, policy = policy, now = now, isPanicking = isPanicking)
         val own = current.filter { slice -> slice.origin.cell == origin.cell }
         val membersByService = listed.groupBy { instance -> instance.spec.service }
         val slicesByService = own.groupBy { slice -> slice.service }
         val services = membersByService.keys + slicesByService.keys
-        services.forEach { service ->
-            val members = membersByService[service].orEmpty()
-            val existing = slicesByService[service].orEmpty()
-            val next = Dampening.next(
-                previous = existing.flatMap { slice -> slice.endpoints },
-                instances = members,
-                now = now,
-                policy = policy,
-                isPanicking = isPanicking,
+        val due = dirty?.let { marked -> services.filter { service -> service in marked } } ?: services
+        due.forEach { service ->
+            val planned = planning.planOf(
+                service = service,
+                members = membersByService[service].orEmpty(),
+                existing = slicesByService[service].orEmpty(),
+                split = splitOf(service),
             )
-            rewrite(service = service, existing = existing, next = next, fence = fence)
+            planned.written.forEach { slice -> slices.put(resource = slice, fence = fence) }
+            planned.dropped.forEach { slice -> drop(slice, fence) }
         }
     }
 
-    private suspend fun rewrite(
-        service: String,
-        existing: List<ControlPlaneEndpointSlice>,
-        next: List<ControlPlaneSliceEndpoint>,
-        fence: Fence,
-    ) {
-        val indexed = existing.associateBy { slice -> Slicing.indexOf(slice.metadata.name) ?: NO_INDEX }
-        val size = (indexed.keys.maxOrNull() ?: NO_INDEX) + 1
-        val previous = List(size) { index -> indexed[index]?.endpoints.orEmpty().map { endpoint -> endpoint.instance } }
-        val packed = Slicing.pack(previous = previous, desired = next)
-        val split = splitOf(service)
-        packed.slices.forEachIndexed { index, endpoints ->
-            val slice = sliceOf(service = service, index = index, endpoints = endpoints, existing = indexed[index])
-            write(desired = slice.copy(split = split), existing = indexed[index], fence = fence)
+    private fun marked(change: Change<ControlPlaneInstance>, dirty: DirtyServices) {
+        when (change) {
+            is Change.Put -> dirty.mark(servedBy(change.resource))
+            is Change.Deleted -> dirty.mark(servicesOf.remove(change.name))
+            is Change.Bookmark -> Unit
+            is Change.Cancelled -> dirty.mark(null)
         }
-        val beyond = indexed.filterKeys { index -> index >= packed.slices.size || index == NO_INDEX }
-        beyond.values.forEach { slice -> drop(slice, fence) }
     }
 
-    private suspend fun write(desired: ControlPlaneEndpointSlice, existing: ControlPlaneEndpointSlice?, fence: Fence) {
-        val isEmpty = desired.endpoints.isEmpty()
-        existing?.takeIf { isEmpty }?.let { slice -> drop(slice, fence) }
-        val isChanged = existing == null || existing.endpoints != desired.endpoints || existing.split != desired.split
-        if (!isEmpty && isChanged) slices.put(resource = desired, fence = fence)
+    private fun servedBy(instance: ControlPlaneInstance): String {
+        val service = instance.spec.service
+        servicesOf[instance.metadata.name] = service
+        return service
     }
 
     private fun splitOf(service: String): ControlPlaneSplit? {
@@ -150,7 +145,13 @@ internal class EndpointController(
             .getOrNull(status.step)
             ?.zones
             ?.takeIf { isProgressing(rollout) }
-        return ControlPlaneSplit(canary = rollout.canary, weight = status.weight, zones = zones)
+        return ControlPlaneSplit(
+            canary = rollout.canary,
+            weight = status.weight,
+            zones = zones,
+            splitBy = rollout.splitBy,
+            seed = rollout.metadata.name,
+        )
     }
 
     private suspend fun drop(slice: ControlPlaneEndpointSlice, fence: Fence) {
@@ -174,18 +175,19 @@ internal class EndpointController(
 
     private suspend fun lead(session: Session, fence: Fence) {
         coroutineScope {
-            val changes = Channel<Unit>(Channel.CONFLATED)
-            val watching = launch { instances.watch(null).collect { _ -> changes.trySend(Unit) } }
+            val dirty = DirtyServices()
+            val watching = launch { instances.watch(null).collect { change -> marked(change, dirty) } }
             held.taken()
             val leading = launch {
+                var due: Set<String>? = null
                 while (true) {
-                    reconcile(fence)
-                    withTimeoutOrNull(beat) { changes.receive() }
+                    reconcile(fence, due)
+                    due = dirty.next(beat)
                 }
             }
             val judging = launch {
                 while (true) {
-                    judge(fence)
+                    hooks.judge(fence)
                     delay(beat)
                 }
             }
@@ -198,18 +200,6 @@ internal class EndpointController(
                 watching.cancel()
             }
         }
-    }
-
-    private fun sliceOf(
-        service: String,
-        index: Int,
-        endpoints: List<ControlPlaneSliceEndpoint>,
-        existing: ControlPlaneEndpointSlice?,
-    ): ControlPlaneEndpointSlice {
-        val version = existing?.run { metadata.resourceVersion }
-        val name = Slicing.nameOf(cell = origin.cell, service = service, index = index)
-        val metadata = ControlPlaneMetadata(name = name, resourceVersion = version)
-        return ControlPlaneEndpointSlice(metadata = metadata, service = service, origin = origin, endpoints = endpoints)
     }
 
     private companion object {

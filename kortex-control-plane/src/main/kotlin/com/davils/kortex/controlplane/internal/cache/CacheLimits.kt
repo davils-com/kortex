@@ -28,11 +28,13 @@ internal class CacheLimits(
     val listWait: Duration = LIST_WAIT,
     val resyncDelay: Duration = RESYNC_DELAY,
     val bookmarkInterval: Duration = BOOKMARK_INTERVAL,
+    val warmRevisions: Long = WARM_REVISIONS,
 ) {
     companion object {
         const val MAX_HISTORY: Int = 4_096
         const val SUBSCRIBER_BUFFER: Int = 256
         const val MAX_SUBSCRIBERS: Int = 20_000
+        const val WARM_REVISIONS: Long = 50_000L
 
         val LIST_WAIT: Duration = 3.seconds
         val RESYNC_DELAY: Duration = 1.seconds

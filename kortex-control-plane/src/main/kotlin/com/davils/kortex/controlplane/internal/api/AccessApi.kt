@@ -45,8 +45,12 @@ import com.davils.kortex.controlplane.internal.registry.Kinds
 import kotlinx.coroutines.flow.map
 
 internal class AccessApi(private val parts: suspend () -> Parts) : ControlPlaneAccessService {
-    override suspend fun listRoles(limit: Int?, `continue`: String?): ControlPlaneListRolesResponse = listed(
-        outcome = parts().roleDesk.list(limit, `continue`),
+    override suspend fun listRoles(
+        limit: Int?,
+        `continue`: String?,
+        minResourceVersion: Long?,
+    ): ControlPlaneListRolesResponse = listed(
+        outcome = parts().roleDesk.list(limit, `continue`, minResourceVersion),
         ok = { found ->
             ControlPlaneListRolesResponse.Ok(
                 ControlPlaneRoleList(items = found.items, resourceVersion = found.revision, `continue` = found.next),
@@ -68,8 +72,8 @@ internal class AccessApi(private val parts: suspend () -> Parts) : ControlPlaneA
         tooMany = { error -> ControlPlaneWatchRolesResponse.TooManyRequests(error, RETRY_SECONDS) },
     )
 
-    override suspend fun getRole(name: String): ControlPlaneGetRoleResponse = got(
-        outcome = parts().roleDesk.get(name),
+    override suspend fun getRole(name: String, minResourceVersion: Long?): ControlPlaneGetRoleResponse = got(
+        outcome = parts().roleDesk.get(name, minResourceVersion),
         ok = ControlPlaneGetRoleResponse::Ok,
         forbidden = ControlPlaneGetRoleResponse::Forbidden,
         notFound = ControlPlaneGetRoleResponse::NotFound,
@@ -98,22 +102,25 @@ internal class AccessApi(private val parts: suspend () -> Parts) : ControlPlaneA
         ),
     )
 
-    override suspend fun listRoleBindings(limit: Int?, `continue`: String?): ControlPlaneListRoleBindingsResponse =
-        listed(
-            outcome = parts().bindingDesk.list(limit, `continue`),
-            ok = { found ->
-                ControlPlaneListRoleBindingsResponse.Ok(
-                    ControlPlaneRoleBindingList(
-                        items = found.items,
-                        resourceVersion = found.revision,
-                        `continue` = found.next,
-                    ),
-                )
-            },
-            forbidden = ControlPlaneListRoleBindingsResponse::Forbidden,
-            gone = ControlPlaneListRoleBindingsResponse::Gone,
-            unavailable = ControlPlaneListRoleBindingsResponse::ServiceUnavailable,
-        )
+    override suspend fun listRoleBindings(
+        limit: Int?,
+        `continue`: String?,
+        minResourceVersion: Long?,
+    ): ControlPlaneListRoleBindingsResponse = listed(
+        outcome = parts().bindingDesk.list(limit, `continue`, minResourceVersion),
+        ok = { found ->
+            ControlPlaneListRoleBindingsResponse.Ok(
+                ControlPlaneRoleBindingList(
+                    items = found.items,
+                    resourceVersion = found.revision,
+                    `continue` = found.next,
+                ),
+            )
+        },
+        forbidden = ControlPlaneListRoleBindingsResponse::Forbidden,
+        gone = ControlPlaneListRoleBindingsResponse::Gone,
+        unavailable = ControlPlaneListRoleBindingsResponse::ServiceUnavailable,
+    )
 
     override suspend fun watchRoleBindings(resourceVersion: Long?): ControlPlaneWatchRoleBindingsResponse = watched(
         outcome = parts().bindingDesk.watch(resourceVersion),
@@ -126,13 +133,14 @@ internal class AccessApi(private val parts: suspend () -> Parts) : ControlPlaneA
         tooMany = { error -> ControlPlaneWatchRoleBindingsResponse.TooManyRequests(error, RETRY_SECONDS) },
     )
 
-    override suspend fun getRoleBinding(name: String): ControlPlaneGetRoleBindingResponse = got(
-        outcome = parts().bindingDesk.get(name),
-        ok = ControlPlaneGetRoleBindingResponse::Ok,
-        forbidden = ControlPlaneGetRoleBindingResponse::Forbidden,
-        notFound = ControlPlaneGetRoleBindingResponse::NotFound,
-        unavailable = ControlPlaneGetRoleBindingResponse::ServiceUnavailable,
-    )
+    override suspend fun getRoleBinding(name: String, minResourceVersion: Long?): ControlPlaneGetRoleBindingResponse =
+        got(
+            outcome = parts().bindingDesk.get(name, minResourceVersion),
+            ok = ControlPlaneGetRoleBindingResponse::Ok,
+            forbidden = ControlPlaneGetRoleBindingResponse::Forbidden,
+            notFound = ControlPlaneGetRoleBindingResponse::NotFound,
+            unavailable = ControlPlaneGetRoleBindingResponse::ServiceUnavailable,
+        )
 
     override suspend fun putRoleBinding(
         name: String,
@@ -162,22 +170,25 @@ internal class AccessApi(private val parts: suspend () -> Parts) : ControlPlaneA
         ),
     )
 
-    override suspend fun listAccessPolicies(limit: Int?, `continue`: String?): ControlPlaneListAccessPoliciesResponse =
-        listed(
-            outcome = parts().policyDesk.list(limit, `continue`),
-            ok = { found ->
-                ControlPlaneListAccessPoliciesResponse.Ok(
-                    ControlPlaneAccessPolicyList(
-                        items = found.items,
-                        resourceVersion = found.revision,
-                        `continue` = found.next,
-                    ),
-                )
-            },
-            forbidden = ControlPlaneListAccessPoliciesResponse::Forbidden,
-            gone = ControlPlaneListAccessPoliciesResponse::Gone,
-            unavailable = ControlPlaneListAccessPoliciesResponse::ServiceUnavailable,
-        )
+    override suspend fun listAccessPolicies(
+        limit: Int?,
+        `continue`: String?,
+        minResourceVersion: Long?,
+    ): ControlPlaneListAccessPoliciesResponse = listed(
+        outcome = parts().policyDesk.list(limit, `continue`, minResourceVersion),
+        ok = { found ->
+            ControlPlaneListAccessPoliciesResponse.Ok(
+                ControlPlaneAccessPolicyList(
+                    items = found.items,
+                    resourceVersion = found.revision,
+                    `continue` = found.next,
+                ),
+            )
+        },
+        forbidden = ControlPlaneListAccessPoliciesResponse::Forbidden,
+        gone = ControlPlaneListAccessPoliciesResponse::Gone,
+        unavailable = ControlPlaneListAccessPoliciesResponse::ServiceUnavailable,
+    )
 
     override suspend fun watchAccessPolicies(resourceVersion: Long?): ControlPlaneWatchAccessPoliciesResponse = watched(
         outcome = parts().policyDesk.watch(resourceVersion),
@@ -190,13 +201,14 @@ internal class AccessApi(private val parts: suspend () -> Parts) : ControlPlaneA
         tooMany = { error -> ControlPlaneWatchAccessPoliciesResponse.TooManyRequests(error, RETRY_SECONDS) },
     )
 
-    override suspend fun getAccessPolicy(name: String): ControlPlaneGetAccessPolicyResponse = got(
-        outcome = parts().policyDesk.get(name),
-        ok = ControlPlaneGetAccessPolicyResponse::Ok,
-        forbidden = ControlPlaneGetAccessPolicyResponse::Forbidden,
-        notFound = ControlPlaneGetAccessPolicyResponse::NotFound,
-        unavailable = ControlPlaneGetAccessPolicyResponse::ServiceUnavailable,
-    )
+    override suspend fun getAccessPolicy(name: String, minResourceVersion: Long?): ControlPlaneGetAccessPolicyResponse =
+        got(
+            outcome = parts().policyDesk.get(name, minResourceVersion),
+            ok = ControlPlaneGetAccessPolicyResponse::Ok,
+            forbidden = ControlPlaneGetAccessPolicyResponse::Forbidden,
+            notFound = ControlPlaneGetAccessPolicyResponse::NotFound,
+            unavailable = ControlPlaneGetAccessPolicyResponse::ServiceUnavailable,
+        )
 
     override suspend fun putAccessPolicy(
         name: String,

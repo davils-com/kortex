@@ -14,16 +14,25 @@
  * limitations under the License.
  */
 
+@file:OptIn(ExperimentalAtomicApi::class)
+
 package com.davils.kortex.controlplane.internal.federation
 
+import com.davils.kollect.core.health.Health
+import com.davils.kollect.core.health.ReasonCode
 import com.davils.kore.core.failure.attempted
 import com.davils.kore.core.outcome.getOrNull
+import com.davils.kortex.controlplane.ControlPlaneEvent
 import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSlice
 import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
 import com.davils.kortex.controlplane.api.model.ControlPlanePeering
 import com.davils.kortex.controlplane.internal.api.Parts
 import com.davils.kortex.controlplane.internal.registry.Fence
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -32,21 +41,35 @@ internal class FederationController(
     private val peers: Peers,
     private val check: BundleCheck,
     private val clock: Clock,
+    private val maxImported: Int = MAX_IMPORTED_ENDPOINTS,
 ) {
     private val heard: MutableMap<String, Instant> = mutableMapOf()
+    private val connected: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    private val ticked: AtomicReference<Instant?> = AtomicReference(null)
+
+    fun health(): Health {
+        val last = ticked.load() ?: return Health.Up
+        val isLeading = clock.now() - last < LEADING_SPAN
+        val peered = parts.peeringCache.snapshot.items.values
+            .map { peering -> peering.cell }
+        val isSilent = isLeading && !connected.containsAll(peered)
+        return Health.degraded(ReasonCode.Reported).takeIf { isSilent } ?: Health.Up
+    }
 
     suspend fun tick(fence: Fence) {
         val snapshot = parts.peeringCache.snapshot
         val peerings = snapshot.items.values
         val cells = peerings.map { peering -> peering.cell }.toSet()
         heard.keys.retainAll(cells)
+        connected.retainAll(cells)
+        var budget = maxImported
         peerings.forEach { peering ->
-            attempted {
-                exchanged(peering, fence)
-                imported(peering, fence)
-            }
+            attempted { exchanged(peering, fence) }
+            val taken = attempted { imported(peering = peering, fence = fence, budget = budget) }.getOrNull() ?: 0
+            budget = (budget - taken).coerceAtLeast(0)
         }
         if (snapshot.isSynced) attempted { forgotten(cells, fence) }
+        ticked.store(clock.now())
     }
 
     private suspend fun forgotten(cells: Set<String>, fence: Fence) {
@@ -69,19 +92,51 @@ internal class FederationController(
         val held = parts.trustBundles.get(peering.cell)
         val stored = held.getOrNull()?.resource
         val version = stored?.run { metadata.resourceVersion }
-        val bundle = offered.copy(metadata = ControlPlaneMetadata(name = peering.cell, resourceVersion = version))
+        val metadata = ControlPlaneMetadata(name = peering.cell, resourceVersion = version)
+        val bundle = offered.copy(metadata = metadata, cell = peering.cell, region = peering.region)
         if (check.isAccepted(bundle = bundle, stored = stored)) parts.trustBundles.put(resource = bundle, fence = fence)
     }
 
-    private suspend fun imported(peering: ControlPlanePeering, fence: Fence) {
+    private suspend fun imported(peering: ControlPlanePeering, fence: Fence, budget: Int): Int {
         val listing = parts.endpointSlices.list()
-        val local = listing.getOrNull() ?: return
-        val held = local.items.filter { slice -> slice.origin.cell == peering.cell }
+        val local = listing.getOrNull()?.items ?: return 0
+        val held = local.filter { slice -> slice.origin.cell == peering.cell }
         val now = clock.now()
         val offered = peers.slicesOf(peering)?.filter { slice -> isImported(peering, slice) }
-        if (offered == null) return aged(peering = peering, held = held, now = now, fence = fence)
-        replaced(held = held, wanted = offered, fence = fence)
-        heard[peering.cell] = now
+        val accepted = offered?.let { found -> withinBudget(found, budget) }
+        return accepted?.let { kept -> connectedTo(peering = peering, held = held, kept = kept, fence = fence) }
+            ?: lost(peering = peering, held = held, now = now, fence = fence)
+    }
+
+    private fun withinBudget(offered: List<ControlPlaneEndpointSlice>, budget: Int): List<ControlPlaneEndpointSlice> {
+        var left = budget
+        return offered.takeWhile { slice ->
+            left -= slice.endpoints.size
+            left >= 0
+        }
+    }
+
+    private suspend fun connectedTo(
+        peering: ControlPlanePeering,
+        held: List<ControlPlaneEndpointSlice>,
+        kept: List<ControlPlaneEndpointSlice>,
+        fence: Fence,
+    ): Int {
+        replaced(held = held, wanted = kept, fence = fence)
+        heard[peering.cell] = clock.now()
+        if (connected.add(peering.cell)) parts.report(ControlPlaneEvent.PeerConnected(peering.cell))
+        return kept.sumOf { slice -> slice.endpoints.size }
+    }
+
+    private suspend fun lost(
+        peering: ControlPlanePeering,
+        held: List<ControlPlaneEndpointSlice>,
+        now: Instant,
+        fence: Fence,
+    ): Int {
+        if (connected.remove(peering.cell)) parts.report(ControlPlaneEvent.PeerLost(peering.cell))
+        aged(peering = peering, held = held, now = now, fence = fence)
+        return held.sumOf { slice -> slice.endpoints.size }
     }
 
     private fun isImported(peering: ControlPlanePeering, slice: ControlPlaneEndpointSlice): Boolean {
@@ -134,5 +189,7 @@ internal class FederationController(
     private companion object {
         private const val DEFAULT_TTL_SECONDS: Int = 300
         private const val MAX_SLICE_ENDPOINTS: Int = 1024
+        private const val MAX_IMPORTED_ENDPOINTS: Int = 100_000
+        private val LEADING_SPAN = 1.minutes
     }
 }

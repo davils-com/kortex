@@ -44,8 +44,12 @@ import kotlin.time.Duration.Companion.seconds
 import com.davils.kortex.controlplane.internal.staged.isProgressing as isStaging
 
 internal class InstancesApi(private val parts: suspend () -> Parts) : ControlPlaneInstancesService {
-    override suspend fun listInstances(limit: Int?, `continue`: String?): ControlPlaneListInstancesResponse = listed(
-        outcome = parts().instanceDesk.list(limit, `continue`),
+    override suspend fun listInstances(
+        limit: Int?,
+        `continue`: String?,
+        minResourceVersion: Long?,
+    ): ControlPlaneListInstancesResponse = listed(
+        outcome = parts().instanceDesk.list(limit, `continue`, minResourceVersion),
         ok = { found ->
             ControlPlaneListInstancesResponse.Ok(
                 ControlPlaneInstanceList(
@@ -71,7 +75,7 @@ internal class InstancesApi(private val parts: suspend () -> Parts) : ControlPla
         tooMany = { error -> ControlPlaneWatchInstancesResponse.TooManyRequests(error, RETRY_SECONDS) },
     )
 
-    override suspend fun getInstance(name: String): ControlPlaneGetInstanceResponse = got(
+    override suspend fun getInstance(name: String, minResourceVersion: Long?): ControlPlaneGetInstanceResponse = got(
         outcome = owned(name = name, verb = ControlPlaneVerb.GET) { stored -> Outcome.Success(stored.resource) },
         ok = ControlPlaneGetInstanceResponse::Ok,
         forbidden = ControlPlaneGetInstanceResponse::Forbidden,
@@ -110,7 +114,7 @@ internal class InstancesApi(private val parts: suspend () -> Parts) : ControlPla
         name: String,
         body: ControlPlaneSignals?,
     ): ControlPlaneHeartbeatInstanceResponse = got(
-        outcome = owned(name = name, verb = ControlPlaneVerb.PUT, isMissingShown = true) { stored ->
+        outcome = owned(name = name, verb = ControlPlaneVerb.PUT, isMissingShown = true, isCached = true) { stored ->
             val kept = renewed(stored)
             body?.let { signals -> sampled(stored, signals) }
             kept
@@ -125,10 +129,11 @@ internal class InstancesApi(private val parts: suspend () -> Parts) : ControlPla
         val found = parts()
         val service = stored.resource.spec.service
         val rollouts = found.rolloutCache.snapshot.items.values
-        val isRolling = rollouts.any { rollout -> rollout.service == service && isProgressing(rollout) }
+        val rolling = rollouts.firstOrNull { rollout -> rollout.service == service && isProgressing(rollout) }
+        val isReporting = rolling?.let { rollout -> found.sampling.isSampled(stored.resource, rollout.metadata.name) }
         val configs = found.configCache.snapshot.items.values
         val isStaging = configs.any { config -> config.service == service && isStaging(config) }
-        if (isRolling || isStaging) {
+        if (isReporting == true || isStaging) {
             found.signals.put(
                 instance = stored.resource.metadata.name,
                 lease = stored.lease,
@@ -185,12 +190,15 @@ internal class InstancesApi(private val parts: suspend () -> Parts) : ControlPla
         name: String,
         verb: ControlPlaneVerb,
         isMissingShown: Boolean = false,
+        isCached: Boolean = false,
         block: suspend (Stored<ControlPlaneInstance>) -> Outcome<R, ControlPlaneFailure>,
     ): Outcome<R, ControlPlaneFailure> {
         val found = parts()
         val caller = found.authorizer.callerOf(currentPrincipal()?.id)
         val isGranted = found.authorizer.allows(caller, ControlPlaneKind.INSTANCES, verb)
-        return when (val read = found.instances.get(name)) {
+        val cached = found.instanceCache.storedOf(name)?.takeIf { isCached }
+        val read = cached?.let { stored -> Outcome.Success(stored) } ?: found.instances.get(name)
+        return when (read) {
             is Outcome.Success -> {
                 val isOwner = caller?.service == read.value.resource.spec.service
                 permitted(isGranted || isOwner) { block(read.value) }

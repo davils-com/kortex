@@ -40,22 +40,25 @@ import com.davils.kortex.controlplane.internal.registry.Kinds
 import kotlinx.coroutines.flow.map
 
 internal class FederationApi(private val parts: suspend () -> Parts) : ControlPlaneFederationService {
-    override suspend fun listTrustBundles(limit: Int?, `continue`: String?): ControlPlaneListTrustBundlesResponse =
-        listed(
-            outcome = parts().bundleDesk.list(limit, `continue`),
-            ok = { found ->
-                ControlPlaneListTrustBundlesResponse.Ok(
-                    ControlPlaneTrustBundleList(
-                        items = found.items,
-                        resourceVersion = found.revision,
-                        `continue` = found.next,
-                    ),
-                )
-            },
-            forbidden = ControlPlaneListTrustBundlesResponse::Forbidden,
-            gone = ControlPlaneListTrustBundlesResponse::Gone,
-            unavailable = ControlPlaneListTrustBundlesResponse::ServiceUnavailable,
-        )
+    override suspend fun listTrustBundles(
+        limit: Int?,
+        `continue`: String?,
+        minResourceVersion: Long?,
+    ): ControlPlaneListTrustBundlesResponse = listed(
+        outcome = parts().bundleDesk.list(limit, `continue`, minResourceVersion),
+        ok = { found ->
+            ControlPlaneListTrustBundlesResponse.Ok(
+                ControlPlaneTrustBundleList(
+                    items = found.items,
+                    resourceVersion = found.revision,
+                    `continue` = found.next,
+                ),
+            )
+        },
+        forbidden = ControlPlaneListTrustBundlesResponse::Forbidden,
+        gone = ControlPlaneListTrustBundlesResponse::Gone,
+        unavailable = ControlPlaneListTrustBundlesResponse::ServiceUnavailable,
+    )
 
     override suspend fun watchTrustBundles(resourceVersion: Long?): ControlPlaneWatchTrustBundlesResponse = watched(
         outcome = parts().bundleDesk.watch(resourceVersion),
@@ -68,13 +71,14 @@ internal class FederationApi(private val parts: suspend () -> Parts) : ControlPl
         tooMany = { error -> ControlPlaneWatchTrustBundlesResponse.TooManyRequests(error, RETRY_SECONDS) },
     )
 
-    override suspend fun getTrustBundle(name: String): ControlPlaneGetTrustBundleResponse = got(
-        outcome = parts().bundleDesk.get(name),
-        ok = ControlPlaneGetTrustBundleResponse::Ok,
-        forbidden = ControlPlaneGetTrustBundleResponse::Forbidden,
-        notFound = ControlPlaneGetTrustBundleResponse::NotFound,
-        unavailable = ControlPlaneGetTrustBundleResponse::ServiceUnavailable,
-    )
+    override suspend fun getTrustBundle(name: String, minResourceVersion: Long?): ControlPlaneGetTrustBundleResponse =
+        got(
+            outcome = parts().bundleDesk.get(name, minResourceVersion),
+            ok = ControlPlaneGetTrustBundleResponse::Ok,
+            forbidden = ControlPlaneGetTrustBundleResponse::Forbidden,
+            notFound = ControlPlaneGetTrustBundleResponse::NotFound,
+            unavailable = ControlPlaneGetTrustBundleResponse::ServiceUnavailable,
+        )
 
     override suspend fun putTrustBundle(
         name: String,
@@ -118,8 +122,12 @@ internal class FederationApi(private val parts: suspend () -> Parts) : ControlPl
         return refused.takeUnless { isAccepted } ?: found.bundleDesk.put(name, body)
     }
 
-    override suspend fun listPeerings(limit: Int?, `continue`: String?): ControlPlaneListPeeringsResponse = listed(
-        outcome = parts().peeringDesk.list(limit, `continue`),
+    override suspend fun listPeerings(
+        limit: Int?,
+        `continue`: String?,
+        minResourceVersion: Long?,
+    ): ControlPlaneListPeeringsResponse = listed(
+        outcome = parts().peeringDesk.list(limit, `continue`, minResourceVersion),
         ok = { found ->
             ControlPlaneListPeeringsResponse.Ok(
                 ControlPlanePeeringList(items = found.items, resourceVersion = found.revision, `continue` = found.next),
@@ -141,8 +149,8 @@ internal class FederationApi(private val parts: suspend () -> Parts) : ControlPl
         tooMany = { error -> ControlPlaneWatchPeeringsResponse.TooManyRequests(error, RETRY_SECONDS) },
     )
 
-    override suspend fun getPeering(name: String): ControlPlaneGetPeeringResponse = got(
-        outcome = parts().peeringDesk.get(name),
+    override suspend fun getPeering(name: String, minResourceVersion: Long?): ControlPlaneGetPeeringResponse = got(
+        outcome = parts().peeringDesk.get(name, minResourceVersion),
         ok = ControlPlaneGetPeeringResponse::Ok,
         forbidden = ControlPlaneGetPeeringResponse::Forbidden,
         notFound = ControlPlaneGetPeeringResponse::NotFound,

@@ -42,8 +42,12 @@ import com.davils.kortex.controlplane.internal.rollout.startOf
 import kotlinx.coroutines.flow.map
 
 internal class RolloutsApi(private val parts: suspend () -> Parts) : ControlPlaneRolloutsService {
-    override suspend fun listRollouts(limit: Int?, `continue`: String?): ControlPlaneListRolloutsResponse = listed(
-        outcome = parts().rolloutDesk.list(limit, `continue`),
+    override suspend fun listRollouts(
+        limit: Int?,
+        `continue`: String?,
+        minResourceVersion: Long?,
+    ): ControlPlaneListRolloutsResponse = listed(
+        outcome = parts().rolloutDesk.list(limit, `continue`, minResourceVersion),
         ok = { found ->
             ControlPlaneListRolloutsResponse.Ok(
                 ControlPlaneRolloutList(items = found.items, resourceVersion = found.revision, `continue` = found.next),
@@ -65,8 +69,8 @@ internal class RolloutsApi(private val parts: suspend () -> Parts) : ControlPlan
         tooMany = { error -> ControlPlaneWatchRolloutsResponse.TooManyRequests(error, RETRY_SECONDS) },
     )
 
-    override suspend fun getRollout(name: String): ControlPlaneGetRolloutResponse = got(
-        outcome = parts().rolloutDesk.get(name),
+    override suspend fun getRollout(name: String, minResourceVersion: Long?): ControlPlaneGetRolloutResponse = got(
+        outcome = parts().rolloutDesk.get(name, minResourceVersion),
         ok = ControlPlaneGetRolloutResponse::Ok,
         forbidden = ControlPlaneGetRolloutResponse::Forbidden,
         notFound = ControlPlaneGetRolloutResponse::NotFound,

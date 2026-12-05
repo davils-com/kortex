@@ -16,6 +16,7 @@
 
 package com.davils.kortex.controlplane.fixture
 
+import com.davils.kortex.controlplane.ControlPlaneEvent
 import com.davils.kortex.controlplane.internal.api.Parts
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
@@ -24,7 +25,10 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-internal suspend fun withCaches(block: suspend CoroutineScope.(Parts) -> Unit) = withEtcdParts { parts, _, _ ->
+internal suspend fun withCaches(
+    report: (ControlPlaneEvent) -> Unit = {},
+    block: suspend CoroutineScope.(Parts) -> Unit,
+) = withEtcdParts(report) { parts, _, _ ->
     coroutineScope {
         val running = parts.caches.map { cache -> launch { cache.run() } }
         try {

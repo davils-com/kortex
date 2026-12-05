@@ -53,12 +53,14 @@ import com.davils.kortex.controlplane.fixture.ORDERS_ID
 import com.davils.kortex.controlplane.fixture.PAYMENTS
 import com.davils.kortex.controlplane.fixture.PAYMENTS_ID
 import com.davils.kortex.controlplane.fixture.SECOND
+import com.davils.kortex.controlplane.fixture.awaitThat
 import com.davils.kortex.controlplane.fixture.bindingOf
 import com.davils.kortex.controlplane.fixture.instanceOf
 import com.davils.kortex.controlplane.fixture.policyOf
 import com.davils.kortex.controlplane.fixture.roleOf
 import com.davils.kortex.controlplane.fixture.withCaches
 import com.davils.kortex.controlplane.fixture.withParts
+import com.davils.kortex.fixture.etcd.BrokenEtcd
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -81,6 +83,20 @@ class ApiTest : FunSpec({
     timeout = SPEC_TIMEOUT
 
     context("the instances") {
+        test("are renewed with one call of etcd and nothing else once the cache holds them") {
+            withCaches { parts ->
+                val api = InstancesApi { parts }
+                asOrders { api.putInstance(FIRST, instanceOf(FIRST)) }
+                    .shouldBeInstanceOf<ControlPlanePutInstanceResponse.Ok>()
+                awaitThat { parts.instanceCache.storedOf(FIRST)?.lease != null }
+                val counted = parts.client as BrokenEtcd
+                counted.forgetCalls()
+                asOrders { api.heartbeatInstance(FIRST, null) }
+                    .shouldBeInstanceOf<ControlPlaneHeartbeatInstanceResponse.NoContent>()
+                counted.calls shouldBe mapOf("keepAlive" to 1)
+            }
+        }
+
         test("are written, renewed and removed by their own service and refused to every other one") {
             withParts { parts, broken ->
                 val api = InstancesApi { parts }
@@ -93,6 +109,7 @@ class ApiTest : FunSpec({
                 val written = asOrders {
                     api.getInstance(
                         FIRST,
+                        null,
                     )
                 }.shouldBeInstanceOf<ControlPlaneGetInstanceResponse.Ok>().body
                 val accepted = asOrders { api.putInstance(FIRST, written) }
@@ -117,9 +134,24 @@ class ApiTest : FunSpec({
                     .shouldBeInstanceOf<ControlPlanePutInstanceResponse.Forbidden>()
                 asOrders { api.putInstance(PAYMENTS, instanceOf(PAYMENTS, service = PAYMENTS)) }
                     .shouldBeInstanceOf<ControlPlanePutInstanceResponse.Forbidden>()
-                asPayments { api.getInstance(FIRST) }.shouldBeInstanceOf<ControlPlaneGetInstanceResponse.Forbidden>()
-                asPayments { api.getInstance(SECOND) }.shouldBeInstanceOf<ControlPlaneGetInstanceResponse.Forbidden>()
-                asOperator { api.getInstance(SECOND) }.shouldBeInstanceOf<ControlPlaneGetInstanceResponse.NotFound>()
+                asPayments {
+                    api.getInstance(
+                        FIRST,
+                        null,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneGetInstanceResponse.Forbidden>()
+                asPayments {
+                    api.getInstance(
+                        SECOND,
+                        null,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneGetInstanceResponse.Forbidden>()
+                asOperator {
+                    api.getInstance(
+                        SECOND,
+                        null,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneGetInstanceResponse.NotFound>()
                 asOrders {
                     api.heartbeatInstance(
                         FIRST,
@@ -136,9 +168,10 @@ class ApiTest : FunSpec({
                     api.listInstances(
                         null,
                         null,
+                        null,
                     )
                 }.shouldBeInstanceOf<ControlPlaneListInstancesResponse.Forbidden>()
-                val listed1 = asOperator { api.listInstances(null, null) }
+                val listed1 = asOperator { api.listInstances(null, null, null) }
                     .shouldBeInstanceOf<ControlPlaneListInstancesResponse.Ok>()
                 listed1.body.items.size shouldBe 1
                 asOrders { api.watchInstances(null) }.shouldBeInstanceOf<ControlPlaneWatchInstancesResponse.Forbidden>()
@@ -175,11 +208,12 @@ class ApiTest : FunSpec({
                     )
                 }.shouldBeInstanceOf<ControlPlaneHeartbeatInstanceResponse.ServiceUnavailable>()
                 broken.failing = setOf("range")
-                asOperator { api.listInstances(null, null) }
+                asOperator { api.listInstances(null, null, null) }
                     .shouldBeInstanceOf<ControlPlaneListInstancesResponse.ServiceUnavailable>()
                 asOperator {
                     api.getInstance(
                         FIRST,
+                        null,
                     )
                 }.shouldBeInstanceOf<ControlPlaneGetInstanceResponse.ServiceUnavailable>()
                 broken.failing = emptySet()
@@ -209,7 +243,12 @@ class ApiTest : FunSpec({
                 }.shouldBeInstanceOf<ControlPlaneDeleteInstanceResponse.NotFound>()
                 asOrders { api.heartbeatInstance(FIRST, null) }
                     .shouldBeInstanceOf<ControlPlaneHeartbeatInstanceResponse.NotFound>()
-                asOrders { api.getInstance(FIRST) }.shouldBeInstanceOf<ControlPlaneGetInstanceResponse.Forbidden>()
+                asOrders {
+                    api.getInstance(
+                        FIRST,
+                        null,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneGetInstanceResponse.Forbidden>()
                 api.heartbeatInstance(FIRST, null).shouldBeInstanceOf<ControlPlaneHeartbeatInstanceResponse.Forbidden>()
                 val checked2 = parts.instances
                     .put(
@@ -231,6 +270,7 @@ class ApiTest : FunSpec({
                 val kept = asOrders {
                     api.getInstance(
                         SECOND,
+                        null,
                     )
                 }.shouldBeInstanceOf<ControlPlaneGetInstanceResponse.Ok>().body
                 asOrders { api.putInstance(SECOND, kept) }.shouldBeInstanceOf<ControlPlanePutInstanceResponse.Ok>()
@@ -240,8 +280,8 @@ class ApiTest : FunSpec({
                         instanceOf(FIRST),
                     )
                 checked1.shouldBeInstanceOf<ControlPlanePutInstanceResponse.Forbidden>()
-                api.getInstance(SECOND).shouldBeInstanceOf<ControlPlaneGetInstanceResponse.Forbidden>()
-                api.getInstance(FIRST).shouldBeInstanceOf<ControlPlaneGetInstanceResponse.Forbidden>()
+                api.getInstance(SECOND, null).shouldBeInstanceOf<ControlPlaneGetInstanceResponse.Forbidden>()
+                api.getInstance(FIRST, null).shouldBeInstanceOf<ControlPlaneGetInstanceResponse.Forbidden>()
                 val read = parts.client.kv.get("/".encodeToByteString())
                 val current = read.header.revision
                 parts.client.kv.compact(current)
@@ -266,10 +306,11 @@ class ApiTest : FunSpec({
         test("are read by every service of the trust domain and by nobody else") {
             withParts { parts, broken ->
                 val api = EndpointsApi { parts }
-                val anonymous = api.listEndpointSlices(limit = null, `continue` = null)
+                val anonymous = api.listEndpointSlices(limit = null, `continue` = null, null)
                 anonymous.shouldBeInstanceOf<ControlPlaneListEndpointSlicesResponse.Forbidden>()
                 asOrders {
                     api.listEndpointSlices(
+                        null,
                         null,
                         null,
                     )
@@ -277,6 +318,7 @@ class ApiTest : FunSpec({
                 asOrders {
                     api.getEndpointSlice(
                         PAYMENTS,
+                        null,
                     )
                 }.shouldBeInstanceOf<ControlPlaneGetEndpointSliceResponse.NotFound>()
                 asOrders {
@@ -287,7 +329,7 @@ class ApiTest : FunSpec({
                 withPrincipal(principal("spiffe://foreign.test/service/orders")) { api.watchEndpointSlices(null) }
                     .shouldBeInstanceOf<ControlPlaneWatchEndpointSlicesResponse.Forbidden>()
                 broken.isBroken = true
-                asOrders { api.listEndpointSlices(null, null) }
+                asOrders { api.listEndpointSlices(null, null, null) }
                     .shouldBeInstanceOf<ControlPlaneListEndpointSlicesResponse.ServiceUnavailable>()
             }
         }
@@ -302,7 +344,13 @@ class ApiTest : FunSpec({
                 asOperator { api.putRole(OBSERVER, role) }.shouldBeInstanceOf<ControlPlanePutRoleResponse.Ok>()
                 asOperator { api.putRole(OBSERVER, role) }.shouldBeInstanceOf<ControlPlanePutRoleResponse.Conflict>()
                 asOperator { api.putRole("other", role) }.shouldBeInstanceOf<ControlPlanePutRoleResponse.BadRequest>()
-                asOrders { api.listRoles(null, null) }.shouldBeInstanceOf<ControlPlaneListRolesResponse.Forbidden>()
+                asOrders {
+                    api.listRoles(
+                        null,
+                        null,
+                        null,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneListRolesResponse.Forbidden>()
                 val binding = bindingOf(name = OBSERVER, role = OBSERVER, subject = ORDERS_ID)
                 asOperator {
                     api.putRoleBinding(
@@ -314,19 +362,26 @@ class ApiTest : FunSpec({
                     api.listRoles(
                         null,
                         null,
+                        null,
                     )
                 }.shouldBeInstanceOf<ControlPlaneListRolesResponse.Ok>()
                 listed2.body.items.size shouldBe 1
-                asOrders { api.getRole(OBSERVER) }.shouldBeInstanceOf<ControlPlaneGetRoleResponse.Forbidden>()
-                asOperator { api.getRole(OBSERVER) }.shouldBeInstanceOf<ControlPlaneGetRoleResponse.Ok>()
+                asOrders { api.getRole(OBSERVER, null) }.shouldBeInstanceOf<ControlPlaneGetRoleResponse.Forbidden>()
+                asOperator { api.getRole(OBSERVER, null) }.shouldBeInstanceOf<ControlPlaneGetRoleResponse.Ok>()
                 asOperator { api.watchRoles(null) }.shouldBeInstanceOf<ControlPlaneWatchRolesResponse.Ok>()
                 asOperator {
                     api.listRoleBindings(
                         null,
                         null,
+                        null,
                     )
                 }.shouldBeInstanceOf<ControlPlaneListRoleBindingsResponse.Ok>()
-                asOperator { api.getRoleBinding(OBSERVER) }.shouldBeInstanceOf<ControlPlaneGetRoleBindingResponse.Ok>()
+                asOperator {
+                    api.getRoleBinding(
+                        OBSERVER,
+                        null,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneGetRoleBindingResponse.Ok>()
                 asOperator {
                     api.watchRoleBindings(
                         null,
@@ -343,11 +398,13 @@ class ApiTest : FunSpec({
                     api.listAccessPolicies(
                         null,
                         null,
+                        null,
                     )
                 }.shouldBeInstanceOf<ControlPlaneListAccessPoliciesResponse.Ok>()
                 asPayments {
                     api.getAccessPolicy(
                         OBSERVER,
+                        null,
                     )
                 }.shouldBeInstanceOf<ControlPlaneGetAccessPolicyResponse.Ok>()
                 asPayments {
@@ -393,17 +450,36 @@ class ApiTest : FunSpec({
                         bindingOf(name = WRITER, role = WRITER, subject = ORDERS_ID),
                     )
                 }
-                asOrders { api.listRoles(null, null) }.shouldBeInstanceOf<ControlPlaneListRolesResponse.Forbidden>()
+                asOrders {
+                    api.listRoles(
+                        null,
+                        null,
+                        null,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneListRolesResponse.Forbidden>()
                 asOrders {
                     api.listRoleBindings(
+                        null,
                         null,
                         null,
                     )
                 }.shouldBeInstanceOf<ControlPlaneListRoleBindingsResponse.Forbidden>()
                 broken.rangesBeforeFailure = 1
-                asOrders { api.listRoles(null, null) }.shouldBeInstanceOf<ControlPlaneListRolesResponse.Forbidden>()
+                asOrders {
+                    api.listRoles(
+                        null,
+                        null,
+                        null,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneListRolesResponse.Forbidden>()
                 broken.rangesBeforeFailure = 0
-                asOrders { api.listRoles(null, null) }.shouldBeInstanceOf<ControlPlaneListRolesResponse.Forbidden>()
+                asOrders {
+                    api.listRoles(
+                        null,
+                        null,
+                        null,
+                    )
+                }.shouldBeInstanceOf<ControlPlaneListRolesResponse.Forbidden>()
                 broken.rangesBeforeFailure = Int.MAX_VALUE
                 val callers = listOf(
                     "spiffe://kortex.test/agent/a",
@@ -421,16 +497,17 @@ class ApiTest : FunSpec({
                     api.putInstance(FIRST, instanceOf(FIRST))
                     api.putInstance(SECOND, instanceOf(SECOND))
                 }
-                val first = asOperator { api.listInstances(1, null) }
+                val first = asOperator { api.listInstances(1, null, null) }
                 val firstPage = first.shouldBeInstanceOf<ControlPlaneListInstancesResponse.Ok>().body
                 firstPage.items.map { instance -> instance.metadata.name } shouldBe listOf(FIRST)
                 val token = checkNotNull(firstPage.`continue`)
-                val second = asOperator { api.listInstances(1, token) }
+                val second = asOperator { api.listInstances(1, token, null) }
                 second.shouldBeInstanceOf<ControlPlaneListInstancesResponse.Ok>().body.`continue` shouldBe null
                 asOperator {
                     api.listInstances(
                         1,
                         "expired",
+                        null,
                     )
                 }.shouldBeInstanceOf<ControlPlaneListInstancesResponse.Gone>()
                 repeat(Watchers.MAX_PER_CALLER) { _ ->

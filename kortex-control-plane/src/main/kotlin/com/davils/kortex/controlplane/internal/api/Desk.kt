@@ -33,6 +33,7 @@ import com.davils.kortex.controlplane.internal.registry.RegistryLimits
 import com.davils.kortex.controlplane.internal.registry.Resources
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.sync.Semaphore
 import kotlin.time.TimeSource
 
 internal class Desk<T>(
@@ -43,11 +44,17 @@ internal class Desk<T>(
     private val maxListed: Int = RegistryLimits.MAX_LISTED,
     private val watchers: Watchers = Watchers(),
     timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
+    private val fallbacks: Semaphore = Semaphore(FALLBACKS),
 ) {
     private val pages: Pages<T> = Pages(nameOf = kind.nameOf, timeSource = timeSource)
 
-    suspend fun list(limit: Int? = null, token: String? = null): Outcome<Listed<T>, ControlPlaneFailure> =
-        guarded(ControlPlaneVerb.LIST) { _ -> pagedOf(limit, token) }
+    suspend fun list(
+        limit: Int? = null,
+        token: String? = null,
+        minVersion: Long? = null,
+    ): Outcome<Listed<T>, ControlPlaneFailure> = guarded(
+        ControlPlaneVerb.LIST,
+    ) { _ -> pagedOf(limit, token, minVersion) }
 
     suspend fun watch(after: Long?): Outcome<Flow<Change<T>>, ControlPlaneFailure> =
         guarded(ControlPlaneVerb.WATCH) { known ->
@@ -58,18 +65,39 @@ internal class Desk<T>(
             Outcome.Success(held).takeIf { isAdmitted } ?: Outcome.Failure(ControlPlaneFailure.Exhausted)
         }
 
-    private suspend fun pagedOf(limit: Int?, token: String?): Outcome<Listed<T>, ControlPlaneFailure> {
-        if (token == null) return firstPage(limit)
+    private suspend fun pagedOf(
+        limit: Int?,
+        token: String?,
+        minVersion: Long?,
+    ): Outcome<Listed<T>, ControlPlaneFailure> {
+        if (token == null) return firstPage(limit, minVersion)
         return pages.next(token, limit)
     }
 
-    private suspend fun firstPage(limit: Int?): Outcome<Listed<T>, ControlPlaneFailure> {
-        val whole = cached(limit) ?: resources.list()
+    private suspend fun firstPage(limit: Int?, minVersion: Long?): Outcome<Listed<T>, ControlPlaneFailure> {
+        val whole = cached(limit, minVersion) ?: fallback()
         return whole.map { listed -> pages.first(listed, limit) }
     }
 
-    suspend fun get(name: String): Outcome<T, ControlPlaneFailure> =
-        guarded(ControlPlaneVerb.GET) { resources.get(name).map { stored -> stored.resource } }
+    private suspend fun fallback(): Outcome<Listed<T>, ControlPlaneFailure> {
+        if (!fallbacks.tryAcquire()) return Outcome.Failure(ControlPlaneFailure.Unavailable)
+        return try {
+            resources.list()
+        } finally {
+            fallbacks.release()
+        }
+    }
+
+    suspend fun get(name: String, minVersion: Long? = null): Outcome<T, ControlPlaneFailure> =
+        guarded(ControlPlaneVerb.GET) {
+            cachedOf(name, minVersion) ?: resources.get(name).map { stored -> stored.resource }
+        }
+
+    private suspend fun cachedOf(name: String, minVersion: Long?): Outcome<T, ControlPlaneFailure>? {
+        val snapshot = minVersion?.let { revision -> cache.reached(revision) } ?: return null
+        val found = snapshot.items[name]
+        return found?.let { resource -> Outcome.Success(resource) } ?: Outcome.Failure(ControlPlaneFailure.Missing)
+    }
 
     suspend fun put(name: String, resource: T): Outcome<T, ControlPlaneFailure> = guarded(ControlPlaneVerb.PUT) {
         val isNamed = kind.nameOf(resource) == name
@@ -97,8 +125,8 @@ internal class Desk<T>(
         Outcome.Failure(ControlPlaneFailure.Conflict).takeIf { isKept } ?: resources.delete(name, version)
     }
 
-    private suspend fun cached(limit: Int?): Outcome<Listed<T>, ControlPlaneFailure>? {
-        val revision = resources.revision().getOrNull() ?: return null
+    private suspend fun cached(limit: Int?, minVersion: Long?): Outcome<Listed<T>, ControlPlaneFailure>? {
+        val revision = minVersion ?: resources.revision().getOrNull() ?: return null
         return cache.reached(revision)?.let { snapshot -> listedOf(snapshot, limit) }
     }
 
@@ -116,5 +144,9 @@ internal class Desk<T>(
         val caller = authorizer.callerOf(currentPrincipal()?.id)
         val allowed = caller?.takeIf { found -> authorizer.allows(found, kind.name, verb) }
         return allowed?.let { found -> block(found) } ?: Outcome.Failure(ControlPlaneFailure.Denied)
+    }
+
+    private companion object {
+        private const val FALLBACKS: Int = 4
     }
 }

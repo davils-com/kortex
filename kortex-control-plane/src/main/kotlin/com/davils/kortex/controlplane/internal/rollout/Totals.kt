@@ -27,12 +27,18 @@ internal class Totals(
     val rate: Double get() = errors.toDouble() / requests.coerceAtLeast(1L)
 
     fun latencyAt(percentile: Double): Double? {
-        val total = latencies.sum()
-        val isMeasurable = total > 0L && bounds.isNotEmpty() && latencies.size == bounds.size + 1
+        val counts = latencies.map(Long::toDouble)
+        val total = counts.sum()
+        val isMeasurable = total > 0.0 && bounds.isNotEmpty() && latencies.size == bounds.size + 1
         if (!isMeasurable) return null
         val rank = percentile * total
-        val cumulative = listOf(0L) + latencies.runningReduce(Long::plus)
-        val index = cumulative.drop(1).indexOfFirst { reached -> reached >= rank }
+        val cumulative = listOf(0.0) + counts.runningReduce(Double::plus)
+        val ends = cumulative.drop(1)
+        val index = ends.indexOfFirst { reached -> reached >= rank }.coerceAtLeast(0)
+        return interpolated(index = index, rank = rank, cumulative = cumulative)
+    }
+
+    private fun interpolated(index: Int, rank: Double, cumulative: List<Double>): Double {
         val edges = listOf(0.0) + bounds + bounds.last()
         val lower = edges[index]
         val upper = edges[index + 1]
@@ -43,10 +49,10 @@ internal class Totals(
     operator fun plus(other: Totals): Totals {
         val isEmpty = latencies.isEmpty()
         val isSame = other.bounds == bounds
-        val summed = latencies.zip(other.latencies) { mine, theirs -> mine + theirs }.takeIf { isSame }
+        val summed = latencies.zip(other.latencies, ::saturated).takeIf { isSame }
         return Totals(
-            requests = requests + other.requests,
-            errors = errors + other.errors,
+            requests = saturated(first = requests, second = other.requests),
+            errors = saturated(first = errors, second = other.errors),
             bounds = other.bounds.takeIf { isEmpty } ?: bounds.takeIf { isSame }.orEmpty(),
             latencies = other.latencies.takeIf { isEmpty } ?: summed.orEmpty(),
         )
@@ -71,4 +77,10 @@ internal fun deltaOf(current: ControlPlaneSignals?, before: ControlPlaneSignals?
         bounds = now.latencyBounds.orEmpty(),
         latencies = latencies.takeIf { isComparable } ?: latest,
     )
+}
+
+private fun saturated(first: Long, second: Long): Long {
+    val sum = first + second
+    val isOverflown = first > 0L && second > 0L && sum < 0L
+    return Long.MAX_VALUE.takeIf { isOverflown } ?: sum
 }

@@ -34,6 +34,7 @@ import kotlin.time.Duration
 
 private const val RANGE: String = "must lie within the range of the control plane"
 private const val LABEL: String = "must be labels of the domain name system, at most 64 zones"
+private const val ROOTS: String = "must name at most ${ControlPlaneBuilder.MAX_FEDERATION_ROOTS} certificates"
 
 /**
  * The section `control-plane` of the configuration of a service: the trust domain of the mesh, the time to live of
@@ -56,6 +57,8 @@ private const val LABEL: String = "must be labels of the domain name system, at 
  * @property cell the cell this control plane governs.
  * @property region the region of the cell.
  * @param zoneNames the zones of the cell, written as `zones`.
+ * @property federationRoots the names of the certificates of the offline roots of the federation of this cell, read
+ *   through the materials; none leaves the cell without a federation.
  * @since 1.0.0
  */
 @Serializable
@@ -71,6 +74,7 @@ public class ControlPlaneModel(
     public val region: String = DEFAULT_PLACE,
     @SerialName("zones")
     private val zoneNames: List<String> = emptyList(),
+    public val federationRoots: List<String> = emptyList(),
 ) : Validatable {
     /**
      * The zones of the cell; empty when any zone is taken.
@@ -96,6 +100,7 @@ public class ControlPlaneModel(
         cell,
         region,
         zoneNames,
+        federationRoots,
     )
 
     /**
@@ -115,6 +120,8 @@ public class ControlPlaneModel(
         if (!isLabel(region)) fail(::region, LABEL, ViolationCodes.INVALID)
         val areZonesFitting = zones.size <= MAX_ZONES && zones.all(::isLabel)
         if (!areZonesFitting) fail(::zones, LABEL, ViolationCodes.INVALID)
+        val isRooted = federationRoots.size <= ControlPlaneBuilder.MAX_FEDERATION_ROOTS
+        if (!isRooted) fail(::federationRoots, ROOTS, ViolationCodes.OUT_OF_RANGE)
     }
 
     /**
@@ -143,5 +150,5 @@ public class ControlPlaneModel(
     override fun toString(): String =
         "ControlPlaneModel(trustDomain=${SafeText.quoted(trustDomain)}, instanceTtl=$instanceTtl, " +
             "leadership=$leadership, admins=${admins.size}, cell=${SafeText.quoted(cell)}, " +
-            "region=${SafeText.quoted(region)}, zones=${zones.size})"
+            "region=${SafeText.quoted(region)}, zones=${zones.size}, federationRoots=${federationRoots.size})"
 }

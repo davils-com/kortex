@@ -51,14 +51,14 @@ class ExportsTest : FunSpec({
                 parts.endpointSlices.put(sliceOf(name = "orders-b-000"))
                 awaitThat { parts.peeringCache.snapshot.items.size == 1 }
                 val api = EndpointsApi { parts }
-                val listed = withPrincipal(principal(PEER_CONTROL_PLANE)) { api.listEndpointSlices(null, null) }
+                val listed = withPrincipal(principal(PEER_CONTROL_PLANE)) { api.listEndpointSlices(null, null, null) }
                 val names = listed.shouldBeInstanceOf<ControlPlaneListEndpointSlicesResponse.Ok>().body.items
                 names.map { slice -> slice.metadata.name } shouldBe listOf(EXPORTED)
                 val stored = parts.peeringCache.snapshot.items.values
                     .single()
                 parts.peerings.put(peeringOf(exports = null).copy(metadata = stored.metadata))
                 awaitThat { parts.exportsOfPeer() == null }
-                val none = withPrincipal(principal(PEER_CONTROL_PLANE)) { api.listEndpointSlices(null, null) }
+                val none = withPrincipal(principal(PEER_CONTROL_PLANE)) { api.listEndpointSlices(null, null, null) }
                 none.shouldBeInstanceOf<ControlPlaneListEndpointSlicesResponse.Ok>().body.items shouldBe emptyList()
             }
         }
@@ -70,15 +70,15 @@ class ExportsTest : FunSpec({
                 val api = EndpointsApi { parts }
                 listOf("spiffe://cell-b.test/node/control-plane", "spiffe://cell-b.test/service/control-plane/extra")
                     .forEach { id ->
-                        val refused = withPrincipal(principal(id)) { api.listEndpointSlices(null, null) }
+                        val refused = withPrincipal(principal(id)) { api.listEndpointSlices(null, null, null) }
                         refused.shouldBeInstanceOf<ControlPlaneListEndpointSlicesResponse.Forbidden>()
                     }
                 val stranger = withPrincipal(principal("spiffe://cell-c.test/service/control-plane")) {
-                    api.listEndpointSlices(null, null)
+                    api.listEndpointSlices(null, null, null)
                 }
                 stranger.shouldBeInstanceOf<ControlPlaneListEndpointSlicesResponse.Forbidden>()
                 val service = withPrincipal(principal("spiffe://cell-b.test/service/orders")) {
-                    api.listEndpointSlices(null, null)
+                    api.listEndpointSlices(null, null, null)
                 }
                 service.shouldBeInstanceOf<ControlPlaneListEndpointSlicesResponse.Forbidden>()
                 parts.exports.foreignOf(null) shouldBe null

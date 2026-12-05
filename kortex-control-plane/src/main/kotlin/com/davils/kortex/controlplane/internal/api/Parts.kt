@@ -16,6 +16,7 @@
 
 package com.davils.kortex.controlplane.internal.api
 
+import com.davils.kortex.controlplane.ControlPlaneEvent
 import com.davils.kortex.controlplane.api.model.ControlPlaneAccessPolicy
 import com.davils.kortex.controlplane.api.model.ControlPlaneConfig
 import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSlice
@@ -33,9 +34,11 @@ import com.davils.kortex.controlplane.internal.federation.BundleCheck
 import com.davils.kortex.controlplane.internal.federation.Exports
 import com.davils.kortex.controlplane.internal.registry.Kinds
 import com.davils.kortex.controlplane.internal.registry.Resources
+import com.davils.kortex.controlplane.internal.rollout.Sampling
 import com.davils.kortex.controlplane.internal.rollout.SignalStore
 import com.davils.krypt.spiffe.TrustDomain
 import com.davils.kvant.core.EtcdClient
+import kotlinx.coroutines.sync.Semaphore
 import kotlin.time.Duration
 import kotlin.time.TimeSource
 
@@ -47,8 +50,10 @@ internal class Parts(
     val locality: Placing,
     val federation: BundleCheck? = null,
     timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
+    val report: (ControlPlaneEvent) -> Unit = {},
 ) {
     val watchers: Watchers = Watchers()
+    private val fallbacks: Semaphore = Semaphore(FALLBACKS)
 
     val instances: Resources<ControlPlaneInstance> = Resources(client, Kinds.instances)
     val endpointSlices: Resources<ControlPlaneEndpointSlice> = Resources(client, Kinds.endpointSlices)
@@ -62,16 +67,17 @@ internal class Parts(
     val peerings: Resources<ControlPlanePeering> = Resources(client, Kinds.peerings)
     val signals: SignalStore = SignalStore(client)
     val coordinator: Coordinator = Coordinator(client)
-    val instanceCache: Cache<ControlPlaneInstance> = Cache(client, Kinds.instances)
-    val sliceCache: Cache<ControlPlaneEndpointSlice> = Cache(client, Kinds.endpointSlices)
-    val roleCache: Cache<ControlPlaneRole> = Cache(client, Kinds.roles)
-    val bindingCache: Cache<ControlPlaneRoleBinding> = Cache(client, Kinds.roleBindings)
-    val policyCache: Cache<ControlPlaneAccessPolicy> = Cache(client, Kinds.accessPolicies)
-    val rolloutCache: Cache<ControlPlaneRollout> = Cache(client, Kinds.rollouts)
-    val configCache: Cache<ControlPlaneConfig> = Cache(client, Kinds.configs)
-    val flagCache: Cache<ControlPlaneFlag> = Cache(client, Kinds.flags)
-    val bundleCache: Cache<ControlPlaneTrustBundle> = Cache(client, Kinds.trustBundles)
-    val peeringCache: Cache<ControlPlanePeering> = Cache(client, Kinds.peerings)
+    val instanceCache: Cache<ControlPlaneInstance> = Cache(client, Kinds.instances, report = report)
+    val sampling: Sampling = Sampling(instanceCache)
+    val sliceCache: Cache<ControlPlaneEndpointSlice> = Cache(client, Kinds.endpointSlices, report = report)
+    val roleCache: Cache<ControlPlaneRole> = Cache(client, Kinds.roles, report = report)
+    val bindingCache: Cache<ControlPlaneRoleBinding> = Cache(client, Kinds.roleBindings, report = report)
+    val policyCache: Cache<ControlPlaneAccessPolicy> = Cache(client, Kinds.accessPolicies, report = report)
+    val rolloutCache: Cache<ControlPlaneRollout> = Cache(client, Kinds.rollouts, report = report)
+    val configCache: Cache<ControlPlaneConfig> = Cache(client, Kinds.configs, report = report)
+    val flagCache: Cache<ControlPlaneFlag> = Cache(client, Kinds.flags, report = report)
+    val bundleCache: Cache<ControlPlaneTrustBundle> = Cache(client, Kinds.trustBundles, report = report)
+    val peeringCache: Cache<ControlPlanePeering> = Cache(client, Kinds.peerings, report = report)
     val caches: List<Cache<*>> = listOf(
         instanceCache,
         sliceCache,
@@ -105,6 +111,7 @@ internal class Parts(
         cache = instanceCache,
         watchers = watchers,
         timeSource = timeSource,
+        fallbacks = fallbacks,
     )
     val sliceDesk: Desk<ControlPlaneEndpointSlice> = Desk(
         resources = endpointSlices,
@@ -113,6 +120,7 @@ internal class Parts(
         cache = sliceCache,
         watchers = watchers,
         timeSource = timeSource,
+        fallbacks = fallbacks,
     )
     val roleDesk: Desk<ControlPlaneRole> = Desk(
         resources = roles,
@@ -121,6 +129,7 @@ internal class Parts(
         cache = roleCache,
         watchers = watchers,
         timeSource = timeSource,
+        fallbacks = fallbacks,
     )
     val bindingDesk: Desk<ControlPlaneRoleBinding> = Desk(
         resources = roleBindings,
@@ -129,6 +138,7 @@ internal class Parts(
         cache = bindingCache,
         watchers = watchers,
         timeSource = timeSource,
+        fallbacks = fallbacks,
     )
     val policyDesk: Desk<ControlPlaneAccessPolicy> = Desk(
         resources = accessPolicies,
@@ -137,6 +147,7 @@ internal class Parts(
         cache = policyCache,
         watchers = watchers,
         timeSource = timeSource,
+        fallbacks = fallbacks,
     )
     val rolloutDesk: Desk<ControlPlaneRollout> = Desk(
         resources = rollouts,
@@ -145,6 +156,7 @@ internal class Parts(
         cache = rolloutCache,
         watchers = watchers,
         timeSource = timeSource,
+        fallbacks = fallbacks,
     )
     val configDesk: Desk<ControlPlaneConfig> = Desk(
         resources = configs,
@@ -153,6 +165,7 @@ internal class Parts(
         cache = configCache,
         watchers = watchers,
         timeSource = timeSource,
+        fallbacks = fallbacks,
     )
     val flagDesk: Desk<ControlPlaneFlag> = Desk(
         resources = flags,
@@ -161,6 +174,7 @@ internal class Parts(
         cache = flagCache,
         watchers = watchers,
         timeSource = timeSource,
+        fallbacks = fallbacks,
     )
     val bundleDesk: Desk<ControlPlaneTrustBundle> = Desk(
         resources = trustBundles,
@@ -169,6 +183,7 @@ internal class Parts(
         cache = bundleCache,
         watchers = watchers,
         timeSource = timeSource,
+        fallbacks = fallbacks,
     )
     val peeringDesk: Desk<ControlPlanePeering> = Desk(
         resources = peerings,
@@ -177,5 +192,10 @@ internal class Parts(
         cache = peeringCache,
         watchers = watchers,
         timeSource = timeSource,
+        fallbacks = fallbacks,
     )
+
+    private companion object {
+        private const val FALLBACKS: Int = 4
+    }
 }

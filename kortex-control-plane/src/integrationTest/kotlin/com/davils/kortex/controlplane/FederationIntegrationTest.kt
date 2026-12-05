@@ -24,6 +24,7 @@ import com.davils.kortex.controlplane.api.client.ControlPlaneFederationClient
 import com.davils.kortex.controlplane.api.client.ControlPlaneInstancesClient
 import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
 import com.davils.kortex.controlplane.api.model.ControlPlanePeering
+import com.davils.kortex.controlplane.api.operation.ControlPlaneDeletePeeringResult
 import com.davils.kortex.controlplane.api.operation.ControlPlaneListEndpointSlicesResult
 import com.davils.kortex.controlplane.api.operation.ControlPlanePutInstanceResult
 import com.davils.kortex.controlplane.api.operation.ControlPlanePutPeeringResult
@@ -34,6 +35,7 @@ import com.davils.kortex.controlplane.fixture.ORDERS
 import com.davils.kortex.controlplane.fixture.instanceOf
 import com.davils.kortex.controlplane.fixture.withCaller
 import com.davils.kortex.controlplane.internal.federation.MeshPeers
+import com.davils.kortex.core.Service
 import com.davils.kortex.etcd.Etcd
 import com.davils.kortex.fixture.etcd.memory
 import com.davils.kortex.fixture.etcd.withMemoryEtcd
@@ -45,6 +47,7 @@ import com.davils.kortex.server.Server
 import com.davils.kortex.testing.withTestService
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeout
@@ -55,29 +58,37 @@ private const val SPEC_TIMEOUT: Long = 120_000L
 private const val CELL_A: String = "cell-a"
 private const val CELL_B: String = "cell-b"
 private const val INSTANCE: String = "0193f0a0-0000-7000-8000-0000000000b1"
+private const val SHORT_TTL: Int = 10
+private const val DOMAIN_A: String = "$CELL_A.test"
+private const val DOMAIN_B: String = "$CELL_B.test"
 
-private val patience = 20.seconds
+private val patience = 40.seconds
 private val poll = 100.milliseconds
 
 private val TestPki.cell: String get() = trustDomain.name.substringBefore(".")
 
-private fun peeringOf(peer: TestPki, imports: List<String>, exports: List<String>): ControlPlanePeering =
-    ControlPlanePeering(
-        metadata = ControlPlaneMetadata(name = peer.cell),
-        cell = peer.cell,
-        trustDomain = peer.trustDomain.name,
-        authority = "authority",
-        controlPlane = CONTROL_PLANE,
-        imports = imports,
-        exports = exports,
-    )
+private fun peeringOf(
+    peer: TestPki,
+    imports: List<String>,
+    exports: List<String>,
+    ttlSeconds: Int? = null,
+): ControlPlanePeering = ControlPlanePeering(
+    metadata = ControlPlaneMetadata(name = peer.cell),
+    cell = peer.cell,
+    trustDomain = peer.trustDomain.name,
+    authority = "authority",
+    controlPlane = CONTROL_PLANE,
+    imports = imports,
+    exports = exports,
+    importTtlSeconds = ttlSeconds,
+)
 
 private suspend fun <R> withCell(
     own: TestPki,
     peer: TestPki,
     federation: TestFederation,
     peerPort: Int?,
-    block: suspend (Int) -> R,
+    block: suspend (Int, Service) -> R,
 ): R {
     val tls = own.federatedServer(CONTROL_PLANE, listOf(peer))
     val reach = own.federatedClient(service = CONTROL_PLANE, peer = peer, peerService = CONTROL_PLANE)
@@ -107,7 +118,7 @@ private suspend fun <R> withCell(
                 federationRoots = listOf(federation.certificate)
                 crypto = federation.crypto
             }
-        }) { tested -> block(checkNotNull(checkNotNull(tested.plugin(Server)).meshPort)) }
+        }) { tested -> block(checkNotNull(checkNotNull(tested.plugin(Server)).meshPort), tested) }
     }
 }
 
@@ -131,9 +142,9 @@ class FederationIntegrationTest : FunSpec({
     context("two cells of one federation") {
         test("import the endpoints the other cell exports through the control plane it peers with") {
             val federation = TestFederation.create()
-            val a = federation.cell("$CELL_A.test")
-            val b = federation.cell("$CELL_B.test")
-            withCell(own = b, peer = a, federation = federation, peerPort = null) { portB ->
+            val a = federation.cell(DOMAIN_A)
+            val b = federation.cell(DOMAIN_B)
+            withCell(own = b, peer = a, federation = federation, peerPort = null) { portB, _ ->
                 b.withCaller(OPERATOR, portB) { clients ->
                     val federated = ControlPlaneFederationClient(clients.api(CONTROL_PLANE))
                     val peering = peeringOf(a, imports = emptyList(), exports = listOf(ORDERS))
@@ -157,7 +168,7 @@ class FederationIntegrationTest : FunSpec({
                     peers.slicesOf(peering).shouldBeNull()
                     peers.bundleOf(peering).shouldBeNull()
                 }
-                withCell(own = a, peer = b, federation = federation, peerPort = portB) { portA ->
+                withCell(own = a, peer = b, federation = federation, peerPort = portB) { portA, _ ->
                     a.withCaller(OPERATOR, portA) { clients ->
                         val federated = ControlPlaneFederationClient(clients.api(CONTROL_PLANE))
                         val peering = peeringOf(b, imports = listOf(ORDERS), exports = emptyList())
@@ -167,5 +178,62 @@ class FederationIntegrationTest : FunSpec({
                 }
             }
         }
+
+        test("keep the imports of a peer that went silent until their time to live passed") {
+            val federation = TestFederation.create()
+            val a = federation.cell(DOMAIN_A)
+            val b = federation.cell(DOMAIN_B)
+            withCell(own = b, peer = a, federation = federation, peerPort = null) { portB, cellB ->
+                b.exporting(portB, peer = a)
+                withCell(own = a, peer = b, federation = federation, peerPort = portB) { portA, _ ->
+                    a.importing(portA, peer = b)
+                    a.withCaller(ORDERS, portA) { clients ->
+                        clients.awaitCells(listOf(CELL_B))
+                        cellB.stop()
+                        clients.sliceCells() shouldBe listOf(CELL_B)
+                        clients.awaitCells(emptyList())
+                    }
+                }
+            }
+        }
+
+        test("drop the imports of a peer as soon as its peering is deleted") {
+            val federation = TestFederation.create()
+            val a = federation.cell(DOMAIN_A)
+            val b = federation.cell(DOMAIN_B)
+            withCell(own = b, peer = a, federation = federation, peerPort = null) { portB, _ ->
+                b.exporting(portB, peer = a)
+                withCell(own = a, peer = b, federation = federation, peerPort = portB) { portA, _ ->
+                    a.importing(portA, peer = b)
+                    a.withCaller(ORDERS, portA) { clients -> clients.awaitCells(listOf(CELL_B)) }
+                    a.withCaller(OPERATOR, portA) { clients ->
+                        val federated = ControlPlaneFederationClient(clients.api(CONTROL_PLANE))
+                        federated.deletePeering(CELL_B).shouldBeInstanceOf<ControlPlaneDeletePeeringResult.NoContent>()
+                    }
+                    a.withCaller(ORDERS, portA) { clients -> clients.awaitCells(emptyList()) }
+                }
+            }
+        }
     }
 })
+
+private suspend fun TestPki.exporting(port: Int, peer: TestPki) {
+    withCaller(OPERATOR, port) { clients ->
+        val federated = ControlPlaneFederationClient(clients.api(CONTROL_PLANE))
+        val peering = peeringOf(peer, imports = emptyList(), exports = listOf(ORDERS))
+        federated.putPeering(peer.cell, peering).shouldBeInstanceOf<ControlPlanePutPeeringResult.Ok>()
+    }
+    withCaller(ORDERS, port) { clients ->
+        val instances = ControlPlaneInstancesClient(clients.api(CONTROL_PLANE))
+        val put = instances.putInstance(INSTANCE, instanceOf(name = INSTANCE, service = ORDERS))
+        put.shouldBeInstanceOf<ControlPlanePutInstanceResult.Ok>()
+    }
+}
+
+private suspend fun TestPki.importing(port: Int, peer: TestPki) {
+    withCaller(OPERATOR, port) { clients ->
+        val federated = ControlPlaneFederationClient(clients.api(CONTROL_PLANE))
+        val peering = peeringOf(peer = peer, imports = listOf(ORDERS), exports = emptyList(), ttlSeconds = SHORT_TTL)
+        federated.putPeering(peer.cell, peering).shouldBeInstanceOf<ControlPlanePutPeeringResult.Ok>()
+    }
+}

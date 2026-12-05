@@ -16,6 +16,7 @@
 
 package com.davils.kortex.controlplane.internal.cache.fixture
 
+import com.davils.kortex.controlplane.ControlPlaneEvent
 import com.davils.kortex.controlplane.api.model.ControlPlaneRole
 import com.davils.kortex.controlplane.internal.cache.Cache
 import com.davils.kortex.controlplane.internal.cache.CacheLimits
@@ -52,6 +53,22 @@ internal suspend fun cached(limits: CacheLimits = CacheLimits(), block: suspend 
                     withContext(NonCancellable) { running.cancelAndJoin() }
                 }
             }
+        }
+    }
+}
+
+internal suspend fun Cached.restarted(
+    limits: CacheLimits = CacheLimits(),
+    report: (ControlPlaneEvent) -> Unit = {},
+    block: suspend (Cache<ControlPlaneRole>) -> Unit,
+) {
+    coroutineScope {
+        val cache = Cache(namespace = etcd, kind = Kinds.roles, limits = limits, report = report)
+        val running = launch { cache.run() }
+        try {
+            block(cache)
+        } finally {
+            withContext(NonCancellable) { running.cancelAndJoin() }
         }
     }
 }

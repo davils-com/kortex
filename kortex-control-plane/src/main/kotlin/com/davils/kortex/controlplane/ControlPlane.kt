@@ -19,7 +19,10 @@
 package com.davils.kortex.controlplane
 
 import com.davils.kapi.runtime.server.mount
+import com.davils.kollect.core.health.Health
 import com.davils.kollect.core.health.HealthIndicator
+import com.davils.kollect.core.health.Impact
+import com.davils.konfetti.core.publish.Emitter
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kortex.client.Clients
 import com.davils.kortex.controlplane.api.model.ControlPlaneOrigin
@@ -44,19 +47,25 @@ import com.davils.kortex.controlplane.internal.api.RolloutsApi
 import com.davils.kortex.controlplane.internal.cache.healthOf
 import com.davils.kortex.controlplane.internal.cache.observe
 import com.davils.kortex.controlplane.internal.controller.ControllerCaches
+import com.davils.kortex.controlplane.internal.controller.ControllerHooks
 import com.davils.kortex.controlplane.internal.controller.EndpointController
 import com.davils.kortex.controlplane.internal.controller.Leadership
 import com.davils.kortex.controlplane.internal.coordination.LocalCoordination
 import com.davils.kortex.controlplane.internal.federation.BundleCheck
+import com.davils.kortex.controlplane.internal.federation.FederationController
 import com.davils.kortex.controlplane.internal.federation.federationOf
 import com.davils.kortex.controlplane.internal.federation.leaderWork
+import com.davils.kortex.controlplane.internal.log
 import com.davils.kortex.controlplane.internal.rollout.RolloutJudge
+import com.davils.kortex.controlplane.internal.rollout.observeRollouts
 import com.davils.kortex.controlplane.internal.staged.StagedController
 import com.davils.kortex.core.coordination.Coordination
 import com.davils.kortex.core.coordination.Coordinations
 import com.davils.kortex.core.coordination.DeferredCoordination
 import com.davils.kortex.core.health.HealthIndicators
 import com.davils.kortex.core.health.IndicatorContribution
+import com.davils.kortex.core.kheck.EventLog
+import com.davils.kortex.core.kheck.EventLogs
 import com.davils.kortex.core.plugin.Plugin
 import com.davils.kortex.core.plugin.createPlugin
 import com.davils.kortex.etcd.Etcd
@@ -67,6 +76,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 
 private const val CACHE_INDICATOR: String = "control_plane_cache"
+private const val FEDERATION_INDICATOR: String = "federation"
 
 /**
  * The control plane of a mesh in the manner of Kubernetes: the registry of the instances of its services, the
@@ -94,6 +104,13 @@ public val ControlPlane: Plugin<ControlPlaneBuilder, ControlPlaneConfiguration, 
         contribute(Coordinations, DeferredCoordination(coordination))
         val cached = HealthIndicator { healthOf(started.await().caches) }
         contribute(HealthIndicators, IndicatorContribution(name = CACHE_INDICATOR, indicator = cached))
+        val federating = CompletableDeferred<FederationController?>()
+        val federated = HealthIndicator { federating.await()?.health() ?: Health.Up }
+        contribute(
+            HealthIndicators,
+            IndicatorContribution(name = FEDERATION_INDICATOR, indicator = federated, impact = Impact.Degrading),
+        )
+        contribute(EventLogs, EventLog(ControlPlaneEvent.TOPIC) { event -> log(event) })
         contribute(
             Routes,
             RouteContribution(setOf(Exposure.Mesh)) {
@@ -108,6 +125,8 @@ public val ControlPlane: Plugin<ControlPlaneBuilder, ControlPlaneConfiguration, 
             },
         )
         start {
+            val emitter = Emitter(events, ControlPlaneEvent.TOPIC)
+            val report: (ControlPlaneEvent) -> Unit = { event -> emitter.send(event) }
             val built = Parts(
                 client = etcd.get(),
                 trustDomain = settings.trustDomainOrThrow(),
@@ -118,7 +137,10 @@ public val ControlPlane: Plugin<ControlPlaneBuilder, ControlPlaneConfiguration, 
                     BundleCheck(crypto = crypto, roots = settings.federationRoots, own = settings.trustDomainOrThrow())
                 },
                 timeSource = timeSource,
+                report = report,
             )
+            val federation = federationOf(parts = built, clients = clients.get(), clock = clock)
+            federating.complete(federation)
             val held = Leadership()
             val controller = EndpointController(
                 client = built.client,
@@ -133,21 +155,26 @@ public val ControlPlane: Plugin<ControlPlaneBuilder, ControlPlaneConfiguration, 
                     slices = built.sliceCache,
                     rollouts = built.rolloutCache,
                 ),
-                judge = leaderWork(
-                    judge = RolloutJudge(
-                        rollouts = built.rollouts,
-                        rolloutCache = built.rolloutCache,
-                        instanceCache = built.instanceCache,
-                        signals = built.signals,
-                        clock = clock,
+                hooks = ControllerHooks(
+                    judge = leaderWork(
+                        judge = RolloutJudge(
+                            rollouts = built.rollouts,
+                            rolloutCache = built.rolloutCache,
+                            instanceCache = built.instanceCache,
+                            signals = built.signals,
+                            clock = clock,
+                            report = report,
+                        ),
+                        staged = StagedController(parts = built, clock = clock),
+                        federation = federation,
                     ),
-                    staged = StagedController(parts = built, clock = clock),
-                    federation = federationOf(parts = built, clients = clients.get(), clock = clock),
+                    report = report,
                 ),
             )
             scope.launch(dispatcher) { controller.run() }
             built.caches.forEach { cache -> scope.launch(dispatcher) { cache.run() } }
             meters.observe(built.caches)
+            meters.observeRollouts(built.rolloutCache)
             started.complete(built)
             val service = identity.name
             coordination.complete(LocalCoordination(built.coordinator, service = service, timeSource = timeSource))

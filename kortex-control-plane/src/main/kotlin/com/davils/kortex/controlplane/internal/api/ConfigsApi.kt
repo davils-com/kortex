@@ -33,8 +33,12 @@ import com.davils.kortex.controlplane.internal.staged.stagedOf
 import kotlinx.coroutines.flow.map
 
 internal class ConfigsApi(private val parts: suspend () -> Parts) : ControlPlaneConfigsService {
-    override suspend fun listConfigs(limit: Int?, `continue`: String?): ControlPlaneListConfigsResponse = listed(
-        outcome = parts().configDesk.list(limit, `continue`),
+    override suspend fun listConfigs(
+        limit: Int?,
+        `continue`: String?,
+        minResourceVersion: Long?,
+    ): ControlPlaneListConfigsResponse = listed(
+        outcome = parts().configDesk.list(limit, `continue`, minResourceVersion),
         ok = { found ->
             ControlPlaneListConfigsResponse.Ok(
                 ControlPlaneConfigList(items = found.items, resourceVersion = found.revision, `continue` = found.next),
@@ -56,8 +60,8 @@ internal class ConfigsApi(private val parts: suspend () -> Parts) : ControlPlane
         tooMany = { error -> ControlPlaneWatchConfigsResponse.TooManyRequests(error, RETRY_SECONDS) },
     )
 
-    override suspend fun getConfig(name: String): ControlPlaneGetConfigResponse = got(
-        outcome = parts().configDesk.get(name),
+    override suspend fun getConfig(name: String, minResourceVersion: Long?): ControlPlaneGetConfigResponse = got(
+        outcome = parts().configDesk.get(name, minResourceVersion),
         ok = ControlPlaneGetConfigResponse::Ok,
         forbidden = ControlPlaneGetConfigResponse::Forbidden,
         notFound = ControlPlaneGetConfigResponse::NotFound,

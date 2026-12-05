@@ -28,6 +28,7 @@ internal class Snapshot<T>(
     val history: PersistentList<Change<T>>,
     val oldest: Long,
     val isSynced: Boolean,
+    val leases: PersistentMap<String, Long> = persistentHashMapOf(),
 ) {
     fun changed(
         revision: Long = this.revision,
@@ -35,12 +36,14 @@ internal class Snapshot<T>(
         history: PersistentList<Change<T>> = this.history,
         oldest: Long = this.oldest,
         isSynced: Boolean = this.isSynced,
+        leases: PersistentMap<String, Long> = this.leases,
     ): Snapshot<T> = Snapshot(
         revision = revision,
         items = items,
         history = history,
         oldest = oldest,
         isSynced = isSynced,
+        leases = leases,
     )
 
     companion object {

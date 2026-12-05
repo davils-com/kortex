@@ -31,22 +31,25 @@ import com.davils.kortex.controlplane.internal.registry.Listed
 import kotlinx.coroutines.flow.map
 
 internal class EndpointsApi(private val parts: suspend () -> Parts) : ControlPlaneEndpointsService {
-    override suspend fun listEndpointSlices(limit: Int?, `continue`: String?): ControlPlaneListEndpointSlicesResponse =
-        listed(
-            outcome = sliced(found = parts(), limit = limit, token = `continue`),
-            ok = { found ->
-                ControlPlaneListEndpointSlicesResponse.Ok(
-                    ControlPlaneEndpointSliceList(
-                        items = found.items,
-                        resourceVersion = found.revision,
-                        `continue` = found.next,
-                    ),
-                )
-            },
-            forbidden = ControlPlaneListEndpointSlicesResponse::Forbidden,
-            gone = ControlPlaneListEndpointSlicesResponse::Gone,
-            unavailable = ControlPlaneListEndpointSlicesResponse::ServiceUnavailable,
-        )
+    override suspend fun listEndpointSlices(
+        limit: Int?,
+        `continue`: String?,
+        minResourceVersion: Long?,
+    ): ControlPlaneListEndpointSlicesResponse = listed(
+        outcome = sliced(found = parts(), limit = limit, token = `continue`, minVersion = minResourceVersion),
+        ok = { found ->
+            ControlPlaneListEndpointSlicesResponse.Ok(
+                ControlPlaneEndpointSliceList(
+                    items = found.items,
+                    resourceVersion = found.revision,
+                    `continue` = found.next,
+                ),
+            )
+        },
+        forbidden = ControlPlaneListEndpointSlicesResponse::Forbidden,
+        gone = ControlPlaneListEndpointSlicesResponse::Gone,
+        unavailable = ControlPlaneListEndpointSlicesResponse::ServiceUnavailable,
+    )
 
     override suspend fun watchEndpointSlices(resourceVersion: Long?): ControlPlaneWatchEndpointSlicesResponse = watched(
         outcome = parts().sliceDesk.watch(resourceVersion),
@@ -59,8 +62,11 @@ internal class EndpointsApi(private val parts: suspend () -> Parts) : ControlPla
         tooMany = { error -> ControlPlaneWatchEndpointSlicesResponse.TooManyRequests(error, RETRY_SECONDS) },
     )
 
-    override suspend fun getEndpointSlice(name: String): ControlPlaneGetEndpointSliceResponse = got(
-        outcome = parts().sliceDesk.get(name),
+    override suspend fun getEndpointSlice(
+        name: String,
+        minResourceVersion: Long?,
+    ): ControlPlaneGetEndpointSliceResponse = got(
+        outcome = parts().sliceDesk.get(name, minResourceVersion),
         ok = ControlPlaneGetEndpointSliceResponse::Ok,
         forbidden = ControlPlaneGetEndpointSliceResponse::Forbidden,
         notFound = ControlPlaneGetEndpointSliceResponse::NotFound,
@@ -71,8 +77,10 @@ internal class EndpointsApi(private val parts: suspend () -> Parts) : ControlPla
         found: Parts,
         limit: Int?,
         token: String?,
+        minVersion: Long?,
     ): Outcome<Listed<ControlPlaneEndpointSlice>, ControlPlaneFailure> {
-        val foreign = found.exports.foreignOf(currentPrincipal()?.id) ?: return found.sliceDesk.list(limit, token)
+        val desk = found.sliceDesk
+        val foreign = found.exports.foreignOf(currentPrincipal()?.id) ?: return desk.list(limit, token, minVersion)
         return found.exports.exported(foreign)
     }
 }

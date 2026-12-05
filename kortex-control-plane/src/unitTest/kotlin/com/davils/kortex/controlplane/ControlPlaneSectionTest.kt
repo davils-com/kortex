@@ -24,6 +24,7 @@ import com.davils.kortex.fixture.configuration.checkRoundTrips
 import com.davils.kortex.fixture.configuration.resolutionOf
 import com.davils.kortex.fixture.configuration.valueOf
 import com.davils.kortex.fixture.configuration.yamlOf
+import com.davils.kortex.fixture.pki.TestFederation
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -40,6 +41,7 @@ private const val PLACE_REFUSALS: Int = 3
 private const val CELL_NAME: String = "euw1-a"
 private const val REGION_NAME: String = "euw1"
 private const val ZONE_A: String = "zone-a"
+private const val ROOT: String = "federation-root"
 
 class ControlPlaneSectionTest : FunSpec({
     context("the section control-plane") {
@@ -55,6 +57,26 @@ class ControlPlaneSectionTest : FunSpec({
             configuration.instanceTtl shouldBe 15.seconds
             configuration.leadership shouldBe 5.seconds
             configuration.admins shouldBe setOf(OPERATOR)
+        }
+
+        test("federates the cell under the offline roots its materials name and refuses too many of them") {
+            val federation = TestFederation.create()
+            val materials = MemoryMaterials()
+            materials.certificate(name = ROOT, certificate = federation.certificate)
+            val model = ControlPlaneSection.definition.valueOf(yamlOf(DOMAIN_LINE, "federationRoots: [$ROOT]"))
+            val prepared = ControlPlaneSection.prepare(model, materials.materials())
+            val configured = prepared.shouldBeInstanceOf<Outcome.Success<Configured<ControlPlaneBuilder>>>().value
+            val builder = ControlPlaneBuilder()
+            configured.applyTo(builder)
+            val configuration = builder.build()
+            configuration.federationRoots shouldBe listOf(federation.certificate)
+            val missing = ControlPlaneSection.prepare(model, MemoryMaterials().materials())
+            missing.shouldBeInstanceOf<Outcome.Failure<*>>()
+            val crowded = List(ControlPlaneBuilder.MAX_FEDERATION_ROOTS + 1) { index -> "root-$index" }
+            val refused = ControlPlaneSection.definition.resolutionOf(
+                yamlOf(DOMAIN_LINE, "federationRoots: [${crowded.joinToString()}]"),
+            )
+            refused.shouldBeInstanceOf<Resolution.Rejected>()
         }
 
         test("places the control plane in its cell, its region and its zones") {
@@ -101,6 +123,7 @@ class ControlPlaneSectionTest : FunSpec({
                 cell = CELL_NAME,
                 region = REGION_NAME,
                 zoneNames = listOf(ZONE_A),
+                federationRoots = listOf(ROOT),
             )
             checkRoundTrips(ControlPlaneModel.serializer(), empty = ControlPlaneModel(), full = model)
             model.admins shouldBe listOf(OPERATOR)

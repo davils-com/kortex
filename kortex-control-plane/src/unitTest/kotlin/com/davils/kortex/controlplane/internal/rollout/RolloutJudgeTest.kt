@@ -16,27 +16,45 @@
 
 package com.davils.kortex.controlplane.internal.rollout
 
+import com.davils.kollect.core.meterRegistry
+import com.davils.kollect.core.snapshot.GaugePoint
+import com.davils.kortex.controlplane.ControlPlaneEvent
 import com.davils.kortex.controlplane.api.model.ControlPlaneRolloutPhase
 import com.davils.kortex.controlplane.fixture.CALLS
 import com.davils.kortex.controlplane.fixture.HALF
 import com.davils.kortex.controlplane.fixture.INTERVAL_SECONDS
+import com.davils.kortex.controlplane.fixture.awaitThat
 import com.davils.kortex.controlplane.fixture.judged
+import com.davils.kortex.controlplane.internal.registry.Fence
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.io.bytestring.encodeToByteString
+import kotlin.time.Duration.Companion.seconds
 
 private const val DEFAULT_INTERVAL_SECONDS: Int = 61
+private const val WEIGHT_METER: String = "kortex.controlplane.rollout.weight"
 
 class RolloutJudgeTest : FunSpec({
     context("a rollout whose canary answers as well as the old version") {
         test("advances step by step once each interval had enough calls") {
             judged { given ->
+                val meters = meterRegistry()
+                meters.observeRollouts(given.parts.rolloutCache)
                 given.sampled(stable = 0, canaryErrors = 0, calls = 0)
                 given.after(seconds = 0).status?.step shouldBe 0
                 given.sampled(stable = 0, canaryErrors = 0, calls = CALLS)
                 val advanced = given.after(seconds = INTERVAL_SECONDS + 1)
                 advanced.status?.step shouldBe 1
                 advanced.status?.weight shouldBe HALF
+                awaitThat {
+                    val cache = given.parts.rolloutCache
+                    val held = cache.snapshot.items.values
+                    held.single().status?.weight == HALF
+                }
+                val families = meters.snapshot().families
+                val family = families.single { found -> found.descriptor.name.value == WEIGHT_METER }
+                family.points.map { point -> (point as GaugePoint).value } shouldBe listOf(HALF.toDouble())
             }
         }
     }
@@ -63,7 +81,11 @@ class RolloutJudgeTest : FunSpec({
                 given.after(seconds = 0)
                 given.sampled(stable = 0, canaryErrors = CALLS / 2, calls = CALLS)
                 given.after(seconds = INTERVAL_SECONDS + 1).status?.failures shouldBe 1
-                val successor = given.successor()
+                val events = mutableListOf<ControlPlaneEvent>()
+                val stale = Fence(key = "/kortex/test/stale".encodeToByteString(), revision = 1L)
+                given.clock.now += (INTERVAL_SECONDS + 1).seconds
+                given.judge.tick(stale)
+                val successor = given.successor(report = { event -> events += event })
                 given.sampled(stable = 0, canaryErrors = CALLS, calls = CALLS * 2)
                 val taken = given.after(seconds = INTERVAL_SECONDS + 1, by = successor)
                 taken.status?.failures shouldBe 1
@@ -71,6 +93,8 @@ class RolloutJudgeTest : FunSpec({
                 given.sampled(stable = 0, canaryErrors = CALLS * 2, calls = CALLS * 3)
                 val fallen = given.after(seconds = INTERVAL_SECONDS + 1, by = successor)
                 fallen.status?.phase shouldBe ControlPlaneRolloutPhase.ROLLEDBACK
+                events.single().shouldBeInstanceOf<ControlPlaneEvent.RolloutTransitioned>().phase shouldBe
+                    ControlPlaneRolloutPhase.ROLLEDBACK
             }
         }
     }

@@ -23,9 +23,24 @@ import com.davils.kortex.fixture.pki.TestFederation
 import com.davils.krypt.spiffe.TrustDomain
 import com.davils.krypt.x509.name.GeneralName
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
+import io.kotest.property.Arb
+import io.kotest.property.arbitrary.choice
+import io.kotest.property.arbitrary.constant
+import io.kotest.property.arbitrary.int
+import io.kotest.property.arbitrary.list
+import io.kotest.property.arbitrary.long
+import io.kotest.property.arbitrary.map
+import io.kotest.property.arbitrary.string
+import io.kotest.property.checkAll
 
 private const val OTHER_DOMAIN: String = "cell-c.test"
+private const val MOST_TEXT: Int = 400
+private const val BEGIN: String = "-----BEGIN CERTIFICATE-----"
+private const val END: String = "-----END CERTIFICATE-----"
+private const val MOST_CERTIFICATES: Int = 3
+private const val MOST_DOMAIN: Int = 40
 
 private fun checkOf(federation: TestFederation, isRooted: Boolean = true): BundleCheck = BundleCheck(
     crypto = federation.crypto,
@@ -88,4 +103,42 @@ class BundleCheckTest : FunSpec({
             check.authoritiesOf(bundle)?.size shouldBe 1
         }
     }
+
+    context("a trust bundle a peer made up") {
+        test("is refused for any text, any trust domain and any change of a valid certificate, and never fails") {
+            val federation = TestFederation.create()
+            val peer = federation.cell(PEER_DOMAIN)
+            val check = checkOf(federation)
+            val valid = federation.bundleOf(peer, sequence = 1L)
+            val pem = valid.certificates.single()
+            val lines = pem.lines().filterNot { line -> line.startsWith("-----") }
+            val body = lines.joinToString(separator = "")
+            val wrapped = Arb.string(0..MOST_TEXT).map { found -> "$BEGIN\n$found\n$END" }
+            val changed = Arb.int(body.indices).map { index ->
+                pem.replaceFirst(oldValue = body, newValue = flipped(body, index))
+            }
+            val texts = Arb.choice(
+                Arb.string(0..MOST_TEXT),
+                wrapped,
+                changed,
+                Arb.constant(pem + pem),
+            )
+            checkAll(
+                Arb.list(texts, 0..MOST_CERTIFICATES),
+                Arb.string(0..MOST_DOMAIN),
+                Arb.long(),
+            ) { certificates, trustDomain, sequence ->
+                val made = valid.copy(certificates = certificates, trustDomain = trustDomain, sequence = sequence)
+                val isAccepted = check.isAccepted(bundle = made, stored = null)
+                val isOriginal = certificates == valid.certificates && trustDomain == valid.trustDomain
+                (!isAccepted || isOriginal).shouldBeTrue()
+            }
+        }
+    }
 })
+
+private fun flipped(text: String, index: Int): String {
+    val current = text[index]
+    val replacement = 'A'.takeIf { current != 'A' } ?: 'B'
+    return text.replaceRange(startIndex = index, endIndex = index + 1, replacement = replacement.toString())
+}

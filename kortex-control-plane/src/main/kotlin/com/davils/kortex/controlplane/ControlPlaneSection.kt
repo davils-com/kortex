@@ -22,6 +22,7 @@ import com.davils.kortex.core.configuration.Section
 import com.davils.kortex.core.configuration.section
 
 private const val SECTION: String = "control-plane"
+private const val ROOTS: String = "/federationRoots"
 
 /**
  * The section `control-plane` of the configuration of a service, which configures [ControlPlane] from a
@@ -41,7 +42,11 @@ private const val SECTION: String = "control-plane"
  */
 public val ControlPlaneSection: Section<ControlPlaneModel, ControlPlaneBuilder> =
     section(configuration<ControlPlaneModel>(SECTION) { validated() }) { model ->
+        val roots = certificates(names = model.federationRoots, at = ROOTS)
+        val primitives = materials.crypto.takeIf { roots.isNotEmpty() }
         configure {
+            federationRoots = roots
+            primitives?.let { found -> crypto = found }
             trustDomain = model.trustDomain
             instanceTtl = model.instanceTtl
             leadership = model.leadership

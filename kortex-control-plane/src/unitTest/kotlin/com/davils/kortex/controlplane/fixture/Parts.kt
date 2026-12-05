@@ -16,6 +16,7 @@
 
 package com.davils.kortex.controlplane.fixture
 
+import com.davils.kortex.controlplane.ControlPlaneEvent
 import com.davils.kortex.controlplane.internal.api.Parts
 import com.davils.kortex.controlplane.internal.api.Placing
 import com.davils.kortex.fixture.etcd.BrokenEtcd
@@ -29,16 +30,19 @@ internal suspend fun <R> withParts(block: suspend (Parts, BrokenEtcd) -> R): R =
     block(parts, broken)
 }
 
-internal suspend fun <R> withEtcdParts(block: suspend (Parts, BrokenEtcd, MemoryEtcd) -> R): R =
-    withMemoryEtcd { etcd ->
-        etcd.withClient { broken ->
-            val parts = Parts(
-                client = broken,
-                trustDomain = TrustDomain.of(TRUST_DOMAIN),
-                admins = setOf(OPERATOR),
-                instanceTtl = 10.seconds,
-                locality = Placing(cell = "default", region = "default", zones = setOf("zone-a", "zone-b")),
-            )
-            block(parts, broken, etcd)
-        }
+internal suspend fun <R> withEtcdParts(
+    report: (ControlPlaneEvent) -> Unit = {},
+    block: suspend (Parts, BrokenEtcd, MemoryEtcd) -> R,
+): R = withMemoryEtcd { etcd ->
+    etcd.withClient { broken ->
+        val parts = Parts(
+            client = broken,
+            trustDomain = TrustDomain.of(TRUST_DOMAIN),
+            admins = setOf(OPERATOR),
+            instanceTtl = 10.seconds,
+            locality = Placing(cell = "default", region = "default", zones = setOf("zone-a", "zone-b")),
+            report = report,
+        )
+        block(parts, broken, etcd)
     }
+}

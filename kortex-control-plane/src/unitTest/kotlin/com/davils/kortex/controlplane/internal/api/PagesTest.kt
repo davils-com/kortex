@@ -21,7 +21,16 @@ import com.davils.kore.core.outcome.getOrNull
 import com.davils.kortex.controlplane.ControlPlaneFailure
 import com.davils.kortex.controlplane.internal.registry.Listed
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
+import io.kotest.property.Arb
+import io.kotest.property.arbitrary.Codepoint
+import io.kotest.property.arbitrary.az
+import io.kotest.property.arbitrary.int
+import io.kotest.property.arbitrary.list
+import io.kotest.property.arbitrary.map
+import io.kotest.property.arbitrary.string
+import io.kotest.property.checkAll
 import kotlin.io.encoding.Base64
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
@@ -29,6 +38,10 @@ import kotlin.time.TestTimeSource
 private const val REVISION: Long = 7L
 private const val PAGE: Int = 2
 private const val ORDERS: String = "orders"
+private const val NAME_LENGTH: Int = 12
+private const val MOST_NAMES: Int = 60
+private const val TOKEN_LENGTH: Int = 600
+private const val MOST_LIMIT: Int = 10
 
 private val names: List<String> = listOf("e", "c", "a", "d", "b")
 
@@ -94,6 +107,30 @@ class PagesTest : FunSpec({
             watchers.heldBy(ORDERS) shouldBe 0
             watchers.leave("unknown")
             Watchers(maxPerCaller = 0).enter(ORDERS) shouldBe false
+        }
+    }
+
+    context("any token and any list") {
+        test("never fail on a token a caller made up and page through every name exactly once") {
+            val drawn = Arb.list(Arb.string(1..NAME_LENGTH, Codepoint.az()), 0..MOST_NAMES)
+            val names = drawn.map { found -> found.distinct() }
+            checkAll(Arb.string(0..TOKEN_LENGTH), names, Arb.int(1..MOST_LIMIT)) { forged, listed, limit ->
+                val pages = pagesOf()
+                pages.next(forged, limit) shouldBe Outcome.Failure(ControlPlaneFailure.Expired)
+                var page = pages.first(Listed(listed, REVISION), limit = limit)
+                val seen = page.items.toMutableList()
+                var token = page.next
+                while (token != null) {
+                    page = checkNotNull(pages.next(token, limit).getOrNull())
+                    seen += page.items
+                    token = page.next
+                }
+                seen shouldBe listed.sorted()
+                val after = Base64.UrlSafe.encode("$REVISION:$forged".encodeToByteArray())
+                val resumed = pages.next(after, limit).getOrNull()
+                val rest = resumed?.items.orEmpty()
+                rest.all { name -> name > forged && name in listed }.shouldBeTrue()
+            }
         }
     }
 })

@@ -16,7 +16,10 @@
 
 package com.davils.kortex.controlplane.internal.federation
 
+import com.davils.kollect.core.health.Health
+import com.davils.kollect.core.health.HealthStatus
 import com.davils.kore.core.outcome.getOrNull
+import com.davils.kortex.controlplane.ControlPlaneEvent
 import com.davils.kortex.controlplane.fixture.PAYMENTS
 import com.davils.kortex.controlplane.fixture.Ticking
 import com.davils.kortex.controlplane.fixture.awaitThat
@@ -36,6 +39,7 @@ import com.davils.kortex.fixture.pki.TestFederation
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -74,7 +78,8 @@ class FederationControllerTest : FunSpec({
         test("takes the trust bundle of a peer once per sequence and imports the slices it offers of its imports") {
             val federation = TestFederation.create()
             val peer = federation.cell(PEER_DOMAIN)
-            withFederatedParts(federation) { parts, _ ->
+            val events = mutableListOf<ControlPlaneEvent>()
+            withFederatedParts(federation, report = { event -> events += event }) { parts, _ ->
                 parts.peerings.put(peeringOf(ttlSeconds = TTL_SECONDS))
                 awaitThat { parts.peeringCache.snapshot.items.size == 1 }
                 val offered = listOf(
@@ -100,7 +105,15 @@ class FederationControllerTest : FunSpec({
                 peers.isBroken = true
                 controller.tick(fence)
                 parts.sliceNames() shouldBe listOf(SECOND_SLICE)
+                peers.slices = null
+                controller.tick(fence)
+                parts.sliceNames() shouldBe listOf(SECOND_SLICE)
             }
+            val peered = events.filter { event -> event.toString().startsWith("Peer") }
+            peered.map { event -> event.toString() } shouldBe listOf(
+                "PeerConnected($PEER_CELL)",
+                "PeerLost($PEER_CELL)",
+            )
         }
 
         test("keeps its imports while etcd fails and ages them by the default time to live of a peering") {
@@ -184,6 +197,32 @@ class FederationControllerTest : FunSpec({
                 controller.tick(fence)
                 parts.sliceNames() shouldBe listOf(OWN_SLICE)
                 parts.bundleSequence().shouldBeNull()
+            }
+        }
+
+        test("imports no more endpoints than its budget and is degraded while it leads and a peer is silent") {
+            withFederatedParts(TestFederation.create()) { parts, _ ->
+                parts.peerings.put(peeringOf())
+                awaitThat { parts.peeringCache.snapshot.items.size == 1 }
+                val peers = FakePeers(slices = listOf(sliceOf(FIRST_SLICE), sliceOf(SECOND_SLICE)))
+                val clock = Ticking(Instant.fromEpochSeconds(1_800_000_000L))
+                val controller = FederationController(
+                    parts = parts,
+                    peers = peers,
+                    check = checkNotNull(parts.federation),
+                    clock = clock,
+                    maxImported = 1,
+                )
+                controller.health() shouldBe Health.Up
+                val fence = fenceOf(parts)
+                controller.tick(fence)
+                parts.sliceNames() shouldBe listOf(FIRST_SLICE)
+                controller.health() shouldBe Health.Up
+                peers.slices = null
+                controller.tick(fence)
+                controller.health().status shouldBe HealthStatus.Degraded
+                clock.now += 2.minutes
+                controller.health() shouldBe Health.Up
             }
         }
 

@@ -17,7 +17,9 @@
 package com.davils.kortex.controlplane.internal.staged
 
 import com.davils.kore.core.failure.attempted
+import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.getOrNull
+import com.davils.kortex.controlplane.ControlPlaneEvent
 import com.davils.kortex.controlplane.api.model.ControlPlaneConfig
 import com.davils.kortex.controlplane.api.model.ControlPlaneSignals
 import com.davils.kortex.controlplane.internal.api.Parts
@@ -42,7 +44,10 @@ internal class StagedController(private val parts: Parts, private val clock: Clo
         val fresh = held.getOrNull()?.resource ?: return
         val now = clock.now().toEpochMilliseconds()
         val next = nextOf(config = fresh, ready = readyOf(fresh), acknowledged = sampled, now = now)
-        next?.let { status -> parts.configs.put(resource = fresh.copy(status = status), fence = fence) }
+        val status = next ?: return
+        val written = parts.configs.put(resource = fresh.copy(status = status), fence = fence)
+        val isMovedOn = written is Outcome.Success && status.phase != fresh.status?.phase
+        if (isMovedOn) parts.report(ControlPlaneEvent.StagingTransitioned(config = name, phase = status.phase))
     }
 
     private fun readyOf(config: ControlPlaneConfig): List<String> {

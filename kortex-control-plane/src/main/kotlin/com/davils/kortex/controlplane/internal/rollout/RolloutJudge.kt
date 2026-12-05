@@ -16,7 +16,9 @@
 
 package com.davils.kortex.controlplane.internal.rollout
 
+import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.getOrNull
+import com.davils.kortex.controlplane.ControlPlaneEvent
 import com.davils.kortex.controlplane.api.model.ControlPlaneInstance
 import com.davils.kortex.controlplane.api.model.ControlPlaneRollout
 import com.davils.kortex.controlplane.api.model.ControlPlaneRolloutAnalysis
@@ -33,6 +35,7 @@ internal class RolloutJudge(
     private val instanceCache: Cache<ControlPlaneInstance>,
     private val signals: SignalStore,
     private val clock: Clock,
+    private val report: (ControlPlaneEvent) -> Unit = {},
 ) {
     private val windows: MutableMap<String, Window> = mutableMapOf()
 
@@ -74,7 +77,9 @@ internal class RolloutJudge(
         )
         val stepStartedAt = window.stepStartedAt.takeUnless { isMoved } ?: now
         windows[name] = Window(startedAt = now, baseline = sampled, stepStartedAt = stepStartedAt)
-        rollouts.put(rollout.copy(status = recorded(next, result)), fence = fence)
+        val written = rollouts.put(rollout.copy(status = recorded(next, result)), fence = fence)
+        val isMovedOn = written is Outcome.Success && next.phase != current.phase
+        if (isMovedOn) report(ControlPlaneEvent.RolloutTransitioned(rollout = name, phase = next.phase))
     }
 
     private fun analysisOf(rollout: ControlPlaneRollout): ControlPlaneRolloutAnalysis =

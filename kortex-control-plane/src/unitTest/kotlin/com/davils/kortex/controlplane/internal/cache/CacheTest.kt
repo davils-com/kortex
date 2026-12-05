@@ -20,12 +20,14 @@ import com.davils.kollect.core.meterRegistry
 import com.davils.kollect.core.snapshot.GaugePoint
 import com.davils.kollect.core.snapshot.SumPoint
 import com.davils.kore.core.outcome.getOrNull
+import com.davils.kortex.controlplane.ControlPlaneEvent
 import com.davils.kortex.controlplane.fixture.FIRST
 import com.davils.kortex.controlplane.fixture.SECOND
 import com.davils.kortex.controlplane.internal.cache.fixture.awaitThat
 import com.davils.kortex.controlplane.internal.cache.fixture.cached
 import com.davils.kortex.controlplane.internal.cache.fixture.named
 import com.davils.kortex.controlplane.internal.cache.fixture.names
+import com.davils.kortex.controlplane.internal.cache.fixture.restarted
 import com.davils.kortex.controlplane.internal.cache.fixture.stored
 import com.davils.kortex.controlplane.internal.registry.Change
 import com.davils.kortex.controlplane.internal.registry.Kinds
@@ -50,6 +52,8 @@ import kotlin.time.Duration.Companion.seconds
 private const val THIRD: String = "third"
 private const val FOURTH: String = "fourth"
 private const val REPLAYED: Int = 3
+private const val HERD: Int = 200
+private const val LEASE_FACTOR: Int = 30
 
 private val LAG: Duration = 2.seconds
 
@@ -215,6 +219,79 @@ class CacheTest : FunSpec({
                 cache.names() shouldBe setOf(FIRST, THIRD, FOURTH)
                 roles.put(named(SECOND))
                 watched.join()
+            }
+        }
+    }
+
+    context("a cache that starts after the changes its watchers saw") {
+        test("replays them to every watcher that resumes before it started, so none of a herd lists again") {
+            cached { given ->
+                awaitThat { given.cache.isSynced }
+                val revisions = List(HERD) { index ->
+                    val written = given.roles.stored("role-$index")
+                    checkNotNull(written.metadata.resourceVersion)
+                }
+                given.restarted { cache ->
+                    awaitThat { cache.isSynced }
+                    val resumed = revisions.dropLast(1).map { after -> cache.watch(after).first() }
+                    resumed.count { change -> change is Change.Cancelled } shouldBe 0
+                    val names = resumed.map { change -> (change as Change.Put).resource.metadata.name }
+                    names shouldBe List(HERD - 1) { index -> "role-${index + 1}" }
+                }
+            }
+        }
+
+        test("cancels a watcher that resumes before the history etcd still holds or the cache warms") {
+            cached { given ->
+                val stored = given.roles.stored(FIRST)
+                val first = checkNotNull(stored.metadata.resourceVersion)
+                given.roles.put(named(SECOND))
+                given.roles.put(named(THIRD))
+                given.restarted(CacheLimits(warmRevisions = 1L)) { cache ->
+                    awaitThat { cache.isSynced }
+                    val resumed = cache.watch(after = first)
+                    resumed.first().shouldBeInstanceOf<Change.Cancelled>()
+                }
+                given.memory.faults.compact(given.memory.revision)
+                given.restarted { cache ->
+                    awaitThat { cache.isSynced }
+                    val resumed = cache.watch(after = first)
+                    resumed.first().shouldBeInstanceOf<Change.Cancelled>()
+                }
+            }
+        }
+    }
+
+    context("the events of a cache") {
+        test("tell when it synced and when it evicted a watcher that fell behind") {
+            cached { given ->
+                val events = mutableListOf<ControlPlaneEvent>()
+                given.restarted(CacheLimits(subscriberBuffer = 1), report = { event -> events += event }) { cache ->
+                    awaitThat { cache.isSynced }
+                    val lagging = cache.watch(after = null)
+                    val held = launch { lagging.collect { _ -> delay(LAG) } }
+                    delay(50.milliseconds)
+                    listOf(FIRST, SECOND, THIRD, FOURTH).forEach { name -> given.roles.put(named(name)) }
+                    awaitThat { cache.evictions >= 1 }
+                    held.cancel()
+                }
+                events.first().shouldBeInstanceOf<ControlPlaneEvent.CacheSynced>().kind shouldBe Kinds.roles.name.value
+                events.any { event -> event is ControlPlaneEvent.WatcherEvicted } shouldBe true
+            }
+        }
+    }
+
+    context("the leases a cache holds") {
+        test("are loaded with their keys and handed out only once the cache synced") {
+            cached { given ->
+                val lease = given.etcd.leases.grant(ttl = LAG * LEASE_FACTOR)
+                given.roles.put(resource = named(FIRST), lease = lease.id)
+                Cache(namespace = given.etcd, kind = Kinds.roles).storedOf(FIRST) shouldBe null
+                given.restarted { cache ->
+                    awaitThat { cache.isSynced }
+                    cache.storedOf(FIRST)?.lease shouldBe lease.id
+                    cache.storedOf(SECOND) shouldBe null
+                }
             }
         }
     }

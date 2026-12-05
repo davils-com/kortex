@@ -51,6 +51,64 @@ public final class com/davils/kortex/controlplane/ControlPlaneConfiguration : co
 	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
 }
 
+public abstract interface com/davils/kortex/controlplane/ControlPlaneEvent : com/davils/konfetti/core/Event {
+	public static final field Companion Lcom/davils/kortex/controlplane/ControlPlaneEvent$Companion;
+}
+
+public final class com/davils/kortex/controlplane/ControlPlaneEvent$CacheResynced : com/davils/kortex/controlplane/ControlPlaneEvent {
+	public final fun getKind ()Ljava/lang/String;
+	public final fun getRevision ()J
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/ControlPlaneEvent$CacheSynced : com/davils/kortex/controlplane/ControlPlaneEvent {
+	public final fun getKind ()Ljava/lang/String;
+	public final fun getRevision ()J
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/ControlPlaneEvent$Companion {
+	public final fun getTOPIC ()Lcom/davils/konfetti/core/TopicKey;
+}
+
+public final class com/davils/kortex/controlplane/ControlPlaneEvent$PanicEntered : com/davils/kortex/controlplane/ControlPlaneEvent {
+	public final fun getPrevious ()I
+	public final fun getReady ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/ControlPlaneEvent$PanicExited : com/davils/kortex/controlplane/ControlPlaneEvent {
+	public static final field INSTANCE Lcom/davils/kortex/controlplane/ControlPlaneEvent$PanicExited;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/ControlPlaneEvent$PeerConnected : com/davils/kortex/controlplane/ControlPlaneEvent {
+	public final fun getCell ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/ControlPlaneEvent$PeerLost : com/davils/kortex/controlplane/ControlPlaneEvent {
+	public final fun getCell ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/ControlPlaneEvent$RolloutTransitioned : com/davils/kortex/controlplane/ControlPlaneEvent {
+	public final fun getPhase-7pKdQPU ()Ljava/lang/String;
+	public final fun getRollout ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/ControlPlaneEvent$StagingTransitioned : com/davils/kortex/controlplane/ControlPlaneEvent {
+	public final fun getConfig ()Ljava/lang/String;
+	public final fun getPhase-NP01p1g ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/ControlPlaneEvent$WatcherEvicted : com/davils/kortex/controlplane/ControlPlaneEvent {
+	public final fun getKind ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
 public abstract interface com/davils/kortex/controlplane/ControlPlaneFailure {
 }
 
@@ -101,11 +159,12 @@ public final class com/davils/kortex/controlplane/ControlPlaneKt {
 public final class com/davils/kortex/controlplane/ControlPlaneModel : com/davils/kore/core/validation/Validatable {
 	public static final field Companion Lcom/davils/kortex/controlplane/ControlPlaneModel$Companion;
 	public fun <init> ()V
-	public synthetic fun <init> (Ljava/lang/String;JJLjava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/lang/String;JJLjava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;JJLjava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;JJLjava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAdmins ()Ljava/util/List;
 	public final fun getCell ()Ljava/lang/String;
+	public final fun getFederationRoots ()Ljava/util/List;
 	public final fun getInstanceTtl-UwyO8pc ()J
 	public final fun getLeadership-UwyO8pc ()J
 	public final fun getRegion ()Ljava/lang/String;
@@ -122,6 +181,18 @@ public final class com/davils/kortex/controlplane/ControlPlaneModel$Companion {
 
 public final class com/davils/kortex/controlplane/ControlPlaneSectionKt {
 	public static final fun getControlPlaneSection ()Lcom/davils/kortex/core/configuration/Section;
+}
+
+public final class com/davils/kortex/controlplane/EndpointPlanningKt {
+	public static final fun plannedSlicesOf (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Lkotlin/time/Instant;)Ljava/util/List;
+}
+
+public final class com/davils/kortex/controlplane/PolicyCache {
+	public fun <init> (Lcom/davils/kvant/core/EtcdClient;)V
+	public final fun getWatchers ()I
+	public final fun isSynced ()Z
+	public final fun revisions ()Lkotlinx/coroutines/flow/Flow;
+	public final fun run (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class com/davils/kortex/controlplane/Registry {
@@ -149,15 +220,18 @@ public final class com/davils/kortex/controlplane/api/client/ControlPlaneAccessC
 	public static synthetic fun deleteRole$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneAccessClient;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun deleteRoleBinding (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun deleteRoleBinding$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneAccessClient;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public final fun getAccessPolicy (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun getRole (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun getRoleBinding (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun listAccessPolicies (Ljava/lang/Integer;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun listAccessPolicies$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneAccessClient;Ljava/lang/Integer;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public final fun listRoleBindings (Ljava/lang/Integer;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun listRoleBindings$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneAccessClient;Ljava/lang/Integer;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public final fun listRoles (Ljava/lang/Integer;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun listRoles$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneAccessClient;Ljava/lang/Integer;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun getAccessPolicy (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun getAccessPolicy$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneAccessClient;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun getRole (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun getRole$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneAccessClient;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun getRoleBinding (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun getRoleBinding$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneAccessClient;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun listAccessPolicies (Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun listAccessPolicies$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneAccessClient;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun listRoleBindings (Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun listRoleBindings$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneAccessClient;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun listRoles (Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun listRoles$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneAccessClient;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun putAccessPolicy (Ljava/lang/String;Lcom/davils/kortex/controlplane/api/model/ControlPlaneAccessPolicy;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun putRole (Ljava/lang/String;Lcom/davils/kortex/controlplane/api/model/ControlPlaneRole;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun putRoleBinding (Ljava/lang/String;Lcom/davils/kortex/controlplane/api/model/ControlPlaneRoleBinding;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -179,9 +253,10 @@ public final class com/davils/kortex/controlplane/api/client/ControlPlaneConfigs
 	public fun <init> (Lcom/davils/kapi/runtime/client/ApiClient;)V
 	public final fun deleteConfig (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun deleteConfig$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneConfigsClient;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public final fun getConfig (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun listConfigs (Ljava/lang/Integer;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun listConfigs$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneConfigsClient;Ljava/lang/Integer;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun getConfig (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun getConfig$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneConfigsClient;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun listConfigs (Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun listConfigs$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneConfigsClient;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun putConfig (Ljava/lang/String;Lcom/davils/kortex/controlplane/api/model/ControlPlaneConfig;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun watchConfigs (Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun watchConfigs$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneConfigsClient;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
@@ -201,9 +276,10 @@ public final class com/davils/kortex/controlplane/api/client/ControlPlaneCoordin
 
 public final class com/davils/kortex/controlplane/api/client/ControlPlaneEndpointsClient {
 	public fun <init> (Lcom/davils/kapi/runtime/client/ApiClient;)V
-	public final fun getEndpointSlice (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun listEndpointSlices (Ljava/lang/Integer;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun listEndpointSlices$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneEndpointsClient;Ljava/lang/Integer;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun getEndpointSlice (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun getEndpointSlice$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneEndpointsClient;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun listEndpointSlices (Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun listEndpointSlices$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneEndpointsClient;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun watchEndpointSlices (Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun watchEndpointSlices$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneEndpointsClient;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun watchEndpointSlicesStream (Ljava/lang/Long;Lcom/davils/kapi/runtime/client/stream/Reconnection;)Lkotlinx/coroutines/flow/Flow;
@@ -216,12 +292,14 @@ public final class com/davils/kortex/controlplane/api/client/ControlPlaneFederat
 	public static synthetic fun deletePeering$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneFederationClient;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun deleteTrustBundle (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun deleteTrustBundle$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneFederationClient;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public final fun getPeering (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun getTrustBundle (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun listPeerings (Ljava/lang/Integer;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun listPeerings$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneFederationClient;Ljava/lang/Integer;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public final fun listTrustBundles (Ljava/lang/Integer;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun listTrustBundles$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneFederationClient;Ljava/lang/Integer;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun getPeering (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun getPeering$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneFederationClient;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun getTrustBundle (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun getTrustBundle$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneFederationClient;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun listPeerings (Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun listPeerings$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneFederationClient;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun listTrustBundles (Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun listTrustBundles$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneFederationClient;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun putPeering (Ljava/lang/String;Lcom/davils/kortex/controlplane/api/model/ControlPlanePeering;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun putTrustBundle (Ljava/lang/String;Lcom/davils/kortex/controlplane/api/model/ControlPlaneTrustBundle;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun watchPeerings (Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -238,9 +316,10 @@ public final class com/davils/kortex/controlplane/api/client/ControlPlaneFlagsCl
 	public fun <init> (Lcom/davils/kapi/runtime/client/ApiClient;)V
 	public final fun deleteFlag (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun deleteFlag$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneFlagsClient;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public final fun getFlag (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun listFlags (Ljava/lang/Integer;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun listFlags$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneFlagsClient;Ljava/lang/Integer;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun getFlag (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun getFlag$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneFlagsClient;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun listFlags (Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun listFlags$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneFlagsClient;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun putFlag (Ljava/lang/String;Lcom/davils/kortex/controlplane/api/model/ControlPlaneFlag;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun watchFlags (Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun watchFlags$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneFlagsClient;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
@@ -252,11 +331,12 @@ public final class com/davils/kortex/controlplane/api/client/ControlPlaneInstanc
 	public fun <init> (Lcom/davils/kapi/runtime/client/ApiClient;)V
 	public final fun deleteInstance (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun deleteInstance$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneInstancesClient;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public final fun getInstance (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getInstance (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun getInstance$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneInstancesClient;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun heartbeatInstance (Ljava/lang/String;Lcom/davils/kortex/controlplane/api/model/ControlPlaneSignals;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun heartbeatInstance$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneInstancesClient;Ljava/lang/String;Lcom/davils/kortex/controlplane/api/model/ControlPlaneSignals;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public final fun listInstances (Ljava/lang/Integer;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun listInstances$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneInstancesClient;Ljava/lang/Integer;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun listInstances (Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun listInstances$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneInstancesClient;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun putInstance (Ljava/lang/String;Lcom/davils/kortex/controlplane/api/model/ControlPlaneInstance;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun watchInstances (Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun watchInstances$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneInstancesClient;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
@@ -269,9 +349,10 @@ public final class com/davils/kortex/controlplane/api/client/ControlPlaneRollout
 	public final fun abortRollout (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun deleteRollout (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun deleteRollout$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneRolloutsClient;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public final fun getRollout (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun listRollouts (Ljava/lang/Integer;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun listRollouts$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneRolloutsClient;Ljava/lang/Integer;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun getRollout (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun getRollout$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneRolloutsClient;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun listRollouts (Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun listRollouts$default (Lcom/davils/kortex/controlplane/api/client/ControlPlaneRolloutsClient;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun pauseRollout (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun promoteRollout (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun putRollout (Ljava/lang/String;Lcom/davils/kortex/controlplane/api/model/ControlPlaneRollout;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -284,14 +365,15 @@ public final class com/davils/kortex/controlplane/api/client/ControlPlaneRollout
 
 public final class com/davils/kortex/controlplane/api/model/ControlPlaneAccessPolicy : com/davils/kore/core/validation/Validatable {
 	public static final field Companion Lcom/davils/kortex/controlplane/api/model/ControlPlaneAccessPolicy$Companion;
-	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneMetadata;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
-	public synthetic fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneMetadata;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneMetadata;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;)Lcom/davils/kortex/controlplane/api/model/ControlPlaneAccessPolicy;
-	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/model/ControlPlaneAccessPolicy;Lcom/davils/kortex/controlplane/api/model/ControlPlaneMetadata;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/model/ControlPlaneAccessPolicy;
+	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneMetadata;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneMetadata;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneMetadata;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)Lcom/davils/kortex/controlplane/api/model/ControlPlaneAccessPolicy;
+	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/model/ControlPlaneAccessPolicy;Lcom/davils/kortex/controlplane/api/model/ControlPlaneMetadata;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/model/ControlPlaneAccessPolicy;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCells ()Ljava/util/List;
 	public final fun getMetadata ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneMetadata;
 	public final fun getOperations ()Ljava/util/List;
+	public final fun getRegions ()Ljava/util/List;
 	public final fun getSources ()Ljava/util/List;
 	public final fun getTarget ()Ljava/lang/String;
 	public fun hashCode ()I
@@ -1165,15 +1247,16 @@ public final class com/davils/kortex/controlplane/api/model/ControlPlaneRoleList
 
 public final class com/davils/kortex/controlplane/api/model/ControlPlaneRollout : com/davils/kore/core/validation/Validatable {
 	public static final field Companion Lcom/davils/kortex/controlplane/api/model/ControlPlaneRollout$Companion;
-	public fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneMetadata;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lcom/davils/kortex/controlplane/api/model/ControlPlaneRolloutAnalysis;Lcom/davils/kortex/controlplane/api/model/ControlPlaneRolloutStatus;)V
-	public synthetic fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneMetadata;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lcom/davils/kortex/controlplane/api/model/ControlPlaneRolloutAnalysis;Lcom/davils/kortex/controlplane/api/model/ControlPlaneRolloutStatus;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun copy (Lcom/davils/kortex/controlplane/api/model/ControlPlaneMetadata;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lcom/davils/kortex/controlplane/api/model/ControlPlaneRolloutAnalysis;Lcom/davils/kortex/controlplane/api/model/ControlPlaneRolloutStatus;)Lcom/davils/kortex/controlplane/api/model/ControlPlaneRollout;
-	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/model/ControlPlaneRollout;Lcom/davils/kortex/controlplane/api/model/ControlPlaneMetadata;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lcom/davils/kortex/controlplane/api/model/ControlPlaneRolloutAnalysis;Lcom/davils/kortex/controlplane/api/model/ControlPlaneRolloutStatus;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/model/ControlPlaneRollout;
+	public synthetic fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneMetadata;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lcom/davils/kortex/controlplane/api/model/ControlPlaneRolloutAnalysis;Lcom/davils/kortex/controlplane/api/model/ControlPlaneRolloutStatus;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lcom/davils/kortex/controlplane/api/model/ControlPlaneMetadata;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lcom/davils/kortex/controlplane/api/model/ControlPlaneRolloutAnalysis;Lcom/davils/kortex/controlplane/api/model/ControlPlaneRolloutStatus;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy-x1nZ9HY (Lcom/davils/kortex/controlplane/api/model/ControlPlaneMetadata;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lcom/davils/kortex/controlplane/api/model/ControlPlaneRolloutAnalysis;Lcom/davils/kortex/controlplane/api/model/ControlPlaneRolloutStatus;)Lcom/davils/kortex/controlplane/api/model/ControlPlaneRollout;
+	public static synthetic fun copy-x1nZ9HY$default (Lcom/davils/kortex/controlplane/api/model/ControlPlaneRollout;Lcom/davils/kortex/controlplane/api/model/ControlPlaneMetadata;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lcom/davils/kortex/controlplane/api/model/ControlPlaneRolloutAnalysis;Lcom/davils/kortex/controlplane/api/model/ControlPlaneRolloutStatus;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/model/ControlPlaneRollout;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAnalysis ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneRolloutAnalysis;
 	public final fun getCanary ()Ljava/lang/String;
 	public final fun getMetadata ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneMetadata;
 	public final fun getService ()Ljava/lang/String;
+	public final fun getSplitBy-31nosh0 ()Ljava/lang/String;
 	public final fun getStatus ()Lcom/davils/kortex/controlplane/api/model/ControlPlaneRolloutStatus;
 	public final fun getSteps ()Ljava/util/List;
 	public fun hashCode ()I
@@ -1429,12 +1512,14 @@ public final class com/davils/kortex/controlplane/api/model/ControlPlaneSliceEnd
 
 public final class com/davils/kortex/controlplane/api/model/ControlPlaneSplit : com/davils/kore/core/validation/Validatable {
 	public static final field Companion Lcom/davils/kortex/controlplane/api/model/ControlPlaneSplit$Companion;
-	public fun <init> (Ljava/lang/String;ILjava/util/List;)V
-	public synthetic fun <init> (Ljava/lang/String;ILjava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun copy (Ljava/lang/String;ILjava/util/List;)Lcom/davils/kortex/controlplane/api/model/ControlPlaneSplit;
-	public static synthetic fun copy$default (Lcom/davils/kortex/controlplane/api/model/ControlPlaneSplit;Ljava/lang/String;ILjava/util/List;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/model/ControlPlaneSplit;
+	public synthetic fun <init> (Ljava/lang/String;ILjava/util/List;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;ILjava/util/List;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy-UrxatVg (Ljava/lang/String;ILjava/util/List;Ljava/lang/String;Ljava/lang/String;)Lcom/davils/kortex/controlplane/api/model/ControlPlaneSplit;
+	public static synthetic fun copy-UrxatVg$default (Lcom/davils/kortex/controlplane/api/model/ControlPlaneSplit;Ljava/lang/String;ILjava/util/List;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/controlplane/api/model/ControlPlaneSplit;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCanary ()Ljava/lang/String;
+	public final fun getSeed ()Ljava/lang/String;
+	public final fun getSplitBy-31nosh0 ()Ljava/lang/String;
 	public final fun getWeight ()I
 	public final fun getZones ()Ljava/util/List;
 	public fun hashCode ()I
@@ -1443,6 +1528,29 @@ public final class com/davils/kortex/controlplane/api/model/ControlPlaneSplit : 
 }
 
 public final class com/davils/kortex/controlplane/api/model/ControlPlaneSplit$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/controlplane/api/model/ControlPlaneSplitBy {
+	public static final field Companion Lcom/davils/kortex/controlplane/api/model/ControlPlaneSplitBy$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lcom/davils/kortex/controlplane/api/model/ControlPlaneSplitBy;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public static final fun isKnown-impl (Ljava/lang/String;)Z
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/api/model/ControlPlaneSplitBy$Companion {
+	public final fun getCALLERS-BPteg2g ()Ljava/lang/String;
+	public final fun getEntries ()Ljava/util/List;
+	public final fun getREQUESTS-BPteg2g ()Ljava/lang/String;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
@@ -10298,12 +10406,12 @@ public abstract interface com/davils/kortex/controlplane/api/server/ControlPlane
 	public abstract fun deleteAccessPolicy (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun deleteRole (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun deleteRoleBinding (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun getAccessPolicy (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun getRole (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun getRoleBinding (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun listAccessPolicies (Ljava/lang/Integer;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun listRoleBindings (Ljava/lang/Integer;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun listRoles (Ljava/lang/Integer;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getAccessPolicy (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getRole (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getRoleBinding (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun listAccessPolicies (Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun listRoleBindings (Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun listRoles (Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun putAccessPolicy (Ljava/lang/String;Lcom/davils/kortex/controlplane/api/model/ControlPlaneAccessPolicy;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun putRole (Ljava/lang/String;Lcom/davils/kortex/controlplane/api/model/ControlPlaneRole;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun putRoleBinding (Ljava/lang/String;Lcom/davils/kortex/controlplane/api/model/ControlPlaneRoleBinding;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -10319,8 +10427,8 @@ public final class com/davils/kortex/controlplane/api/server/ControlPlaneConfigs
 
 public abstract interface com/davils/kortex/controlplane/api/server/ControlPlaneConfigsService {
 	public abstract fun deleteConfig (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun getConfig (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun listConfigs (Ljava/lang/Integer;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getConfig (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun listConfigs (Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun putConfig (Ljava/lang/String;Lcom/davils/kortex/controlplane/api/model/ControlPlaneConfig;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun watchConfigs (Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
@@ -10345,8 +10453,8 @@ public final class com/davils/kortex/controlplane/api/server/ControlPlaneEndpoin
 }
 
 public abstract interface com/davils/kortex/controlplane/api/server/ControlPlaneEndpointsService {
-	public abstract fun getEndpointSlice (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun listEndpointSlices (Ljava/lang/Integer;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getEndpointSlice (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun listEndpointSlices (Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun watchEndpointSlices (Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
@@ -10358,10 +10466,10 @@ public final class com/davils/kortex/controlplane/api/server/ControlPlaneFederat
 public abstract interface com/davils/kortex/controlplane/api/server/ControlPlaneFederationService {
 	public abstract fun deletePeering (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun deleteTrustBundle (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun getPeering (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun getTrustBundle (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun listPeerings (Ljava/lang/Integer;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun listTrustBundles (Ljava/lang/Integer;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getPeering (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getTrustBundle (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun listPeerings (Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun listTrustBundles (Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun putPeering (Ljava/lang/String;Lcom/davils/kortex/controlplane/api/model/ControlPlanePeering;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun putTrustBundle (Ljava/lang/String;Lcom/davils/kortex/controlplane/api/model/ControlPlaneTrustBundle;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun watchPeerings (Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -10375,8 +10483,8 @@ public final class com/davils/kortex/controlplane/api/server/ControlPlaneFlagsRo
 
 public abstract interface com/davils/kortex/controlplane/api/server/ControlPlaneFlagsService {
 	public abstract fun deleteFlag (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun getFlag (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun listFlags (Ljava/lang/Integer;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getFlag (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun listFlags (Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun putFlag (Ljava/lang/String;Lcom/davils/kortex/controlplane/api/model/ControlPlaneFlag;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun watchFlags (Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
@@ -10388,9 +10496,9 @@ public final class com/davils/kortex/controlplane/api/server/ControlPlaneInstanc
 
 public abstract interface com/davils/kortex/controlplane/api/server/ControlPlaneInstancesService {
 	public abstract fun deleteInstance (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun getInstance (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getInstance (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun heartbeatInstance (Ljava/lang/String;Lcom/davils/kortex/controlplane/api/model/ControlPlaneSignals;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun listInstances (Ljava/lang/Integer;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun listInstances (Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun putInstance (Ljava/lang/String;Lcom/davils/kortex/controlplane/api/model/ControlPlaneInstance;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun watchInstances (Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
@@ -10403,8 +10511,8 @@ public final class com/davils/kortex/controlplane/api/server/ControlPlaneRollout
 public abstract interface com/davils/kortex/controlplane/api/server/ControlPlaneRolloutsService {
 	public abstract fun abortRollout (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun deleteRollout (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun getRollout (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun listRollouts (Ljava/lang/Integer;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getRollout (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun listRollouts (Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun pauseRollout (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun promoteRollout (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun putRollout (Ljava/lang/String;Lcom/davils/kortex/controlplane/api/model/ControlPlaneRollout;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;

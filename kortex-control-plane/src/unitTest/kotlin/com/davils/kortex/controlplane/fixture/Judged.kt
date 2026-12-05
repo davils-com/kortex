@@ -17,6 +17,7 @@
 package com.davils.kortex.controlplane.fixture
 
 import com.davils.kore.core.outcome.getOrNull
+import com.davils.kortex.controlplane.ControlPlaneEvent
 import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
 import com.davils.kortex.controlplane.api.model.ControlPlaneRollout
 import com.davils.kortex.controlplane.api.model.ControlPlaneRolloutAnalysis
@@ -76,12 +77,13 @@ internal class Judged(
         )
     }
 
-    fun successor(): RolloutJudge = RolloutJudge(
+    fun successor(report: (ControlPlaneEvent) -> Unit = {}): RolloutJudge = RolloutJudge(
         rollouts = parts.rollouts,
         rolloutCache = parts.rolloutCache,
         instanceCache = parts.instanceCache,
         signals = parts.signals,
         clock = clock,
+        report = report,
     )
 
     suspend fun after(seconds: Int, by: RolloutJudge = judge): ControlPlaneRollout {

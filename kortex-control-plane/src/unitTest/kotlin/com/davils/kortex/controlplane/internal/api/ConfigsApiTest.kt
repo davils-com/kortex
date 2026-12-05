@@ -55,9 +55,9 @@ class ConfigsApiTest : FunSpec({
                 val api = ConfigsApi { parts }
                 asOperator { api.putConfig(NAME, config) }.shouldBeInstanceOf<ControlPlanePutConfigResponse.Ok>()
                 asOrders { api.putConfig(NAME, config) }.shouldBeInstanceOf<ControlPlanePutConfigResponse.Forbidden>()
-                val read = asOrders { api.getConfig(NAME) }
+                val read = asOrders { api.getConfig(NAME, null) }
                 read.shouldBeInstanceOf<ControlPlaneGetConfigResponse.Ok>().body.patch shouldBe config.patch
-                asOrders { api.listConfigs(null, null) }.shouldBeInstanceOf<ControlPlaneListConfigsResponse.Ok>()
+                asOrders { api.listConfigs(null, null, null) }.shouldBeInstanceOf<ControlPlaneListConfigsResponse.Ok>()
                 asOrders { api.watchConfigs(null) }.shouldBeInstanceOf<ControlPlaneWatchConfigsResponse.Ok>()
                 asOperator { api.deleteConfig(NAME, null) } shouldBe ControlPlaneDeleteConfigResponse.NoContent
             }

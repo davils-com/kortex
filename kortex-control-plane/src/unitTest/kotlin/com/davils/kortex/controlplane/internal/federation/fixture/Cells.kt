@@ -16,6 +16,7 @@
 
 package com.davils.kortex.controlplane.internal.federation.fixture
 
+import com.davils.kortex.controlplane.ControlPlaneEvent
 import com.davils.kortex.controlplane.api.model.ControlPlaneConditions
 import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSlice
 import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
@@ -95,29 +96,33 @@ internal fun sliceOf(
     },
 )
 
-internal suspend fun <R> withFederatedParts(federation: TestFederation?, block: suspend (Parts, BrokenEtcd) -> R): R =
-    withMemoryEtcd { etcd ->
-        etcd.withClient { broken ->
-            val own = TrustDomain.of(TRUST_DOMAIN)
-            val check = federation?.let { found ->
-                BundleCheck(crypto = found.crypto, roots = listOf(found.certificate), own = own)
-            }
-            val parts = Parts(
-                client = broken,
-                trustDomain = own,
-                admins = setOf(OPERATOR),
-                instanceTtl = 10.seconds,
-                locality = Placing(cell = OWN_CELL, region = OWN_CELL, zones = emptySet()),
-                federation = check,
-            )
-            coroutineScope {
-                val running = launch { parts.peeringCache.run() }
-                try {
-                    awaitThat { parts.peeringCache.isSynced }
-                    block(parts, broken)
-                } finally {
-                    withContext(NonCancellable) { running.cancelAndJoin() }
-                }
+internal suspend fun <R> withFederatedParts(
+    federation: TestFederation?,
+    report: (ControlPlaneEvent) -> Unit = {},
+    block: suspend (Parts, BrokenEtcd) -> R,
+): R = withMemoryEtcd { etcd ->
+    etcd.withClient { broken ->
+        val own = TrustDomain.of(TRUST_DOMAIN)
+        val check = federation?.let { found ->
+            BundleCheck(crypto = found.crypto, roots = listOf(found.certificate), own = own)
+        }
+        val parts = Parts(
+            client = broken,
+            trustDomain = own,
+            admins = setOf(OPERATOR),
+            instanceTtl = 10.seconds,
+            locality = Placing(cell = OWN_CELL, region = OWN_CELL, zones = emptySet()),
+            federation = check,
+            report = report,
+        )
+        coroutineScope {
+            val running = launch { parts.peeringCache.run() }
+            try {
+                awaitThat { parts.peeringCache.isSynced }
+                block(parts, broken)
+            } finally {
+                withContext(NonCancellable) { running.cancelAndJoin() }
             }
         }
     }
+}
