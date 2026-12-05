@@ -38,6 +38,9 @@ private const val MILLIS: Long = 1_000L
 private const val START: Long = 1_800_000_000_000L
 private const val MOST_ROUNDS: Int = 20
 
+private const val STORMED: Int = 32
+private const val MOST_ACKNOWLEDGEMENTS: Int = 64
+
 private val ready: List<String> = List(INSTANCES) { index -> "instance-$index" }
 
 private val invalid: ControlPlaneConfig = ControlPlaneConfig(
@@ -56,6 +59,21 @@ private fun refusedBy(instances: Collection<String>, generation: Long): Map<Stri
             applied = listOf(ControlPlaneAcknowledgement(config = NAME, generation = generation, applied = false)),
         )
     }
+
+private fun stormOf(configs: List<ControlPlaneConfig>): Map<String, ControlPlaneSignals> {
+    val refusals = configs.map { config ->
+        ControlPlaneAcknowledgement(
+            config = config.metadata.name,
+            generation = config.status?.generation ?: 0L,
+            applied = false,
+        )
+    }
+    val ghosts = List(MOST_ACKNOWLEDGEMENTS - configs.size) { index ->
+        ControlPlaneAcknowledgement(config = "ghost-$index", generation = index.toLong(), applied = false)
+    }
+    val signals = ControlPlaneSignals(requests = 0L, errors = 0L, applied = refusals + ghosts)
+    return ready.associateWith { _ -> signals }
+}
 
 class StagedAcceptanceTest : FunSpec({
     context("a staged config that every instance refuses") {
@@ -76,6 +94,31 @@ class StagedAcceptanceTest : FunSpec({
             config.status?.phase shouldBe ControlPlaneStagingStatusPhase.ROLLED_BACK
             reached.size shouldBeLessThanOrEqual 1
             effectiveOf(config) shouldBe null
+        }
+    }
+
+    context("a storm of refusals for many staged configs at once") {
+        test("falls back from every config while none of them reaches more than its canary") {
+            var configs = List(STORMED) { index ->
+                val body = invalid.copy(metadata = ControlPlaneMetadata(name = "$NAME-$index"))
+                stagedOf(body = body, stored = null)
+            }
+            val reached = configs.associate { config -> config.metadata.name to mutableSetOf<String>() }
+            var round = 0
+            while (configs.any(::isProgressing) && round < MOST_ROUNDS) {
+                val acknowledged = stormOf(configs)
+                val now = START + round * INTERVAL_SECONDS * MILLIS
+                configs = configs.map { config ->
+                    val covered = ready.filter { instance -> isCovered(config, instance) }
+                    reached.getValue(config.metadata.name) += covered
+                    val next = nextOf(config = config, ready = ready, acknowledged = acknowledged, now = now)
+                    config.copy(status = next ?: config.status)
+                }
+                round += 1
+            }
+            configs.map { config -> config.status?.phase }.toSet() shouldBe
+                setOf(ControlPlaneStagingStatusPhase.ROLLED_BACK)
+            reached.values.maxOf { instances -> instances.size } shouldBeLessThanOrEqual 1
         }
     }
 })

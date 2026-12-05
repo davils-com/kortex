@@ -56,6 +56,25 @@ class RolloutJudgeTest : FunSpec({
             }
         }
     }
+    context("a rollout whose judge fails over to another leader") {
+        test("keeps its step and its failures, restarts its window and still falls back at the limit") {
+            judged { given ->
+                given.sampled(stable = 0, canaryErrors = 0, calls = 0)
+                given.after(seconds = 0)
+                given.sampled(stable = 0, canaryErrors = CALLS / 2, calls = CALLS)
+                given.after(seconds = INTERVAL_SECONDS + 1).status?.failures shouldBe 1
+                val successor = given.successor()
+                given.sampled(stable = 0, canaryErrors = CALLS, calls = CALLS * 2)
+                val taken = given.after(seconds = INTERVAL_SECONDS + 1, by = successor)
+                taken.status?.failures shouldBe 1
+                taken.status?.phase shouldBe ControlPlaneRolloutPhase.PROGRESSING
+                given.sampled(stable = 0, canaryErrors = CALLS * 2, calls = CALLS * 3)
+                val fallen = given.after(seconds = INTERVAL_SECONDS + 1, by = successor)
+                fallen.status?.phase shouldBe ControlPlaneRolloutPhase.ROLLEDBACK
+            }
+        }
+    }
+
     context("a rollout the judge cannot decide on yet") {
         test("is kept while too few calls reached its canary, after a restart and while etcd fails") {
             judged { given ->

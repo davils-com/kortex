@@ -76,9 +76,17 @@ internal class Judged(
         )
     }
 
-    suspend fun after(seconds: Int): ControlPlaneRollout {
+    fun successor(): RolloutJudge = RolloutJudge(
+        rollouts = parts.rollouts,
+        rolloutCache = parts.rolloutCache,
+        instanceCache = parts.instanceCache,
+        signals = parts.signals,
+        clock = clock,
+    )
+
+    suspend fun after(seconds: Int, by: RolloutJudge = judge): ControlPlaneRollout {
         clock.now += seconds.seconds
-        judge.tick(fence)
+        by.tick(fence)
         return checkNotNull(parts.rollouts.get(NAME).getOrNull()).resource
     }
 }
