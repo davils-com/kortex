@@ -192,7 +192,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   in a hundred calls more with a server error at one percent of the calls is rolled back within two intervals, and
   a canary as healthy as the stable version is promoted without a single false rollback. A staged config that every
   instance refuses reaches the canary alone before it falls back, and a section keeps its last good value once its
-  source, such as the control plane, breaks.
+  source, such as the control plane, breaks. Thirty-two staged configs that every instance refuses at once, with a
+  full set of sixty-four refusals on every heartbeat, all fall back without reaching more than their canary, and a
+  rollout whose judge fails over to another leader keeps its step and its failures, restarts its window and still
+  falls back at its limit.
+- **Chaos of etcd.** `ChaosIntegrationTest` of `kortex-agent` breaks every watch and keepalive stream of etcd,
+  splits its watch responses and replays a revision too early, compacts the history the watches resume from, delays
+  every watch message, takes the leader away, fails the connections, refuses every write as out of space and lets
+  reads hang until their deadline, each under live calls: no call fails, and within fifteen seconds after the fault
+  ends a new instance is seen and seen to leave again, exactly once. The matrix found that an election of etcd kept
+  the control plane and the authority away from etcd for a minute after it ended, because kvant counted every
+  refusal without a leader against the circuit breaker of its member; Kortex now builds on kvant 1.2.1, which no
+  longer counts those refusals and keeps a breaker open for five seconds instead of a minute.
 - **Pages and limits of the control plane.** Every list takes `limit` (1 to 10 000) and `continue`: the first page
   holds a snapshot of the list for a minute (at most 16 per kind), the next pages read it at the same revision, and a
   token the control plane no longer holds answers 410 with `expired`, so that the caller lists again. A caller holds
@@ -287,5 +298,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   from its control plane through `Clients`, writes them fenced under their own names, marks them stale after half of
   `importTtlSeconds` without an answer and removes them after it; a failing peer never stops the leader. A peer's
   control plane lists only the slices of this cell of the services its peering `exports`, and nothing without one.
-  The agent trusts the anchors of every federated trust domain, maps them to their cells, and lets an instance of
+  Once a peering is deleted, the leader removes the slices it imported from that cell and its trust bundle, so that
+  de-peering a cell ends its trust; it does so only after the cache of the peerings synced. The agent trusts the anchors of every federated trust domain, maps them to their cells, and lets an instance of
   another cell call only when an access policy names that cell in `cells`.
