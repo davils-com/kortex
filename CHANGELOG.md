@@ -301,3 +301,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Once a peering is deleted, the leader removes the slices it imported from that cell and its trust bundle, so that
   de-peering a cell ends its trust; it does so only after the cache of the peerings synced. The agent trusts the anchors of every federated trust domain, maps them to their cells, and lets an instance of
   another cell call only when an access policy names that cell in `cells`.
+- **Federation in depth.** A policy may name `regions` as well as `cells`: every peered cell whose trust bundle carries
+  one of them may call, a cell that joins the region later as soon as its bundle arrives. The leader stamps the cell
+  and region of the peering on every bundle it takes, imports at most 100 000 endpoints from all peers together,
+  contains the exchange of bundles and the import of slices of a peer apart, and reports a readiness indicator
+  `federation` that is degraded while it leads and a peer does not answer, never down. The section `control-plane`
+  reads `federationRoots` as certificates of the materials.
+- **Restarts without a relist herd.** A watch cache that starts fills its history from the last 50 000 revisions of
+  etcd before it serves, and keeps it only when etcd still holds its start, so that a watcher that resumes on a replica
+  that just restarted gets the changes it missed instead of a cancel; 200 watchers that resume on a fresh cache are
+  served without a single relist.
+- **Reads at a revision.** Every list and get of the control plane takes `minResourceVersion` and is answered from the
+  watch cache once it reached that revision, without a read of etcd; a list that the cache cannot answer reads etcd
+  behind a bulkhead of four per replica and answers 503 beyond it. A heartbeat takes the instance and its lease from
+  the cache, so that it costs one keepalive of etcd and nothing else.
+- **A controller of dirty services.** A change of an instance makes the endpoint controller plan the slices of its
+  service only; a full pass still runs every beat and after a change it cannot place. Planning one service of a cell
+  of 10 000 instances takes 28 microseconds at the median (`EndpointControllerBenchmark`), and one change reaches
+  10 000 watchers of a cache in 34 milliseconds at the median and 53 at the 99th percentile (`WatchCacheBenchmark`).
+- **Events of the control plane.** `ControlPlaneEvent` on `kortex.controlplane` tells when a cache synced or synced
+  again, a watcher was evicted, the endpoint controller entered or left a panic, a rollout or a staged config moved to
+  another phase and a peered cell connected or went silent; `Logging` writes them. The meter
+  `kortex.controlplane.rollout.weight` shows the share of every progressing rollout.
+- **Rollouts by callers.** A rollout with `splitBy: callers` sends every call of a caller instance to the canary when
+  the bucket drawn from the name of the rollout and of the instance lies below the weight, so that a caller keeps its
+  version for the whole rollout. While a rollout progresses, only about 32 instances of each version report their
+  signals; a staged config still hears every instance.
+- **Settings that change while a service runs.** The section `logging` sets the lowest level `Logging` writes, and the
+  section `scheduling` names jobs in `paused` whose fires are skipped with the reason `PAUSED`; both follow the
+  control plane. `FlagsSection` reads the cell, region and zone of the flags from the configuration.
+- **Routing by target.** A target of `Clients` may carry a `locality` of its own, and the meter `kortex.client.picks`
+  counts the picks of every service by the tier they took, in a panic or without routing.
+- **Verification at scale.** `ClusterIntegrationTest` keeps every call of a mesh on three control planes while etcd
+  lost its quorum to a killed and a paused member and while every control plane is down, and recovers with the quorum.
+  The two-cell test keeps the imports of a silent peer until their time to live passed and drops those of a deleted
+  peering at once. `SoakIntegrationTest` registers 4 000 instances of 20 services on etcd of three members and hands a
+  new one to 320 watches within two seconds and a heap of less than 2 GiB. Property tests cover the continue tokens,
+  merge patches of configs, trust bundles and the signals of instances, and found that the judge could overflow on
+  signals near the largest count; the totals now saturate.
+- **Frozen interfaces.** `openapi.yaml`, `authority.yaml` and `control-plane.yaml` are the compatibility baselines of
+  `kapiCompatibility` from 1.0.0 on.
