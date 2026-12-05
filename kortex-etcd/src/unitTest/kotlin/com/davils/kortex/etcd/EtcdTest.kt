@@ -18,6 +18,7 @@ package com.davils.kortex.etcd
 
 import com.davils.kollect.core.health.HealthStatus
 import com.davils.kollect.core.health.Impact
+import com.davils.kontinuity.core.backoff.fixed
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.validation.violation.ViolationCode
 import com.davils.kortex.core.health.HealthIndicators
@@ -38,6 +39,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import kotlinx.io.bytestring.encodeToByteString
+import kotlin.time.Duration.Companion.seconds
 
 private val Indicators = createPlugin<List<IndicatorContribution>>(name = "indicators") {
     val contributed = collect(HealthIndicators)
@@ -204,6 +206,16 @@ class EtcdTest : FunSpec({
                     client
                 }
                 client.isClosed shouldBe true
+            }
+        }
+
+        test("keeps the breaker of a member open for seconds and not for the minute of kontinuity") {
+            withMemoryEtcd { etcd ->
+                withTestService(configure = { install(Etcd) { memory(etcd) } }) { tested ->
+                    val client = checkNotNull(tested.plugin(Etcd))
+                    val breaker = client.configuration.resilience.circuitBreaker
+                    breaker?.waitInOpenState shouldBe fixed(5.seconds)
+                }
             }
         }
 
