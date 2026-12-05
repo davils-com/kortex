@@ -1,0 +1,239 @@
+#
+# Copyright 2026 Davils
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+openapi: 3.2.0
+info:
+  title: Kortex Authority API
+  version: 1.0.0
+  summary: The certificates of the mesh of Kortex.
+  description: >-
+    The authority of a mesh issues the X.509-SVIDs of its services. A service without a certificate enrolls on the
+    bootstrap listener with a single-use join token, which the authority keeps only as a digest and consumes in the
+    same transaction that checks it; a service of the mesh renews its certificate over mutual TLS, for the SPIFFE id
+    it calls as. A certificate is issued only for a certification request whose signature proves the key; its names
+    come from the join token or the caller, never from the request. The trust bundle and the latest revocation list
+    are served to the mesh.
+  license:
+    name: Apache License 2.0
+    identifier: Apache-2.0
+tags:
+  - name: enrollment
+    summary: Enrollment
+    description: The first certificate of a service, on the bootstrap listener.
+  - name: certificates
+    summary: Certificates
+    description: The renewal of a certificate, on the mesh.
+  - name: trust
+    summary: Trust
+    description: The authorities to trust and the certificates they revoked.
+paths:
+  /authority/enrollments:
+    post:
+      operationId: enroll
+      x-kapi-criticality: critical
+      tags: [enrollment]
+      summary: Issues the first certificate of a service for a join token.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnrollmentRequest'
+      responses:
+        '200':
+          description: The certificate, its chain and the authorities to trust.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Issued'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /authority/renewals:
+    post:
+      operationId: renew
+      x-kapi-criticality: critical-plus
+      tags: [certificates]
+      summary: Issues a new certificate for the SPIFFE id the caller calls as.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RenewalRequest'
+      responses:
+        '200':
+          description: The certificate, its chain and the authorities to trust.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Issued'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /authority/bundle:
+    get:
+      operationId: bundle
+      x-kapi-criticality: critical-plus
+      tags: [trust]
+      summary: Returns the authorities the mesh trusts.
+      responses:
+        '200':
+          description: The authorities.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bundle'
+  /authority/revocations:
+    get:
+      operationId: revocations
+      x-kapi-criticality: critical
+      tags: [trust]
+      summary: Returns the latest revocation list of the authority, in DER.
+      responses:
+        '200':
+          description: The revocation list.
+          content:
+            application/pkix-crl:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/Unpublished'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+components:
+  responses:
+    Invalid:
+      description: The certification request cannot be read, its signature does not verify or its key is not permitted.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Refused:
+      description: The join token is unknown, expired or already used.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Denied:
+      description: The caller is no service of the trust domain of the authority.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unpublished:
+      description: The authority has not published a revocation list yet.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unavailable:
+      description: The authority cannot issue now, such as when etcd has no leader or cannot be reached.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Der:
+      type: string
+      description: A certificate or a certification request in DER, in base64, of at most 16 KiB.
+      contentEncoding: base64
+      minLength: 4
+      maxLength: 21848
+    Token:
+      type: string
+      description: A join token as the authority handed it out.
+      minLength: 1
+      maxLength: 256
+    EnrollmentRequest:
+      type: object
+      required: [token, request]
+      additionalProperties: false
+      properties:
+        token:
+          $ref: '#/components/schemas/Token'
+        request:
+          $ref: '#/components/schemas/Der'
+    RenewalRequest:
+      type: object
+      required: [request]
+      additionalProperties: false
+      properties:
+        request:
+          $ref: '#/components/schemas/Der'
+    Issued:
+      type: object
+      required: [certificates, authorities, sequence]
+      additionalProperties: false
+      properties:
+        sequence:
+          $ref: '#/components/schemas/Sequence'
+        certificates:
+          type: array
+          description: The certificate first, then the authorities that issued it, up to but without the root.
+          minItems: 1
+          maxItems: 8
+          items:
+            $ref: '#/components/schemas/Der'
+        authorities:
+          type: array
+          description: The authorities the mesh trusts.
+          minItems: 1
+          maxItems: 8
+          items:
+            $ref: '#/components/schemas/Der'
+    Sequence:
+      type: integer
+      format: int64
+      minimum: 0
+      description: >-
+        The version of the authorities the mesh trusts. It grows with every change of them, so that an agent never
+        takes the authorities of an authority that was not yet told of a change.
+    Bundle:
+      type: object
+      required: [authorities, sequence]
+      additionalProperties: false
+      properties:
+        sequence:
+          $ref: '#/components/schemas/Sequence'
+        authorities:
+          type: array
+          minItems: 1
+          maxItems: 8
+          items:
+            $ref: '#/components/schemas/Der'
+    ErrorCode:
+      type: string
+      enum:
+        - invalidRequest
+        - invalidToken
+        - denied
+        - unpublished
+        - unavailable
+    Error:
+      type: object
+      required: [code]
+      additionalProperties: false
+      description: Why the authority refused a request.
+      properties:
+        code:
+          $ref: '#/components/schemas/ErrorCode'

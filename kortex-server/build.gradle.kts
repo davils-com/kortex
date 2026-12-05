@@ -29,6 +29,7 @@ kreate {
 
 kapi {
     openApi("openapi") {
+        compatibility { baseline.set(layout.projectDirectory.file("src/main/openapi/baseline/openapi.yaml")) }
         packageName = "com.davils.kortex.server.system"
         apiName = "System"
         artifacts {

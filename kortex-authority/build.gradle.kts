@@ -30,6 +30,7 @@ kreate {
 
 kapi {
     openApi("authority") {
+        compatibility { baseline.set(layout.projectDirectory.file("src/main/openapi/baseline/authority.yaml")) }
         packageName = "com.davils.kortex.authority.api"
         apiName = "Authority"
         artifacts {

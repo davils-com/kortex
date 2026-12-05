@@ -30,6 +30,7 @@ kreate {
 
 kapi {
     openApi("control-plane") {
+        compatibility { baseline.set(layout.projectDirectory.file("src/main/openapi/baseline/control-plane.yaml")) }
         packageName = "com.davils.kortex.controlplane.api"
         apiName = "ControlPlane"
         artifacts {
