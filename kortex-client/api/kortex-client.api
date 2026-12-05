@@ -126,12 +126,13 @@ public final class com/davils/kortex/client/ClientsSectionKt {
 public final class com/davils/kortex/client/ClientsTarget : com/davils/kore/core/validation/Validatable {
 	public static final field Companion Lcom/davils/kortex/client/ClientsTarget$Companion;
 	public fun <init> ()V
-	public fun <init> (Ljava/lang/String;ILjava/lang/String;Lcom/davils/konnect/ipc/core/address/IpcScope;Lcom/davils/kortex/client/ClientsResilience;)V
-	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;Lcom/davils/konnect/ipc/core/address/IpcScope;Lcom/davils/kortex/client/ClientsResilience;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;ILjava/lang/String;Lcom/davils/konnect/ipc/core/address/IpcScope;Lcom/davils/kortex/client/ClientsResilience;Lcom/davils/kortex/client/ClientsLocality;)V
+	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;Lcom/davils/konnect/ipc/core/address/IpcScope;Lcom/davils/kortex/client/ClientsResilience;Lcom/davils/kortex/client/ClientsLocality;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getHost ()Ljava/lang/String;
 	public final fun getIpc ()Ljava/lang/String;
 	public final fun getIpcScope ()Lcom/davils/konnect/ipc/core/address/IpcScope;
+	public final fun getLocality ()Lcom/davils/kortex/client/ClientsLocality;
 	public final fun getPort ()I
 	public final fun getResilience ()Lcom/davils/kortex/client/ClientsResilience;
 	public fun hashCode ()I
@@ -289,8 +290,9 @@ public final class com/davils/kortex/client/ServiceClients {
 }
 
 public final class com/davils/kortex/client/Target : com/davils/kore/core/validation/Validatable {
-	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Lcom/davils/krypt/tls/TlsContext;Lcom/davils/kortex/client/Resilience;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Lcom/davils/krypt/tls/TlsContext;Lcom/davils/kortex/client/Resilience;Lcom/davils/kortex/client/Locality;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getEndpoints ()Ljava/util/List;
+	public final fun getLocality ()Lcom/davils/kortex/client/Locality;
 	public final fun getResilience ()Lcom/davils/kortex/client/Resilience;
 	public final fun getService ()Ljava/lang/String;
 	public final fun getTls ()Lcom/davils/krypt/tls/TlsContext;
@@ -304,6 +306,7 @@ public final class com/davils/kortex/client/TargetBuilder : com/davils/kore/core
 	protected fun getSubject ()Ljava/lang/String;
 	public final fun getTls ()Lcom/davils/krypt/tls/TlsContext;
 	public final fun ipc (Lcom/davils/konnect/ipc/core/address/IpcAddress;)V
+	public final fun locality (Lkotlin/jvm/functions/Function1;)V
 	public final fun mesh-CRs6AN8 (Ljava/lang/String;I)V
 	public final fun resilience (Lkotlin/jvm/functions/Function1;)V
 	public final fun setTls (Lcom/davils/krypt/tls/TlsContext;)V

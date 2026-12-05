@@ -63,6 +63,8 @@ public class ClientsConfiguration internal constructor(
 
     internal fun resilienceOf(service: String): Resilience = targets[service]?.resilience ?: resilience
 
+    internal fun localityOf(service: String): Locality = targets[service]?.locality ?: locality
+
     override fun toString(): String = "ClientsConfiguration(targets=${targets.keys}, balancing=$balancing)"
 
     private fun ValidationScope.checkTarget(target: Target) {

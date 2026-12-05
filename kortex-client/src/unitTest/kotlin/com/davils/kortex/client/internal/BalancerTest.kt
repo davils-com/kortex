@@ -16,6 +16,8 @@
 
 package com.davils.kortex.client.internal
 
+import com.davils.kollect.core.meterRegistry
+import com.davils.kollect.core.snapshot.SumPoint
 import com.davils.konnect.core.port.Port
 import com.davils.konnect.ipc.core.address.IpcAddress
 import com.davils.konnect.ipc.core.address.IpcName
@@ -27,6 +29,7 @@ import com.davils.kortex.client.Locality
 import com.davils.kortex.client.LocalityBuilder
 import com.davils.kortex.client.LocalityMode
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -280,6 +283,45 @@ class BalancerTest : FunSpec({
             elsewhere shouldBe local
             balancer.choose(listOf(first), isMeshOnly = false, isMeshReachable = false) shouldBe null
             balancer.choose(listOf(first), isMeshOnly = true, isMeshReachable = true)?.endpoint shouldBe first
+        }
+    }
+
+    context("the picks of the balancer") {
+        test("are counted by the tier they took, in a panic and when locality is off") {
+            val meters = meterRegistry()
+            val picks = Picks.of(family = Picks.family(meters), service = "payments")
+            val zoned = Balancer(
+                balancing = Balancing.RoundRobin,
+                isIpcPreferred = true,
+                entropy = SecureEntropy,
+                timeSource = TestTimeSource(),
+                picks = picks,
+            )
+            zoned.at(listOf(nearA, nearB, farA, farB), nearby) shouldBe nearA
+            val trio = listOf(farA, farB, nearA)
+            repeat(times = 2) {
+                val state = checkNotNull(zoned.choose(trio, isMeshOnly = false, isMeshReachable = true))
+                state.failed(limit = 1, ejection = ejection)
+            }
+            zoned.choose(trio, isMeshOnly = false, isMeshReachable = true).shouldNotBeNull()
+            val unrouted = LocalityBuilder()
+            unrouted.mode = LocalityMode.Off
+            val off = Balancer(
+                balancing = Balancing.RoundRobin,
+                isIpcPreferred = true,
+                entropy = SecureEntropy,
+                timeSource = TestTimeSource(),
+                locality = unrouted.build(),
+                picks = picks,
+            )
+            off.next(listOf(first)) shouldBe first
+            off.next(emptyList()) shouldBe null
+            val families = meters.snapshot().families
+            val family = families.single { found -> found.descriptor.name.value == "kortex.client.picks" }
+            val counted = family.points.associate { point ->
+                point.labels.values.last() to (point as SumPoint).value
+            }
+            counted.filterValues { value -> value > 0.0 }.keys shouldBe setOf("zone", "cell", "panic", "any")
         }
     }
 })

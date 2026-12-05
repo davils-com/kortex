@@ -35,6 +35,7 @@ internal class Balancer(
     private val entropy: Entropy,
     private val timeSource: TimeSource.WithComparableMarks,
     private val locality: Locality = Locality.DEFAULT,
+    private val picks: Picks? = null,
 ) {
     private val states: ConcurrentHashMap<Endpoint, EndpointState> = ConcurrentHashMap()
     private val meshRoutes: AtomicReference<Route?> = AtomicReference(null)
@@ -58,9 +59,22 @@ internal class Balancer(
         val candidates = route.candidates
         val healthy = candidates.count { state -> !state.isEjected }
         val isPanicking = healthy < candidates.size * locality.panicThreshold
-        if (isPanicking || !isRouted) return pick(candidates, isHealthyOnly = !isPanicking)
+        if (isPanicking || !isRouted) return broadly(candidates = candidates, isPanicking = isPanicking)
         val tier = tierOf(route.tiers)
-        return tier?.let { found -> pick(route.tiers[found], isHealthyOnly = true) }
+        return tier?.let { found -> zoned(group = route.tiers[found], tier = found) }
+    }
+
+    private fun zoned(group: List<EndpointState>, tier: Int): EndpointState? {
+        val chosen = pick(group, isHealthyOnly = true)
+        if (chosen != null) picks?.zoned(tier)
+        return chosen
+    }
+
+    private fun broadly(candidates: List<EndpointState>, isPanicking: Boolean): EndpointState? {
+        val chosen = pick(candidates, isHealthyOnly = !isPanicking) ?: return null
+        if (isPanicking) picks?.panicked()
+        if (!isPanicking) picks?.unrouted()
+        return chosen
     }
 
     private fun routeOf(endpoints: List<Endpoint>, isMeshOnly: Boolean, isMeshReachable: Boolean, place: Place): Route {

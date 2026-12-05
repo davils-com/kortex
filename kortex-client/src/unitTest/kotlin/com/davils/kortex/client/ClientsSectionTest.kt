@@ -115,6 +115,25 @@ class ClientsSectionTest : FunSpec({
     }
 
     context("the locality in the section clients") {
+        test("sets the locality of one target in place of the one of the clients and refuses it out of bounds") {
+            val text = yamlOf(
+                TARGETS_LINE,
+                "  $PEER: {host: $HOST, locality: {isCrossRegion: true}}",
+            )
+            val model = ClientsSection.definition.valueOf(text)
+            val pki = TestPki.create()
+            val configured = ClientsSection.prepare(model, MemoryMaterials().materials()).configured()
+            val credentials = pki.meshClient(NAME, peer = PEER)
+            val configuration = configurationOf(configured) { tls = credentials }
+            configuration.localityOf(PEER).isCrossRegion shouldBe true
+            configuration.localityOf("other") shouldBe configuration.locality
+            model.targets.getValue(PEER).toString() shouldContain "locality=ClientsLocality("
+            val wrong = yamlOf(TARGETS_LINE, "  $PEER: {host: $HOST, locality: {panicThreshold: 2.0}}")
+            val refused = ClientsSection.definition.resolutionOf(wrong).shouldBeInstanceOf<Resolution.Rejected>()
+            val errors = refused.diagnostics.filter { diagnostic -> diagnostic.isError }
+            errors.map { diagnostic -> diagnostic.code } shouldBe listOf(ViolationCodes.OUT_OF_RANGE)
+        }
+
         test("sets how the calls prefer their own zone, cell and region and refuses values out of bounds") {
             val text = yamlOf(
                 "locality:",
@@ -253,7 +272,7 @@ class ClientsSectionTest : FunSpec({
             }
             target.toString() shouldContain """ClientsTarget(host="$HOST", port=$PORT, ipc="$PEER", ipcScope=System, """
             ClientsTarget().toString() shouldBe
-                "ClientsTarget(host=none, port=9443, ipc=none, ipcScope=User, resilience=default)"
+                "ClientsTarget(host=none, port=9443, ipc=none, ipcScope=User, resilience=default, locality=default)"
             retrying.toString() shouldContain "maxAttempts=2"
             ClientsResilience().toString() shouldContain "maxAttempts=default"
             model.toString() shouldContain "resilience=ClientsResilience("

@@ -23,8 +23,11 @@ import com.davils.kapi.runtime.client.ClientSettingsBuilder
 import com.davils.kapi.runtime.client.apiClient
 import com.davils.kapi.runtime.client.pipeline.CallPhase
 import com.davils.kapi.runtime.core.destination.destinationPolicy
+import com.davils.kollect.core.Family
+import com.davils.kollect.core.meter.Counter
 import com.davils.kortex.client.internal.Balancer
 import com.davils.kortex.client.internal.Ejection
+import com.davils.kortex.client.internal.Picks
 import com.davils.kortex.client.internal.Propagation
 import com.davils.kortex.client.internal.Resolution
 import com.davils.kortex.client.internal.ServiceEngine
@@ -65,6 +68,7 @@ public class ServiceClients internal constructor(
     private val tuned: Tunable<ClientsModel>,
 ) {
     private val resolution: Resolution = Resolution(configuration.targets, configuration.discovery)
+    private val picked: Family<Counter> = Picks.family(pipeline.meters)
     private val clients: ConcurrentHashMap<String, HttpClient> = ConcurrentHashMap()
     private val engines: ConcurrentHashMap<String, ServiceEngine> = ConcurrentHashMap()
     private val resiliences: ConcurrentHashMap<String, ServiceResilience> = ConcurrentHashMap()
@@ -139,7 +143,8 @@ public class ServiceClients internal constructor(
             isIpcPreferred = configuration.isIpcPreferred,
             entropy = pipeline.entropy,
             timeSource = pipeline.timeSource,
-            locality = configuration.locality,
+            locality = configuration.localityOf(service),
+            picks = Picks.of(family = picked, service = service),
         )
         val engine = ServiceEngine(
             service = service,

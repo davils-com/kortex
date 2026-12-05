@@ -33,6 +33,7 @@ import com.davils.krypt.tls.TlsContext
 public class TargetBuilder internal constructor(private val service: String) : ValidatingBuilder<Target>() {
     private val endpoints: MutableList<Endpoint> = mutableListOf()
     private var resilience: Resilience? = null
+    private var locality: Locality? = null
 
     override val subject: String get() = "target"
 
@@ -85,6 +86,22 @@ public class TargetBuilder internal constructor(private val service: String) : V
         resilience = nested(ResilienceBuilder(Resilience.DEFAULT), ::resilience, block)
     }
 
-    override fun assemble(): Target =
-        Target(service = service, endpoints = endpoints.toList(), tls = tls, resilience = resilience)
+    /**
+     * Configures how the calls to this service prefer endpoints near the caller, in place of the locality of the
+     * clients, such as `locality { isCrossRegion = true }` for a service that may fail over to another region.
+     *
+     * @param block the configuration, starting at the defaults.
+     * @since 1.0.0
+     */
+    public fun locality(block: LocalityBuilder.() -> Unit) {
+        locality = nested(LocalityBuilder(), ::locality, block)
+    }
+
+    override fun assemble(): Target = Target(
+        service = service,
+        endpoints = endpoints.toList(),
+        tls = tls,
+        resilience = resilience,
+        locality = locality,
+    )
 }

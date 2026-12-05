@@ -69,6 +69,8 @@ public val ClientsSection: Section<ClientsModel, ClientsBuilder> =
                     target.ipc?.let { name -> ipc(IpcAddress.Named(name = IpcName(name), scope = target.ipcScope)) }
                     val own = target.resilience
                     if (own != null) resilience { own.applyTo(this) }
+                    val near = target.locality
+                    if (near != null) locality { near.applyTo(this) }
                 }
             }
         }
