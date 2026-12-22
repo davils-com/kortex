@@ -53,15 +53,14 @@ jobs:
   pipeline:
     name: Pipeline
     if: github.repository == 'davils-com/kortex'
-    # The commit of davils-com/kotlin-workflow's main branch. Dependabot moves it forward.
-    uses: davils-com/kotlin-workflow/.github/workflows/pipeline.yml@bce29800e7acaea0076ccdb9a818979160bab64a # v1.1.4
+    # A released commit of davils-com/kotlin-workflow. Dependabot moves it forward.
+    uses: davils-com/kotlin-workflow/.github/workflows/pipeline.yml@050fbf27a565ff5d3a6b1602141e2ef5a3f3ad74 # v2.2.0
     permissions:
       contents: write
       actions: write
       security-events: write
       id-token: write
       attestations: write
-      pages: write
       pull-requests: read
     with:
       stages: ${{ inputs.stages }}

@@ -20,8 +20,12 @@ version: 1
 gradle:
   args: ["--stacktrace"]
 
+# The integration tests start etcd, Postgres and Redis in Docker through Testcontainers, which only ubuntu-latest offers
+# with Linux containers, so they run on the first leg. The legs on Windows and macOS run the unit tests, which cover the
+# kernel, the listeners in memory and the mesh on the etcd in memory on the threads, timers and line breaks of those hosts.
 check:
   tasks: [check]
+  secondary-tasks: [unitTest]
   reproducible:
     clean-tasks:
       - ":kortex-core:clean"
@@ -63,16 +67,22 @@ check:
       - "kortex-plugin/kortex-plugin-redis/build/libs/*.jar"
       - "kortex-plugin/kortex-plugin-kron/build/libs/*.jar"
 
+# develop, main and a tag check on Linux, Windows and macOS. kotlin-workflow makes macOS an optional runner on develop
+# and main, which holds nothing up; a tag needs every runner.
 policy:
   push-develop:
     stages: [check, snapshot]
+    os: [ubuntu-latest, windows-latest, macos-latest]
     overrides:
       check:
         reproducible: { enabled: true }
   push-main:
+    os: [ubuntu-latest, windows-latest, macos-latest]
     overrides:
       check:
         reproducible: { enabled: true }
+  tag:
+    os: [ubuntu-latest, windows-latest, macos-latest]
 
 security:
   gradle:
@@ -104,6 +114,7 @@ snapshot:
 release:
   publications:
     discovery: explicit
+    # In upload order: every library before the bill of materials that names it.
     list:
       - path: com/davils/kortex-core
         artifact: kortex-core
