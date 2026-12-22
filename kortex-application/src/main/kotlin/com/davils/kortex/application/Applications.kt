@@ -36,11 +36,10 @@ import kotlinx.coroutines.withContext
  *     val exit = application(arguments.toList(), this) {
  *         name = "orders"
  *         version = "1.0.0"
- *         sections(EtcdSection, PostgresSection)
+ *         sections(EtcdSection)
  *         service { settings ->
  *             identity { name = "orders"; version = "1.0.0" }
  *             install(Etcd, settings[EtcdSection])
- *             install(Postgres, settings[PostgresSection]) { database { pool { maxSize = 20 } } }
  *         }
  *     }
  *     print(exit.output)

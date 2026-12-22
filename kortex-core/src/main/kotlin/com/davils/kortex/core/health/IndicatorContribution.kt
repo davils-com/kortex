@@ -22,12 +22,12 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * A health indicator a plugin contributes under [HealthIndicators], such as the database of a plugin of Postgres.
+ * A health indicator a plugin contributes under [HealthIndicators], such as its connection to a database.
  *
  * Immutable and thread-safe.
  *
  * @property name the name of the indicator, unique within its probe: a lower-case letter, then lower-case letters,
- *   digits and `_`, at most 63 characters, such as `postgres` or `orders_queue`.
+ *   digits and `_`, at most 63 characters, such as `etcd` or `orders_queue`.
  * @property indicator the indicator; it is asked on every evaluation of its probe and must not block.
  * @property probe the probe it counts towards; [Probe.Readiness] by default.
  * @property impact how far it pulls its probe down: [Impact.Critical] fails it, [Impact.Degrading] only warns.

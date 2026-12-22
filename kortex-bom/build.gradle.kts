@@ -35,8 +35,5 @@ dependencies {
         api(project(":kortex-control-plane"))
         api(project(":kortex-agent"))
         api(project(":kortex-testing"))
-        api(project(":kortex-plugin-postgres"))
-        api(project(":kortex-plugin-redis"))
-        api(project(":kortex-plugin-kron"))
     }
 }

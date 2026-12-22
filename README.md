@@ -29,9 +29,6 @@ reads the configuration from directories it confines. It is published under the 
 | `kortex-authority` | `com.davils:kortex-authority` | `Authority`: the certificate authority of a mesh, enrolling services with single-use join tokens and renewing their X.509-SVIDs over mutual TLS; `enroll` and `renew` |
 | `kortex-control-plane` | `com.davils:kortex-control-plane` | `ControlPlane`: a watch cache per kind, the registry of a mesh in etcd with instances, endpoints, roles, role bindings and access policies, list and watch, denying by default, and the leases, claims and records that coordinate the instances of a service |
 | `kortex-agent` | `com.davils:kortex-agent` | `Agent`: the agent in every service of a mesh, which renews its certificate, registers its instance with heartbeats and readiness, fills the discovery of the clients from the endpoint slices, lets only the callers the access policies allow through the mesh listener and gives its service the coordination of the control plane |
-| `kortex-plugin/kortex-plugin-postgres` | `com.davils:kortex-plugin-postgres` | `Postgres`: a database of [kostgres](https://github.com/davils-com/kostgres), reached on start, checked by readiness, drained on shutdown |
-| `kortex-plugin/kortex-plugin-redis` | `com.davils:kortex-plugin-redis` | `Redis`: a client of [kredis](https://github.com/davils-com/kredis), reached on start, checked by readiness, drained on shutdown |
-| `kortex-plugin/kortex-plugin-kron` | `com.davils:kortex-plugin-kron` | `Scheduling`: a scheduler of [kron](https://github.com/davils-com/kron) with the clock and telemetry of the service, drained on shutdown and, in a mesh, running every coordinated fire on one instance at most once |
 | `kortex-testing` | `com.davils:kortex-testing` | `withTestService`: a service started for one test and stopped afterwards |
 | `kortex-bom` | `com.davils:kortex-bom` | The bill of materials of every module |
 
@@ -59,7 +56,6 @@ dependencyResolutionManagement {
 dependencies {
     implementation(platform("com.davils:kortex-bom:1.0.0"))
     implementation("com.davils:kortex-core")
-    implementation("com.davils:kortex-plugin-kron")
 }
 ```
 
@@ -305,31 +301,6 @@ under `Coordinations`, served by the control plane on etcd through the API `coor
 the control plane contributes one to its own service directly; leases, claims and records belong to the service of
 the caller, which no other service sees. A service on its own has none. A plugin uses it from its `started` block.
 
-## Scheduling
-
-```kotlin
-val reports = service(scope = applicationScope, dispatcher = Dispatchers.IO) {
-    install(Scheduling) {
-        zone = TimeZoneContext.System.get("Europe/Berlin")
-        job(JobId("nightly-report"), cron(nightly)) { buildReport() }
-        job(JobId("cache-refresh"), every(5.minutes), isCoordinated = false) { refreshCache() }
-    }
-}
-```
-
-`Scheduling` of `kortex-plugin-kron` runs a scheduler of kron in the scope of its service, with the clock, the time
-source, the randomness and the telemetry of the pipeline and in UTC unless another zone is set. It schedules the jobs
-of its configuration and those other plugins contribute under `ScheduledJobs`, checks the readiness of the service as
-degrading by default and drains its runs on shutdown. With a coordination, a scheduler campaigns for a lease of its
-name: the coordinated jobs run only on the instance that leads, and every fire first claims its job and the time it
-was due under the fence of the lead, so that it runs at most once in the whole service, also while the lead changes
-hands. A fire that could not be claimed is skipped and reported as `SchedulingEvent.Skipped`; a fire due while the
-lead changes hands may be late by up to `leadership`. Cron and one-time triggers fall due at the same moment on every
-instance; an interval counts from the start of the instance that leads. `CoordinationMode.REQUIRED` refuses to start
-without a coordination and `LOCAL` runs every job on every instance.
-
-
-
 ## An agent
 
 ```kotlin
@@ -390,11 +361,10 @@ fun main(arguments: Array<String>): Unit = runBlocking {
     val exit = application(arguments.toList(), this) {
         name = "orders"
         version = "1.0.0"
-        sections(ServerSection, EtcdSection, PostgresSection)
+        sections(ServerSection, EtcdSection)
         service { settings ->
             identity { name = "orders"; version = "1.0.0" }
             install(Server, settings[ServerSection])
-            install(Postgres, settings[PostgresSection]) { database { pool { maxSize = 20 } } }
             install(Kontext) { profile = if (settings.isMock) Profiles.MOCK else Profiles.LIVE }
         }
     }

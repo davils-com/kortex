@@ -110,8 +110,3 @@ include(":kortex-etcd")
 include(":kortex-application")
 include(":kortex-fixture")
 include(":kortex-bom")
-
-listOf("postgres", "redis", "kron").forEach { plugin ->
-    include(":kortex-plugin-$plugin")
-    project(":kortex-plugin-$plugin").projectDir = file("kortex-plugin/kortex-plugin-$plugin")
-}

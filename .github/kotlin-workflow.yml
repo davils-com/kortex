@@ -20,8 +20,8 @@ version: 1
 gradle:
   args: ["--stacktrace"]
 
-# The integration tests start etcd, Postgres and Redis in Docker through Testcontainers, which only ubuntu-latest offers
-# with Linux containers, so they run on the first leg. The legs on Windows and macOS run the unit tests, which cover the
+# The integration tests start etcd in Docker through Testcontainers, which only ubuntu-latest offers with Linux
+# containers, so they run on the first leg. The legs on Windows and macOS run the unit tests, which cover the
 # kernel, the listeners in memory and the mesh on the etcd in memory on the threads, timers and line breaks of those hosts.
 check:
   tasks: [check]
@@ -37,9 +37,6 @@ check:
       - ":kortex-control-plane:clean"
       - ":kortex-agent:clean"
       - ":kortex-testing:clean"
-      - ":kortex-plugin-postgres:clean"
-      - ":kortex-plugin-redis:clean"
-      - ":kortex-plugin-kron:clean"
     tasks:
       - ":kortex-core:jar"
       - ":kortex-server:jar"
@@ -50,9 +47,6 @@ check:
       - ":kortex-control-plane:jar"
       - ":kortex-agent:jar"
       - ":kortex-testing:jar"
-      - ":kortex-plugin-postgres:jar"
-      - ":kortex-plugin-redis:jar"
-      - ":kortex-plugin-kron:jar"
     artifacts:
       - "kortex-core/build/libs/*.jar"
       - "kortex-server/build/libs/*.jar"
@@ -63,9 +57,6 @@ check:
       - "kortex-control-plane/build/libs/*.jar"
       - "kortex-agent/build/libs/*.jar"
       - "kortex-testing/build/libs/*.jar"
-      - "kortex-plugin/kortex-plugin-postgres/build/libs/*.jar"
-      - "kortex-plugin/kortex-plugin-redis/build/libs/*.jar"
-      - "kortex-plugin/kortex-plugin-kron/build/libs/*.jar"
 
 # develop, main and a tag check on Linux, Windows and macOS. kotlin-workflow makes macOS an optional runner on develop
 # and main, which holds nothing up; a tag needs every runner.
@@ -102,9 +93,6 @@ publish:
     - ":kortex-control-plane:publishAllPublicationsToDavilsRepository"
     - ":kortex-agent:publishAllPublicationsToDavilsRepository"
     - ":kortex-testing:publishAllPublicationsToDavilsRepository"
-    - ":kortex-plugin-postgres:publishAllPublicationsToDavilsRepository"
-    - ":kortex-plugin-redis:publishAllPublicationsToDavilsRepository"
-    - ":kortex-plugin-kron:publishAllPublicationsToDavilsRepository"
     - ":kortex-bom:publishAllPublicationsToDavilsRepository"
 
 snapshot:
@@ -143,15 +131,6 @@ release:
       - path: com/davils/kortex-testing
         artifact: kortex-testing
         task: ":kortex-testing:publishMavenPublicationToDavilsRepository"
-      - path: com/davils/kortex-plugin-postgres
-        artifact: kortex-plugin-postgres
-        task: ":kortex-plugin-postgres:publishMavenPublicationToDavilsRepository"
-      - path: com/davils/kortex-plugin-redis
-        artifact: kortex-plugin-redis
-        task: ":kortex-plugin-redis:publishMavenPublicationToDavilsRepository"
-      - path: com/davils/kortex-plugin-kron
-        artifact: kortex-plugin-kron
-        task: ":kortex-plugin-kron:publishMavenPublicationToDavilsRepository"
       - path: com/davils/kortex-bom
         artifact: kortex-bom
         task: ":kortex-bom:publishMavenPublicationToDavilsRepository"
@@ -166,9 +145,6 @@ release:
       - "kortex-control-plane/build/libs/*.jar"
       - "kortex-agent/build/libs/*.jar"
       - "kortex-testing/build/libs/*.jar"
-      - "kortex-plugin/kortex-plugin-postgres/build/libs/*.jar"
-      - "kortex-plugin/kortex-plugin-redis/build/libs/*.jar"
-      - "kortex-plugin/kortex-plugin-kron/build/libs/*.jar"
   github-release:
     enabled: false
 

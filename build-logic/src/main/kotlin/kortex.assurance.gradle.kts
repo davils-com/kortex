@@ -44,13 +44,6 @@ kreate {
             expires = "2027-05-16"
         }
 
-        ignore("LOW_SCORECARD") {
-            reason = "Annotations of the Checker Framework that the PostgreSQL JDBC driver of kostgres brings along; " +
-                "they carry no runtime code."
-            module = "org.checkerframework:checker-qual"
-            expires = "2027-05-28"
-        }
-
         ignore("RISK_SCORE") {
             reason = "Approved by the maintainer on 2026-11-28. The score of netty-common comes from NetUtil, which " +
                 "reads the backlog limit of the operating system when it loads, from NativeLibraryUtil, the raw " +

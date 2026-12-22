@@ -16,24 +16,19 @@ kontext = "2.0.0"
 krypt = "2.0.0"
 kheck = "3.0.0"
 kapi = "2.0.1"
-kostgres = "1.0.0"
-kredis = "1.0.0"
 kvant = "2.0.0"
-kron = "2.1.0"
 
 # kotlinx
 coroutines = "1.11.0"
 serialization = "1.13.0"
-datetime = "0.9.0"
 collections-immutable = "0.5.2"
 jetbrains-annotations = "23.0.0"
 
 # http: the listeners and the clients; netty is always the version ktor itself is built against
 ktor = "3.6.3"
 netty = "4.2.22.Final"
-slf4j = "2.0.20"
 
-# real etcd, postgres and redis servers for the integration tests, never on a published class path
+# real etcd servers for the integration tests, never on a published class path
 testcontainers = "2.0.5"
 
 # benchmark runtime, read by kortex.benchmark through findVersion; released together with the
@@ -77,9 +72,6 @@ kontinuity-core = { module = "com.davils:kontinuity-core", version.ref = "kontin
 kontinuity-adaptive = { module = "com.davils:kontinuity-adaptive", version.ref = "kontinuity" }
 kontinuity-retry = { module = "com.davils:kontinuity-retry", version.ref = "kontinuity" }
 kontinuity-policy = { module = "com.davils:kontinuity-policy", version.ref = "kontinuity" }
-# kontinuity: lifted by constraints of the plugins of Postgres and Redis, because kostgres and kredis still ask for 1.2.0
-kontinuity-circuit-breaker = { module = "com.davils:kontinuity-circuit-breaker", version.ref = "kontinuity" }
-kontinuity-rate-limiter = { module = "com.davils:kontinuity-rate-limiter", version.ref = "kontinuity" }
 
 # konnect: calls between services of one host over IPC
 konnect-core = { module = "com.davils:konnect-core", version.ref = "konnect" }
@@ -123,23 +115,11 @@ kapi-runtime-server = { module = "com.davils:kapi-runtime-server", version.ref =
 kapi-runtime-server-tls = { module = "com.davils:kapi-runtime-server-tls", version.ref = "kapi" }
 kapi-runtime-server-ipc = { module = "com.davils:kapi-runtime-server-ipc", version.ref = "kapi" }
 
-# kostgres: Postgres, reached only through kortex-plugin-postgres
-kostgres-core = { module = "com.davils:kostgres-core", version.ref = "kostgres" }
-kostgres-shutdown = { module = "com.davils:kostgres-shutdown", version.ref = "kostgres" }
-
-# kredis: Redis, reached only through kortex-plugin-redis
-kredis-core = { module = "com.davils:kredis-core", version.ref = "kredis" }
-kredis-shutdown = { module = "com.davils:kredis-shutdown", version.ref = "kredis" }
-
 # kvant: the etcd client, the only way Kortex reaches etcd
 kvant-core = { module = "com.davils:kvant-core", version.ref = "kvant" }
 kvant-concurrency = { module = "com.davils:kvant-concurrency", version.ref = "kvant" }
 kvant-sync = { module = "com.davils:kvant-sync", version.ref = "kvant" }
 kvant-testing = { module = "com.davils:kvant-testing", version.ref = "kvant" }
-
-# kron: the scheduler, reached only through kortex-plugin-kron
-kron-core = { module = "com.davils:kron-core", version.ref = "kron" }
-kron-testing = { module = "com.davils:kron-testing", version.ref = "kron" }
 
 # coroutines
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
@@ -150,9 +130,6 @@ jetbrains-annotations = { module = "org.jetbrains:annotations", version.ref = "j
 # serialization: JSON for the registry in etcd, CBOR for the state of the authority
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 kotlinx-serialization-cbor = { module = "org.jetbrains.kotlinx:kotlinx-serialization-cbor", version.ref = "serialization" }
-
-# datetime: the calendar of the schedules of kron
-kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "datetime" }
 
 # immutable collections: the snapshots of the watch cache of the control plane
 kotlinx-collections-immutable = { module = "org.jetbrains.kotlinx:kotlinx-collections-immutable", version.ref = "collections-immutable" }
@@ -166,8 +143,6 @@ ktor-client-java = { module = "io.ktor:ktor-client-java", version.ref = "ktor" }
 # ktor: lifted by constraints of kortex-server, because kapi still asks for the release before
 ktor-sse = { module = "io.ktor:ktor-sse", version.ref = "ktor" }
 ktor-websocket-serialization = { module = "io.ktor:ktor-websocket-serialization", version.ref = "ktor" }
-# slf4j: lifted by a constraint of kortex-plugin-postgres to the version of ktor
-slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
 # netty: only the classes of the native transports, which Ktor refers to; their native libraries are excluded
 netty-transport-classes-epoll = { module = "io.netty:netty-transport-classes-epoll", version.ref = "netty" }
 netty-transport-classes-kqueue = { module = "io.netty:netty-transport-classes-kqueue", version.ref = "netty" }

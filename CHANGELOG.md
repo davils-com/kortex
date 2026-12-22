@@ -12,15 +12,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Built with Kotlin 2.5.0** at language and API version 2.5, so an application needs Kotlin 2.5 or newer, with
   Kreate 5.12.0 and Gradle 9.9.4.
 - **The new majors of Davils.** Kortex moves to Kore 3.4.1, konfetti 2.1.1, kollect 3.0.0, kontinuity 3.0.0,
-  Konnect 2.1.0, Knot 4.0.0, katalog 2.0.1, konfig 2.1.0, kontext 2.0.0, krypt 2.0.0, kapi 2.0.1, kvant 2.0.0 and
-  kron 2.1.0, and an application moves with it. kostgres and kredis stay at 1.0.0. Ktor moves to 3.6.3, Netty to
-  4.2.22 and kotlinx-datetime to 0.9.0.
+  Konnect 2.1.0, Knot 4.0.0, katalog 2.0.1, konfig 2.1.0, kontext 2.0.0, krypt 2.0.0, kapi 2.0.1 and kvant
+  2.0.0, and an application moves with it. Ktor moves to 3.6.3 and Netty to 4.2.22.
 - **The logging API is the one of Kore.** `Logging` and `EventBus.logServiceEvents` take a
   `com.davils.kore.kheck.Logger` in place of `com.davils.kheck.api.Logger`; a logger of kheck 3.0.0 implements it.
 - **Kortex takes part in the local development of Kreate**, so a library installed with `kreateLocalPublish` replaces
   its release on the machine of a developer.
 - **The pipeline runs kotlin-workflow 2.2.0** and checks on Linux, Windows and macOS: every test on Linux, the unit
   tests on every runner.
+
+### Removed
+
+- **The plugins of Postgres, Redis and kron.** `kortex-plugin-postgres`, `kortex-plugin-redis` and
+  `kortex-plugin-kron` with their sections are gone; an application builds the clients of kostgres, kredis and kron in
+  an addon of its own.
 
 ## 1.0.0 - 2026-11-29
 

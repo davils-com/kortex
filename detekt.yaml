@@ -109,9 +109,8 @@ ktlint:
 
 standard-library:
   # Tests keep clients, connections and servers open on purpose, to inspect them after the act.
-  # The plugins of Postgres and Redis own the database and the client for the life of the service; its shutdown drains
-  # and closes them, so they are never used in a block. The clients of kortex-client own their HTTP clients and engines
-  # the same way and close them in the shutdown, and so does the plugin Etcd with the client of kvant.
+  # The clients of kortex-client own their HTTP clients and engines for the life of the service and close them in the
+  # shutdown, so they are never used in a block, and so does the plugin Etcd with the client of kvant.
   MissingUseCall:
     active: true
     excludes:
@@ -124,8 +123,6 @@ standard-library:
       - '**/jvmIntegrationTest/**'
       - '**/kortex-fixture/**'
       - '**/benchmarks/**'
-      - '**/kortex/plugin/postgres/Postgres.kt'
-      - '**/kortex/plugin/redis/Redis.kt'
       - '**/kortex/etcd/Etcd.kt'
       - '**/kortex/etcd/EtcdConnector.kt'
       - '**/kortex/client/ServiceClients.kt'
@@ -218,9 +215,6 @@ style:
       - '**/controlplane/internal/coordination/Tenure.kt'
       - '**/core/coordination/Acquisition.kt'
       - '**/core/coordination/Leadership.kt'
-      - '**/plugin/kron/JobDefinition.kt'
-      - '**/plugin/kron/SchedulingEvent.kt'
-      - '**/plugin/kron/internal/Prepared.kt'
 
   # The compiler rejects an explicit Unit return type as redundant under warnings as errors.
   OptionalUnit:
@@ -366,7 +360,6 @@ complexity:
     excludes:
       - '**/authority/AuthorityConfiguration.kt'
       - '**/agent/AgentConfiguration.kt'
-      - '**/plugin/kron/SchedulingConfiguration.kt'
   LabeledExpression:
     active: true
     ignoredLabels:

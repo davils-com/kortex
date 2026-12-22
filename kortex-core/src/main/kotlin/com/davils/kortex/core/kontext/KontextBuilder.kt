@@ -31,13 +31,12 @@ import com.davils.kortex.core.plugin.Plugin
  * install(Kontext) {
  *     profile = Profiles.MOCK
  *     modules(payments, orders)
- *     bind(Postgres)
  *     bind(Clients)
  * }
  * ```
  *
  * A bound plugin starts before the container, and its instance is a single of the container, found by its type,
- * such as the `Database` of `Postgres`. A module declares a variant per profile, so that one profile picks the live
+ * such as the `EtcdClient` of `Etcd`. A module declares a variant per profile, so that one profile picks the live
  * implementation of a downstream service and another one a mock. Not thread-safe: a builder is filled by one caller
  * and sealed by its evaluation, after which every setter throws.
  *

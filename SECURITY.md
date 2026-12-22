@@ -129,9 +129,8 @@ The following are **not** vulnerabilities in Kortex:
 - **A paused leader of etcd revokes leases.** A leader that comes back from a pause revokes the leases that expired in
   its own view, even when a new leader kept them alive, and costs the instances behind them their registration and a
   scheduler its lead. Give the instances a time to live well above the longest pause a member of etcd may suffer.
-- **A fire may be missed while the lead of a scheduler changes hands.** `Scheduling` runs a coordinated fire at most
-  once; a fire due while no instance leads is late by up to the leadership of the scheduler or, by its misfire
-  policy, skipped. The signer of the authority always stays with the application.
+- **The signer of the authority stays with the application.** Kortex never holds the private key of the certificate
+  authority; keeping it safe is up to the signer the application hands in.
 - **The configuration is read once.** `kortex-application` reads and validates the configuration when it starts; a
   changed file takes effect with the next start, and rotated key material reaches a plugin only where the plugin
   itself reloads it.
