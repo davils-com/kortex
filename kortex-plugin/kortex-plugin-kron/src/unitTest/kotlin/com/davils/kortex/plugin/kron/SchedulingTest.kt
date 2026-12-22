@@ -296,16 +296,21 @@ class SchedulingTest : FunSpec({
                 contribute(TuningSources, TuningSource { _ -> patches })
                 start { }
             }
+            val events = ConcurrentLinkedQueue<SchedulingEvent>()
             val runs = ConcurrentLinkedQueue<String>()
             withTestService(configure = {
                 install(tuning)
+                install(recording(events))
                 install(Scheduling) {
                     coordination = CoordinationMode.LOCAL
                     job(JobId(PAUSED_JOB), every(tick)) { runs += PAUSED_JOB }
                     job(JobId(RUNNING_JOB), every(tick)) { runs += RUNNING_JOB }
                 }
             }) { _ ->
-                awaitThat { runs.count { name -> name == RUNNING_JOB } >= 2 }
+                awaitThat {
+                    val skips = events.filterIsInstance<SchedulingEvent.Skipped>()
+                    skips.any { skipped -> skipped.id.value == PAUSED_JOB && skipped.reason == SkipReason.PAUSED }
+                }
                 runs.clear()
                 awaitThat { runs.count { name -> name == RUNNING_JOB } >= 2 }
                 runs.contains(PAUSED_JOB) shouldBe false

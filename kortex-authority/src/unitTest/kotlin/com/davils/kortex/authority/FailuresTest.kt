@@ -122,7 +122,7 @@ class FailuresTest : FunSpec({
                 parts.broken.isBroken = true
                 authority.token(ORDERS).failureOrNull() shouldBe AuthorityFailure.Unavailable
                 val subject = token.subject
-                val der = ByteString(Base64.Default.decode(prepared.request))
+                val der = ByteString(Base64.decode(prepared.request))
                 val decoder = CertificationRequests(parts.root.crypto)
                 val request = decoder.decode(der).value()
                 val checked2 = authority

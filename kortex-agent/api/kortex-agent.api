@@ -65,7 +65,7 @@ public final class com/davils/kortex/agent/AgentConfiguration : com/davils/kore/
 	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
 }
 
-public abstract interface com/davils/kortex/agent/AgentEvent : com/davils/konfetti/core/Event {
+public abstract interface class com/davils/kortex/agent/AgentEvent : com/davils/konfetti/core/Event {
 	public static final field Companion Lcom/davils/kortex/agent/AgentEvent$Companion;
 }
 

@@ -30,7 +30,6 @@ kreate {
 dependencies {
     api(project(":kortex-core"))
     api(libs.kvant.core)
-    implementation(libs.kvant.shutdown)
 }
 
 val testConfigurations: Set<String> = setOf("unitTestImplementation", "integrationTestImplementation")

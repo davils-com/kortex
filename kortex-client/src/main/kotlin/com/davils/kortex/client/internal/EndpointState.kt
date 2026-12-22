@@ -20,8 +20,9 @@ import com.davils.kortex.client.Endpoint
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.decrementAndFetch
 import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.minusAssign
+import kotlin.concurrent.atomics.plusAssign
 import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
 import kotlin.time.TimeSource
@@ -37,11 +38,11 @@ internal class EndpointState(val endpoint: Endpoint, private val timeSource: Tim
     val isEjected: Boolean get() = ejectedUntil.load()?.hasNotPassedNow() == true
 
     fun enter() {
-        calls.incrementAndFetch()
+        calls += 1
     }
 
     fun leave() {
-        calls.decrementAndFetch()
+        calls -= 1
     }
 
     fun succeeded() {

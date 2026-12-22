@@ -35,7 +35,7 @@ reads the configuration from directories it confines. It is published under the 
 | `kortex-testing` | `com.davils:kortex-testing` | `withTestService`: a service started for one test and stopped afterwards |
 | `kortex-bom` | `com.davils:kortex-bom` | The bill of materials of every module |
 
-Every module requires JDK 25 and Kotlin 2.4 or newer.
+Every module requires JDK 25 and Kotlin 2.5 or newer.
 
 ## Installation
 
@@ -310,7 +310,7 @@ the caller, which no other service sees. A service on its own has none. A plugin
 ```kotlin
 val reports = service(scope = applicationScope, dispatcher = Dispatchers.IO) {
     install(Scheduling) {
-        zone = TimeZone.of("Europe/Berlin")
+        zone = TimeZoneContext.System.get("Europe/Berlin")
         job(JobId("nightly-report"), cron(nightly)) { buildReport() }
         job(JobId("cache-refresh"), every(5.minutes), isCoordinated = false) { refreshCache() }
     }

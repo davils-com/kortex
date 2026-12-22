@@ -16,9 +16,9 @@
 
 package com.davils.kortex.core.kheck.fixture
 
-import com.davils.kheck.api.error
-import com.davils.kheck.api.info
 import com.davils.konfetti.core.publish.Emitter
+import com.davils.kore.kheck.error
+import com.davils.kore.kheck.info
 import com.davils.kortex.core.ServiceEvent
 import com.davils.kortex.core.kheck.EventLog
 import com.davils.kortex.core.kheck.EventLogs

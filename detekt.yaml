@@ -107,7 +107,7 @@ ktlint:
   MultilineExpressionWrapping:
     active: false
 
-potential-bugs:
+standard-library:
   # Tests keep clients, connections and servers open on purpose, to inspect them after the act.
   # The plugins of Postgres and Redis own the database and the client for the life of the service; its shutdown drains
   # and closes them, so they are never used in a block. The clients of kortex-client own their HTTP clients and engines
@@ -134,6 +134,8 @@ potential-bugs:
   DontDowncastCollectionTypes:
     active: true
     excludes: *testSources
+
+potential-bugs:
   # Tests included: a test never needs lateinit either.
   LateinitUsage:
     active: true

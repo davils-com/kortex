@@ -25,7 +25,8 @@ import com.davils.krypt.spiffe.TrustDomain
 import com.davils.krypt.x509.Certificate
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import kotlin.time.Duration.Companion.milliseconds
@@ -154,10 +155,10 @@ class AnchorsTest : FunSpec({
         }
 
         test("reads again and again while it runs") {
-            var reads = 0
+            val reads = MutableStateFlow(0)
             val refresh = BundleRefresh(
                 fetch = {
-                    reads += 1
+                    reads.value += 1
                     Outcome.Failure(EnrollmentFailure.Unavailable)
                 },
                 apply = { },
@@ -165,9 +166,7 @@ class AnchorsTest : FunSpec({
                 entropy = Entropy { 0L },
             )
             val running = launch { refresh.run() }
-            withTimeout(10.seconds) {
-                while (reads < 2) delay(10.milliseconds)
-            }
+            withTimeout(10.seconds) { reads.first { count -> count >= 2 } }
             running.cancel()
         }
     }

@@ -15,10 +15,10 @@
  */
 package com.davils.kortex.controlplane.fixture
 
-import com.davils.kheck.api.LogLevel
-import com.davils.kheck.api.Logger
-import com.davils.kheck.api.LoggerName
-import com.davils.kheck.api.record.LogEvent
+import com.davils.kore.kheck.LogLevel
+import com.davils.kore.kheck.Logger
+import com.davils.kore.kheck.LoggerName
+import com.davils.kore.kheck.record.LogEvent
 
 internal class Logs : Logger {
     private val written: MutableList<Pair<LogLevel, String>> = mutableListOf()

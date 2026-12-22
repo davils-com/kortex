@@ -22,7 +22,7 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.plusAssign
 import kotlin.concurrent.atomics.update
 import kotlin.math.roundToLong
 import kotlin.time.Duration
@@ -60,7 +60,7 @@ internal class Estimates(private val minimumSamples: Int = MINIMUM_SAMPLES) {
 
         fun add(sample: Long) {
             val count = counted.load()
-            if (count < minimumSamples) counted.incrementAndFetch()
+            if (count < minimumSamples) counted += 1
             nanos.update { current -> smoothed(current = current, sample = sample, isFirst = count == 0) }
         }
 

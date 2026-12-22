@@ -49,7 +49,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.plusAssign
 
 internal class Cache<T>(
     private val namespace: Namespace,
@@ -198,7 +198,7 @@ internal class Cache<T>(
         val current = state.value
         val changes = differences(before = current.items, after = items, revision = revision)
         val isResync = current.revision > 0L
-        if (isResync) resynced.incrementAndFetch()
+        if (isResync) resynced += 1
         val synced = ControlPlaneEvent.CacheSynced(kind = kindName, revision = revision)
         report(ControlPlaneEvent.CacheResynced(kind = kindName, revision = revision).takeIf { isResync } ?: synced)
         val oldest = current.oldest.takeIf { isResync } ?: warm.second
@@ -270,7 +270,7 @@ internal class Cache<T>(
         val lagging = subscribers.filterNot { subscriber -> subscriber.offer(change) }
         lagging.forEach { subscriber ->
             left(subscriber)
-            evicted.incrementAndFetch()
+            evicted += 1
             report(ControlPlaneEvent.WatcherEvicted(kindName))
             subscriber.evict()
         }

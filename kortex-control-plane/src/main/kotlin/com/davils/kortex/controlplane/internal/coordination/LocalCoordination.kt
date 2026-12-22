@@ -83,10 +83,14 @@ internal class LocalCoordination(
 }
 
 internal fun acquisitionOf(outcome: Outcome<Tenure, CoordinationFailure>): Acquisition = when (outcome) {
-    is Outcome.Success -> when (val tenure = outcome.value) {
-        is Tenure.Held -> Acquisition.Held(tenure.fence)
-        Tenure.Other -> Acquisition.Refused
+    is Outcome.Success -> {
+        when (val tenure = outcome.value) {
+            is Tenure.Held -> Acquisition.Held(tenure.fence)
+            Tenure.Other -> Acquisition.Refused
+        }
     }
 
-    is Outcome.Failure -> Acquisition.Failed
+    is Outcome.Failure -> {
+        Acquisition.Failed
+    }
 }

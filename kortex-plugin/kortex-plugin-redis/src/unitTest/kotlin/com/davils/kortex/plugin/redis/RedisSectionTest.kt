@@ -73,7 +73,7 @@ class RedisSectionTest : FunSpec({
             val text = yamlOf(
                 SERVER_LINE,
                 "user: $USER",
-                "password: ${'$'}{env:REDIS_PASSWORD}",
+                "password: \${env:REDIS_PASSWORD}",
                 TLS_LINE,
                 "  anchors: [$ANCHOR]",
                 "  serverName: $HOST",

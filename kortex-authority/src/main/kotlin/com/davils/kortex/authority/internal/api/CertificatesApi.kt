@@ -37,13 +37,19 @@ internal class CertificatesApi(private val authority: suspend () -> IssuingAutho
         val request = derOf(body.request)
         val issued = request?.let { der -> renewed(issuing = issuing, request = der, caller = caller) }
         return when (issued) {
-            is Outcome.Success -> AuthorityRenewResponse.Ok(
-                issuedOf(certificates = issued.value, issuing = issuing),
-            )
+            is Outcome.Success -> {
+                AuthorityRenewResponse.Ok(
+                    issuedOf(certificates = issued.value, issuing = issuing),
+                )
+            }
 
-            is Outcome.Failure -> refusalOf(issued.failure)
+            is Outcome.Failure -> {
+                refusalOf(issued.failure)
+            }
 
-            null -> refusalOf(AuthorityFailure.Denied.takeIf { caller == null } ?: AuthorityFailure.InvalidRequest)
+            null -> {
+                refusalOf(AuthorityFailure.Denied.takeIf { caller == null } ?: AuthorityFailure.InvalidRequest)
+            }
         }
     }
 

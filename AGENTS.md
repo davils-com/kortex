@@ -222,7 +222,8 @@ the answers of other services. Kortex is built so that a mistake of a caller fai
   client of an HTTP API is written by hand. The APIs every service carries are documented in
   `kortex-server/src/main/openapi/openapi.yaml`. A released document becomes the compatibility baseline of the next.
 - `build-logic` holds no Kotlin classes, no tasks of its own and no Gradle API calls beyond reading the version
-  catalog. Every plugin in it configures one Kreate concern and applies `kortex.base`:
+  catalog and, as in krypt, the substitution of `org.lz4:lz4-java` by `at.yawk.lz4:lz4-java` on the classpaths of
+  Detekt, which Kreate cannot express. Every plugin in it configures one Kreate concern and applies `kortex.base`:
 
   | Plugin | Configures |
   |---|---|
@@ -260,16 +261,14 @@ the answers of other services. Kortex is built so that a mistake of a caller fai
 - After a dependency changes, refresh the locks and the verification metadata and review what changed:
 
   ```bash
-  ./gradlew kreateResolveAndLockAll :build-logic:dependencies --write-locks --no-configuration-cache
+  ./gradlew kreateResolveAndLockAll :build-logic:dependencies --write-locks --write-verification-metadata pgp,sha256 --export-keys --no-configuration-cache
   ```
 
-  ```bash
-  ./gradlew --write-verification-metadata pgp,sha256 --export-keys --no-configuration-cache check
-  ```
-
-- Kortex builds only with released versions of Kreate and the Davils libraries. `gradle/verification-metadata.xml`
+- Kortex is released only with released versions of Kreate and the Davils libraries. `gradle/verification-metadata.xml`
   trusts `com.davils` artifacts only by the signature of the Davils release key
-  `36F578E8AD2D4391E0FA6C18154C625FAD370063`.
+  `36F578E8AD2D4391E0FA6C18154C625FAD370063` and by the one trust rule of Kreate local development for
+  `-local-SNAPSHOT` builds, which `kreateLocalPublish` installs on a developer's machine and which the pipeline removes
+  before every build.
 - A finding of the assurance gate that is a known, harmless property of a dependency gets an `ignore` rule in
   `build-logic/src/main/kotlin/kortex.assurance.gradle.kts`, with a reason, the exact module and an expiry date no
   more than six months ahead. CRITICAL findings can never be ignored; a HIGH finding is ignored only with the

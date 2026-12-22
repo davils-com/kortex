@@ -28,8 +28,8 @@ import com.davils.kortex.core.plugin.Pipeline
 import com.davils.kortex.core.plugin.Plugin
 import com.davils.kortex.core.plugin.createPlugin
 import com.davils.kvant.core.EtcdClient
+import com.davils.kvant.core.etcdClient
 import com.davils.kvant.core.failure.attempt
-import com.davils.kvant.shutdown.etcdClient
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.io.bytestring.encodeToByteString
 

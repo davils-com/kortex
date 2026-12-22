@@ -31,6 +31,7 @@ import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import kotlin.time.Duration
@@ -60,15 +61,15 @@ class RegistrationTest : FunSpec({
             val fake = FakeInstances()
             val placings = mutableListOf<ControlPlaneLocality?>()
             withFakes(instances = fake) { api ->
-                var isReady = false
-                var isBroken = false
+                val readiness = MutableStateFlow(false)
+                val breakage = MutableStateFlow(false)
                 val registration = Registration(
                     client = ControlPlaneInstancesClient(api),
                     name = NAME,
                     describe = ::describedAs,
                     readiness = {
-                        check(!isBroken) { "broken" }
-                        isReady
+                        check(!breakage.value) { "broken" }
+                        readiness.value
                     },
                     interval = 50.milliseconds,
                     placed = { locality -> placings += locality },
@@ -86,17 +87,17 @@ class RegistrationTest : FunSpec({
                 registration.step()
                 registration.isRegistered shouldBe true
                 fake.bump(BUMPED)
-                isReady = true
+                readiness.value = true
                 registration.step()
                 registration.isReported shouldBe null
                 registration.step()
                 registration.isReported shouldBe true
                 checkNotNull(fake.stored).metadata.resourceVersion shouldBe BUMPED + 1
-                isBroken = true
+                breakage.value = true
                 registration.step()
                 registration.isReported shouldBe false
                 fake.stored = null
-                isBroken = false
+                breakage.value = false
                 registration.step()
                 registration.isRegistered shouldBe false
                 registration.step()

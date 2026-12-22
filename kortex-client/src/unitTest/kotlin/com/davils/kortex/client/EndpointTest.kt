@@ -65,7 +65,6 @@ class EndpointTest : FunSpec({
     context("an unreachable service") {
         test("names the service") {
             val failure = UnreachableServiceException(PAYMENTS)
-            failure.service shouldBe PAYMENTS
             failure.message shouldBe "No endpoint of payments can take the call"
         }
     }

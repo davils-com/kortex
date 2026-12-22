@@ -36,7 +36,7 @@ dependencies {
     api(libs.katalog.core)
     api(libs.konfetti.core)
     api(libs.kollect.core)
-    api(libs.kheck.api)
+    api(libs.kore.kheck)
     api(libs.kontext.core)
     api(libs.krypt.tls)
     api(libs.krypt.spiffe)

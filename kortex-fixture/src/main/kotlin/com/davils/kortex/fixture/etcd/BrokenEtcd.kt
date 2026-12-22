@@ -45,7 +45,8 @@ import kotlinx.io.bytestring.encodeToByteString
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.minusAssign
+import kotlin.concurrent.atomics.plusAssign
 import kotlin.time.Duration
 
 public const val CONFLICT: String = "conflict"
@@ -83,7 +84,7 @@ public class BrokenEtcd(private val inner: EtcdClient) : EtcdClient by inner {
 
     private fun check(operation: String) {
         val count = counted.computeIfAbsent(operation) { _ -> AtomicInt(0) }
-        count.incrementAndFetch()
+        count += 1
         if (isBroken || operation in failing) throw EtcdException(EtcdFailure.Unreachable)
     }
 

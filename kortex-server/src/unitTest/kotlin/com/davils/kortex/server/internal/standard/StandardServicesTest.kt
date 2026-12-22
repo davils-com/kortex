@@ -17,13 +17,13 @@
 package com.davils.kortex.server.internal.standard
 
 import com.davils.kollect.core.MeterRegistry
-import com.davils.kollect.core.exposition.exposition
 import com.davils.kollect.core.health.Health
 import com.davils.kollect.core.health.HealthIndicator
 import com.davils.kollect.core.health.Impact
 import com.davils.kollect.core.health.ReasonCode
-import com.davils.kollect.core.limit.expositionLimits
 import com.davils.kollect.core.meterRegistry
+import com.davils.kollect.exposition.exposition
+import com.davils.kollect.exposition.expositionLimits
 import com.davils.kortex.core.health.IndicatorContribution
 import com.davils.kortex.core.health.Probe
 import com.davils.kortex.core.plugin.Pipeline

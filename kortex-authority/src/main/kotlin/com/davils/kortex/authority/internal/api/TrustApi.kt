@@ -43,14 +43,18 @@ internal class TrustApi(
         val client = etcd()
         val found = attempt { client.kv.get(Paths.crl) }
         return when (found) {
-            is Outcome.Success -> found.value.kvs.firstOrNull()?.let { list ->
-                AuthorityRevocationsResponse.Ok(
-                    list.value,
-                )
+            is Outcome.Success -> {
+                found.value.kvs.firstOrNull()?.let { list ->
+                    AuthorityRevocationsResponse.Ok(
+                        list.value,
+                    )
+                }
+                    ?: AuthorityRevocationsResponse.NotFound(AuthorityError(code = AuthorityErrorCode.UNPUBLISHED))
             }
-                ?: AuthorityRevocationsResponse.NotFound(AuthorityError(code = AuthorityErrorCode.UNPUBLISHED))
 
-            is Outcome.Failure -> AuthorityRevocationsResponse.ServiceUnavailable(errorOf(AuthorityFailure.Unavailable))
+            is Outcome.Failure -> {
+                AuthorityRevocationsResponse.ServiceUnavailable(errorOf(AuthorityFailure.Unavailable))
+            }
         }
     }
 }

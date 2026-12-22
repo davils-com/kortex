@@ -15,7 +15,7 @@
  */
 package com.davils.kortex.controlplane.internal
 
-import com.davils.kheck.api.LogLevel
+import com.davils.kore.kheck.LogLevel
 import com.davils.kortex.controlplane.ControlPlaneEvent
 import com.davils.kortex.controlplane.api.model.ControlPlaneRolloutPhase
 import com.davils.kortex.controlplane.api.model.ControlPlaneStagingStatusPhase

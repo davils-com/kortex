@@ -16,12 +16,12 @@
 
 package com.davils.kortex.core.kheck
 
-import com.davils.kheck.api.Logger
-import com.davils.kheck.api.error
-import com.davils.kheck.api.info
-import com.davils.kheck.api.record.LogEventBuilder
 import com.davils.konfetti.core.EventBus
 import com.davils.konfetti.core.consume.Consumption
+import com.davils.kore.kheck.Logger
+import com.davils.kore.kheck.error
+import com.davils.kore.kheck.info
+import com.davils.kore.kheck.record.LogEventBuilder
 import com.davils.kortex.core.ServiceEvent
 import com.davils.kortex.core.ServiceIdentity
 import kotlinx.coroutines.CoroutineScope
@@ -63,21 +63,27 @@ public fun EventBus.logServiceEvents(
  */
 public fun Logger.log(event: ServiceEvent) {
     when (event) {
-        is ServiceEvent.Started -> info {
-            identify(event.service)
-            field(name = PLUGINS, value = event.plugins.joinToString())
-            "The service started"
+        is ServiceEvent.Started -> {
+            info {
+                identify(event.service)
+                field(name = PLUGINS, value = event.plugins.joinToString())
+                "The service started"
+            }
         }
 
-        is ServiceEvent.StartFailed -> error {
-            identify(event.service)
-            field(name = FAILURE, value = event.failure.toString())
-            "The service did not start"
+        is ServiceEvent.StartFailed -> {
+            error {
+                identify(event.service)
+                field(name = FAILURE, value = event.failure.toString())
+                "The service did not start"
+            }
         }
 
-        is ServiceEvent.Stopping -> info {
-            identify(event.service)
-            "The service is stopping"
+        is ServiceEvent.Stopping -> {
+            info {
+                identify(event.service)
+                "The service is stopping"
+            }
         }
     }
 }

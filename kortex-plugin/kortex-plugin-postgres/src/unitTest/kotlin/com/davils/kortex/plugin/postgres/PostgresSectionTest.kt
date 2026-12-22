@@ -82,7 +82,7 @@ class PostgresSectionTest : FunSpec({
                 APPLICATION_LINE,
                 SERVERS_LINE,
                 USER_LINE,
-                "password: ${'$'}{env:POSTGRES_PASSWORD}",
+                "password: \${env:POSTGRES_PASSWORD}",
                 "tls:",
                 "  anchors: [$ANCHOR]",
                 "pool: {maxSize: $POOL_SIZE, minIdle: 2, borrowTimeout: 4s}",

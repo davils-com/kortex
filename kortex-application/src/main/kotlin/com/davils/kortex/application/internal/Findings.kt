@@ -55,13 +55,19 @@ internal class Findings {
     private fun problem(section: String, problem: SectionProblem) {
         val place = "/$section${problem.at}"
         when (problem) {
-            is SectionProblem.Material -> error("$place: the key material cannot be loaded (${problem.failure})")
-
-            is SectionProblem.Refused -> problem.violations.forEach { violation ->
-                error("$place: ${violation.path} ${violation.message} [${violation.code.value}]")
+            is SectionProblem.Material -> {
+                error("$place: the key material cannot be loaded (${problem.failure})")
             }
 
-            is SectionProblem.Unbound -> error("$place: names what the code of the application does not bind")
+            is SectionProblem.Refused -> {
+                problem.violations.forEach { violation ->
+                    error("$place: ${violation.path} ${violation.message} [${violation.code.value}]")
+                }
+            }
+
+            is SectionProblem.Unbound -> {
+                error("$place: names what the code of the application does not bind")
+            }
         }
     }
 }

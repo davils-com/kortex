@@ -16,7 +16,7 @@
 
 package com.davils.kortex.server.internal.admission
 
-import com.davils.kheck.api.LogLevel
+import com.davils.kore.kheck.LogLevel
 import com.davils.kortex.server.Exposure
 import com.davils.kortex.server.ServerEvent
 import com.davils.kortex.server.internal.admission.fixture.Logs

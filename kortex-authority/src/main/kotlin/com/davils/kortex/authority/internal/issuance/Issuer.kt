@@ -42,15 +42,11 @@ internal class Issuer(
 
     fun requestOf(der: ByteString): CertificationRequest? = requests.decode(der).getOrNull()
 
-    suspend fun isProven(request: CertificationRequest): Boolean =
-        request.publicKey != null && requests.verify(request).isValid
+    suspend fun isProven(request: CertificationRequest): Boolean = requests.verify(request).isValid
 
     suspend fun issue(request: CertificationRequest, subject: SpiffeId): Outcome<List<Certificate>, AuthorityFailure> {
-        val key = request.publicKey?.takeIf {
-            isProven(
-                request,
-            )
-        } ?: return Outcome.Failure(AuthorityFailure.InvalidRequest)
+        val key = request.publicKey?.takeIf { isProven(request) }
+            ?: return Outcome.Failure(AuthorityFailure.InvalidRequest)
         val issuance = IssuanceRequest(
             subject = DistinguishedName.Empty,
             publicKey = key,

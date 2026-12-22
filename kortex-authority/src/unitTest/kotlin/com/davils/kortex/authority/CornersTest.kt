@@ -78,7 +78,7 @@ private val patience = 20.seconds
 private val poll = 100.milliseconds
 private val encoding: Base64 = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT)
 
-private fun textOf(certificate: Certificate): String = Base64.Default.encode(certificate.encoded.toByteArray())
+private fun textOf(certificate: Certificate): String = Base64.encode(certificate.encoded.toByteArray())
 
 private fun configurationOf(
     root: Root,
@@ -174,6 +174,9 @@ class CornersTest : FunSpec({
                     )
                     tokens.consume(leaselessText).value() shouldBe subject
                     val (_, takenText) = issued()
+                    val idLength = takenText.indexOf('.')
+                    val foreignText = "z".repeat(idLength) + takenText.substring(idLength)
+                    tokens.consume(foreignText).failureOrNull() shouldBe AuthorityFailure.InvalidToken
                     broken.failing = setOf(CONFLICT)
                     tokens.consume(takenText).failureOrNull() shouldBe AuthorityFailure.InvalidToken
                     broken.failing = setOf("txn")

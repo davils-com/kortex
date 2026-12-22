@@ -93,12 +93,14 @@ class AuthoritySectionTest : FunSpec({
                 "tokenTtl: 2d",
                 "crlInterval: 2d",
                 "leadership: 2m",
+                "bundleSequence: -1",
             )
             val rejected = AuthoritySection.definition.resolutionOf(text).shouldBeInstanceOf<Resolution.Rejected>()
             val errors = rejected.diagnostics.filter { diagnostic -> diagnostic.isError }
             errors.map { diagnostic -> diagnostic.code } shouldContainExactlyInAnyOrder listOf(
                 ViolationCodes.MISMATCH,
                 ViolationCodes.MISSING,
+                ViolationCodes.OUT_OF_RANGE,
                 ViolationCodes.OUT_OF_RANGE,
                 ViolationCodes.OUT_OF_RANGE,
                 ViolationCodes.OUT_OF_RANGE,

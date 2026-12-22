@@ -64,7 +64,7 @@ public final class com/davils/kortex/authority/AuthorityConfiguration : com/davi
 	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
 }
 
-public abstract interface com/davils/kortex/authority/AuthorityFailure {
+public abstract interface class com/davils/kortex/authority/AuthorityFailure {
 }
 
 public final class com/davils/kortex/authority/AuthorityFailure$Denied : com/davils/kortex/authority/AuthorityFailure {
@@ -179,7 +179,7 @@ public final class com/davils/kortex/authority/EnrollmentConfiguration : com/dav
 	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
 }
 
-public abstract interface com/davils/kortex/authority/EnrollmentFailure {
+public abstract interface class com/davils/kortex/authority/EnrollmentFailure {
 }
 
 public final class com/davils/kortex/authority/EnrollmentFailure$Denied : com/davils/kortex/authority/EnrollmentFailure {
@@ -382,7 +382,7 @@ public final class com/davils/kortex/authority/api/model/AuthorityRenewalRequest
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
-public abstract interface com/davils/kortex/authority/api/operation/AuthorityBundleResponse {
+public abstract interface class com/davils/kortex/authority/api/operation/AuthorityBundleResponse {
 }
 
 public final class com/davils/kortex/authority/api/operation/AuthorityBundleResponse$Ok : com/davils/kortex/authority/api/operation/AuthorityBundleResponse {
@@ -396,7 +396,7 @@ public final class com/davils/kortex/authority/api/operation/AuthorityBundleResp
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/authority/api/operation/AuthorityBundleResult {
+public abstract interface class com/davils/kortex/authority/api/operation/AuthorityBundleResult {
 }
 
 public final class com/davils/kortex/authority/api/operation/AuthorityBundleResult$Failed : com/davils/kortex/authority/api/operation/AuthorityBundleResult {
@@ -451,7 +451,7 @@ public final class com/davils/kortex/authority/api/operation/AuthorityBundleResu
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/authority/api/operation/AuthorityEnrollResponse {
+public abstract interface class com/davils/kortex/authority/api/operation/AuthorityEnrollResponse {
 }
 
 public final class com/davils/kortex/authority/api/operation/AuthorityEnrollResponse$BadRequest : com/davils/kortex/authority/api/operation/AuthorityEnrollResponse {
@@ -498,7 +498,7 @@ public final class com/davils/kortex/authority/api/operation/AuthorityEnrollResp
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/authority/api/operation/AuthorityEnrollResult {
+public abstract interface class com/davils/kortex/authority/api/operation/AuthorityEnrollResult {
 }
 
 public final class com/davils/kortex/authority/api/operation/AuthorityEnrollResult$BadRequest : com/davils/kortex/authority/api/operation/AuthorityEnrollResult {
@@ -592,7 +592,7 @@ public final class com/davils/kortex/authority/api/operation/AuthorityEnrollResu
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/authority/api/operation/AuthorityRenewResponse {
+public abstract interface class com/davils/kortex/authority/api/operation/AuthorityRenewResponse {
 }
 
 public final class com/davils/kortex/authority/api/operation/AuthorityRenewResponse$BadRequest : com/davils/kortex/authority/api/operation/AuthorityRenewResponse {
@@ -639,7 +639,7 @@ public final class com/davils/kortex/authority/api/operation/AuthorityRenewRespo
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/authority/api/operation/AuthorityRenewResult {
+public abstract interface class com/davils/kortex/authority/api/operation/AuthorityRenewResult {
 }
 
 public final class com/davils/kortex/authority/api/operation/AuthorityRenewResult$BadRequest : com/davils/kortex/authority/api/operation/AuthorityRenewResult {
@@ -733,7 +733,7 @@ public final class com/davils/kortex/authority/api/operation/AuthorityRenewResul
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/authority/api/operation/AuthorityRevocationsResponse {
+public abstract interface class com/davils/kortex/authority/api/operation/AuthorityRevocationsResponse {
 }
 
 public final class com/davils/kortex/authority/api/operation/AuthorityRevocationsResponse$NotFound : com/davils/kortex/authority/api/operation/AuthorityRevocationsResponse {
@@ -769,7 +769,7 @@ public final class com/davils/kortex/authority/api/operation/AuthorityRevocation
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/authority/api/operation/AuthorityRevocationsResult {
+public abstract interface class com/davils/kortex/authority/api/operation/AuthorityRevocationsResult {
 }
 
 public final class com/davils/kortex/authority/api/operation/AuthorityRevocationsResult$Failed : com/davils/kortex/authority/api/operation/AuthorityRevocationsResult {
@@ -855,7 +855,7 @@ public final class com/davils/kortex/authority/api/server/AuthorityCertificatesR
 	public fun getOperations ()Ljava/util/List;
 }
 
-public abstract interface com/davils/kortex/authority/api/server/AuthorityCertificatesService {
+public abstract interface class com/davils/kortex/authority/api/server/AuthorityCertificatesService {
 	public abstract fun renew (Lcom/davils/kortex/authority/api/model/AuthorityRenewalRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
@@ -864,7 +864,7 @@ public final class com/davils/kortex/authority/api/server/AuthorityEnrollmentRou
 	public fun getOperations ()Ljava/util/List;
 }
 
-public abstract interface com/davils/kortex/authority/api/server/AuthorityEnrollmentService {
+public abstract interface class com/davils/kortex/authority/api/server/AuthorityEnrollmentService {
 	public abstract fun enroll (Lcom/davils/kortex/authority/api/model/AuthorityEnrollmentRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
@@ -873,7 +873,7 @@ public final class com/davils/kortex/authority/api/server/AuthorityTrustRoutes :
 	public fun getOperations ()Ljava/util/List;
 }
 
-public abstract interface com/davils/kortex/authority/api/server/AuthorityTrustService {
+public abstract interface class com/davils/kortex/authority/api/server/AuthorityTrustService {
 	public abstract fun bundle (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun revocations (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }

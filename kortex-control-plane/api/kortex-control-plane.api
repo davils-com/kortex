@@ -51,7 +51,7 @@ public final class com/davils/kortex/controlplane/ControlPlaneConfiguration : co
 	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
 }
 
-public abstract interface com/davils/kortex/controlplane/ControlPlaneEvent : com/davils/konfetti/core/Event {
+public abstract interface class com/davils/kortex/controlplane/ControlPlaneEvent : com/davils/konfetti/core/Event {
 	public static final field Companion Lcom/davils/kortex/controlplane/ControlPlaneEvent$Companion;
 }
 
@@ -109,7 +109,7 @@ public final class com/davils/kortex/controlplane/ControlPlaneEvent$WatcherEvict
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/ControlPlaneFailure {
+public abstract interface class com/davils/kortex/controlplane/ControlPlaneFailure {
 }
 
 public final class com/davils/kortex/controlplane/ControlPlaneFailure$Conflict : com/davils/kortex/controlplane/ControlPlaneFailure {
@@ -1710,7 +1710,7 @@ public final class com/davils/kortex/controlplane/api/model/ControlPlaneVerb$Com
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneAbortRolloutResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneAbortRolloutResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneAbortRolloutResponse$Conflict : com/davils/kortex/controlplane/api/operation/ControlPlaneAbortRolloutResponse {
@@ -1768,7 +1768,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneAbor
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneAbortRolloutResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneAbortRolloutResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneAbortRolloutResult$Conflict : com/davils/kortex/controlplane/api/operation/ControlPlaneAbortRolloutResult {
@@ -1875,7 +1875,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneAbor
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResponse$BadRequest : com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResponse {
@@ -1933,7 +1933,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneAcqu
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult$BadRequest : com/davils/kortex/controlplane/api/operation/ControlPlaneAcquireLeaseResult {
@@ -2040,7 +2040,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneAcqu
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResponse$BadRequest : com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResponse {
@@ -2105,7 +2105,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneClai
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult$BadRequest : com/davils/kortex/controlplane/api/operation/ControlPlaneClaimResult {
@@ -2225,7 +2225,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneClai
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteAccessPolicyResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteAccessPolicyResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteAccessPolicyResponse$Conflict : com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteAccessPolicyResponse {
@@ -2279,7 +2279,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDele
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteAccessPolicyResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteAccessPolicyResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteAccessPolicyResult$Conflict : com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteAccessPolicyResult {
@@ -2386,7 +2386,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDele
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteConfigResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteConfigResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteConfigResponse$Conflict : com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteConfigResponse {
@@ -2440,7 +2440,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDele
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteConfigResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteConfigResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteConfigResult$Conflict : com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteConfigResult {
@@ -2547,7 +2547,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDele
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteFlagResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteFlagResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteFlagResponse$Conflict : com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteFlagResponse {
@@ -2601,7 +2601,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDele
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteFlagResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteFlagResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteFlagResult$Conflict : com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteFlagResult {
@@ -2708,7 +2708,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDele
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteInstanceResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteInstanceResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteInstanceResponse$Conflict : com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteInstanceResponse {
@@ -2762,7 +2762,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDele
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteInstanceResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteInstanceResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteInstanceResult$Conflict : com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteInstanceResult {
@@ -2869,7 +2869,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDele
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneDeletePeeringResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneDeletePeeringResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDeletePeeringResponse$Conflict : com/davils/kortex/controlplane/api/operation/ControlPlaneDeletePeeringResponse {
@@ -2923,7 +2923,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDele
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneDeletePeeringResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneDeletePeeringResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDeletePeeringResult$Conflict : com/davils/kortex/controlplane/api/operation/ControlPlaneDeletePeeringResult {
@@ -3030,7 +3030,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDele
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResponse {
@@ -3073,7 +3073,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDele
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRecordResult {
@@ -3167,7 +3167,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDele
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRoleBindingResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRoleBindingResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRoleBindingResponse$Conflict : com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRoleBindingResponse {
@@ -3221,7 +3221,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDele
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRoleBindingResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRoleBindingResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRoleBindingResult$Conflict : com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRoleBindingResult {
@@ -3328,7 +3328,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDele
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRoleResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRoleResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRoleResponse$Conflict : com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRoleResponse {
@@ -3382,7 +3382,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDele
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRoleResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRoleResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRoleResult$Conflict : com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRoleResult {
@@ -3489,7 +3489,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDele
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRolloutResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRolloutResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRolloutResponse$Conflict : com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRolloutResponse {
@@ -3543,7 +3543,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDele
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRolloutResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRolloutResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRolloutResult$Conflict : com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteRolloutResult {
@@ -3650,7 +3650,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDele
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteTrustBundleResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteTrustBundleResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteTrustBundleResponse$Conflict : com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteTrustBundleResponse {
@@ -3704,7 +3704,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDele
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteTrustBundleResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteTrustBundleResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteTrustBundleResult$Conflict : com/davils/kortex/controlplane/api/operation/ControlPlaneDeleteTrustBundleResult {
@@ -3811,7 +3811,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneDele
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneGetAccessPolicyResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneGetAccessPolicyResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetAccessPolicyResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneGetAccessPolicyResponse {
@@ -3858,7 +3858,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetA
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneGetAccessPolicyResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneGetAccessPolicyResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetAccessPolicyResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneGetAccessPolicyResult {
@@ -3952,7 +3952,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetA
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneGetConfigResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneGetConfigResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetConfigResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneGetConfigResponse {
@@ -3999,7 +3999,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetC
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneGetConfigResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneGetConfigResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetConfigResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneGetConfigResult {
@@ -4093,7 +4093,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetC
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneGetEndpointSliceResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneGetEndpointSliceResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetEndpointSliceResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneGetEndpointSliceResponse {
@@ -4140,7 +4140,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetE
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneGetEndpointSliceResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneGetEndpointSliceResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetEndpointSliceResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneGetEndpointSliceResult {
@@ -4234,7 +4234,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetE
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneGetFlagResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneGetFlagResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetFlagResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneGetFlagResponse {
@@ -4281,7 +4281,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetF
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneGetFlagResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneGetFlagResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetFlagResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneGetFlagResult {
@@ -4375,7 +4375,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetF
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneGetInstanceResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneGetInstanceResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetInstanceResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneGetInstanceResponse {
@@ -4422,7 +4422,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetI
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneGetInstanceResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneGetInstanceResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetInstanceResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneGetInstanceResult {
@@ -4516,7 +4516,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetI
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneGetPeeringResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneGetPeeringResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetPeeringResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneGetPeeringResponse {
@@ -4563,7 +4563,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetP
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneGetPeeringResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneGetPeeringResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetPeeringResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneGetPeeringResult {
@@ -4657,7 +4657,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetP
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResponse {
@@ -4704,7 +4704,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetR
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneGetRecordResult {
@@ -4798,7 +4798,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetR
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneGetRoleBindingResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneGetRoleBindingResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetRoleBindingResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneGetRoleBindingResponse {
@@ -4845,7 +4845,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetR
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneGetRoleBindingResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneGetRoleBindingResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetRoleBindingResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneGetRoleBindingResult {
@@ -4939,7 +4939,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetR
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneGetRoleResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneGetRoleResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetRoleResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneGetRoleResponse {
@@ -4986,7 +4986,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetR
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneGetRoleResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneGetRoleResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetRoleResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneGetRoleResult {
@@ -5080,7 +5080,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetR
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneGetRolloutResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneGetRolloutResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetRolloutResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneGetRolloutResponse {
@@ -5127,7 +5127,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetR
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneGetRolloutResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneGetRolloutResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetRolloutResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneGetRolloutResult {
@@ -5221,7 +5221,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetR
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneGetTrustBundleResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneGetTrustBundleResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetTrustBundleResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneGetTrustBundleResponse {
@@ -5268,7 +5268,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetT
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneGetTrustBundleResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneGetTrustBundleResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetTrustBundleResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneGetTrustBundleResult {
@@ -5362,7 +5362,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneGetT
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneHeartbeatInstanceResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneHeartbeatInstanceResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneHeartbeatInstanceResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneHeartbeatInstanceResponse {
@@ -5405,7 +5405,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneHear
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneHeartbeatInstanceResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneHeartbeatInstanceResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneHeartbeatInstanceResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneHeartbeatInstanceResult {
@@ -5499,7 +5499,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneHear
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneListAccessPoliciesResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneListAccessPoliciesResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneListAccessPoliciesResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneListAccessPoliciesResponse {
@@ -5546,7 +5546,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneList
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneListAccessPoliciesResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneListAccessPoliciesResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneListAccessPoliciesResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneListAccessPoliciesResult {
@@ -5640,7 +5640,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneList
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneListConfigsResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneListConfigsResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneListConfigsResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneListConfigsResponse {
@@ -5687,7 +5687,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneList
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneListConfigsResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneListConfigsResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneListConfigsResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneListConfigsResult {
@@ -5781,7 +5781,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneList
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneListEndpointSlicesResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneListEndpointSlicesResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneListEndpointSlicesResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneListEndpointSlicesResponse {
@@ -5828,7 +5828,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneList
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneListEndpointSlicesResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneListEndpointSlicesResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneListEndpointSlicesResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneListEndpointSlicesResult {
@@ -5922,7 +5922,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneList
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneListFlagsResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneListFlagsResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneListFlagsResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneListFlagsResponse {
@@ -5969,7 +5969,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneList
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneListFlagsResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneListFlagsResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneListFlagsResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneListFlagsResult {
@@ -6063,7 +6063,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneList
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneListInstancesResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneListInstancesResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneListInstancesResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneListInstancesResponse {
@@ -6110,7 +6110,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneList
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneListInstancesResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneListInstancesResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneListInstancesResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneListInstancesResult {
@@ -6204,7 +6204,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneList
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneListPeeringsResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneListPeeringsResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneListPeeringsResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneListPeeringsResponse {
@@ -6251,7 +6251,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneList
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneListPeeringsResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneListPeeringsResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneListPeeringsResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneListPeeringsResult {
@@ -6345,7 +6345,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneList
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneListRoleBindingsResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneListRoleBindingsResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneListRoleBindingsResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneListRoleBindingsResponse {
@@ -6392,7 +6392,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneList
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneListRoleBindingsResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneListRoleBindingsResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneListRoleBindingsResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneListRoleBindingsResult {
@@ -6486,7 +6486,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneList
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneListRolesResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneListRolesResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneListRolesResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneListRolesResponse {
@@ -6533,7 +6533,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneList
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneListRolesResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneListRolesResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneListRolesResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneListRolesResult {
@@ -6627,7 +6627,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneList
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneListRolloutsResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneListRolloutsResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneListRolloutsResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneListRolloutsResponse {
@@ -6674,7 +6674,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneList
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneListRolloutsResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneListRolloutsResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneListRolloutsResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneListRolloutsResult {
@@ -6768,7 +6768,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneList
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneListTrustBundlesResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneListTrustBundlesResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneListTrustBundlesResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneListTrustBundlesResponse {
@@ -6815,7 +6815,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneList
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneListTrustBundlesResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneListTrustBundlesResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneListTrustBundlesResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneListTrustBundlesResult {
@@ -6909,7 +6909,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneList
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlanePauseRolloutResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlanePauseRolloutResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlanePauseRolloutResponse$Conflict : com/davils/kortex/controlplane/api/operation/ControlPlanePauseRolloutResponse {
@@ -6967,7 +6967,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlanePaus
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlanePauseRolloutResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlanePauseRolloutResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlanePauseRolloutResult$Conflict : com/davils/kortex/controlplane/api/operation/ControlPlanePauseRolloutResult {
@@ -7074,7 +7074,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlanePaus
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlanePromoteRolloutResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlanePromoteRolloutResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlanePromoteRolloutResponse$Conflict : com/davils/kortex/controlplane/api/operation/ControlPlanePromoteRolloutResponse {
@@ -7132,7 +7132,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneProm
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlanePromoteRolloutResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlanePromoteRolloutResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlanePromoteRolloutResult$Conflict : com/davils/kortex/controlplane/api/operation/ControlPlanePromoteRolloutResult {
@@ -7239,7 +7239,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneProm
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlanePutAccessPolicyResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlanePutAccessPolicyResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutAccessPolicyResponse$BadRequest : com/davils/kortex/controlplane/api/operation/ControlPlanePutAccessPolicyResponse {
@@ -7297,7 +7297,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutA
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlanePutAccessPolicyResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlanePutAccessPolicyResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutAccessPolicyResult$BadRequest : com/davils/kortex/controlplane/api/operation/ControlPlanePutAccessPolicyResult {
@@ -7404,7 +7404,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutA
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlanePutConfigResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlanePutConfigResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutConfigResponse$BadRequest : com/davils/kortex/controlplane/api/operation/ControlPlanePutConfigResponse {
@@ -7462,7 +7462,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutC
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlanePutConfigResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlanePutConfigResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutConfigResult$BadRequest : com/davils/kortex/controlplane/api/operation/ControlPlanePutConfigResult {
@@ -7569,7 +7569,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutC
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlanePutFlagResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlanePutFlagResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutFlagResponse$BadRequest : com/davils/kortex/controlplane/api/operation/ControlPlanePutFlagResponse {
@@ -7627,7 +7627,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutF
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlanePutFlagResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlanePutFlagResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutFlagResult$BadRequest : com/davils/kortex/controlplane/api/operation/ControlPlanePutFlagResult {
@@ -7734,7 +7734,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutF
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlanePutInstanceResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlanePutInstanceResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutInstanceResponse$BadRequest : com/davils/kortex/controlplane/api/operation/ControlPlanePutInstanceResponse {
@@ -7792,7 +7792,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutI
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlanePutInstanceResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlanePutInstanceResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutInstanceResult$BadRequest : com/davils/kortex/controlplane/api/operation/ControlPlanePutInstanceResult {
@@ -7899,7 +7899,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutI
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlanePutPeeringResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlanePutPeeringResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutPeeringResponse$BadRequest : com/davils/kortex/controlplane/api/operation/ControlPlanePutPeeringResponse {
@@ -7957,7 +7957,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutP
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlanePutPeeringResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlanePutPeeringResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutPeeringResult$BadRequest : com/davils/kortex/controlplane/api/operation/ControlPlanePutPeeringResult {
@@ -8064,7 +8064,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutP
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResponse$BadRequest : com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResponse {
@@ -8118,7 +8118,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutR
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult$BadRequest : com/davils/kortex/controlplane/api/operation/ControlPlanePutRecordResult {
@@ -8225,7 +8225,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutR
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlanePutRoleBindingResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlanePutRoleBindingResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutRoleBindingResponse$BadRequest : com/davils/kortex/controlplane/api/operation/ControlPlanePutRoleBindingResponse {
@@ -8283,7 +8283,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutR
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlanePutRoleBindingResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlanePutRoleBindingResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutRoleBindingResult$BadRequest : com/davils/kortex/controlplane/api/operation/ControlPlanePutRoleBindingResult {
@@ -8390,7 +8390,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutR
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlanePutRoleResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlanePutRoleResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutRoleResponse$BadRequest : com/davils/kortex/controlplane/api/operation/ControlPlanePutRoleResponse {
@@ -8448,7 +8448,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutR
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlanePutRoleResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlanePutRoleResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutRoleResult$BadRequest : com/davils/kortex/controlplane/api/operation/ControlPlanePutRoleResult {
@@ -8555,7 +8555,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutR
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlanePutRolloutResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlanePutRolloutResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutRolloutResponse$BadRequest : com/davils/kortex/controlplane/api/operation/ControlPlanePutRolloutResponse {
@@ -8613,7 +8613,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutR
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlanePutRolloutResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlanePutRolloutResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutRolloutResult$BadRequest : com/davils/kortex/controlplane/api/operation/ControlPlanePutRolloutResult {
@@ -8720,7 +8720,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutR
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlanePutTrustBundleResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlanePutTrustBundleResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutTrustBundleResponse$BadRequest : com/davils/kortex/controlplane/api/operation/ControlPlanePutTrustBundleResponse {
@@ -8778,7 +8778,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutT
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlanePutTrustBundleResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlanePutTrustBundleResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutTrustBundleResult$BadRequest : com/davils/kortex/controlplane/api/operation/ControlPlanePutTrustBundleResult {
@@ -8885,7 +8885,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlanePutT
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResponse {
@@ -8928,7 +8928,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneRele
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneReleaseLeaseResult {
@@ -9022,7 +9022,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneRele
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneResumeRolloutResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneResumeRolloutResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneResumeRolloutResponse$Conflict : com/davils/kortex/controlplane/api/operation/ControlPlaneResumeRolloutResponse {
@@ -9080,7 +9080,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneResu
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneResumeRolloutResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneResumeRolloutResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneResumeRolloutResult$Conflict : com/davils/kortex/controlplane/api/operation/ControlPlaneResumeRolloutResult {
@@ -9187,7 +9187,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneResu
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneWatchAccessPoliciesResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchAccessPoliciesResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchAccessPoliciesResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneWatchAccessPoliciesResponse {
@@ -9225,7 +9225,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatc
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneWatchAccessPoliciesResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchAccessPoliciesResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchAccessPoliciesResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneWatchAccessPoliciesResult {
@@ -9308,7 +9308,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatc
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneWatchConfigsResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchConfigsResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchConfigsResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneWatchConfigsResponse {
@@ -9346,7 +9346,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatc
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneWatchConfigsResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchConfigsResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchConfigsResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneWatchConfigsResult {
@@ -9429,7 +9429,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatc
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneWatchEndpointSlicesResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchEndpointSlicesResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchEndpointSlicesResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneWatchEndpointSlicesResponse {
@@ -9467,7 +9467,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatc
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneWatchEndpointSlicesResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchEndpointSlicesResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchEndpointSlicesResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneWatchEndpointSlicesResult {
@@ -9550,7 +9550,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatc
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneWatchFlagsResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchFlagsResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchFlagsResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneWatchFlagsResponse {
@@ -9588,7 +9588,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatc
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneWatchFlagsResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchFlagsResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchFlagsResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneWatchFlagsResult {
@@ -9671,7 +9671,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatc
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneWatchInstancesResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchInstancesResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchInstancesResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneWatchInstancesResponse {
@@ -9709,7 +9709,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatc
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneWatchInstancesResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchInstancesResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchInstancesResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneWatchInstancesResult {
@@ -9792,7 +9792,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatc
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneWatchPeeringsResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchPeeringsResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchPeeringsResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneWatchPeeringsResponse {
@@ -9830,7 +9830,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatc
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneWatchPeeringsResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchPeeringsResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchPeeringsResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneWatchPeeringsResult {
@@ -9913,7 +9913,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatc
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneWatchRoleBindingsResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchRoleBindingsResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchRoleBindingsResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneWatchRoleBindingsResponse {
@@ -9951,7 +9951,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatc
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneWatchRoleBindingsResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchRoleBindingsResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchRoleBindingsResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneWatchRoleBindingsResult {
@@ -10034,7 +10034,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatc
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneWatchRolesResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchRolesResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchRolesResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneWatchRolesResponse {
@@ -10072,7 +10072,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatc
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneWatchRolesResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchRolesResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchRolesResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneWatchRolesResult {
@@ -10155,7 +10155,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatc
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneWatchRolloutsResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchRolloutsResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchRolloutsResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneWatchRolloutsResponse {
@@ -10193,7 +10193,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatc
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneWatchRolloutsResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchRolloutsResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchRolloutsResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneWatchRolloutsResult {
@@ -10276,7 +10276,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatc
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneWatchTrustBundlesResponse {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchTrustBundlesResponse {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchTrustBundlesResponse$Forbidden : com/davils/kortex/controlplane/api/operation/ControlPlaneWatchTrustBundlesResponse {
@@ -10314,7 +10314,7 @@ public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatc
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/operation/ControlPlaneWatchTrustBundlesResult {
+public abstract interface class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchTrustBundlesResult {
 }
 
 public final class com/davils/kortex/controlplane/api/operation/ControlPlaneWatchTrustBundlesResult$Failed : com/davils/kortex/controlplane/api/operation/ControlPlaneWatchTrustBundlesResult {
@@ -10402,7 +10402,7 @@ public final class com/davils/kortex/controlplane/api/server/ControlPlaneAccessR
 	public fun getOperations ()Ljava/util/List;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/server/ControlPlaneAccessService {
+public abstract interface class com/davils/kortex/controlplane/api/server/ControlPlaneAccessService {
 	public abstract fun deleteAccessPolicy (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun deleteRole (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun deleteRoleBinding (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -10425,7 +10425,7 @@ public final class com/davils/kortex/controlplane/api/server/ControlPlaneConfigs
 	public fun getOperations ()Ljava/util/List;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/server/ControlPlaneConfigsService {
+public abstract interface class com/davils/kortex/controlplane/api/server/ControlPlaneConfigsService {
 	public abstract fun deleteConfig (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun getConfig (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun listConfigs (Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -10438,7 +10438,7 @@ public final class com/davils/kortex/controlplane/api/server/ControlPlaneCoordin
 	public fun getOperations ()Ljava/util/List;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/server/ControlPlaneCoordinationService {
+public abstract interface class com/davils/kortex/controlplane/api/server/ControlPlaneCoordinationService {
 	public abstract fun acquireLease (Ljava/lang/String;Lcom/davils/kortex/controlplane/api/model/ControlPlaneLeaseRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun claim (Ljava/lang/String;Ljava/lang/String;Lcom/davils/kortex/controlplane/api/model/ControlPlaneClaimRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun deleteRecord (Ljava/lang/String;Ljava/lang/String;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -10452,7 +10452,7 @@ public final class com/davils/kortex/controlplane/api/server/ControlPlaneEndpoin
 	public fun getOperations ()Ljava/util/List;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/server/ControlPlaneEndpointsService {
+public abstract interface class com/davils/kortex/controlplane/api/server/ControlPlaneEndpointsService {
 	public abstract fun getEndpointSlice (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun listEndpointSlices (Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun watchEndpointSlices (Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -10463,7 +10463,7 @@ public final class com/davils/kortex/controlplane/api/server/ControlPlaneFederat
 	public fun getOperations ()Ljava/util/List;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/server/ControlPlaneFederationService {
+public abstract interface class com/davils/kortex/controlplane/api/server/ControlPlaneFederationService {
 	public abstract fun deletePeering (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun deleteTrustBundle (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun getPeering (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -10481,7 +10481,7 @@ public final class com/davils/kortex/controlplane/api/server/ControlPlaneFlagsRo
 	public fun getOperations ()Ljava/util/List;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/server/ControlPlaneFlagsService {
+public abstract interface class com/davils/kortex/controlplane/api/server/ControlPlaneFlagsService {
 	public abstract fun deleteFlag (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun getFlag (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun listFlags (Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -10494,7 +10494,7 @@ public final class com/davils/kortex/controlplane/api/server/ControlPlaneInstanc
 	public fun getOperations ()Ljava/util/List;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/server/ControlPlaneInstancesService {
+public abstract interface class com/davils/kortex/controlplane/api/server/ControlPlaneInstancesService {
 	public abstract fun deleteInstance (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun getInstance (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun heartbeatInstance (Ljava/lang/String;Lcom/davils/kortex/controlplane/api/model/ControlPlaneSignals;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -10508,7 +10508,7 @@ public final class com/davils/kortex/controlplane/api/server/ControlPlaneRollout
 	public fun getOperations ()Ljava/util/List;
 }
 
-public abstract interface com/davils/kortex/controlplane/api/server/ControlPlaneRolloutsService {
+public abstract interface class com/davils/kortex/controlplane/api/server/ControlPlaneRolloutsService {
 	public abstract fun abortRollout (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun deleteRollout (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun getRollout (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;

@@ -100,7 +100,8 @@ class PropagationTest : FunSpec({
 
         test("allows a request no more time than its deadline leaves, and keeps a shorter timeout of its own") {
             val bounded = callsSent(CallDeadline.after(BUDGET)).single()
-            val request = checkNotNull(bounded.timeout?.request)
+            val timeout = checkNotNull(bounded.timeout)
+            val request = checkNotNull(timeout.request)
             (request <= BUDGET) shouldBe true
             val own = callsSent(CallDeadline.after(BUDGET), limit = SHORT).single()
             own.timeout?.request shouldBe SHORT

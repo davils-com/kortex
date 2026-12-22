@@ -20,6 +20,7 @@ import com.davils.kore.core.outcome.getOrNull
 import com.davils.kortex.fixture.server.Docker
 import com.davils.kortex.fixture.server.EtcdServer
 import com.davils.kortex.testing.withTestService
+import com.davils.kvant.core.EtcdClient
 import com.davils.kvant.core.failure.EtcdException
 import com.davils.kvant.core.failure.EtcdFailure
 import com.davils.kvant.core.failure.ServerError
@@ -38,6 +39,15 @@ private const val SPEC_TIMEOUT: Long = 300_000L
 private val patience = 60.seconds
 private val original: ByteString = "value".encodeToByteString()
 private val again: ByteString = "again".encodeToByteString()
+
+private suspend fun confirmedOf(client: EtcdClient, key: ByteString, value: ByteString): ByteString {
+    while (true) {
+        attempt { client.kv.put(key = key, value = value) }
+        val read = attempt { client.kv.get(key) }
+        val found = read.getOrNull()?.run { kvs.singleOrNull() }
+        if (found?.value == value) return value
+    }
+}
 
 class EtcdIntegrationTest : FunSpec({
     timeout = SPEC_TIMEOUT
@@ -71,14 +81,7 @@ class EtcdIntegrationTest : FunSpec({
                     server.pause(0)
                     try {
                         val written = withTimeout(patience) {
-                            var confirmed: ByteString? = null
-                            while (confirmed == null) {
-                                attempt { client.kv.put(key = inside, value = again) }
-                                val read = attempt { client.kv.get(inside) }
-                                val found = read.getOrNull()?.run { kvs.singleOrNull() }
-                                confirmed = found?.run { value.takeIf { text -> text == again } }
-                            }
-                            confirmed
+                            confirmedOf(client = client, key = inside, value = again)
                         }
                         written shouldBe again
                     } finally {

@@ -34,7 +34,7 @@ public final class com/davils/kortex/etcd/EtcdConfiguration : com/davils/kore/co
 	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
 }
 
-public abstract interface com/davils/kortex/etcd/EtcdConnector {
+public abstract interface class com/davils/kortex/etcd/EtcdConnector {
 	public static final field Companion Lcom/davils/kortex/etcd/EtcdConnector$Companion;
 	public abstract fun connect (Lkotlinx/coroutines/CoroutineScope;Lkotlinx/coroutines/CoroutineDispatcher;Lkotlin/jvm/functions/Function1;)Lcom/davils/kvant/core/EtcdClient;
 }

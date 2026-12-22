@@ -16,10 +16,10 @@
 
 package com.davils.kortex.agent.internal
 
-import com.davils.kheck.api.Logger
-import com.davils.kheck.api.error
-import com.davils.kheck.api.info
-import com.davils.kheck.api.warn
+import com.davils.kore.kheck.Logger
+import com.davils.kore.kheck.error
+import com.davils.kore.kheck.info
+import com.davils.kore.kheck.warn
 import com.davils.kortex.agent.AgentEvent
 
 private const val NOT_AFTER: String = "notAfter"
@@ -30,31 +30,41 @@ private const val REMAINING: String = "remaining"
 
 internal fun Logger.log(event: AgentEvent) {
     when (event) {
-        is AgentEvent.CertificateRenewed -> info {
-            field(name = NOT_AFTER, value = event.notAfter.toString())
-            "The certificate of the service was renewed"
+        is AgentEvent.CertificateRenewed -> {
+            info {
+                field(name = NOT_AFTER, value = event.notAfter.toString())
+                "The certificate of the service was renewed"
+            }
         }
 
-        is AgentEvent.CertificateRenewalFailed -> warn {
-            field(name = FAILURE, value = event.failure.toString())
-            field(name = ATTEMPT, value = event.attempt.toString())
-            field(name = REMAINING, value = event.remaining.toString())
-            "The certificate of the service could not be renewed"
+        is AgentEvent.CertificateRenewalFailed -> {
+            warn {
+                field(name = FAILURE, value = event.failure.toString())
+                field(name = ATTEMPT, value = event.attempt.toString())
+                field(name = REMAINING, value = event.remaining.toString())
+                "The certificate of the service could not be renewed"
+            }
         }
 
-        is AgentEvent.RegistrationLost -> warn {
-            field(name = INSTANCE, value = event.instance)
-            "The control plane no longer confirms the instance of the service"
+        is AgentEvent.RegistrationLost -> {
+            warn {
+                field(name = INSTANCE, value = event.instance)
+                "The control plane no longer confirms the instance of the service"
+            }
         }
 
-        is AgentEvent.RegistrationRestored -> info {
-            field(name = INSTANCE, value = event.instance)
-            "The control plane confirms the instance of the service again"
+        is AgentEvent.RegistrationRestored -> {
+            info {
+                field(name = INSTANCE, value = event.instance)
+                "The control plane confirms the instance of the service again"
+            }
         }
 
-        is AgentEvent.CertificateExpired -> error {
-            field(name = NOT_AFTER, value = event.notAfter.toString())
-            "The certificate of the service expired"
+        is AgentEvent.CertificateExpired -> {
+            error {
+                field(name = NOT_AFTER, value = event.notAfter.toString())
+                "The certificate of the service expired"
+            }
         }
     }
 }

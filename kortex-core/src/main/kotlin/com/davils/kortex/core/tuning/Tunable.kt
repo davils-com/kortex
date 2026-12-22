@@ -35,7 +35,7 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.plusAssign
 
 /**
  * A section of the configuration that follows the patches of its [TuningSource]s while the service runs; see
@@ -73,7 +73,8 @@ public class Tunable<M> internal constructor(baseline: M) {
         val reading = ConfigLayers.json(definition, patch.patch, ConfigOrigin.Remote(patch.source, patch.revision))
         val resolved = attempted { definition.resolver { defaults = baseline }.resolve(reading.layers) }
         val found = (resolved.getOrNull() as? Resolution.Resolved<M>)?.takeIf { reading.layers.isNotEmpty() }
-        found?.let { ok -> current.emit(ok.value) } ?: refused.incrementAndFetch()
+        if (found == null) refused += 1
+        found?.let { ok -> current.emit(ok.value) }
         sources.forEach { source -> isolated { source.acknowledge(definition.id, patch, found != null) } }
     }
 

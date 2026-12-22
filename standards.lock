@@ -196,8 +196,8 @@
         },
         {
             "id": "rfc:9846",
-            "reviewedOn": "2026-11-28",
-            "note": "Declared when the repository of kortex was set up, before any implementation; reviewed again by the milestone that first implements each standard.",
+            "reviewedOn": "2026-12-22",
+            "note": "Erratum 9404 lets a client omit the pre_shared_key extension when no PSK fits after a HelloRetryRequest; the TLS of kortex is that of krypt, which offers no PSK of its own, so nothing changes.",
             "snapshot": {
                 "title": "The Transport Layer Security (TLS) Protocol Version 1.3",
                 "status": "PROPOSED STANDARD",
@@ -210,7 +210,8 @@
                     "9042": "REPORTED",
                     "9043": "REPORTED",
                     "9157": "REPORTED",
-                    "9161": "REPORTED"
+                    "9161": "REPORTED",
+                    "9404": "REPORTED"
                 }
             }
         },

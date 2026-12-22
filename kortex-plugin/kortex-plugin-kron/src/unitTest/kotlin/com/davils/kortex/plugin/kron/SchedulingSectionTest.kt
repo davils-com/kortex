@@ -38,7 +38,7 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeout
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -101,7 +101,7 @@ class SchedulingSectionTest : FunSpec({
             configured.applyTo(builder)
             val configuration = builder.build()
             configuration.name shouldBe "billing"
-            configuration.zone shouldBe TimeZone.of(ZONE)
+            configuration.zone shouldBe TimeZoneContext.System.get(ZONE)
             configuration.jobs.single().isCoordinated shouldBe true
         }
 

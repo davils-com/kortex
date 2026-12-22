@@ -22,8 +22,8 @@ import kotlinx.io.bytestring.ByteString
 import kotlin.io.encoding.Base64
 
 internal fun derOf(text: String): ByteString? {
-    val decoded = isolated { Base64.Default.decode(text) }
+    val decoded = isolated { Base64.decode(text) }
     return decoded.getOrNull()?.let(::ByteString)
 }
 
-internal fun textOf(certificate: Certificate): String = Base64.Default.encode(certificate.encoded.toByteArray())
+internal fun textOf(certificate: Certificate): String = Base64.encode(certificate.encoded.toByteArray())

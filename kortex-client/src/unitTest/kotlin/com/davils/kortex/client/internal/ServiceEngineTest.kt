@@ -69,7 +69,8 @@ class ServiceEngineTest : FunSpec({
             val engine = engineOf(discovery = Discovery { listOf(local) })
             HttpClient(engine) { install(SSE) }.use { client ->
                 val failure = shouldThrow<SSEClientException> { client.sse("https://payments/events") { } }
-                failure.cause.shouldBeInstanceOf<UnreachableServiceException>().service shouldBe PAYMENTS
+                val cause = failure.cause.shouldBeInstanceOf<UnreachableServiceException>()
+                cause.message shouldBe "No endpoint of $PAYMENTS can take the call"
             }
             engine.close()
         }

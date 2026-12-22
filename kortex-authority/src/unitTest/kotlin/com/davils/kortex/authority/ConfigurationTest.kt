@@ -138,7 +138,15 @@ class ConfigurationTest : FunSpec({
                 tokenTtl = AuthorityBuilder.MAX_TOKEN_TTL + 1.milliseconds
                 crlInterval = AuthorityBuilder.MAX_CRL_INTERVAL + 1.milliseconds
                 leadership = AuthorityBuilder.MAX_LEADERSHIP + 1.milliseconds
-            } shouldContainExactlyInAnyOrder listOf("validity", "tokenTtl", "crlInterval", "crlValidity", "leadership")
+                bundleSequence = -1L
+            } shouldContainExactlyInAnyOrder listOf(
+                "validity",
+                "tokenTtl",
+                "crlInterval",
+                "crlValidity",
+                "leadership",
+                "bundleSequence",
+            )
             described {
                 validity = Duration.ZERO
                 tokenTtl = Duration.ZERO

@@ -31,7 +31,6 @@ dependencies {
     api(project(":kortex-core"))
     api(libs.kron.core)
     api(libs.kotlinx.datetime)
-    implementation(libs.kron.knot)
     implementation(libs.kotlinx.serialization.json)
 }
 

@@ -23,8 +23,7 @@ import java.io.IOException
  * as server-sent events or a WebSocket, that only the mesh carries and the service has no endpoint on the mesh. A
  * client of kapi reports it as an unreachable destination, and nothing of the call left the process.
  *
- * @property service the name of the service.
+ * @param service the name of the service, which the message names.
  * @since 1.0.0
  */
-public class UnreachableServiceException(public val service: String) :
-    IOException("No endpoint of $service can take the call")
+public class UnreachableServiceException(service: String) : IOException("No endpoint of $service can take the call")

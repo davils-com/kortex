@@ -16,11 +16,11 @@
 
 package com.davils.kortex.core.kheck
 
-import com.davils.kheck.api.LogLevel
-import com.davils.kheck.api.Logger
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
 import com.davils.kore.core.validation.violation.ViolationCode
+import com.davils.kore.kheck.LogLevel
+import com.davils.kore.kheck.Logger
 
 /**
  * Where the events of a service are logged, as [LoggingBuilder] describes it.

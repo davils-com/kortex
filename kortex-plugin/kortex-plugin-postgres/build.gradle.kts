@@ -27,6 +27,11 @@ kreate {
 }
 
 dependencies {
+    constraints {
+        implementation(libs.kontinuity.circuit.breaker)
+        implementation(libs.kotlinx.datetime)
+        implementation(libs.slf4j.api)
+    }
     api(project(":kortex-core"))
     api(libs.kostgres.core)
     implementation(libs.kostgres.shutdown)

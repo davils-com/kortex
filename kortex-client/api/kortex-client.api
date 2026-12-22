@@ -144,14 +144,14 @@ public final class com/davils/kortex/client/ClientsTarget$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
-public abstract interface com/davils/kortex/client/Discovery {
+public abstract interface class com/davils/kortex/client/Discovery {
 	public abstract fun endpoints (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getCell ()Ljava/lang/String;
 	public fun getRegion ()Ljava/lang/String;
 	public fun getZone ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/client/Endpoint {
+public abstract interface class com/davils/kortex/client/Endpoint {
 }
 
 public final class com/davils/kortex/client/Endpoint$Ipc : com/davils/kortex/client/Endpoint {
@@ -314,7 +314,6 @@ public final class com/davils/kortex/client/TargetBuilder : com/davils/kore/core
 
 public final class com/davils/kortex/client/UnreachableServiceException : java/io/IOException {
 	public fun <init> (Ljava/lang/String;)V
-	public final fun getService ()Ljava/lang/String;
 }
 
 public final class com/davils/kortex/client/ViolationCodes {

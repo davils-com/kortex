@@ -35,7 +35,7 @@ import kotlin.time.Duration.Companion.seconds
  *
  * ```
  * install(Scheduling) {
- *     zone = TimeZone.of("Europe/Berlin")
+ *     zone = TimeZoneContext.System.get("Europe/Berlin")
  *     job(JobId("nightly-report"), cron(nightly)) { report() }
  *     job(JobId("cache-refresh"), every(5.minutes), isCoordinated = false) { refresh() }
  * }

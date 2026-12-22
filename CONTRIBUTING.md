@@ -47,17 +47,27 @@ other comments.
 ## Changing a Dependency
 
 Every dependency, the classpath of `build-logic` included, is locked and verified. After changing
-`gradle/libs.versions.toml`, refresh both and review what changed:
+`gradle/libs.versions.toml`, refresh both in one run and review what changed:
 
 ```bash
-./gradlew kreateResolveAndLockAll :build-logic:dependencies --write-locks --no-configuration-cache
-```
-
-```bash
-./gradlew --write-verification-metadata pgp,sha256 --export-keys --no-configuration-cache check
+./gradlew kreateResolveAndLockAll :build-logic:dependencies --write-locks --write-verification-metadata pgp,sha256 --export-keys --no-configuration-cache
 ```
 
 A new dependency other than a library of JetBrains needs the approval of a maintainer.
+
+## Developing Against a Local Library
+
+Kortex takes part in the local development of Kreate. A change in a library below Kortex, such as kvant or kapi, is
+tried out here before its release: publish it in the checkout of that library, then build Kortex as usual.
+
+```bash
+./gradlew kreateLocalPublish
+```
+
+Both settings files apply the settings plugin of Kreate, so Kortex then resolves the `-local-SNAPSHOT` of that library
+in place of its release, on this machine only. `./gradlew kreateLocalClean` in the library removes it, and Kortex
+resolves the release again; `-Pkreate.local=false` ignores local builds for one run. Locks and verification metadata
+are recorded only without a local build, and the pipeline refuses one.
 
 ## Snapshots and Releases
 

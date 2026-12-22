@@ -16,11 +16,11 @@
 
 package com.davils.kortex.core.kheck
 
-import com.davils.kheck.api.LogLevel
-import com.davils.kheck.api.record.LogValue
 import com.davils.kheck.testing.RecordingLogger
 import com.davils.konfetti.testing.testEventBus
 import com.davils.kore.core.outcome.Outcome
+import com.davils.kore.kheck.LogLevel
+import com.davils.kore.kheck.record.LogValue
 import com.davils.kortex.core.ServiceBuilder
 import com.davils.kortex.core.ServiceEvent
 import com.davils.kortex.core.StartFailure
@@ -134,10 +134,8 @@ class LoggingTest : FunSpec({
                 gated.isEnabled(LogLevel.Trace) shouldBe false
                 val level = JsonPrimitive(LogLevel.Error.name)
                 patches.value = RemotePatch(patch = JsonObject(mapOf("level" to level)), source = "test", revision = 1L)
-                var polls = 0
-                while (gated.isEnabled(LogLevel.Info) && polls < POLLS) {
-                    delay(POLL_MILLIS.milliseconds)
-                    polls += 1
+                repeat(POLLS) {
+                    if (gated.isEnabled(LogLevel.Info)) delay(POLL_MILLIS.milliseconds)
                 }
                 gated.child("child").isEnabled(LogLevel.Info) shouldBe false
                 gated.isEnabled(LogLevel.Error) shouldBe true

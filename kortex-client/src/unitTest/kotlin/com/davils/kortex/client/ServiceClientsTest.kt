@@ -44,7 +44,7 @@ class ServiceClientsTest : FunSpec({
                 val clients = checkNotNull(tested.plugin(Clients))
                 val client = clients.http(PAYMENTS)
                 val failure = shouldThrow<UnreachableServiceException> { client.get("https://payments/") }
-                failure.service shouldBe PAYMENTS
+                failure.message shouldBe "No endpoint of payments can take the call"
             }
         }
 

@@ -16,9 +16,9 @@
 
 package com.davils.kortex.agent.internal
 
-import com.davils.kheck.api.LogLevel
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.random.Entropy
+import com.davils.kore.kheck.LogLevel
 import com.davils.kortex.agent.AgentEvent
 import com.davils.kortex.agent.fixture.Logs
 import com.davils.kortex.agent.fixture.REMAINING

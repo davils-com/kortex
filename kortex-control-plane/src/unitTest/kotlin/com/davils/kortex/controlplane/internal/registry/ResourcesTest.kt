@@ -83,9 +83,8 @@ class ResourcesTest : FunSpec({
                 fromList.await().shouldBeInstanceOf<Change.Put<*>>()
                 val coming = async { instances.watch(null).first() }
                 val arrived = withTimeout(patience) {
-                    var written = 0
-                    while (!coming.isCompleted) {
-                        written += 1
+                    val numbers = generateSequence(1) { number -> number + 1 }
+                    numbers.takeWhile { !coming.isCompleted }.forEach { written ->
                         instances.put(instanceOf("later-$written"))
                         delay(settle)
                     }

@@ -36,7 +36,8 @@ public suspend fun <M> ConfigDefinition<M>.resolutionOf(
 ): Resolution<M> {
     val origin = ConfigOrigin.Document(name = CONFIGURATION_FILE, scope = ConfigScope.System)
     val parsing = ConfigDocuments.parse(this, origin, text)
-    val document = checkNotNull((parsing as? DocumentParsing.Parsed)?.document) { "The text does not parse" }
+    check(parsing is DocumentParsing.Parsed) { "The text does not parse" }
+    val document = parsing.document
     val layer = ConfigLayer(origin = origin, role = LayerRole.Root, content = document.content, document = document)
     val resolver = resolver { secrets(environmentSecrets(environment)) }
     return resolver.resolve(listOf(layer))

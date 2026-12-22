@@ -45,41 +45,63 @@ internal class Requests(private val crypto: Crypto, private val keyType: KeyType
         val pair = crypto.keys.generate(keyType)
         val signer = crypto.signatures.signer(pair.privateKey)
         val request = CertificationRequests(crypto).create(signer) { }
-        return Prepared(pair = pair, request = Base64.Default.encode(request.encoded.toByteArray()))
+        return Prepared(pair = pair, request = Base64.encode(request.encoded.toByteArray()))
     }
 
     suspend fun enrolled(prepared: Prepared, result: AuthorityEnrollResult): Outcome<Enrolled, EnrollmentFailure> =
         when (result) {
-            is AuthorityEnrollResult.Ok -> issuedOf(prepared, result.body)
+            is AuthorityEnrollResult.Ok -> {
+                issuedOf(prepared, result.body)
+            }
 
-            is AuthorityEnrollResult.Unauthorized -> Outcome.Failure(EnrollmentFailure.Refused)
+            is AuthorityEnrollResult.Unauthorized -> {
+                Outcome.Failure(EnrollmentFailure.Refused)
+            }
 
-            is AuthorityEnrollResult.BadRequest -> Outcome.Failure(EnrollmentFailure.Denied)
+            is AuthorityEnrollResult.BadRequest -> {
+                Outcome.Failure(EnrollmentFailure.Denied)
+            }
 
-            is AuthorityEnrollResult.ServiceUnavailable -> Outcome.Failure(EnrollmentFailure.Unavailable)
+            is AuthorityEnrollResult.ServiceUnavailable -> {
+                Outcome.Failure(EnrollmentFailure.Unavailable)
+            }
 
-            is AuthorityEnrollResult.Failed -> Outcome.Failure(EnrollmentFailure.Unreachable)
+            is AuthorityEnrollResult.Failed -> {
+                Outcome.Failure(EnrollmentFailure.Unreachable)
+            }
 
-            is AuthorityEnrollResult.Unexpected, is AuthorityEnrollResult.Malformed -> Outcome.Failure(
-                EnrollmentFailure.Malformed,
-            )
+            is AuthorityEnrollResult.Unexpected, is AuthorityEnrollResult.Malformed -> {
+                Outcome.Failure(
+                    EnrollmentFailure.Malformed,
+                )
+            }
         }
 
     suspend fun renewed(prepared: Prepared, result: AuthorityRenewResult): Outcome<Enrolled, EnrollmentFailure> =
         when (result) {
-            is AuthorityRenewResult.Ok -> issuedOf(prepared, result.body)
+            is AuthorityRenewResult.Ok -> {
+                issuedOf(prepared, result.body)
+            }
 
-            is AuthorityRenewResult.Forbidden, is AuthorityRenewResult.BadRequest -> Outcome.Failure(
-                EnrollmentFailure.Denied,
-            )
+            is AuthorityRenewResult.Forbidden, is AuthorityRenewResult.BadRequest -> {
+                Outcome.Failure(
+                    EnrollmentFailure.Denied,
+                )
+            }
 
-            is AuthorityRenewResult.ServiceUnavailable -> Outcome.Failure(EnrollmentFailure.Unavailable)
+            is AuthorityRenewResult.ServiceUnavailable -> {
+                Outcome.Failure(EnrollmentFailure.Unavailable)
+            }
 
-            is AuthorityRenewResult.Failed -> Outcome.Failure(EnrollmentFailure.Unreachable)
+            is AuthorityRenewResult.Failed -> {
+                Outcome.Failure(EnrollmentFailure.Unreachable)
+            }
 
-            is AuthorityRenewResult.Unexpected, is AuthorityRenewResult.Malformed -> Outcome.Failure(
-                EnrollmentFailure.Malformed,
-            )
+            is AuthorityRenewResult.Unexpected, is AuthorityRenewResult.Malformed -> {
+                Outcome.Failure(
+                    EnrollmentFailure.Malformed,
+                )
+            }
         }
 
     private suspend fun issuedOf(prepared: Prepared, issued: AuthorityIssued): Outcome<Enrolled, EnrollmentFailure> {
@@ -101,13 +123,19 @@ internal class Requests(private val crypto: Crypto, private val keyType: KeyType
     }
 
     fun anchorsOf(result: AuthorityBundleResult): Outcome<TrustAnchors, EnrollmentFailure> = when (result) {
-        is AuthorityBundleResult.Ok -> anchorsOf(result.body)
+        is AuthorityBundleResult.Ok -> {
+            anchorsOf(result.body)
+        }
 
-        is AuthorityBundleResult.Failed -> Outcome.Failure(EnrollmentFailure.Unreachable)
+        is AuthorityBundleResult.Failed -> {
+            Outcome.Failure(EnrollmentFailure.Unreachable)
+        }
 
-        is AuthorityBundleResult.Unexpected, is AuthorityBundleResult.Malformed -> Outcome.Failure(
-            EnrollmentFailure.Malformed,
-        )
+        is AuthorityBundleResult.Unexpected, is AuthorityBundleResult.Malformed -> {
+            Outcome.Failure(
+                EnrollmentFailure.Malformed,
+            )
+        }
     }
 
     private fun anchorsOf(bundle: AuthorityBundle): Outcome<TrustAnchors, EnrollmentFailure> {
@@ -118,7 +146,7 @@ internal class Requests(private val crypto: Crypto, private val keyType: KeyType
     }
 
     private fun certificateOf(text: String): Certificate? {
-        val der = isolated { Base64.Default.decode(text) }.getOrNull() ?: return null
+        val der = isolated { Base64.decode(text) }.getOrNull() ?: return null
         return certificates.decode(ByteString(der)).getOrNull()
     }
 

@@ -34,6 +34,7 @@ module com.davils.kortex.server {
     requires com.davils.kapi.runtime.server.tls;
     requires com.davils.kapi.runtime.server.ipc;
     requires com.davils.krypt.spiffe;
+    requires com.davils.kollect.exposition;
     requires com.davils.kontinuity.adaptive;
     requires com.davils.kontinuity.core;
     requires com.davils.krypt.x509;

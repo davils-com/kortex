@@ -185,7 +185,7 @@ public final class com/davils/kortex/server/Listeners {
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/server/MeshAuthorizer {
+public abstract interface class com/davils/kortex/server/MeshAuthorizer {
 	public abstract fun allows (Lcom/davils/kore/core/principal/Principal;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
@@ -219,7 +219,7 @@ public final class com/davils/kortex/server/MeshListenerBuilder$Companion {
 	public final fun getDEFAULT_PORT-KoCe0UA ()I
 }
 
-public abstract interface com/davils/kortex/server/OperationGuard {
+public abstract interface class com/davils/kortex/server/OperationGuard {
 	public abstract fun allows (Ljava/lang/String;Lcom/davils/kore/core/principal/Principal;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
@@ -310,7 +310,7 @@ public final class com/davils/kortex/server/ServerContributionsKt {
 	public static final fun getRoutes ()Lcom/davils/kortex/core/plugin/ContributionKey;
 }
 
-public abstract interface com/davils/kortex/server/ServerEvent : com/davils/konfetti/core/Event {
+public abstract interface class com/davils/kortex/server/ServerEvent : com/davils/konfetti/core/Event {
 	public static final field Companion Lcom/davils/kortex/server/ServerEvent$Companion;
 }
 
@@ -573,7 +573,7 @@ public final class com/davils/kortex/server/system/model/SystemStatus$Companion 
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
-public abstract interface com/davils/kortex/server/system/operation/SystemInfoResponse {
+public abstract interface class com/davils/kortex/server/system/operation/SystemInfoResponse {
 }
 
 public final class com/davils/kortex/server/system/operation/SystemInfoResponse$Ok : com/davils/kortex/server/system/operation/SystemInfoResponse {
@@ -587,7 +587,7 @@ public final class com/davils/kortex/server/system/operation/SystemInfoResponse$
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/server/system/operation/SystemLiveResponse {
+public abstract interface class com/davils/kortex/server/system/operation/SystemLiveResponse {
 }
 
 public final class com/davils/kortex/server/system/operation/SystemLiveResponse$Ok : com/davils/kortex/server/system/operation/SystemLiveResponse {
@@ -612,7 +612,7 @@ public final class com/davils/kortex/server/system/operation/SystemLiveResponse$
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/server/system/operation/SystemMetricsResponse {
+public abstract interface class com/davils/kortex/server/system/operation/SystemMetricsResponse {
 }
 
 public final class com/davils/kortex/server/system/operation/SystemMetricsResponse$Ok : com/davils/kortex/server/system/operation/SystemMetricsResponse {
@@ -637,7 +637,7 @@ public final class com/davils/kortex/server/system/operation/SystemMetricsRespon
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/server/system/operation/SystemReadyResponse {
+public abstract interface class com/davils/kortex/server/system/operation/SystemReadyResponse {
 }
 
 public final class com/davils/kortex/server/system/operation/SystemReadyResponse$Ok : com/davils/kortex/server/system/operation/SystemReadyResponse {
@@ -662,7 +662,7 @@ public final class com/davils/kortex/server/system/operation/SystemReadyResponse
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kortex/server/system/operation/SystemStartupResponse {
+public abstract interface class com/davils/kortex/server/system/operation/SystemStartupResponse {
 }
 
 public final class com/davils/kortex/server/system/operation/SystemStartupResponse$Ok : com/davils/kortex/server/system/operation/SystemStartupResponse {
@@ -692,7 +692,7 @@ public final class com/davils/kortex/server/system/server/SystemHealthRoutes : c
 	public fun getOperations ()Ljava/util/List;
 }
 
-public abstract interface com/davils/kortex/server/system/server/SystemHealthService {
+public abstract interface class com/davils/kortex/server/system/server/SystemHealthService {
 	public abstract fun live (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun ready (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun startup (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -703,7 +703,7 @@ public final class com/davils/kortex/server/system/server/SystemInfoRoutes : com
 	public fun getOperations ()Ljava/util/List;
 }
 
-public abstract interface com/davils/kortex/server/system/server/SystemInfoService {
+public abstract interface class com/davils/kortex/server/system/server/SystemInfoService {
 	public abstract fun info (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
@@ -712,7 +712,7 @@ public final class com/davils/kortex/server/system/server/SystemMetricsRoutes : 
 	public fun getOperations ()Ljava/util/List;
 }
 
-public abstract interface com/davils/kortex/server/system/server/SystemMetricsService {
+public abstract interface class com/davils/kortex/server/system/server/SystemMetricsService {
 	public abstract fun metrics (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 

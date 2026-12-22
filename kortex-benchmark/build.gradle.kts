@@ -26,6 +26,12 @@ kreate {
     }
 }
 
+dependencies {
+    constraints {
+        implementation(libs.jetbrains.annotations)
+    }
+}
+
 val benchmarkDependencies: List<String> = listOf(
     ":kortex-core",
     ":kortex-server",

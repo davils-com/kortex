@@ -40,6 +40,10 @@ kapi {
 }
 
 dependencies {
+    constraints {
+        implementation(libs.ktor.sse)
+        implementation(libs.ktor.websocket.serialization)
+    }
     api(project(":kortex-core"))
     api(libs.krypt.tls)
     implementation(libs.krypt.spiffe)
@@ -48,6 +52,7 @@ dependencies {
     api(libs.kapi.runtime.server)
     implementation(libs.kapi.runtime.server.tls)
     implementation(libs.kapi.runtime.server.ipc)
+    implementation(libs.kollect.exposition)
     implementation(libs.kontinuity.adaptive)
     api(libs.ktor.server.core)
     api(libs.ktor.server.netty)

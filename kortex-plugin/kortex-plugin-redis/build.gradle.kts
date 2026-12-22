@@ -27,6 +27,10 @@ kreate {
 }
 
 dependencies {
+    constraints {
+        implementation(libs.kontinuity.circuit.breaker)
+        implementation(libs.kontinuity.rate.limiter)
+    }
     api(project(":kortex-core"))
     api(libs.kredis.core)
     implementation(libs.kredis.shutdown)

@@ -85,7 +85,7 @@ class RequestsTest : FunSpec({
             val root = rootOf()
             val requests = Requests(crypto = root.crypto, keyType = KeyType.P256)
             val prepared = requests.prepare()
-            val anchor = Base64.Default.encode(root.certificate.encoded.toByteArray())
+            val anchor = Base64.encode(root.certificate.encoded.toByteArray())
             val answers = listOf(
                 AuthorityIssued(certificates = listOf("!!!!"), authorities = listOf(anchor), sequence = 0L),
                 AuthorityIssued(certificates = listOf("AQID"), authorities = listOf(anchor), sequence = 0L),
@@ -102,7 +102,7 @@ class RequestsTest : FunSpec({
         test("are read with their version, and what breaks the format or fails is named") {
             val root = rootOf()
             val requests = Requests(crypto = root.crypto, keyType = KeyType.P256)
-            val anchor = Base64.Default.encode(root.certificate.encoded.toByteArray())
+            val anchor = Base64.encode(root.certificate.encoded.toByteArray())
             val read = requests.anchorsOf(
                 AuthorityBundleResult.Ok(
                     AuthorityBundle(authorities = listOf(anchor), sequence = SEQUENCE),

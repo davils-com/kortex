@@ -108,7 +108,7 @@ public final class com/davils/kortex/plugin/kron/SchedulingCoordination$Companio
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
-public abstract interface com/davils/kortex/plugin/kron/SchedulingEvent : com/davils/konfetti/core/Event {
+public abstract interface class com/davils/kortex/plugin/kron/SchedulingEvent : com/davils/konfetti/core/Event {
 	public static final field Companion Lcom/davils/kortex/plugin/kron/SchedulingEvent$Companion;
 }
 

@@ -27,8 +27,8 @@ import io.netty.handler.ssl.SslHandler
 import java.util.concurrent.Executor
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.decrementAndFetch
 import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.minusAssign
 import kotlin.time.Duration
 
 internal class SecureChannel(
@@ -56,7 +56,7 @@ internal class SecureChannel(
         val isAdmitted = handshaking.incrementAndFetch() <= maxHandshakes
         if (!isAdmitted) return refused(pipeline)
         val handler = SslHandler(context.createEngine(), executor)
-        handler.handshakeFuture().addListener { handshaking.decrementAndFetch() }
+        handler.handshakeFuture().addListener { handshaking -= 1 }
         handler.setHandshakeTimeoutMillis(handshakeTimeout.inWholeMilliseconds)
         pipeline.addFirst(HANDLER_NAME, handler)
         val codec = pipeline.context(HttpServerCodec::class.java) ?: return
@@ -64,7 +64,7 @@ internal class SecureChannel(
     }
 
     private fun refused(pipeline: ChannelPipeline) {
-        handshaking.decrementAndFetch()
+        handshaking -= 1
         pipeline.channel().close()
     }
 

@@ -21,7 +21,7 @@ package com.davils.kortex.core.flags
 import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.plusAssign
 
 /**
  * Evaluates the flags of a service against the definitions its [FlagSource]s delivered last; the instance of the
@@ -63,11 +63,11 @@ public class FlagEvaluator internal constructor(public val context: FlagContext)
      * @since 1.0.0
      */
     public fun <T : Any> valueOf(flag: Flag<T>, context: FlagContext = this.context): T {
-        evaluated.incrementAndFetch()
+        evaluated += 1
         val definition = definitions.load()[flag.name]
         val text = definition?.valueFor(context) ?: return flag.default
         val value = flag.read(text)
-        if (value == null) failed.incrementAndFetch()
+        if (value == null) failed += 1
         return value ?: flag.default
     }
 

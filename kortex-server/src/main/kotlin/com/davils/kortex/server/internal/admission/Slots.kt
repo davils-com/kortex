@@ -22,8 +22,8 @@ import com.davils.kapi.runtime.server.admission.AdmissionPermit
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.decrementAndFetch
 import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.minusAssign
 import kotlin.time.Duration
 
 internal class Slots(private val capacity: Int) {
@@ -34,7 +34,7 @@ internal class Slots(private val capacity: Int) {
     fun tryTake(): AdmissionPermit? {
         val after = taken.incrementAndFetch()
         if (after <= capacity) return SlotPermit(taken)
-        taken.decrementAndFetch()
+        taken -= 1
         return null
     }
 
@@ -50,7 +50,7 @@ internal class Slots(private val capacity: Int) {
         }
 
         private fun giveBack() {
-            if (returned.compareAndSet(expectedValue = false, newValue = true)) taken.decrementAndFetch()
+            if (returned.compareAndSet(expectedValue = false, newValue = true)) taken -= 1
         }
     }
 }

@@ -17,10 +17,10 @@
 package com.davils.kortex.server.internal.standard
 
 import com.davils.kollect.core.MeterRegistry
-import com.davils.kollect.core.exposition.Exposition
-import com.davils.kollect.core.exposition.ExpositionFormat
-import com.davils.kollect.core.exposition.ExpositionResult
-import com.davils.kollect.core.exposition.exposition
+import com.davils.kollect.exposition.Exposition
+import com.davils.kollect.exposition.ExpositionFormat
+import com.davils.kollect.exposition.ExpositionResult
+import com.davils.kollect.exposition.exposition
 import com.davils.kortex.server.system.operation.SystemMetricsResponse
 import com.davils.kortex.server.system.server.SystemMetricsService
 import kotlinx.coroutines.Deferred

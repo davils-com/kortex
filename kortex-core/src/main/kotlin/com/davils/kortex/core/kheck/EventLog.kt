@@ -16,12 +16,12 @@
 
 package com.davils.kortex.core.kheck
 
-import com.davils.kheck.api.Logger
 import com.davils.konfetti.core.Event
 import com.davils.konfetti.core.EventBus
 import com.davils.konfetti.core.TopicKey
 import com.davils.konfetti.core.consume.Consumption
 import com.davils.kore.core.failure.isolated
+import com.davils.kore.kheck.Logger
 import kotlinx.coroutines.CoroutineScope
 
 private const val CONSUMER: String = "kortex-logging"

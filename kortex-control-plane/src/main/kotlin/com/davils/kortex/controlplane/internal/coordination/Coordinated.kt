@@ -36,14 +36,22 @@ internal inline fun <T, R> Outcome<T, EtcdFailure>.coordinated(
 }
 
 internal fun coordinationFailureOf(failure: EtcdFailure): CoordinationFailure = when (failure) {
-    is EtcdFailure.Server -> CoordinationFailure.Invalid.takeIf { failure.error in invalidErrors }
-        ?: CoordinationFailure.Unavailable
+    is EtcdFailure.Server -> {
+        CoordinationFailure.Invalid.takeIf { failure.error in invalidErrors }
+            ?: CoordinationFailure.Unavailable
+    }
 
-    is EtcdFailure.Refused -> CoordinationFailure.Invalid
+    is EtcdFailure.Refused -> {
+        CoordinationFailure.Invalid
+    }
 
-    is EtcdFailure.OutcomeUnknown, EtcdFailure.Malformed -> CoordinationFailure.Indeterminate
+    is EtcdFailure.OutcomeUnknown, EtcdFailure.Malformed -> {
+        CoordinationFailure.Indeterminate
+    }
 
     is EtcdFailure.Compacted, is EtcdFailure.Transport, EtcdFailure.Unreachable, EtcdFailure.DeadlineExceeded,
     EtcdFailure.Closed,
-    -> CoordinationFailure.Unavailable
+    -> {
+        CoordinationFailure.Unavailable
+    }
 }

@@ -28,7 +28,7 @@ import com.davils.kron.core.cron.CronParsing
 import com.davils.kron.core.trigger.Trigger
 import com.davils.kron.core.trigger.cron
 import com.davils.kron.core.trigger.every
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlin.time.Duration
 
 private const val SECTION: String = "scheduling"
@@ -65,7 +65,7 @@ public fun schedulingSection(
     val coordination = model.coordination
     configure {
         name = model.name
-        zone = TimeZone.of(model.zone)
+        zone = TimeZoneContext.System.get(model.zone)
         parallelism = model.parallelism
         failureThreshold = model.failureThreshold
         maxJobs = model.maxJobs

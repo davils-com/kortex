@@ -99,7 +99,7 @@ private suspend fun Root.request(): CertificationRequest {
     return CertificationRequests(crypto).create(crypto.signatures.signer(pair.privateKey)) { }
 }
 
-private fun textOf(request: CertificationRequest): String = Base64.Default.encode(request.encoded.toByteArray())
+private fun textOf(request: CertificationRequest): String = Base64.encode(request.encoded.toByteArray())
 
 private fun JoinToken.revealed(): String = text.reveal { chars -> String(chars) }
 

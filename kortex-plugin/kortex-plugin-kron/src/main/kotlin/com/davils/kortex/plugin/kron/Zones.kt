@@ -16,12 +16,6 @@
 
 package com.davils.kortex.plugin.kron
 
-import kotlinx.datetime.IllegalTimeZoneException
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 
-internal fun isZone(name: String): Boolean = try {
-    TimeZone.of(name)
-    true
-} catch (expectedRefusal: IllegalTimeZoneException) {
-    false
-}
+internal fun isZone(name: String): Boolean = TimeZoneContext.System.getOrNull(name) != null

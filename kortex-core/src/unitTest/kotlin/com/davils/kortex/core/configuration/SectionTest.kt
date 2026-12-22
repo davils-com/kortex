@@ -62,7 +62,7 @@ private const val SERVER_LINE: String = "  serverName: $HOST"
 private val text: String = listOf(
     HOST_LINE,
     "port: $FILE_PORT",
-    "password: ${'$'}{env:GATEWAY_PASSWORD}",
+    "password: \${env:GATEWAY_PASSWORD}",
     TLS_LINE,
     IDENTITY_LINE,
     CERTIFICATES_LINE,
@@ -164,7 +164,7 @@ class SectionTest : FunSpec({
                 IDENTITY_LINE,
                 CERTIFICATES_LINE,
                 KEY_LINE,
-                "    password: ${'$'}{env:KEY_PASSWORD}",
+                "    password: \${env:KEY_PASSWORD}",
                 ANCHORS_LINE,
                 SERVER_LINE,
                 "  verifyHostnames: false",

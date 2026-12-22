@@ -1,94 +1,111 @@
 [versions]
-kotlin = "2.4.21"
-kreate = "5.6.3"
-coroutines = "1.11.0"
-serialization = "1.13.0"
-kotlinx-io = "0.9.3"
-kore = "3.1.0"
-konfetti = "1.2.1"
-kollect = "1.3.0"
-kontinuity = "1.4.0"
-konnect = "1.2.1"
-knot = "2.1.0"
-# The file system of Davils.
-katalog = "1.1.0"
-# The configuration of Davils.
-konfig = "1.1.0"
-# The dependency injection of Davils.
-kontext = "1.3.0"
-krypt = "1.2.1"
-kheck = "2.0.0"
-kapi = "1.4.0"
+# kotlin and build
+kotlin = "2.5.0"
+kreate = "5.12.0"
+
+# davils
+kore = "3.4.1"
+konfetti = "2.1.1"
+kollect = "3.0.0"
+kontinuity = "3.0.0"
+konnect = "2.1.0"
+knot = "4.0.0"
+katalog = "2.0.1"
+konfig = "2.1.0"
+kontext = "2.0.0"
+krypt = "2.0.0"
+kheck = "3.0.0"
+kapi = "2.0.1"
 kostgres = "1.0.0"
 kredis = "1.0.0"
-# The etcd client of Davils; the only way Kortex reaches etcd.
-kvant = "1.2.1"
-# The scheduler of Davils, reached only through kortex-plugin-kron.
-kron = "1.0.0"
-kotlinx-datetime = "0.8.0"
+kvant = "2.0.0"
+kron = "2.1.0"
+
+# kotlinx
+coroutines = "1.11.0"
+serialization = "1.13.0"
+datetime = "0.9.0"
 collections-immutable = "0.5.2"
-ktor = "3.6.2"
-# The Netty of Ktor; only the classes of its native transports are on the class path, never their libraries.
-netty = "4.2.20.Final"
+jetbrains-annotations = "23.0.0"
+
+# http: the listeners and the clients; netty is always the version ktor itself is built against
+ktor = "3.6.3"
+netty = "4.2.22.Final"
+slf4j = "2.0.20"
+
+# real etcd, postgres and redis servers for the integration tests, never on a published class path
 testcontainers = "2.0.5"
-# The benchmark runtime is released together with the kotlinx-benchmark plugin that Kreate brings along.
+
+# benchmark runtime, read by kortex.benchmark through findVersion; released together with the
+# kotlinx-benchmark plugin that Kreate brings along
+#noinspection UnusedVersionCatalogEntry
 kotlinx-benchmark = "0.5.0"
+#noinspection UnusedVersionCatalogEntry
 jmh = "1.37"
-# Floors for the classpaths of build tools, raised past known vulnerabilities.
-tooling-jackson = "2.23.0"
+
+# classpath patches to fix vulnerabilities, read by kortex.tool-classpaths through findVersion
+#noinspection UnusedVersionCatalogEntry
+tooling-jackson = "2.23.1"
+#noinspection UnusedVersionCatalogEntry
 tooling-bouncycastle = "1.87"
+#noinspection UnusedVersionCatalogEntry
+tooling-opentelemetry = "1.69.1"
+#noinspection UnusedVersionCatalogEntry
+tooling-guava = "33.8.0-jre"
+#noinspection UnusedVersionCatalogEntry
+tooling-lz4 = "1.16.0"
 
 [libraries]
-kotlinx-collections-immutable = { module = "org.jetbrains.kotlinx:kotlinx-collections-immutable", version.ref = "collections-immutable" }
-kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
-kotlin-serialization-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-serialization", version.ref = "kotlin" }
-kreate-gradle-plugin = { module = "com.davils.kreate:com.davils.kreate.gradle.plugin", version.ref = "kreate" }
-kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
-kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
-kotlinx-io-core = { module = "org.jetbrains.kotlinx:kotlinx-io-core", version.ref = "kotlinx-io" }
-kotlinx-io-bytestring = { module = "org.jetbrains.kotlinx:kotlinx-io-bytestring", version.ref = "kotlinx-io" }
-kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "serialization" }
-kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
-kotlinx-serialization-cbor = { module = "org.jetbrains.kotlinx:kotlinx-serialization-cbor", version.ref = "serialization" }
-kotlinx-serialization-protobuf = { module = "org.jetbrains.kotlinx:kotlinx-serialization-protobuf", version.ref = "serialization" }
+# kore: the foundation of every module
 kore-core = { module = "com.davils:kore-core", version.ref = "kore" }
+# kore-kheck: the logging API through which a service and its plugins log
+kore-kheck = { module = "com.davils:kore-kheck", version.ref = "kore" }
+# the test support of Kore, read by kortex.testing through findLibrary for every unit test suite
+#noinspection UnusedVersionCatalogEntry
 kore-testing = { module = "com.davils:kore-testing", version.ref = "kore" }
+
+# konfetti: the event bus of the pipeline
 konfetti-core = { module = "com.davils:konfetti-core", version.ref = "konfetti" }
 konfetti-testing = { module = "com.davils:konfetti-testing", version.ref = "konfetti" }
+
+# kollect: the meters of the pipeline, and the text format the plugin Metrics serves them in
 kollect-core = { module = "com.davils:kollect-core", version.ref = "kollect" }
+kollect-exposition = { module = "com.davils:kollect-exposition", version.ref = "kollect" }
+
+# kontinuity: the retries, policies and adaptive limits of the clients and the listeners
 kontinuity-core = { module = "com.davils:kontinuity-core", version.ref = "kontinuity" }
 kontinuity-adaptive = { module = "com.davils:kontinuity-adaptive", version.ref = "kontinuity" }
 kontinuity-retry = { module = "com.davils:kontinuity-retry", version.ref = "kontinuity" }
-kontinuity-circuit-breaker = { module = "com.davils:kontinuity-circuit-breaker", version.ref = "kontinuity" }
-kontinuity-bulkhead = { module = "com.davils:kontinuity-bulkhead", version.ref = "kontinuity" }
-kontinuity-rate-limiter = { module = "com.davils:kontinuity-rate-limiter", version.ref = "kontinuity" }
-kontinuity-time-limiter = { module = "com.davils:kontinuity-time-limiter", version.ref = "kontinuity" }
-kontinuity-cache = { module = "com.davils:kontinuity-cache", version.ref = "kontinuity" }
 kontinuity-policy = { module = "com.davils:kontinuity-policy", version.ref = "kontinuity" }
-kontinuity-testing = { module = "com.davils:kontinuity-testing", version.ref = "kontinuity" }
+# kontinuity: lifted by constraints of the plugins of Postgres and Redis, because kostgres and kredis still ask for 1.2.0
+kontinuity-circuit-breaker = { module = "com.davils:kontinuity-circuit-breaker", version.ref = "kontinuity" }
+kontinuity-rate-limiter = { module = "com.davils:kontinuity-rate-limiter", version.ref = "kontinuity" }
+
+# konnect: calls between services of one host over IPC
 konnect-core = { module = "com.davils:konnect-core", version.ref = "konnect" }
-konnect-internet-protocol = { module = "com.davils:konnect-internet-protocol", version.ref = "konnect" }
 konnect-ipc-core = { module = "com.davils:konnect-ipc-core", version.ref = "konnect" }
 konnect-ipc-client = { module = "com.davils:konnect-ipc-client", version.ref = "konnect" }
 konnect-ipc-server = { module = "com.davils:konnect-ipc-server", version.ref = "konnect" }
-konnect-ipc-shutdown = { module = "com.davils:konnect-ipc-shutdown", version.ref = "konnect" }
-konnect-testing = { module = "com.davils:konnect-testing", version.ref = "konnect" }
+
+# knot: the coordinated shutdown and the failure handler of a service
 knot-shutdown = { module = "com.davils:knot-shutdown", version.ref = "knot" }
-knot-environment = { module = "com.davils:knot-environment", version.ref = "knot" }
-knot-platform = { module = "com.davils:knot-platform", version.ref = "knot" }
 knot-failure = { module = "com.davils:knot-failure", version.ref = "knot" }
 knot-testing = { module = "com.davils:knot-testing", version.ref = "knot" }
+
+# katalog: the file system, whose local disk only kortex-application reaches
 katalog-core = { module = "com.davils:katalog-core", version.ref = "katalog" }
 katalog-local = { module = "com.davils:katalog-local", version.ref = "katalog" }
-katalog-directories = { module = "com.davils:katalog-directories", version.ref = "katalog" }
-katalog-testing = { module = "com.davils:katalog-testing", version.ref = "katalog" }
+
+# konfig: the configuration of services
 konfig-core = { module = "com.davils:konfig-core", version.ref = "konfig" }
 konfig-store = { module = "com.davils:konfig-store", version.ref = "konfig" }
 konfig-catalog = { module = "com.davils:konfig-catalog", version.ref = "konfig" }
-konfig-testing = { module = "com.davils:konfig-testing", version.ref = "konfig" }
+
+# kontext: the dependency injection of services
 kontext-core = { module = "com.davils:kontext-core", version.ref = "kontext" }
-kontext-shutdown = { module = "com.davils:kontext-shutdown", version.ref = "kontext" }
 kontext-testing = { module = "com.davils:kontext-testing", version.ref = "kontext" }
+
+# krypt: keys, certificates, SPIFFE identities and TLS
 krypt-core = { module = "com.davils:krypt-core", version.ref = "krypt" }
 krypt-primitive = { module = "com.davils:krypt-primitive", version.ref = "krypt" }
 krypt-tls = { module = "com.davils:krypt-tls", version.ref = "krypt" }
@@ -96,41 +113,73 @@ krypt-x509 = { module = "com.davils:krypt-x509", version.ref = "krypt" }
 krypt-authority = { module = "com.davils:krypt-authority", version.ref = "krypt" }
 krypt-keystore = { module = "com.davils:krypt-keystore", version.ref = "krypt" }
 krypt-spiffe = { module = "com.davils:krypt-spiffe", version.ref = "krypt" }
-krypt-ocsp = { module = "com.davils:krypt-ocsp", version.ref = "krypt" }
-krypt-testing = { module = "com.davils:krypt-testing", version.ref = "krypt" }
-kheck-api = { module = "com.davils:kheck-api", version.ref = "kheck" }
+
+# kheck: the capturing sinks of the tests of the log
 kheck-testing = { module = "com.davils:kheck-testing", version.ref = "kheck" }
-kapi-codegen-gradle = { module = "com.davils:kapi-codegen-gradle", version.ref = "kapi" }
-kapi-runtime-core = { module = "com.davils:kapi-runtime-core", version.ref = "kapi" }
+
+# kapi: the runtime of every API that is generated from an OpenAPI document
 kapi-runtime-client = { module = "com.davils:kapi-runtime-client", version.ref = "kapi" }
 kapi-runtime-server = { module = "com.davils:kapi-runtime-server", version.ref = "kapi" }
 kapi-runtime-server-tls = { module = "com.davils:kapi-runtime-server-tls", version.ref = "kapi" }
 kapi-runtime-server-ipc = { module = "com.davils:kapi-runtime-server-ipc", version.ref = "kapi" }
-kapi-runtime-testing = { module = "com.davils:kapi-runtime-testing", version.ref = "kapi" }
+
+# kostgres: Postgres, reached only through kortex-plugin-postgres
 kostgres-core = { module = "com.davils:kostgres-core", version.ref = "kostgres" }
 kostgres-shutdown = { module = "com.davils:kostgres-shutdown", version.ref = "kostgres" }
-kostgres-kheck = { module = "com.davils:kostgres-kheck", version.ref = "kostgres" }
-kostgres-testing = { module = "com.davils:kostgres-testing", version.ref = "kostgres" }
+
+# kredis: Redis, reached only through kortex-plugin-redis
 kredis-core = { module = "com.davils:kredis-core", version.ref = "kredis" }
 kredis-shutdown = { module = "com.davils:kredis-shutdown", version.ref = "kredis" }
-kredis-kheck = { module = "com.davils:kredis-kheck", version.ref = "kredis" }
+
+# kvant: the etcd client, the only way Kortex reaches etcd
 kvant-core = { module = "com.davils:kvant-core", version.ref = "kvant" }
 kvant-concurrency = { module = "com.davils:kvant-concurrency", version.ref = "kvant" }
 kvant-sync = { module = "com.davils:kvant-sync", version.ref = "kvant" }
-kvant-shutdown = { module = "com.davils:kvant-shutdown", version.ref = "kvant" }
 kvant-testing = { module = "com.davils:kvant-testing", version.ref = "kvant" }
+
+# kron: the scheduler, reached only through kortex-plugin-kron
 kron-core = { module = "com.davils:kron-core", version.ref = "kron" }
-kron-knot = { module = "com.davils:kron-knot", version.ref = "kron" }
 kron-testing = { module = "com.davils:kron-testing", version.ref = "kron" }
-kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
+
+# coroutines
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
+# annotations: lifted by a constraint on the empty main class path of the benchmarks, to the version of the coroutines
+jetbrains-annotations = { module = "org.jetbrains:annotations", version.ref = "jetbrains-annotations" }
+
+# serialization: JSON for the registry in etcd, CBOR for the state of the authority
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
+kotlinx-serialization-cbor = { module = "org.jetbrains.kotlinx:kotlinx-serialization-cbor", version.ref = "serialization" }
+
+# datetime: the calendar of the schedules of kron
+kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "datetime" }
+
+# immutable collections: the snapshots of the watch cache of the control plane
+kotlinx-collections-immutable = { module = "org.jetbrains.kotlinx:kotlinx-collections-immutable", version.ref = "collections-immutable" }
+
+# ktor: the engines of the listeners and of the clients
 ktor-server-core = { module = "io.ktor:ktor-server-core", version.ref = "ktor" }
 ktor-server-netty = { module = "io.ktor:ktor-server-netty", version.ref = "ktor" }
 ktor-server-test-host = { module = "io.ktor:ktor-server-test-host", version.ref = "ktor" }
-netty-transport-classes-epoll = { module = "io.netty:netty-transport-classes-epoll", version.ref = "netty" }
-netty-transport-classes-kqueue = { module = "io.netty:netty-transport-classes-kqueue", version.ref = "netty" }
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 ktor-client-java = { module = "io.ktor:ktor-client-java", version.ref = "ktor" }
+# ktor: lifted by constraints of kortex-server, because kapi still asks for the release before
+ktor-sse = { module = "io.ktor:ktor-sse", version.ref = "ktor" }
+ktor-websocket-serialization = { module = "io.ktor:ktor-websocket-serialization", version.ref = "ktor" }
+# slf4j: lifted by a constraint of kortex-plugin-postgres to the version of ktor
+slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
+# netty: only the classes of the native transports, which Ktor refers to; their native libraries are excluded
+netty-transport-classes-epoll = { module = "io.netty:netty-transport-classes-epoll", version.ref = "netty" }
+netty-transport-classes-kqueue = { module = "io.netty:netty-transport-classes-kqueue", version.ref = "netty" }
+
+# testcontainers
 testcontainers = { module = "org.testcontainers:testcontainers", version.ref = "testcontainers" }
+
+# actual plugins, but needed as dependencies in build-logic
+kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+kotlin-serialization-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-serialization", version.ref = "kotlin" }
+kreate-gradle-plugin = { module = "com.davils.kreate:com.davils.kreate.gradle.plugin", version.ref = "kreate" }
+kapi-codegen-gradle = { module = "com.davils:kapi-codegen-gradle", version.ref = "kapi" }
 
 [bundles]
 build-logic = [

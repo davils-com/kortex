@@ -123,7 +123,7 @@ class EtcdSectionTest : FunSpec({
                     ANCHORS_LINE,
                     SERVER_LINE,
                     USER_LINE,
-                    "password: ${'$'}{env:ETCD_PASSWORD}",
+                    "password: \${env:ETCD_PASSWORD}",
                     IDLE_LINE,
                 )
                 val variables = environment { variable(name = "ETCD_PASSWORD", value = PHRASE) }

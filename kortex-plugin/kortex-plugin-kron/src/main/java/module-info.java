@@ -23,7 +23,6 @@ module com.davils.kortex.plugin.kron {
     requires transitive com.davils.kortex.core;
     requires transitive com.davils.kron.core;
     requires transitive kotlinx.datetime;
-    requires com.davils.kron.knot;
     requires kotlinx.serialization.json;
 
     exports com.davils.kortex.plugin.kron;

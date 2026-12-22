@@ -36,7 +36,6 @@ import com.davils.kron.core.JobStore
 import com.davils.kron.core.ScheduleResult
 import com.davils.kron.core.Scheduler
 import com.davils.kron.core.scheduler
-import com.davils.kron.knot.scheduler
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch

@@ -60,20 +60,28 @@ internal class CoordinationApi(private val parts: suspend () -> Parts) : Control
         ) ?: return ControlPlaneAcquireLeaseResponse.Forbidden(errorOf(CoordinationFailure.Denied))
         val ttl = body.ttlSeconds.seconds
         return when (val acquired = coordinator().acquire(scope, body.holder, ttl)) {
-            is Outcome.Success -> when (val tenure = acquired.value) {
-                is Tenure.Held -> ControlPlaneAcquireLeaseResponse.Ok(
-                    ControlPlaneLease(
-                        name = lease,
-                        holder = body.holder,
-                        fence = tenure.fence.token,
-                        ttlSeconds = body.ttlSeconds,
-                    ),
-                )
+            is Outcome.Success -> {
+                when (val tenure = acquired.value) {
+                    is Tenure.Held -> {
+                        ControlPlaneAcquireLeaseResponse.Ok(
+                            ControlPlaneLease(
+                                name = lease,
+                                holder = body.holder,
+                                fence = tenure.fence.token,
+                                ttlSeconds = body.ttlSeconds,
+                            ),
+                        )
+                    }
 
-                Tenure.Other -> ControlPlaneAcquireLeaseResponse.Conflict(conflict)
+                    Tenure.Other -> {
+                        ControlPlaneAcquireLeaseResponse.Conflict(conflict)
+                    }
+                }
             }
 
-            is Outcome.Failure -> acquireRefusal(acquired.failure)
+            is Outcome.Failure -> {
+                acquireRefusal(acquired.failure)
+            }
         }
     }
 
@@ -92,12 +100,16 @@ internal class CoordinationApi(private val parts: suspend () -> Parts) : Control
         val retention = body.retentionSeconds.seconds
         val claimed = coordinator().claim(scope = scope, fence = Fence(body.fence), key = key, retention = retention)
         return when (claimed) {
-            is Outcome.Success -> when (claimed.value) {
-                Claim.CLAIMED -> ControlPlaneClaimResponse.Created
-                Claim.TAKEN -> ControlPlaneClaimResponse.Conflict(conflict)
+            is Outcome.Success -> {
+                when (claimed.value) {
+                    Claim.CLAIMED -> ControlPlaneClaimResponse.Created
+                    Claim.TAKEN -> ControlPlaneClaimResponse.Conflict(conflict)
+                }
             }
 
-            is Outcome.Failure -> claimRefusal(claimed.failure)
+            is Outcome.Failure -> {
+                claimRefusal(claimed.failure)
+            }
         }
     }
 
@@ -106,14 +118,18 @@ internal class CoordinationApi(private val parts: suspend () -> Parts) : Control
             lease,
         ) ?: return ControlPlaneGetRecordResponse.Forbidden(errorOf(CoordinationFailure.Denied))
         return when (val loaded = coordinator().load(scope, key)) {
-            is Outcome.Success -> loaded.value?.let { value ->
-                ControlPlaneGetRecordResponse.Ok(
-                    ControlPlaneRecord(value),
-                )
+            is Outcome.Success -> {
+                loaded.value?.let { value ->
+                    ControlPlaneGetRecordResponse.Ok(
+                        ControlPlaneRecord(value),
+                    )
+                }
+                    ?: ControlPlaneGetRecordResponse.NotFound(ControlPlaneError(code = ControlPlaneErrorCode.MISSING))
             }
-                ?: ControlPlaneGetRecordResponse.NotFound(ControlPlaneError(code = ControlPlaneErrorCode.MISSING))
 
-            is Outcome.Failure -> getRefusal(loaded.failure)
+            is Outcome.Failure -> {
+                getRefusal(loaded.failure)
+            }
         }
     }
 

@@ -16,7 +16,7 @@
 
 package com.davils.kortex.core.kheck
 
-import com.davils.kheck.api.Logger
+import com.davils.kore.kheck.Logger
 import com.davils.kortex.core.ServiceEvent
 import com.davils.kortex.core.plugin.Plugin
 import com.davils.kortex.core.plugin.createPlugin

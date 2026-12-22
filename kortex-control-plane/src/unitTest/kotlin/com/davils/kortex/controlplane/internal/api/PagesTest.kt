@@ -55,6 +55,18 @@ private suspend fun Pages<String>.after(token: String?): Listed<String>? = token
     ).getOrNull()
 }
 
+private suspend fun namesOf(pages: Pages<String>, listed: Listed<String>, limit: Int): List<String> {
+    var page = pages.first(listed, limit = limit)
+    val seen = page.items.toMutableList()
+    var token = page.next
+    while (token != null) {
+        page = checkNotNull(pages.next(token, limit).getOrNull())
+        seen += page.items
+        token = page.next
+    }
+    return seen
+}
+
 class PagesTest : FunSpec({
     context("the pages of a list") {
         test("are the whole list by name without a limit or when it fits, and pages at one revision otherwise") {
@@ -117,15 +129,7 @@ class PagesTest : FunSpec({
             checkAll(Arb.string(0..TOKEN_LENGTH), names, Arb.int(1..MOST_LIMIT)) { forged, listed, limit ->
                 val pages = pagesOf()
                 pages.next(forged, limit) shouldBe Outcome.Failure(ControlPlaneFailure.Expired)
-                var page = pages.first(Listed(listed, REVISION), limit = limit)
-                val seen = page.items.toMutableList()
-                var token = page.next
-                while (token != null) {
-                    page = checkNotNull(pages.next(token, limit).getOrNull())
-                    seen += page.items
-                    token = page.next
-                }
-                seen shouldBe listed.sorted()
+                namesOf(pages, Listed(listed, REVISION), limit) shouldBe listed.sorted()
                 val after = Base64.UrlSafe.encode("$REVISION:$forged".encodeToByteArray())
                 val resumed = pages.next(after, limit).getOrNull()
                 val rest = resumed?.items.orEmpty()

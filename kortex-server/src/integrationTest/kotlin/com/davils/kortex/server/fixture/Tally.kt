@@ -23,7 +23,7 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpStatusCode
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.plusAssign
 
 internal class Tally {
     private val servedCalls: AtomicInt = AtomicInt(0)
@@ -42,8 +42,8 @@ internal class Tally {
         val isServed = answer.status == HttpStatusCode.OK
         val isOverload = answer.headers[Rejection.HEADER] == Rejection.Overload.token
         val counter = servedCalls.takeIf { isServed } ?: refusedCalls
-        counter.incrementAndFetch()
-        if (!isServed && !isOverload) unmarkedCalls.incrementAndFetch()
+        counter += 1
+        if (!isServed && !isOverload) unmarkedCalls += 1
         return isServed
     }
 }

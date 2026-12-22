@@ -30,7 +30,7 @@ module com.davils.kortex.core {
     requires transitive com.davils.katalog.core;
     requires transitive com.davils.konfetti.core;
     requires transitive com.davils.kollect.core;
-    requires transitive com.davils.kheck.api;
+    requires transitive com.davils.kore.kheck;
     requires transitive com.davils.kontext.core;
     requires transitive com.davils.krypt.tls;
     requires transitive com.davils.krypt.spiffe;

@@ -16,23 +16,27 @@
 
 package com.davils.kortex.server.internal.admission
 
-import com.davils.kheck.api.Logger
-import com.davils.kheck.api.info
-import com.davils.kheck.api.warn
+import com.davils.kore.kheck.Logger
+import com.davils.kore.kheck.info
+import com.davils.kore.kheck.warn
 import com.davils.kortex.server.ServerEvent
 
 private const val LISTENER: String = "listener"
 
 internal fun Logger.log(event: ServerEvent) {
     when (event) {
-        is ServerEvent.SheddingStarted -> warn {
-            field(name = LISTENER, value = event.exposure.name.lowercase())
-            "The listener is overloaded and refuses calls"
+        is ServerEvent.SheddingStarted -> {
+            warn {
+                field(name = LISTENER, value = event.exposure.name.lowercase())
+                "The listener is overloaded and refuses calls"
+            }
         }
 
-        is ServerEvent.SheddingStopped -> info {
-            field(name = LISTENER, value = event.exposure.name.lowercase())
-            "The listener is no longer overloaded"
+        is ServerEvent.SheddingStopped -> {
+            info {
+                field(name = LISTENER, value = event.exposure.name.lowercase())
+                "The listener is no longer overloaded"
+            }
         }
     }
 }

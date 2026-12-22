@@ -36,7 +36,7 @@ internal object LocalGround : Ground {
 
     override val variables: Map<String, String> get() = processEnvironment()
 
-    override val runtime: ShutdownRuntime get() = ShutdownRuntime.Jvm
+    override val runtime: ShutdownRuntime get() = ShutdownRuntime.Platform
 
     override suspend fun fileSystem(
         scope: CoroutineScope,

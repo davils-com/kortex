@@ -15,7 +15,7 @@
  */
 package com.davils.kortex.core.kheck
 
-import com.davils.kheck.api.LogLevel
+import com.davils.kore.kheck.LogLevel
 import kotlinx.serialization.Serializable
 
 /**

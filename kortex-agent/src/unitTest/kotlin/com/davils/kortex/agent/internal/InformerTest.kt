@@ -36,6 +36,8 @@ import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
@@ -93,16 +95,14 @@ class InformerTest : FunSpec({
         }
 
         test("keeps running when its source fails") {
-            var calls = 0
+            val calls = MutableStateFlow(0)
             val source = Source<String>(list = {
-                calls += 1
+                calls.value += 1
                 error("unreachable")
             }, watch = { flow { } })
             val informer = Informer(source, 10.milliseconds) { }
             val running = launch { informer.run() }
-            withTimeout(10.seconds) {
-                while (calls < 2) delay(10.milliseconds)
-            }
+            withTimeout(10.seconds) { calls.first { count -> count >= 2 } }
             running.cancel()
             informer.isSynced shouldBe false
         }
