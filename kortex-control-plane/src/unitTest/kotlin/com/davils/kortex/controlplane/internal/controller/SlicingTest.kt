@@ -81,6 +81,12 @@ class SlicingTest : FunSpec({
             namesOf(packed.slices) shouldBe listOf(listOf("a", "e"))
         }
 
+        test("keeps the slices while half of the places are used") {
+            val previous = listOf(listOf("a", "b"), listOf("c", "d"))
+            val packed = packedOf(previous, listOf("a", "c"))
+            namesOf(packed.slices) shouldBe listOf(listOf("a"), listOf("c"))
+        }
+
         test("counts what does not fit into the most slices of a service") {
             val names = List(PER_SLICE * MAX_SLICES + 1) { index -> "i$index" }
             val packed = packedOf(emptyList(), names)

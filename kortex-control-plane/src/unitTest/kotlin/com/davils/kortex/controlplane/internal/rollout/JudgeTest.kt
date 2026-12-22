@@ -118,6 +118,12 @@ class JudgeTest : FunSpec({
             defaults.mostInconclusive shouldBe DEFAULT_INCONCLUSIVE
             defaults.percentile shouldBe DEFAULT_PERCENTILE
         }
+
+        test("takes the interval and the limit of inconclusive intervals the analysis names") {
+            val named = analysis.copy(intervalSeconds = PAUSE_SECONDS / 2, inconclusiveLimit = 1)
+            named.interval shouldBe 30.seconds
+            named.mostInconclusive shouldBe 1
+        }
     }
 
     context("the next status of a rollout") {
@@ -154,10 +160,9 @@ class JudgeTest : FunSpec({
         test("falls back after too many intervals in a row without enough calls") {
             val once = nextOf(rollout, Verdict.Inconclusive, Duration.ZERO)
             once.inconclusive shouldBe 1
-            var current = rollout.copy(status = once)
-            repeat(
-                DEFAULT_INCONCLUSIVE - 1,
-            ) { _ -> current = current.copy(status = nextOf(current, Verdict.Inconclusive, Duration.ZERO)) }
+            val current = (1 until DEFAULT_INCONCLUSIVE).fold(rollout.copy(status = once)) { last, _ ->
+                last.copy(status = nextOf(last, Verdict.Inconclusive, Duration.ZERO))
+            }
             current.status?.phase shouldBe ControlPlaneRolloutPhase.ROLLEDBACK
             nextOf(rollout.copy(status = once), Verdict.Advance, Duration.ZERO).inconclusive shouldBe 0
         }
@@ -195,8 +200,7 @@ class JudgeTest : FunSpec({
                 at = 1L,
             )
             result.stableLatency shouldBe null
-            var status = startOf(rollout)
-            repeat(KEPT + 1) { _ -> status = recorded(status, result) }
+            val status = (0..KEPT).fold(startOf(rollout)) { last, _ -> recorded(last, result) }
             status.analyses?.size shouldBe KEPT
         }
 
@@ -275,6 +279,8 @@ class JudgeTest : FunSpec({
             isEnded(paused) shouldBe false
             checkNotNull(resumedOf(paused)).status?.phase shouldBe ControlPlaneRolloutPhase.PROGRESSING
             checkNotNull(abortedOf(rollout)).status?.weight shouldBe 0
+            checkNotNull(promotedOf(rollout)).status?.weight shouldBe ALL
+            checkNotNull(abortedOf(paused)).status?.phase shouldBe ControlPlaneRolloutPhase.ROLLEDBACK
             val promoted = checkNotNull(promotedOf(paused))
             promoted.status?.weight shouldBe ALL
             isEnded(promoted) shouldBe true

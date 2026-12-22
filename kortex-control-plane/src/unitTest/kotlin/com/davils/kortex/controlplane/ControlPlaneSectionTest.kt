@@ -37,6 +37,7 @@ private const val DOMAIN: String = "prod.example"
 private const val DOMAIN_LINE: String = "trustDomain: $DOMAIN"
 private const val OPERATOR: String = "spiffe://prod.example/service/operator"
 
+private const val MOST_ZONES: Int = 64
 private const val PLACE_REFUSALS: Int = 3
 private const val CELL_NAME: String = "euw1-a"
 private const val REGION_NAME: String = "euw1"
@@ -94,6 +95,13 @@ class ControlPlaneSectionTest : FunSpec({
             val rejected = ControlPlaneSection.definition.resolutionOf(misplaced)
             val refusals = rejected.shouldBeInstanceOf<Resolution.Rejected>().diagnostics
             refusals.count { diagnostic -> diagnostic.isError } shouldBe PLACE_REFUSALS
+        }
+
+        test("refuses more zones than a cell may have") {
+            val zones = (0..MOST_ZONES).joinToString { index -> "zone-$index" }
+            val crowded = ControlPlaneSection.definition.resolutionOf(yamlOf(DOMAIN_LINE, "zones: [$zones]"))
+            val refusals = crowded.shouldBeInstanceOf<Resolution.Rejected>().diagnostics
+            refusals.count { diagnostic -> diagnostic.isError } shouldBe 1
         }
 
         test("refuses a bad trust domain, bad operators and durations out of their range") {

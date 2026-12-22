@@ -55,6 +55,37 @@ class EndpointPlanningTest : FunSpec({
             again shouldBe emptyList()
         }
 
+        test("leaves the slices of another service and of another cell alone") {
+            val now = Instant.fromEpochSeconds(1_800_000_000L)
+            val payments = plannedSlicesOf(
+                cell = CELL,
+                region = CELL,
+                service = PAYMENTS,
+                instances = listOf(instanceOf(name = "p", service = PAYMENTS)),
+                slices = emptyList(),
+                now = now,
+            )
+            val elsewhere = plannedSlicesOf(
+                cell = "other",
+                region = CELL,
+                service = ORDERS,
+                instances = listOf(instanceOf("x")),
+                slices = emptyList(),
+                now = now,
+            )
+            val planned = plannedSlicesOf(
+                cell = CELL,
+                region = CELL,
+                service = ORDERS,
+                instances = listOf(instanceOf("a")),
+                slices = payments + elsewhere,
+                now = now,
+            )
+            val written = planned.single()
+            written.service shouldBe ORDERS
+            written.endpoints.map { endpoint -> endpoint.instance } shouldBe listOf("a")
+        }
+
         test("keeps the gaps between the slices it holds and fills them first") {
             val now = Instant.fromEpochSeconds(1_800_000_000L)
             val instances = listOf(instanceOf("a"), instanceOf("b"), instanceOf("c"))

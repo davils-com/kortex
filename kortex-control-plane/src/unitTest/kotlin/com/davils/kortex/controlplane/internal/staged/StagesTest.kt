@@ -70,39 +70,40 @@ class StagesTest : FunSpec({
             stagedOf(body = configOf(staging = null), stored = first).status.shouldBeNull()
             effectiveOf(plain) shouldBe before
             isProgressing(plain) shouldBe false
+            nextOf(config = plain, ready = listOf(FIRST), acknowledged = emptyMap(), now = START).shouldBeNull()
             isCovered(plain, FIRST) shouldBe true
         }
 
         test("picks a canary, waits for its interval and every covered instance, and is promoted after its steps") {
             val ready = listOf(SECOND, FIRST)
-            var config = stagedOf(body = configOf(), stored = null)
-            nextOf(config = config, ready = emptyList(), acknowledged = emptyMap(), now = START).shouldBeNull()
-            config = config.copy(
-                status = nextOf(config = config, ready = ready, acknowledged = emptyMap(), now = START),
+            val started = stagedOf(body = configOf(), stored = null)
+            nextOf(config = started, ready = emptyList(), acknowledged = emptyMap(), now = START).shouldBeNull()
+            val canaried = started.copy(
+                status = nextOf(config = started, ready = ready, acknowledged = emptyMap(), now = START),
             )
-            config.status?.canary shouldBe FIRST
-            isCovered(config, FIRST) shouldBe true
+            canaried.status?.canary shouldBe FIRST
+            isCovered(canaried, FIRST) shouldBe true
             val canaryApplied = mapOf(FIRST to signalsOf(generation = 1L, isApplied = true))
-            nextOf(config = config, ready = ready, acknowledged = canaryApplied, now = START + 1L).shouldBeNull()
-            config = config.copy(
+            nextOf(config = canaried, ready = ready, acknowledged = canaryApplied, now = START + 1L).shouldBeNull()
+            val stepped = canaried.copy(
                 status = nextOf(
-                    config = config,
+                    config = canaried,
                     ready = ready,
                     acknowledged = canaryApplied,
                     now = START + INTERVAL_MILLIS,
                 ),
             )
-            config.status?.step shouldBe 1
-            config.status?.basisPoints shouldBe STEP
+            stepped.status?.step shouldBe 1
+            stepped.status?.basisPoints shouldBe STEP
             val allApplied = canaryApplied + (SECOND to signalsOf(generation = 1L, isApplied = true))
             val promoted = nextOf(
-                config = config,
+                config = stepped,
                 ready = ready,
                 acknowledged = allApplied,
                 now = START + 2 * INTERVAL_MILLIS,
             )
             promoted?.phase shouldBe ControlPlaneStagingStatusPhase.PROMOTED
-            val done = config.copy(status = promoted)
+            val done = stepped.copy(status = promoted)
             isProgressing(done) shouldBe false
             effectiveOf(done) shouldBe after
             nextOf(config = done, ready = ready, acknowledged = allApplied, now = START).shouldBeNull()

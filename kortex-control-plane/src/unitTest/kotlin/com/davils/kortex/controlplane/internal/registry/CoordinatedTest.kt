@@ -17,11 +17,13 @@
 package com.davils.kortex.controlplane.internal.registry
 
 import com.davils.kore.core.outcome.Outcome
+import com.davils.kore.core.validation.violation.ViolationCode
 import com.davils.kortex.controlplane.ControlPlaneFailure
 import com.davils.kvant.concurrency.CoordinationException
 import com.davils.kvant.concurrency.CoordinationFailure
 import com.davils.kvant.core.failure.EtcdException
 import com.davils.kvant.core.failure.EtcdFailure
+import com.davils.kvant.core.failure.StatusCode
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
@@ -32,12 +34,29 @@ private val lost: List<CoordinationFailure> = listOf(
     CoordinationFailure.AttemptsExhausted,
 )
 
+private val code: StatusCode = StatusCode.entries.first()
+
+private val unavailable: List<EtcdFailure> = listOf(
+    EtcdFailure.Compacted(1L),
+    EtcdFailure.Transport(code),
+    EtcdFailure.Unreachable,
+    EtcdFailure.DeadlineExceeded,
+    EtcdFailure.Closed,
+)
+
 class CoordinatedTest : FunSpec({
     context("work on a session of etcd") {
         test("returns its result and turns every failure of etcd and of kvant into a failure of the control plane") {
             coordinated { 1 } shouldBe Outcome.Success(1)
             coordinated { throw EtcdException(EtcdFailure.Malformed) } shouldBe
                 Outcome.Failure(ControlPlaneFailure.Indeterminate)
+            coordinated { throw EtcdException(EtcdFailure.OutcomeUnknown(code)) } shouldBe
+                Outcome.Failure(ControlPlaneFailure.Indeterminate)
+            coordinated { throw EtcdException(EtcdFailure.Refused(ViolationCode.DUPLICATE)) } shouldBe
+                Outcome.Failure(ControlPlaneFailure.Invalid)
+            unavailable.forEach { failure ->
+                coordinated { throw EtcdException(failure) } shouldBe Outcome.Failure(ControlPlaneFailure.Unavailable)
+            }
             lost.forEach { failure ->
                 coordinated { throw CoordinationException(failure) } shouldBe
                     Outcome.Failure(ControlPlaneFailure.Unavailable)
