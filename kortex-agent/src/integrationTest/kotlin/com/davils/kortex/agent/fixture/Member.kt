@@ -18,7 +18,7 @@ package com.davils.kortex.agent.fixture
 
 import com.davils.kaddon.core.HostBuilder
 import com.davils.kortex.agent.AgentBuilder
-import com.davils.kortex.server.ServerBuilder
+import com.davils.kortex.network.server.ServerBuilder
 
 internal class Member(
     val subject: String? = null,

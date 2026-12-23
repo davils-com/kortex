@@ -16,11 +16,11 @@
 
 package com.davils.kortex.controlplane.internal.api
 
-import com.davils.kortex.controlplane.api.model.ControlPlaneEventType
 import com.davils.kortex.controlplane.fixture.FIRST
 import com.davils.kortex.controlplane.fixture.policyOf
 import com.davils.kortex.controlplane.internal.registry.Change
 import com.davils.kortex.controlplane.internal.registry.Kinds
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneEventType
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 

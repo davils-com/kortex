@@ -21,7 +21,7 @@ import com.davils.kollect.core.name.Labels
 import com.davils.kollect.core.snapshot.FamilySnapshot
 import com.davils.kollect.core.snapshot.HistogramPoint
 import com.davils.kollect.core.snapshot.SumPoint
-import com.davils.kortex.controlplane.api.model.ControlPlaneSignals
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneSignals
 
 private const val REQUESTS: String = "kapi.server.requests"
 private const val DURATION: String = "kapi.server.request.duration"

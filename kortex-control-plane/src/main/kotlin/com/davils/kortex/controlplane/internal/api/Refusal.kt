@@ -16,6 +16,6 @@
 
 package com.davils.kortex.controlplane.internal.api
 
-import com.davils.kortex.controlplane.api.model.ControlPlaneError
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneError
 
 internal typealias Refusal<R> = (ControlPlaneError) -> R

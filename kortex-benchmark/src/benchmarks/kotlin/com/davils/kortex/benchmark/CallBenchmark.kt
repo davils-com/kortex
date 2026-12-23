@@ -19,13 +19,13 @@ package com.davils.kortex.benchmark
 import com.davils.konnect.core.port.Port
 import com.davils.konnect.ipc.core.address.IpcAddress
 import com.davils.konnect.ipc.core.address.IpcName
-import com.davils.kortex.client.Clients
-import com.davils.kortex.client.ServiceClients
 import com.davils.kortex.fixture.pki.TestPki
 import com.davils.kortex.fixture.pki.meshClient
 import com.davils.kortex.fixture.pki.meshServer
-import com.davils.kortex.server.Server
-import com.davils.kortex.server.standard.Health
+import com.davils.kortex.network.client.Clients
+import com.davils.kortex.network.client.ServiceClients
+import com.davils.kortex.network.server.Server
+import com.davils.kortex.network.server.standard.Health
 import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode
 import kotlinx.benchmark.Benchmark

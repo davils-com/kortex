@@ -17,9 +17,9 @@ package com.davils.kortex.controlplane.internal
 
 import com.davils.kore.kheck.LogLevel
 import com.davils.kortex.controlplane.ControlPlaneEvent
-import com.davils.kortex.controlplane.api.model.ControlPlaneRolloutPhase
-import com.davils.kortex.controlplane.api.model.ControlPlaneStagingStatusPhase
 import com.davils.kortex.controlplane.fixture.Logs
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutPhase
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneStagingStatusPhase
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 

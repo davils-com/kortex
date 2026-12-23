@@ -18,26 +18,26 @@ package com.davils.kortex.controlplane.internal.api
 
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.principal.currentPrincipal
-import com.davils.kortex.controlplane.api.model.ControlPlaneClaimRequest
-import com.davils.kortex.controlplane.api.model.ControlPlaneError
-import com.davils.kortex.controlplane.api.model.ControlPlaneErrorCode
-import com.davils.kortex.controlplane.api.model.ControlPlaneLease
-import com.davils.kortex.controlplane.api.model.ControlPlaneLeaseRequest
-import com.davils.kortex.controlplane.api.model.ControlPlaneRecord
-import com.davils.kortex.controlplane.api.model.ControlPlaneRecordWrite
-import com.davils.kortex.controlplane.api.operation.ControlPlaneAcquireLeaseResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneClaimResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneDeleteRecordResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneGetRecordResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlanePutRecordResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneReleaseLeaseResponse
-import com.davils.kortex.controlplane.api.server.ControlPlaneCoordinationService
 import com.davils.kortex.controlplane.internal.coordination.Coordinator
 import com.davils.kortex.controlplane.internal.coordination.Scope
 import com.davils.kortex.controlplane.internal.coordination.Tenure
 import com.davils.kortex.core.coordination.Claim
 import com.davils.kortex.core.coordination.CoordinationFailure
 import com.davils.kortex.core.coordination.Fence
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneClaimRequest
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneError
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneErrorCode
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneLease
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneLeaseRequest
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRecord
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRecordWrite
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneAcquireLeaseResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneClaimResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneDeleteRecordResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneGetRecordResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlanePutRecordResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneReleaseLeaseResponse
+import com.davils.kortex.network.api.controlplane.server.ControlPlaneCoordinationService
 import kotlin.time.Duration.Companion.seconds
 
 private val coordinationCodes: Map<CoordinationFailure, ControlPlaneErrorCode> = mapOf(

@@ -18,13 +18,6 @@ package com.davils.kortex.controlplane.internal.controller
 
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kortex.controlplane.ControlPlaneEvent
-import com.davils.kortex.controlplane.api.model.ControlPlaneConditions
-import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSlice
-import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
-import com.davils.kortex.controlplane.api.model.ControlPlaneOrigin
-import com.davils.kortex.controlplane.api.model.ControlPlaneRolloutPhase
-import com.davils.kortex.controlplane.api.model.ControlPlaneSliceEndpoint
-import com.davils.kortex.controlplane.api.model.ControlPlaneSplit
 import com.davils.kortex.controlplane.fixture.ORDERS
 import com.davils.kortex.controlplane.fixture.PAYMENTS
 import com.davils.kortex.controlplane.fixture.Ticking
@@ -36,6 +29,13 @@ import com.davils.kortex.controlplane.internal.api.Parts
 import com.davils.kortex.controlplane.internal.registry.Fence
 import com.davils.kortex.controlplane.internal.rollout.isEnded
 import com.davils.kortex.controlplane.internal.rollout.startOf
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneConditions
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneOrigin
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutPhase
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneSliceEndpoint
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneSplit
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.NonCancellable

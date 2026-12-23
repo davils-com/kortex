@@ -16,8 +16,6 @@
 
 package com.davils.kortex.controlplane.internal.access
 
-import com.davils.kortex.controlplane.api.model.ControlPlaneKind
-import com.davils.kortex.controlplane.api.model.ControlPlaneVerb
 import com.davils.kortex.controlplane.fixture.ORDERS_ID
 import com.davils.kortex.controlplane.fixture.PAYMENTS_ID
 import com.davils.kortex.controlplane.fixture.awaitThat
@@ -25,6 +23,8 @@ import com.davils.kortex.controlplane.fixture.bindingOf
 import com.davils.kortex.controlplane.fixture.roleOf
 import com.davils.kortex.controlplane.fixture.withCaches
 import com.davils.kortex.controlplane.fixture.withParts
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneKind
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneVerb
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 

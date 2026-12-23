@@ -16,10 +16,10 @@
 
 package com.davils.kortex.controlplane.internal.controller
 
-import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSlice
-import com.davils.kortex.controlplane.api.model.ControlPlaneInstance
-import com.davils.kortex.controlplane.api.model.ControlPlaneRollout
 import com.davils.kortex.controlplane.internal.cache.Cache
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstance
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRollout
 
 internal class ControllerCaches(
     val instances: Cache<ControlPlaneInstance>? = null,

@@ -16,7 +16,7 @@
 
 package com.davils.kortex.agent.internal
 
-import com.davils.kortex.client.Endpoint
+import com.davils.kortex.network.client.Endpoint
 
 internal class Destinations(
     val all: List<Endpoint>,

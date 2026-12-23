@@ -16,9 +16,9 @@
 
 package com.davils.kortex.agent.internal
 
-import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
-import com.davils.kortex.controlplane.api.model.ControlPlaneTrustBundle
 import com.davils.kortex.fixture.pki.TestFederation
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneTrustBundle
 import com.davils.krypt.spiffe.TrustDomain
 import com.davils.krypt.x509.Certificates
 import io.kotest.core.spec.style.FunSpec

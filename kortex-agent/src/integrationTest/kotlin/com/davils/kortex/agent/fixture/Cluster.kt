@@ -16,7 +16,7 @@
 
 package com.davils.kortex.agent.fixture
 
-import com.davils.kortex.etcd.Etcd
+import com.davils.kortex.controlplane.etcd.Etcd
 import com.davils.kortex.fixture.server.EtcdServer
 import com.davils.kortex.testing.withTestService
 import com.davils.krypt.keystore.Identity

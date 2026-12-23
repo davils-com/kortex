@@ -99,13 +99,10 @@ dependencyResolutionManagement {
 
 rootProject.name = "kortex"
 include(":kortex-core")
-include(":kortex-server")
-include(":kortex-client")
-include(":kortex-authority")
+include(":kortex-network")
 include(":kortex-control-plane")
 include(":kortex-agent")
-include(":kortex-benchmark")
 include(":kortex-testing")
-include(":kortex-etcd")
 include(":kortex-fixture")
+include(":kortex-benchmark")
 include(":kortex-bom")

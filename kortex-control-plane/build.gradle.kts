@@ -17,42 +17,27 @@
 plugins {
     id("kortex.jvm-library")
     id("kortex.serialization")
-    id("kortex.api")
 }
 
 kreate {
     project {
-        description = "The control plane of Kortex in the manner of Kubernetes: the instances, endpoints, roles, role " +
-            "bindings and access policies of a mesh in etcd, with list, watch, role-based access and an endpoint " +
-            "controller under a mutex of etcd."
-    }
-}
-
-kapi {
-    openApi("control-plane") {
-        compatibility { baseline.set(layout.projectDirectory.file("src/main/openapi/baseline/control-plane.yaml")) }
-        packageName = "com.davils.kortex.controlplane.api"
-        apiName = "ControlPlane"
-        artifacts {
-            client = true
-            server = true
-        }
+        description = "The control plane of Kortex in the manner of Kubernetes: the registry of a mesh in etcd with " +
+            "instances, endpoints, roles and access policies, the authority that issues the certificates of the " +
+            "mesh and the addon that reaches etcd; the only module that knows etcd."
     }
 }
 
 dependencies {
     api(project(":kortex-core"))
-    api(project(":kortex-server"))
-    api(project(":kortex-etcd"))
-    api(project(":kortex-client"))
-    implementation(project(":kortex-authority"))
+    api(project(":kortex-network"))
+    api(libs.krypt.authority)
     api(libs.krypt.spiffe)
-    api(libs.kapi.runtime.server)
-    api(libs.kapi.runtime.client)
+    api(libs.kvant.core)
+    implementation(libs.kotlinx.collections.immutable)
+    implementation(libs.kotlinx.serialization.cbor)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kvant.concurrency)
     implementation(libs.kvant.sync)
-    implementation(libs.kotlinx.collections.immutable)
 }
 
 val testConfigurations: Set<String> = setOf("unitTestImplementation", "integrationTestImplementation")
@@ -61,5 +46,4 @@ configurations.matching { configuration -> configuration.name in testConfigurati
     dependencies.add(project.dependencies.project(mapOf("path" to ":kortex-fixture")))
     dependencies.add(project.dependencies.create(libs.kotlinx.coroutines.test.get()))
     dependencies.add(project.dependencies.project(mapOf("path" to ":kortex-testing")))
-    dependencies.add(project.dependencies.project(mapOf("path" to ":kortex-client")))
 }

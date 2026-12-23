@@ -16,12 +16,12 @@
 
 package com.davils.kortex.controlplane.internal.rollout
 
-import com.davils.kortex.controlplane.api.model.ControlPlaneRollout
-import com.davils.kortex.controlplane.api.model.ControlPlaneRolloutAnalysis
-import com.davils.kortex.controlplane.api.model.ControlPlaneRolloutAnalysisResult
-import com.davils.kortex.controlplane.api.model.ControlPlaneRolloutAnalysisResultVerdict
-import com.davils.kortex.controlplane.api.model.ControlPlaneRolloutPhase
-import com.davils.kortex.controlplane.api.model.ControlPlaneRolloutStatus
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRollout
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutAnalysis
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutAnalysisResult
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutAnalysisResultVerdict
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutPhase
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutStatus
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 

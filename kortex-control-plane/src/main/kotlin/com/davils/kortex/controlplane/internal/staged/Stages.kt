@@ -19,13 +19,13 @@
 package com.davils.kortex.controlplane.internal.staged
 
 import com.davils.kore.core.annotation.DavilsInternal
-import com.davils.kortex.controlplane.api.model.ControlPlaneConfig
-import com.davils.kortex.controlplane.api.model.ControlPlaneSignals
-import com.davils.kortex.controlplane.api.model.ControlPlaneStaging
-import com.davils.kortex.controlplane.api.model.ControlPlaneStagingStatus
-import com.davils.kortex.controlplane.api.model.ControlPlaneStagingStatusPhase
 import com.davils.kortex.core.flags.FlagRule
 import com.davils.kortex.core.flags.bucketOf
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneConfig
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneSignals
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneStaging
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneStagingStatus
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneStagingStatusPhase
 import kotlinx.serialization.json.JsonElement
 
 private const val DEFAULT_INTERVAL_SECONDS: Int = 60

@@ -20,11 +20,11 @@ import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.outcome.map
 import com.davils.kortex.controlplane.ControlPlaneFailure
-import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSlice
-import com.davils.kortex.controlplane.api.model.ControlPlanePeering
 import com.davils.kortex.controlplane.internal.cache.Cache
 import com.davils.kortex.controlplane.internal.registry.Listed
 import com.davils.kortex.controlplane.internal.registry.Resources
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
+import com.davils.kortex.network.api.controlplane.model.ControlPlanePeering
 import com.davils.krypt.spiffe.SpiffeId
 import com.davils.krypt.spiffe.TrustDomain
 

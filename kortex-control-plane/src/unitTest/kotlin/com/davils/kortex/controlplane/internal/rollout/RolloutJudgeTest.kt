@@ -19,13 +19,13 @@ package com.davils.kortex.controlplane.internal.rollout
 import com.davils.kollect.core.meterRegistry
 import com.davils.kollect.core.snapshot.GaugePoint
 import com.davils.kortex.controlplane.ControlPlaneEvent
-import com.davils.kortex.controlplane.api.model.ControlPlaneRolloutPhase
 import com.davils.kortex.controlplane.fixture.CALLS
 import com.davils.kortex.controlplane.fixture.HALF
 import com.davils.kortex.controlplane.fixture.INTERVAL_SECONDS
 import com.davils.kortex.controlplane.fixture.awaitThat
 import com.davils.kortex.controlplane.fixture.judged
 import com.davils.kortex.controlplane.internal.registry.Fence
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutPhase
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf

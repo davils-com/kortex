@@ -18,10 +18,10 @@
 package com.davils.kortex.controlplane
 
 import com.davils.kore.core.annotation.DavilsInternal
-import com.davils.kortex.controlplane.api.model.ControlPlaneAccessPolicy
 import com.davils.kortex.controlplane.internal.cache.Cache
 import com.davils.kortex.controlplane.internal.registry.Change
 import com.davils.kortex.controlplane.internal.registry.Kinds
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneAccessPolicy
 import com.davils.kvant.core.EtcdClient
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filterIsInstance

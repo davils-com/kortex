@@ -16,7 +16,7 @@
 
 package com.davils.kortex.fixture.etcd
 
-import com.davils.kortex.etcd.EtcdBuilder
+import com.davils.kortex.controlplane.etcd.EtcdBuilder
 import com.davils.kortex.fixture.pki.TestPki
 import com.davils.kvant.testing.testEtcd
 import kotlinx.coroutines.coroutineScope

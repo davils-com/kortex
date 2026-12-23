@@ -146,7 +146,7 @@ ktor-server-netty = { module = "io.ktor:ktor-server-netty", version.ref = "ktor"
 ktor-server-test-host = { module = "io.ktor:ktor-server-test-host", version.ref = "ktor" }
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 ktor-client-java = { module = "io.ktor:ktor-client-java", version.ref = "ktor" }
-# ktor: lifted by constraints of kortex-server, because kapi still asks for the release before
+# ktor: lifted by constraints of kortex-network, because kapi still asks for the release before
 ktor-sse = { module = "io.ktor:ktor-sse", version.ref = "ktor" }
 ktor-websocket-serialization = { module = "io.ktor:ktor-websocket-serialization", version.ref = "ktor" }
 # netty: only the classes of the native transports, which Ktor refers to; their native libraries are excluded

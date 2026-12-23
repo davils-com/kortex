@@ -18,20 +18,6 @@ package com.davils.kortex.controlplane.internal.api
 
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kortex.controlplane.ControlPlaneFailure
-import com.davils.kortex.controlplane.api.model.ControlPlaneRollout
-import com.davils.kortex.controlplane.api.model.ControlPlaneRolloutEvent
-import com.davils.kortex.controlplane.api.model.ControlPlaneRolloutList
-import com.davils.kortex.controlplane.api.model.ControlPlaneVerb
-import com.davils.kortex.controlplane.api.operation.ControlPlaneAbortRolloutResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneDeleteRolloutResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneGetRolloutResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneListRolloutsResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlanePauseRolloutResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlanePromoteRolloutResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlanePutRolloutResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneResumeRolloutResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneWatchRolloutsResponse
-import com.davils.kortex.controlplane.api.server.ControlPlaneRolloutsService
 import com.davils.kortex.controlplane.internal.registry.Kinds
 import com.davils.kortex.controlplane.internal.rollout.abortedOf
 import com.davils.kortex.controlplane.internal.rollout.isEnded
@@ -39,6 +25,20 @@ import com.davils.kortex.controlplane.internal.rollout.pausedOf
 import com.davils.kortex.controlplane.internal.rollout.promotedOf
 import com.davils.kortex.controlplane.internal.rollout.resumedOf
 import com.davils.kortex.controlplane.internal.rollout.startOf
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRollout
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutEvent
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutList
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneVerb
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneAbortRolloutResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneDeleteRolloutResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneGetRolloutResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneListRolloutsResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlanePauseRolloutResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlanePromoteRolloutResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlanePutRolloutResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneResumeRolloutResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneWatchRolloutsResponse
+import com.davils.kortex.network.api.controlplane.server.ControlPlaneRolloutsService
 import kotlinx.coroutines.flow.map
 
 internal class RolloutsApi(private val parts: suspend () -> Parts) : ControlPlaneRolloutsService {

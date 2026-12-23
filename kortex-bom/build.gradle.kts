@@ -27,10 +27,7 @@ kreate {
 dependencies {
     constraints {
         api(project(":kortex-core"))
-        api(project(":kortex-server"))
-        api(project(":kortex-client"))
-        api(project(":kortex-etcd"))
-        api(project(":kortex-authority"))
+        api(project(":kortex-network"))
         api(project(":kortex-control-plane"))
         api(project(":kortex-agent"))
         api(project(":kortex-testing"))

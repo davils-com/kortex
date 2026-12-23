@@ -16,8 +16,8 @@
 package com.davils.kortex.controlplane.internal.rollout
 
 import com.davils.kollect.core.MeterRegistry
-import com.davils.kortex.controlplane.api.model.ControlPlaneRollout
 import com.davils.kortex.controlplane.internal.cache.Cache
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRollout
 
 private const val ROLLOUT: String = "rollout"
 

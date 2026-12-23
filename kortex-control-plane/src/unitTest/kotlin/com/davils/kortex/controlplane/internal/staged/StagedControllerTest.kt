@@ -20,13 +20,6 @@ import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.principal.principal
 import com.davils.kore.core.principal.withPrincipal
 import com.davils.kortex.controlplane.ControlPlaneEvent
-import com.davils.kortex.controlplane.api.model.ControlPlaneAcknowledgement
-import com.davils.kortex.controlplane.api.model.ControlPlaneConfig
-import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
-import com.davils.kortex.controlplane.api.model.ControlPlaneSignals
-import com.davils.kortex.controlplane.api.model.ControlPlaneStaging
-import com.davils.kortex.controlplane.api.model.ControlPlaneStagingStatusPhase
-import com.davils.kortex.controlplane.api.operation.ControlPlanePutConfigResponse
 import com.davils.kortex.controlplane.fixture.FIRST
 import com.davils.kortex.controlplane.fixture.OPERATOR
 import com.davils.kortex.controlplane.fixture.ORDERS
@@ -41,6 +34,13 @@ import com.davils.kortex.controlplane.internal.api.ConfigsApi
 import com.davils.kortex.controlplane.internal.api.InstancesApi
 import com.davils.kortex.controlplane.internal.api.Parts
 import com.davils.kortex.fixture.etcd.BrokenEtcd
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneAcknowledgement
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneConfig
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneSignals
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneStaging
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneStagingStatusPhase
+import com.davils.kortex.network.api.controlplane.operation.ControlPlanePutConfigResponse
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf

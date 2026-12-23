@@ -20,8 +20,8 @@ import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
 import com.davils.kortex.agent.internal.Material
-import com.davils.kortex.authority.Enrolled
-import com.davils.kortex.authority.EnrollmentFailure
+import com.davils.kortex.network.enrollment.Enrolled
+import com.davils.kortex.network.enrollment.EnrollmentFailure
 import com.davils.krypt.core.algorithm.KeyType
 import com.davils.krypt.primitive.Crypto
 import kotlin.time.Duration

@@ -16,13 +16,13 @@
 
 package com.davils.kortex.controlplane.internal.rollout
 
-import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
-import com.davils.kortex.controlplane.api.model.ControlPlaneRollout
-import com.davils.kortex.controlplane.api.model.ControlPlaneRolloutAnalysis
-import com.davils.kortex.controlplane.api.model.ControlPlaneRolloutAnalysisResultVerdict
-import com.davils.kortex.controlplane.api.model.ControlPlaneRolloutPhase
-import com.davils.kortex.controlplane.api.model.ControlPlaneRolloutStep
-import com.davils.kortex.controlplane.api.model.ControlPlaneSignals
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRollout
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutAnalysis
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutAnalysisResultVerdict
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutPhase
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutStep
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneSignals
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.shouldBe

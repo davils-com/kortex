@@ -21,8 +21,8 @@ import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.random.Entropy
 import com.davils.kore.core.random.nextFraction
-import com.davils.kortex.authority.EnrollmentFailure
-import com.davils.kortex.authority.TrustAnchors
+import com.davils.kortex.network.enrollment.EnrollmentFailure
+import com.davils.kortex.network.enrollment.TrustAnchors
 import kotlinx.coroutines.delay
 import kotlin.time.Duration
 

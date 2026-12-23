@@ -18,16 +18,16 @@ package com.davils.kortex.controlplane.internal.controller
 
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kortex.controlplane.ControlPlaneEvent
-import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSlice
-import com.davils.kortex.controlplane.api.model.ControlPlaneInstance
-import com.davils.kortex.controlplane.api.model.ControlPlaneOrigin
-import com.davils.kortex.controlplane.api.model.ControlPlaneSplit
 import com.davils.kortex.controlplane.internal.registry.Change
 import com.davils.kortex.controlplane.internal.registry.Fence
 import com.davils.kortex.controlplane.internal.registry.Resources
 import com.davils.kortex.controlplane.internal.registry.coordinated
 import com.davils.kortex.controlplane.internal.rollout.isProgressing
 import com.davils.kortex.controlplane.internal.rollout.startOf
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstance
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneOrigin
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneSplit
 import com.davils.kvant.concurrency.Session
 import com.davils.kvant.concurrency.lock.mutex
 import com.davils.kvant.concurrency.session

@@ -16,9 +16,9 @@
 
 package com.davils.kortex.controlplane.internal.controller
 
-import com.davils.kortex.controlplane.api.model.ControlPlaneConditions
-import com.davils.kortex.controlplane.api.model.ControlPlaneInstance
-import com.davils.kortex.controlplane.api.model.ControlPlaneSliceEndpoint
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneConditions
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstance
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneSliceEndpoint
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 

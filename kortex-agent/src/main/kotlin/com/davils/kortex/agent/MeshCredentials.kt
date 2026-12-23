@@ -20,8 +20,8 @@ package com.davils.kortex.agent
 
 import com.davils.kortex.agent.internal.Anchored
 import com.davils.kortex.agent.internal.anchoredAfter
-import com.davils.kortex.authority.Enrolled
-import com.davils.kortex.authority.TrustAnchors
+import com.davils.kortex.network.enrollment.Enrolled
+import com.davils.kortex.network.enrollment.TrustAnchors
 import com.davils.krypt.primitive.Crypto
 import com.davils.krypt.spiffe.SpiffeId
 import com.davils.krypt.spiffe.TrustDomain

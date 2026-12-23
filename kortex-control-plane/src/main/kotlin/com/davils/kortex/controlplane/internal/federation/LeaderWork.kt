@@ -16,11 +16,11 @@
 
 package com.davils.kortex.controlplane.internal.federation
 
-import com.davils.kortex.client.ServiceClients
 import com.davils.kortex.controlplane.internal.api.Parts
 import com.davils.kortex.controlplane.internal.registry.Fence
 import com.davils.kortex.controlplane.internal.rollout.RolloutJudge
 import com.davils.kortex.controlplane.internal.staged.StagedController
+import com.davils.kortex.network.client.ServiceClients
 import kotlin.time.Clock
 
 internal fun federationOf(parts: Parts, clients: ServiceClients?, clock: Clock): FederationController? {

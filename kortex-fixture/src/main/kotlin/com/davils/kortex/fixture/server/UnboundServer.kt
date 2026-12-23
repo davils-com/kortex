@@ -23,10 +23,10 @@ import com.davils.kaddon.core.addon.Unconfigured
 import com.davils.kaddon.core.addon.UnconfiguredBuilder
 import com.davils.kaddon.core.addon.createAddon
 import com.davils.kore.core.annotation.DavilsInternal
-import com.davils.kortex.server.Listeners
-import com.davils.kortex.server.MeshAuthorizers
-import com.davils.kortex.server.OperationGuards
-import com.davils.kortex.server.Routes
+import com.davils.kortex.network.server.Listeners
+import com.davils.kortex.network.server.MeshAuthorizers
+import com.davils.kortex.network.server.OperationGuards
+import com.davils.kortex.network.server.Routes
 
 /**
  * Stands in for the addon `Server` in the unit tests of the addons that require it: it takes their routes, authorizers

@@ -15,12 +15,12 @@
  */
 package com.davils.kortex.controlplane.internal.controller
 
-import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSlice
-import com.davils.kortex.controlplane.api.model.ControlPlaneInstance
-import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
-import com.davils.kortex.controlplane.api.model.ControlPlaneOrigin
-import com.davils.kortex.controlplane.api.model.ControlPlaneSliceEndpoint
-import com.davils.kortex.controlplane.api.model.ControlPlaneSplit
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstance
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneOrigin
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneSliceEndpoint
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneSplit
 import kotlin.time.Instant
 
 private const val NO_INDEX: Int = -1

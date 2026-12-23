@@ -20,9 +20,9 @@ package com.davils.kortex.agent.internal
 
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.principal.Principal
-import com.davils.kortex.controlplane.api.model.ControlPlaneAccessPolicy
-import com.davils.kortex.server.MeshAuthorizer
-import com.davils.kortex.server.OperationGuard
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneAccessPolicy
+import com.davils.kortex.network.server.MeshAuthorizer
+import com.davils.kortex.network.server.OperationGuard
 import com.davils.krypt.spiffe.SpiffeId
 import com.davils.krypt.spiffe.TrustDomain
 import kotlin.concurrent.atomics.AtomicReference

@@ -17,7 +17,7 @@
 package com.davils.kortex.agent.internal
 
 import com.davils.kore.core.outcome.getOrNull
-import com.davils.kortex.controlplane.api.model.ControlPlaneTrustBundle
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneTrustBundle
 import com.davils.krypt.primitive.Crypto
 import com.davils.krypt.spiffe.TrustDomain
 import com.davils.krypt.x509.Certificate

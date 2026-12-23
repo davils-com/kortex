@@ -16,6 +16,6 @@
 
 package com.davils.kortex.controlplane.internal.controller
 
-import com.davils.kortex.controlplane.api.model.ControlPlaneSliceEndpoint
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneSliceEndpoint
 
 internal class Packed(val slices: List<List<ControlPlaneSliceEndpoint>>, val overflow: Int)

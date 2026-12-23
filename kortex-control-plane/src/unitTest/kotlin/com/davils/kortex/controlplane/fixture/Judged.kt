@@ -18,16 +18,16 @@ package com.davils.kortex.controlplane.fixture
 
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kortex.controlplane.ControlPlaneEvent
-import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
-import com.davils.kortex.controlplane.api.model.ControlPlaneRollout
-import com.davils.kortex.controlplane.api.model.ControlPlaneRolloutAnalysis
-import com.davils.kortex.controlplane.api.model.ControlPlaneRolloutStep
-import com.davils.kortex.controlplane.api.model.ControlPlaneSignals
 import com.davils.kortex.controlplane.internal.api.Parts
 import com.davils.kortex.controlplane.internal.registry.Fence
 import com.davils.kortex.controlplane.internal.rollout.RolloutJudge
 import com.davils.kortex.controlplane.internal.rollout.startOf
 import com.davils.kortex.fixture.etcd.BrokenEtcd
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRollout
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutAnalysis
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutStep
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneSignals
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin

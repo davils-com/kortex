@@ -19,8 +19,8 @@
 package com.davils.kortex.fixture.etcd
 
 import com.davils.kore.core.annotation.DavilsInternal
-import com.davils.kortex.etcd.EtcdBuilder
-import com.davils.kortex.etcd.EtcdConnector
+import com.davils.kortex.controlplane.etcd.EtcdBuilder
+import com.davils.kortex.controlplane.etcd.EtcdConnector
 import com.davils.kortex.fixture.pki.TestPki
 import com.davils.krypt.tls.TlsContext
 import com.davils.krypt.tls.TlsRole

@@ -30,8 +30,6 @@ import com.davils.kortex.agent.internal.Assembly
 import com.davils.kortex.agent.internal.MeshCoordination
 import com.davils.kortex.agent.internal.agentOf
 import com.davils.kortex.agent.internal.log
-import com.davils.kortex.client.Clients
-import com.davils.kortex.controlplane.api.client.ControlPlaneCoordinationClient
 import com.davils.kortex.core.coordination.Coordination
 import com.davils.kortex.core.coordination.Coordinations
 import com.davils.kortex.core.coordination.DeferredCoordination
@@ -43,13 +41,15 @@ import com.davils.kortex.core.logging.EventLog
 import com.davils.kortex.core.logging.EventLogs
 import com.davils.kortex.core.tuning.TuningSource
 import com.davils.kortex.core.tuning.TuningSources
-import com.davils.kortex.server.MeshAuthorizers
-import com.davils.kortex.server.OperationGuards
-import com.davils.kortex.server.Server
+import com.davils.kortex.network.api.controlplane.client.ControlPlaneCoordinationClient
+import com.davils.kortex.network.client.Clients
+import com.davils.kortex.network.server.MeshAuthorizers
+import com.davils.kortex.network.server.OperationGuards
+import com.davils.kortex.network.server.Server
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
-import com.davils.kortex.server.standard.Health as HealthAddon
+import com.davils.kortex.network.server.standard.Health as HealthAddon
 
 private const val INDICATOR: String = "mesh_agent"
 private const val CERTIFICATE_INDICATOR: String = "mesh_certificate"

@@ -19,9 +19,9 @@ package com.davils.kortex.controlplane.internal.rollout
 import com.davils.kore.core.failure.isolated
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kortex.controlplane.ControlPlaneFailure
-import com.davils.kortex.controlplane.api.model.ControlPlaneSignals
 import com.davils.kortex.controlplane.internal.registry.registryJson
 import com.davils.kortex.controlplane.internal.registry.then
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneSignals
 import com.davils.kvant.core.EtcdClient
 import com.davils.kvant.core.failure.attempt
 import com.davils.kvant.core.kv.KeyValue

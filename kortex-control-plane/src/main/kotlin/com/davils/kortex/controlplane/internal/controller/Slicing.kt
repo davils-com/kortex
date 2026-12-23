@@ -16,7 +16,7 @@
 
 package com.davils.kortex.controlplane.internal.controller
 
-import com.davils.kortex.controlplane.api.model.ControlPlaneSliceEndpoint
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneSliceEndpoint
 import java.security.MessageDigest
 
 internal object Slicing {

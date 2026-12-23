@@ -20,17 +20,6 @@ package com.davils.kortex.agent.internal
 
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
-import com.davils.kortex.controlplane.api.client.ControlPlaneCoordinationClient
-import com.davils.kortex.controlplane.api.model.ControlPlaneClaimRequest
-import com.davils.kortex.controlplane.api.model.ControlPlaneError
-import com.davils.kortex.controlplane.api.model.ControlPlaneErrorCode
-import com.davils.kortex.controlplane.api.model.ControlPlaneLeaseRequest
-import com.davils.kortex.controlplane.api.model.ControlPlaneRecordWrite
-import com.davils.kortex.controlplane.api.operation.ControlPlaneAcquireLeaseResult
-import com.davils.kortex.controlplane.api.operation.ControlPlaneClaimResult
-import com.davils.kortex.controlplane.api.operation.ControlPlaneDeleteRecordResult
-import com.davils.kortex.controlplane.api.operation.ControlPlaneGetRecordResult
-import com.davils.kortex.controlplane.api.operation.ControlPlanePutRecordResult
 import com.davils.kortex.core.coordination.Acquisition
 import com.davils.kortex.core.coordination.Claim
 import com.davils.kortex.core.coordination.Coordination
@@ -38,6 +27,17 @@ import com.davils.kortex.core.coordination.CoordinationFailure
 import com.davils.kortex.core.coordination.Fence
 import com.davils.kortex.core.coordination.Leadership
 import com.davils.kortex.core.coordination.campaigned
+import com.davils.kortex.network.api.controlplane.client.ControlPlaneCoordinationClient
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneClaimRequest
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneError
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneErrorCode
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneLeaseRequest
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRecordWrite
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneAcquireLeaseResult
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneClaimResult
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneDeleteRecordResult
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneGetRecordResult
+import com.davils.kortex.network.api.controlplane.operation.ControlPlanePutRecordResult
 import kotlinx.coroutines.flow.Flow
 import kotlin.reflect.KClass
 import kotlin.time.Duration

@@ -18,10 +18,10 @@
 package com.davils.kortex.controlplane
 
 import com.davils.kore.core.annotation.DavilsInternal
-import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
 import com.davils.kortex.controlplane.fixture.ORDERS
 import com.davils.kortex.controlplane.fixture.PAYMENTS
 import com.davils.kortex.controlplane.fixture.instanceOf
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import kotlin.time.Instant

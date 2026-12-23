@@ -16,12 +16,12 @@
 
 package com.davils.kortex.controlplane.fixture
 
-import com.davils.kortex.controlplane.api.model.ControlPlaneEndpoint
-import com.davils.kortex.controlplane.api.model.ControlPlaneInstance
-import com.davils.kortex.controlplane.api.model.ControlPlaneInstanceSpec
-import com.davils.kortex.controlplane.api.model.ControlPlaneInstanceStatus
-import com.davils.kortex.controlplane.api.model.ControlPlaneMeshEndpoint
-import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpoint
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstance
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstanceSpec
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstanceStatus
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneMeshEndpoint
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
 
 internal const val LOOPBACK: String = "127.0.0.1"
 internal const val CONTROL_PLANE: String = "control-plane"

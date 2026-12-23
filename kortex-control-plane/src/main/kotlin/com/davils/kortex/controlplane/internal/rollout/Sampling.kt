@@ -18,9 +18,9 @@
 package com.davils.kortex.controlplane.internal.rollout
 
 import com.davils.kore.core.annotation.DavilsInternal
-import com.davils.kortex.controlplane.api.model.ControlPlaneInstance
 import com.davils.kortex.controlplane.internal.cache.Cache
 import com.davils.kortex.core.flags.bucketOf
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstance
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 

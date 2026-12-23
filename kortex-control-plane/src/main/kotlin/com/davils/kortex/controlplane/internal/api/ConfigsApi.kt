@@ -19,17 +19,17 @@ package com.davils.kortex.controlplane.internal.api
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kortex.controlplane.ControlPlaneFailure
-import com.davils.kortex.controlplane.api.model.ControlPlaneConfig
-import com.davils.kortex.controlplane.api.model.ControlPlaneConfigEvent
-import com.davils.kortex.controlplane.api.model.ControlPlaneConfigList
-import com.davils.kortex.controlplane.api.operation.ControlPlaneDeleteConfigResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneGetConfigResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneListConfigsResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlanePutConfigResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneWatchConfigsResponse
-import com.davils.kortex.controlplane.api.server.ControlPlaneConfigsService
 import com.davils.kortex.controlplane.internal.registry.Kinds
 import com.davils.kortex.controlplane.internal.staged.stagedOf
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneConfig
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneConfigEvent
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneConfigList
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneDeleteConfigResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneGetConfigResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneListConfigsResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlanePutConfigResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneWatchConfigsResponse
+import com.davils.kortex.network.api.controlplane.server.ControlPlaneConfigsService
 import kotlinx.coroutines.flow.map
 
 internal class ConfigsApi(private val parts: suspend () -> Parts) : ControlPlaneConfigsService {

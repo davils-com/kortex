@@ -20,10 +20,10 @@ import com.davils.kaddon.core.addon.Addon
 import com.davils.kaddon.core.addon.Unconfigured
 import com.davils.kaddon.core.addon.UnconfiguredBuilder
 import com.davils.kaddon.core.addon.createAddon
-import com.davils.kortex.server.Exposure
-import com.davils.kortex.server.RouteContribution
-import com.davils.kortex.server.Routes
-import com.davils.kortex.server.Server
+import com.davils.kortex.network.server.Exposure
+import com.davils.kortex.network.server.RouteContribution
+import com.davils.kortex.network.server.Routes
+import com.davils.kortex.network.server.Server
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
 

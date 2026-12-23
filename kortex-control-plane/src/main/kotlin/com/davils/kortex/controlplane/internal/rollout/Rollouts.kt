@@ -16,9 +16,9 @@
 
 package com.davils.kortex.controlplane.internal.rollout
 
-import com.davils.kortex.controlplane.api.model.ControlPlaneRollout
-import com.davils.kortex.controlplane.api.model.ControlPlaneRolloutPhase
-import com.davils.kortex.controlplane.api.model.ControlPlaneRolloutStatus
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRollout
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutPhase
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutStatus
 
 internal fun isProgressing(rollout: ControlPlaneRollout): Boolean =
     rollout.status?.phase != ControlPlaneRolloutPhase.PROMOTED &&

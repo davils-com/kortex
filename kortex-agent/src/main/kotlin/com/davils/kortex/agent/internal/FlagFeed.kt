@@ -16,13 +16,13 @@
 
 package com.davils.kortex.agent.internal
 
-import com.davils.kortex.controlplane.api.model.ControlPlaneFlag
-import com.davils.kortex.controlplane.api.model.ControlPlaneFlagRule
-import com.davils.kortex.controlplane.api.model.ControlPlaneFlagRuleBucket
 import com.davils.kortex.core.flags.FlagBucket
 import com.davils.kortex.core.flags.FlagDefinition
 import com.davils.kortex.core.flags.FlagRule
 import com.davils.kortex.core.flags.FlagSource
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneFlag
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneFlagRule
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneFlagRuleBucket
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged

@@ -24,13 +24,13 @@ import com.davils.konnect.ipc.core.address.IpcName
 import com.davils.konnect.ipc.core.address.IpcScope
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.failure.isolated
-import com.davils.kortex.client.Endpoint
-import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSlice
-import com.davils.kortex.controlplane.api.model.ControlPlaneOrigin
-import com.davils.kortex.controlplane.api.model.ControlPlaneSliceEndpoint
-import com.davils.kortex.controlplane.api.model.ControlPlaneSplit
-import com.davils.kortex.controlplane.api.model.ControlPlaneSplitBy
 import com.davils.kortex.core.flags.bucketOf
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneOrigin
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneSliceEndpoint
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneSplit
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneSplitBy
+import com.davils.kortex.network.client.Endpoint
 
 private const val SCHEME_SEPARATOR: Char = ':'
 

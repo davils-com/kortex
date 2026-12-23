@@ -17,22 +17,22 @@
 package com.davils.kortex.agent.internal
 
 import com.davils.kapi.runtime.client.stream.StreamEvent
-import com.davils.kortex.controlplane.api.client.ControlPlaneAccessClient
-import com.davils.kortex.controlplane.api.client.ControlPlaneConfigsClient
-import com.davils.kortex.controlplane.api.client.ControlPlaneEndpointsClient
-import com.davils.kortex.controlplane.api.client.ControlPlaneFederationClient
-import com.davils.kortex.controlplane.api.client.ControlPlaneFlagsClient
-import com.davils.kortex.controlplane.api.model.ControlPlaneAccessPolicy
-import com.davils.kortex.controlplane.api.model.ControlPlaneConfig
-import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSlice
-import com.davils.kortex.controlplane.api.model.ControlPlaneEventType
-import com.davils.kortex.controlplane.api.model.ControlPlaneFlag
-import com.davils.kortex.controlplane.api.model.ControlPlaneTrustBundle
-import com.davils.kortex.controlplane.api.operation.ControlPlaneListAccessPoliciesResult
-import com.davils.kortex.controlplane.api.operation.ControlPlaneListConfigsResult
-import com.davils.kortex.controlplane.api.operation.ControlPlaneListEndpointSlicesResult
-import com.davils.kortex.controlplane.api.operation.ControlPlaneListFlagsResult
-import com.davils.kortex.controlplane.api.operation.ControlPlaneListTrustBundlesResult
+import com.davils.kortex.network.api.controlplane.client.ControlPlaneAccessClient
+import com.davils.kortex.network.api.controlplane.client.ControlPlaneConfigsClient
+import com.davils.kortex.network.api.controlplane.client.ControlPlaneEndpointsClient
+import com.davils.kortex.network.api.controlplane.client.ControlPlaneFederationClient
+import com.davils.kortex.network.api.controlplane.client.ControlPlaneFlagsClient
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneAccessPolicy
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneConfig
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneEventType
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneFlag
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneTrustBundle
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneListAccessPoliciesResult
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneListConfigsResult
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneListEndpointSlicesResult
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneListFlagsResult
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneListTrustBundlesResult
 import kotlinx.coroutines.flow.map
 
 internal fun <T> seenOf(type: ControlPlaneEventType, name: String?, resource: T?, revision: Long = 0L): Seen<T> {

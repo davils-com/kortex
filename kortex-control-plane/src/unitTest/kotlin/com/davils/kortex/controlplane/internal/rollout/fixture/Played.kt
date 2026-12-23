@@ -16,6 +16,6 @@
 
 package com.davils.kortex.controlplane.internal.rollout.fixture
 
-import com.davils.kortex.controlplane.api.model.ControlPlaneRolloutPhase
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutPhase
 
 internal data class Played(val phase: ControlPlaneRolloutPhase, val intervals: Int)

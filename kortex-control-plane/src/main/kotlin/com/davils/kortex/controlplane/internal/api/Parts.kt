@@ -17,16 +17,6 @@
 package com.davils.kortex.controlplane.internal.api
 
 import com.davils.kortex.controlplane.ControlPlaneEvent
-import com.davils.kortex.controlplane.api.model.ControlPlaneAccessPolicy
-import com.davils.kortex.controlplane.api.model.ControlPlaneConfig
-import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSlice
-import com.davils.kortex.controlplane.api.model.ControlPlaneFlag
-import com.davils.kortex.controlplane.api.model.ControlPlaneInstance
-import com.davils.kortex.controlplane.api.model.ControlPlanePeering
-import com.davils.kortex.controlplane.api.model.ControlPlaneRole
-import com.davils.kortex.controlplane.api.model.ControlPlaneRoleBinding
-import com.davils.kortex.controlplane.api.model.ControlPlaneRollout
-import com.davils.kortex.controlplane.api.model.ControlPlaneTrustBundle
 import com.davils.kortex.controlplane.internal.access.Authorizer
 import com.davils.kortex.controlplane.internal.cache.Cache
 import com.davils.kortex.controlplane.internal.coordination.Coordinator
@@ -36,6 +26,16 @@ import com.davils.kortex.controlplane.internal.registry.Kinds
 import com.davils.kortex.controlplane.internal.registry.Resources
 import com.davils.kortex.controlplane.internal.rollout.Sampling
 import com.davils.kortex.controlplane.internal.rollout.SignalStore
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneAccessPolicy
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneConfig
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneFlag
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstance
+import com.davils.kortex.network.api.controlplane.model.ControlPlanePeering
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRole
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRoleBinding
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRollout
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneTrustBundle
 import com.davils.krypt.spiffe.TrustDomain
 import com.davils.kvant.core.EtcdClient
 import kotlinx.coroutines.sync.Semaphore

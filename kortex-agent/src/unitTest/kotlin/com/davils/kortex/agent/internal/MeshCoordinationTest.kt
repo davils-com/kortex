@@ -19,12 +19,12 @@ package com.davils.kortex.agent.internal
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kortex.agent.fixture.FakeCoordination
 import com.davils.kortex.agent.fixture.withFakes
-import com.davils.kortex.controlplane.api.client.ControlPlaneCoordinationClient
-import com.davils.kortex.controlplane.api.model.ControlPlaneErrorCode
 import com.davils.kortex.core.coordination.Claim
 import com.davils.kortex.core.coordination.CoordinationFailure
 import com.davils.kortex.core.coordination.Fence
 import com.davils.kortex.core.coordination.Leadership
+import com.davils.kortex.network.api.controlplane.client.ControlPlaneCoordinationClient
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneErrorCode
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe

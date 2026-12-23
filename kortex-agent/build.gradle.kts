@@ -30,16 +30,7 @@ kreate {
 
 dependencies {
     api(project(":kortex-core"))
-    api(project(":kortex-server"))
-    api(project(":kortex-client"))
-    api(project(":kortex-authority"))
-    api(project(":kortex-control-plane"))
-    api(libs.krypt.core)
-    api(libs.krypt.primitive)
-    api(libs.krypt.keystore)
-    api(libs.krypt.spiffe)
-    api(libs.krypt.tls)
-    api(libs.kapi.runtime.client)
+    api(project(":kortex-network"))
 }
 
 val testConfigurations: Set<String> = setOf("unitTestImplementation", "integrationTestImplementation")
@@ -48,7 +39,6 @@ configurations.matching { configuration -> configuration.name in testConfigurati
     dependencies.add(project.dependencies.project(mapOf("path" to ":kortex-fixture")))
     dependencies.add(project.dependencies.create(libs.kotlinx.coroutines.test.get()))
     dependencies.add(project.dependencies.project(mapOf("path" to ":kortex-testing")))
-    dependencies.add(project.dependencies.project(mapOf("path" to ":kortex-etcd")))
+    dependencies.add(project.dependencies.project(mapOf("path" to ":kortex-control-plane")))
     dependencies.add(project.dependencies.create(libs.ktor.server.test.host.get()))
-    dependencies.add(project.dependencies.create(libs.ktor.client.core.get()))
 }

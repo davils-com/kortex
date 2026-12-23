@@ -16,17 +16,17 @@
 
 package com.davils.kortex.agent.fixture
 
-import com.davils.kortex.controlplane.api.model.ControlPlaneError
-import com.davils.kortex.controlplane.api.model.ControlPlaneErrorCode
-import com.davils.kortex.controlplane.api.model.ControlPlaneInstance
-import com.davils.kortex.controlplane.api.model.ControlPlaneSignals
-import com.davils.kortex.controlplane.api.operation.ControlPlaneDeleteInstanceResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneGetInstanceResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneHeartbeatInstanceResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneListInstancesResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlanePutInstanceResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneWatchInstancesResponse
-import com.davils.kortex.controlplane.api.server.ControlPlaneInstancesService
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneError
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneErrorCode
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstance
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneSignals
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneDeleteInstanceResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneGetInstanceResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneHeartbeatInstanceResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneListInstancesResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlanePutInstanceResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneWatchInstancesResponse
+import com.davils.kortex.network.api.controlplane.server.ControlPlaneInstancesService
 
 private val denied: ControlPlaneError = ControlPlaneError(ControlPlaneErrorCode.DENIED)
 private val missing: ControlPlaneError = ControlPlaneError(ControlPlaneErrorCode.MISSING)

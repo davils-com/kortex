@@ -19,13 +19,13 @@ package com.davils.kortex.controlplane.internal.rollout
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kortex.controlplane.ControlPlaneEvent
-import com.davils.kortex.controlplane.api.model.ControlPlaneInstance
-import com.davils.kortex.controlplane.api.model.ControlPlaneRollout
-import com.davils.kortex.controlplane.api.model.ControlPlaneRolloutAnalysis
-import com.davils.kortex.controlplane.api.model.ControlPlaneSignals
 import com.davils.kortex.controlplane.internal.cache.Cache
 import com.davils.kortex.controlplane.internal.registry.Fence
 import com.davils.kortex.controlplane.internal.registry.Resources
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstance
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRollout
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutAnalysis
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneSignals
 import kotlin.time.Clock
 import kotlin.time.Instant
 

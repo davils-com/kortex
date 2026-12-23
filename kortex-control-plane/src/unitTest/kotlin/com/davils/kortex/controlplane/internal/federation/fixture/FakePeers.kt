@@ -16,10 +16,10 @@
 
 package com.davils.kortex.controlplane.internal.federation.fixture
 
-import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSlice
-import com.davils.kortex.controlplane.api.model.ControlPlanePeering
-import com.davils.kortex.controlplane.api.model.ControlPlaneTrustBundle
 import com.davils.kortex.controlplane.internal.federation.Peers
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
+import com.davils.kortex.network.api.controlplane.model.ControlPlanePeering
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneTrustBundle
 
 internal class FakePeers(
     var bundle: ControlPlaneTrustBundle? = null,

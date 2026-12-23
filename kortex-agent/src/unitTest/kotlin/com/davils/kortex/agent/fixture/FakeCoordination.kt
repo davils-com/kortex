@@ -16,20 +16,20 @@
 
 package com.davils.kortex.agent.fixture
 
-import com.davils.kortex.controlplane.api.model.ControlPlaneClaimRequest
-import com.davils.kortex.controlplane.api.model.ControlPlaneError
-import com.davils.kortex.controlplane.api.model.ControlPlaneErrorCode
-import com.davils.kortex.controlplane.api.model.ControlPlaneLease
-import com.davils.kortex.controlplane.api.model.ControlPlaneLeaseRequest
-import com.davils.kortex.controlplane.api.model.ControlPlaneRecord
-import com.davils.kortex.controlplane.api.model.ControlPlaneRecordWrite
-import com.davils.kortex.controlplane.api.operation.ControlPlaneAcquireLeaseResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneClaimResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneDeleteRecordResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneGetRecordResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlanePutRecordResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneReleaseLeaseResponse
-import com.davils.kortex.controlplane.api.server.ControlPlaneCoordinationService
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneClaimRequest
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneError
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneErrorCode
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneLease
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneLeaseRequest
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRecord
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRecordWrite
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneAcquireLeaseResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneClaimResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneDeleteRecordResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneGetRecordResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlanePutRecordResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneReleaseLeaseResponse
+import com.davils.kortex.network.api.controlplane.server.ControlPlaneCoordinationService
 import java.util.concurrent.atomic.AtomicInteger
 
 internal class FakeCoordination : ControlPlaneCoordinationService {

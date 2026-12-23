@@ -16,7 +16,7 @@
 
 package com.davils.kortex.controlplane.internal.registry
 
-import com.davils.kortex.controlplane.api.model.ControlPlaneKind
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneKind
 import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.encodeToByteString
 import kotlinx.serialization.KSerializer

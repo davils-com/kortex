@@ -20,18 +20,9 @@
 @SuppressWarnings({"module", "requires-automatic", "requires-transitive-automatic"})
 module com.davils.kortex.agent {
     requires transitive kotlin.stdlib;
-    requires transitive com.davils.kortex.core;
-    requires transitive com.davils.kortex.server;
-    requires transitive com.davils.kortex.client;
-    requires transitive com.davils.kortex.authority;
-    requires transitive com.davils.kortex.controlplane;
-    requires transitive com.davils.krypt.core;
-    requires transitive com.davils.krypt.primitive;
-    requires transitive com.davils.krypt.keystore;
-    requires transitive com.davils.krypt.spiffe;
-    requires transitive com.davils.krypt.tls;
-    requires transitive com.davils.kapi.runtime.client;
     requires transitive kotlinx.coroutines.core;
+    requires transitive com.davils.kortex.core;
+    requires transitive com.davils.kortex.network;
 
     exports com.davils.kortex.agent;
 }

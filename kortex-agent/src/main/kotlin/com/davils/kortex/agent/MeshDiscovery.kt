@@ -20,9 +20,9 @@ package com.davils.kortex.agent
 
 import com.davils.kortex.agent.internal.Destinations
 import com.davils.kortex.agent.internal.Located
-import com.davils.kortex.client.Discovery
-import com.davils.kortex.client.Endpoint
-import com.davils.kortex.controlplane.api.model.ControlPlaneLocality
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneLocality
+import com.davils.kortex.network.client.Discovery
+import com.davils.kortex.network.client.Endpoint
 import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi

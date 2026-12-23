@@ -17,7 +17,6 @@
 package com.davils.kortex.controlplane.internal.controller
 
 import com.davils.kore.core.outcome.getOrNull
-import com.davils.kortex.controlplane.api.model.ControlPlaneOrigin
 import com.davils.kortex.controlplane.fixture.FIRST
 import com.davils.kortex.controlplane.fixture.ORDERS
 import com.davils.kortex.controlplane.fixture.PAYMENTS
@@ -25,6 +24,7 @@ import com.davils.kortex.controlplane.fixture.SECOND
 import com.davils.kortex.controlplane.fixture.instanceOf
 import com.davils.kortex.controlplane.fixture.withParts
 import com.davils.kortex.controlplane.internal.registry.Fence
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneOrigin
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.coroutineScope

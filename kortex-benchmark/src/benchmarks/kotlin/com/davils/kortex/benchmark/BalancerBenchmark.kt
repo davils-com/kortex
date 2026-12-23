@@ -21,9 +21,9 @@ package com.davils.kortex.benchmark
 import com.davils.konnect.core.port.Port
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.random.SecureEntropy
-import com.davils.kortex.client.Balancing
-import com.davils.kortex.client.Endpoint
-import com.davils.kortex.client.EndpointPicker
+import com.davils.kortex.network.client.Balancing
+import com.davils.kortex.network.client.Endpoint
+import com.davils.kortex.network.client.EndpointPicker
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.Scope
 import kotlinx.benchmark.State

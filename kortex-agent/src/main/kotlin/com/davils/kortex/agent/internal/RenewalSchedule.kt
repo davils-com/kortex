@@ -18,7 +18,7 @@ package com.davils.kortex.agent.internal
 
 import com.davils.kollect.core.health.Health
 import com.davils.kollect.core.health.ReasonCode
-import com.davils.kortex.authority.EnrollmentFailure
+import com.davils.kortex.network.enrollment.EnrollmentFailure
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes

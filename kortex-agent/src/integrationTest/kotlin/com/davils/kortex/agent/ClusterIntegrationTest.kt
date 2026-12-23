@@ -24,12 +24,12 @@ import com.davils.kortex.agent.fixture.PAY_PATH
 import com.davils.kortex.agent.fixture.Root
 import com.davils.kortex.agent.fixture.paying
 import com.davils.kortex.agent.fixture.withCluster
-import com.davils.kortex.client.Clients
-import com.davils.kortex.client.ServiceClients
-import com.davils.kortex.controlplane.api.model.ControlPlaneAccessPolicy
-import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
 import com.davils.kortex.fixture.server.Docker
-import com.davils.kortex.server.standard.Health
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneAccessPolicy
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
+import com.davils.kortex.network.client.Clients
+import com.davils.kortex.network.client.ServiceClients
+import com.davils.kortex.network.server.standard.Health
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.ktor.client.request.get

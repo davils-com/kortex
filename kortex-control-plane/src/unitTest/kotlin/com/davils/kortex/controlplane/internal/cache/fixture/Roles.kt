@@ -17,12 +17,12 @@
 package com.davils.kortex.controlplane.internal.cache.fixture
 
 import com.davils.kore.core.outcome.getOrNull
-import com.davils.kortex.controlplane.api.model.ControlPlaneKind
-import com.davils.kortex.controlplane.api.model.ControlPlaneRole
-import com.davils.kortex.controlplane.api.model.ControlPlaneVerb
 import com.davils.kortex.controlplane.fixture.roleOf
 import com.davils.kortex.controlplane.internal.cache.Cache
 import com.davils.kortex.controlplane.internal.registry.Resources
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneKind
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRole
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneVerb
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeout
 import kotlin.time.Duration.Companion.milliseconds

@@ -17,7 +17,7 @@
 package com.davils.kortex.agent.internal
 
 import com.davils.kollect.core.health.HealthStatus
-import com.davils.kortex.authority.EnrollmentFailure
+import com.davils.kortex.network.enrollment.EnrollmentFailure
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import kotlin.time.Duration.Companion.hours

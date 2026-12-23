@@ -18,18 +18,18 @@ package com.davils.kortex.controlplane.internal.api
 
 import com.davils.kore.core.principal.principal
 import com.davils.kore.core.principal.withPrincipal
-import com.davils.kortex.controlplane.api.model.ControlPlaneFlag
-import com.davils.kortex.controlplane.api.model.ControlPlaneFlagRule
-import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
-import com.davils.kortex.controlplane.api.operation.ControlPlaneDeleteFlagResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneGetFlagResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneListFlagsResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlanePutFlagResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneWatchFlagsResponse
 import com.davils.kortex.controlplane.fixture.OPERATOR
 import com.davils.kortex.controlplane.fixture.ORDERS
 import com.davils.kortex.controlplane.fixture.ORDERS_ID
 import com.davils.kortex.controlplane.fixture.withParts
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneFlag
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneFlagRule
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneDeleteFlagResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneGetFlagResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneListFlagsResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlanePutFlagResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneWatchFlagsResponse
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf

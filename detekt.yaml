@@ -109,7 +109,7 @@ ktlint:
 
 standard-library:
   # Tests keep clients, connections and servers open on purpose, to inspect them after the act.
-  # The clients of kortex-client own their HTTP clients and engines for the life of the service and close them in the
+  # The clients of kortex-network own their HTTP clients and engines for the life of the service and close them in the
   # shutdown, so they are never used in a block, and so does the addon Etcd with the client of kvant.
   # The failure handler of a service lives as long as the service; its shutdown drains and closes it.
   MissingUseCall:
@@ -125,10 +125,10 @@ standard-library:
       - '**/kortex-fixture/**'
       - '**/benchmarks/**'
       - '**/kortex/core/internal/Reporting.kt'
-      - '**/kortex/etcd/Etcd.kt'
-      - '**/kortex/etcd/EtcdConnector.kt'
-      - '**/kortex/client/ServiceClients.kt'
-      - '**/kortex/client/internal/ServiceEngine.kt'
+      - '**/kortex/controlplane/etcd/Etcd.kt'
+      - '**/kortex/controlplane/etcd/EtcdConnector.kt'
+      - '**/kortex/network/client/ServiceClients.kt'
+      - '**/kortex/network/client/internal/ServiceEngine.kt'
   # Tests cast public collections to MutableList on purpose, to prove that they cannot be changed.
   DontDowncastCollectionTypes:
     active: true
@@ -223,13 +223,12 @@ style:
         reason: 'Predictable randomness. Use the SecureRandom-backed generators of Kore or java.security.SecureRandom behind a seam.'
       - value: 'java.util.concurrent.ThreadLocalRandom.current'
         reason: 'Predictable randomness. Use the SecureRandom-backed generators of Kore or java.security.SecureRandom behind a seam.'
-  # The TLS bridge of kortex-server is the one place that hands an SSLEngine of krypt-tls to Netty and reads the
-  # SSLSession of a call; the TLS client of kortex-client is the one place that hands the SSLContext to the JDK.
+  # The TLS bridge of the listeners is the one place that hands an SSLEngine of krypt-tls to Netty and reads the
+  # SSLSession of a call.
   ForbiddenImport:
     active: true
     excludes:
-      - '**/kortex-server/src/*/kotlin/com/davils/kortex/server/internal/tls/**'
-      - '**/kortex-client/src/*/kotlin/com/davils/kortex/client/internal/tls/**'
+      - '**/kortex-network/src/*/kotlin/com/davils/kortex/network/server/internal/tls/**'
       - '**/kortex-fixture/src/main/kotlin/com/davils/kortex/fixture/tls/**'
     forbiddenImports:
       - value: 'java.util.Random'
@@ -277,7 +276,7 @@ style:
       - value: 'kotlinx.io.files.*'
         reason: 'Kortex never touches the file system. Take the material from memory or through an interface the application implements.'
       - value: 'javax.net.ssl.*'
-        reason: 'TLS comes from krypt-tls. Only the TLS bridges of kortex-server and kortex-client touch the JSSE types.'
+        reason: 'TLS comes from krypt-tls. Only the TLS bridge of kortex-network touches the JSSE types.'
       - value: 'java.security.KeyStore'
         reason: 'Key material comes from krypt. A key store of the JDK reads files and system properties.'
 

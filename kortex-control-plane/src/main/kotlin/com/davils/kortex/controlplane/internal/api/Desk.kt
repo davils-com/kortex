@@ -21,7 +21,6 @@ import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.outcome.map
 import com.davils.kore.core.principal.currentPrincipal
 import com.davils.kortex.controlplane.ControlPlaneFailure
-import com.davils.kortex.controlplane.api.model.ControlPlaneVerb
 import com.davils.kortex.controlplane.internal.access.Authorizer
 import com.davils.kortex.controlplane.internal.access.Caller
 import com.davils.kortex.controlplane.internal.cache.Cache
@@ -31,6 +30,7 @@ import com.davils.kortex.controlplane.internal.registry.Kind
 import com.davils.kortex.controlplane.internal.registry.Listed
 import com.davils.kortex.controlplane.internal.registry.RegistryLimits
 import com.davils.kortex.controlplane.internal.registry.Resources
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneVerb
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.sync.Semaphore

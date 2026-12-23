@@ -34,9 +34,7 @@ dependencies {
 
 val benchmarkDependencies: List<String> = listOf(
     ":kortex-core",
-    ":kortex-server",
-    ":kortex-client",
-    ":kortex-etcd",
+    ":kortex-network",
     ":kortex-control-plane",
     ":kortex-fixture",
 )

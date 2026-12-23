@@ -35,8 +35,8 @@ dependencies {
     api(libs.kotlinx.coroutines.core)
     api(libs.konnect.core)
     api(libs.testcontainers)
-    api(project(":kortex-etcd"))
+    api(project(":kortex-control-plane"))
     api(project(":kortex-core"))
-    implementation(project(":kortex-server"))
+    implementation(project(":kortex-network"))
     api(libs.kvant.testing)
 }

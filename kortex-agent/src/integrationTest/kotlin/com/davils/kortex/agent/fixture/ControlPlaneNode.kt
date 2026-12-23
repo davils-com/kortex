@@ -17,10 +17,10 @@
 package com.davils.kortex.agent.fixture
 
 import com.davils.konnect.core.port.Port
-import com.davils.kortex.authority.IssuingAuthority
 import com.davils.kortex.controlplane.Registry
+import com.davils.kortex.controlplane.authority.IssuingAuthority
 import com.davils.kortex.core.Service
-import com.davils.kortex.server.Listeners
+import com.davils.kortex.network.server.Listeners
 
 internal class ControlPlaneNode(
     val name: String,

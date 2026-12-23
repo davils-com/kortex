@@ -25,6 +25,7 @@ import com.davils.krypt.core.algorithm.KeyType
 import com.davils.krypt.keystore.Identities
 import com.davils.krypt.keystore.Identity
 import com.davils.krypt.primitive.Crypto
+import com.davils.krypt.primitive.key.PublicKey
 import com.davils.krypt.spiffe.SpiffeId
 import com.davils.krypt.spiffe.TrustDomain
 import com.davils.krypt.spiffe.bundle.BundleSet
@@ -95,24 +96,47 @@ public class TestPki internal constructor(
         return TlsContext(configuration)
     }
 
+    public suspend fun certificateOf(service: String, publicKey: PublicKey): Certificate = signed(
+        publicKey = publicKey,
+        profile = CertificateProfile.SpiffeSvid,
+        subject = distinguishedName { },
+        names = listOf(idOf(service).toGeneralName()),
+    )
+
+    public suspend fun serverCertificateOf(host: String, publicKey: PublicKey): Certificate = signed(
+        publicKey = publicKey,
+        profile = CertificateProfile.TlsServer,
+        subject = distinguishedName { commonName(host) },
+        names = listOf(GeneralName.Dns(host)),
+    )
+
     private suspend fun issued(
         profile: CertificateProfile,
         subject: DistinguishedName,
         names: List<GeneralName>,
     ): Identity {
         val pair = crypto.keys.generate(KeyType.P256)
+        val certificate = signed(publicKey = pair.publicKey, profile = profile, subject = subject, names = names)
+        val identity = Identities(crypto).of(pair.privateKey, listOf(certificate))
+        return checkNotNull(identity.getOrNull()) { "The issued key does not fit its certificate" }
+    }
+
+    private suspend fun signed(
+        publicKey: PublicKey,
+        profile: CertificateProfile,
+        subject: DistinguishedName,
+        names: List<GeneralName>,
+    ): Certificate {
         val request = IssuanceRequest(
             subject = subject,
-            publicKey = pair.publicKey,
+            publicKey = publicKey,
             profile = profile,
             names = names,
             validity = VALIDITY_HOURS.hours,
         )
         val issuance = authority.issue(request)
         val refusal: Any = issuance.failureOrNull() ?: UNKNOWN_REFUSAL
-        val certificate = checkNotNull(issuance.getOrNull()) { "The authority refused the request with $refusal" }
-        val identity = Identities(crypto).of(pair.privateKey, listOf(certificate))
-        return checkNotNull(identity.getOrNull()) { "The issued key does not fit its certificate" }
+        return checkNotNull(issuance.getOrNull()) { "The authority refused the request with $refusal" }
     }
 
     public companion object {

@@ -17,13 +17,6 @@
 package com.davils.kortex.controlplane.internal.federation.fixture
 
 import com.davils.kortex.controlplane.ControlPlaneEvent
-import com.davils.kortex.controlplane.api.model.ControlPlaneConditions
-import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSlice
-import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
-import com.davils.kortex.controlplane.api.model.ControlPlaneOrigin
-import com.davils.kortex.controlplane.api.model.ControlPlanePeering
-import com.davils.kortex.controlplane.api.model.ControlPlaneSliceEndpoint
-import com.davils.kortex.controlplane.api.model.ControlPlaneTrustBundle
 import com.davils.kortex.controlplane.fixture.OPERATOR
 import com.davils.kortex.controlplane.fixture.ORDERS
 import com.davils.kortex.controlplane.fixture.TRUST_DOMAIN
@@ -36,6 +29,13 @@ import com.davils.kortex.fixture.etcd.withClient
 import com.davils.kortex.fixture.etcd.withMemoryEtcd
 import com.davils.kortex.fixture.pki.TestFederation
 import com.davils.kortex.fixture.pki.TestPki
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneConditions
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneOrigin
+import com.davils.kortex.network.api.controlplane.model.ControlPlanePeering
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneSliceEndpoint
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneTrustBundle
 import com.davils.krypt.spiffe.TrustDomain
 import com.davils.krypt.x509.Certificates
 import kotlinx.coroutines.NonCancellable

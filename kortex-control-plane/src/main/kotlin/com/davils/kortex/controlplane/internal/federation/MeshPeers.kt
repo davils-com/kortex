@@ -18,14 +18,14 @@ package com.davils.kortex.controlplane.internal.federation
 
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.outcome.map
-import com.davils.kortex.authority.trustBundle
-import com.davils.kortex.client.ServiceClients
-import com.davils.kortex.controlplane.api.client.ControlPlaneEndpointsClient
-import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSlice
-import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
-import com.davils.kortex.controlplane.api.model.ControlPlanePeering
-import com.davils.kortex.controlplane.api.model.ControlPlaneTrustBundle
-import com.davils.kortex.controlplane.api.operation.ControlPlaneListEndpointSlicesResult
+import com.davils.kortex.network.api.controlplane.client.ControlPlaneEndpointsClient
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
+import com.davils.kortex.network.api.controlplane.model.ControlPlanePeering
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneTrustBundle
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneListEndpointSlicesResult
+import com.davils.kortex.network.client.ServiceClients
+import com.davils.kortex.network.enrollment.trustBundle
 import com.davils.krypt.primitive.Crypto
 import com.davils.krypt.x509.Certificates
 

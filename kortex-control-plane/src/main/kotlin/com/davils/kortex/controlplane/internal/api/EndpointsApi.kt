@@ -19,15 +19,15 @@ package com.davils.kortex.controlplane.internal.api
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.principal.currentPrincipal
 import com.davils.kortex.controlplane.ControlPlaneFailure
-import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSlice
-import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSliceEvent
-import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSliceList
-import com.davils.kortex.controlplane.api.operation.ControlPlaneGetEndpointSliceResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneListEndpointSlicesResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneWatchEndpointSlicesResponse
-import com.davils.kortex.controlplane.api.server.ControlPlaneEndpointsService
 import com.davils.kortex.controlplane.internal.registry.Kinds
 import com.davils.kortex.controlplane.internal.registry.Listed
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSliceEvent
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSliceList
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneGetEndpointSliceResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneListEndpointSlicesResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneWatchEndpointSlicesResponse
+import com.davils.kortex.network.api.controlplane.server.ControlPlaneEndpointsService
 import kotlinx.coroutines.flow.map
 
 internal class EndpointsApi(private val parts: suspend () -> Parts) : ControlPlaneEndpointsService {

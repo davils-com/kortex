@@ -20,12 +20,12 @@ package com.davils.kortex.benchmark
 
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kortex.controlplane.AccessIndex
-import com.davils.kortex.controlplane.api.model.ControlPlaneKind
-import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
-import com.davils.kortex.controlplane.api.model.ControlPlaneRole
-import com.davils.kortex.controlplane.api.model.ControlPlaneRoleBinding
-import com.davils.kortex.controlplane.api.model.ControlPlaneRule
-import com.davils.kortex.controlplane.api.model.ControlPlaneVerb
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneKind
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRole
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRoleBinding
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRule
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneVerb
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.Scope
 import kotlinx.benchmark.State

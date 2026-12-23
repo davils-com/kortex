@@ -26,7 +26,7 @@ import com.davils.kortex.agent.fixture.RENEWALS
 import com.davils.kortex.agent.fixture.fixed
 import com.davils.kortex.agent.fixture.now
 import com.davils.kortex.agent.fixture.probed
-import com.davils.kortex.authority.EnrollmentFailure
+import com.davils.kortex.network.enrollment.EnrollmentFailure
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldStartWith

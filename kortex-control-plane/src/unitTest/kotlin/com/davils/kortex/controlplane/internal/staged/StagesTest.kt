@@ -16,13 +16,13 @@
 
 package com.davils.kortex.controlplane.internal.staged
 
-import com.davils.kortex.controlplane.api.model.ControlPlaneAcknowledgement
-import com.davils.kortex.controlplane.api.model.ControlPlaneConfig
-import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
-import com.davils.kortex.controlplane.api.model.ControlPlaneSignals
-import com.davils.kortex.controlplane.api.model.ControlPlaneStaging
-import com.davils.kortex.controlplane.api.model.ControlPlaneStagingStatusPhase
 import com.davils.kortex.controlplane.fixture.ORDERS
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneAcknowledgement
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneConfig
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneSignals
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneStaging
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneStagingStatusPhase
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe

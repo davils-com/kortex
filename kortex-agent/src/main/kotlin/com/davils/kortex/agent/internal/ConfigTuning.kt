@@ -19,13 +19,13 @@
 package com.davils.kortex.agent.internal
 
 import com.davils.kore.core.annotation.DavilsInternal
-import com.davils.kortex.controlplane.api.model.ControlPlaneAcknowledgement
-import com.davils.kortex.controlplane.api.model.ControlPlaneConfig
-import com.davils.kortex.controlplane.api.model.ControlPlaneStagingStatusPhase
 import com.davils.kortex.core.flags.FlagRule
 import com.davils.kortex.core.flags.bucketOf
 import com.davils.kortex.core.tuning.RemotePatch
 import com.davils.kortex.core.tuning.TuningSource
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneAcknowledgement
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneConfig
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneStagingStatusPhase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged

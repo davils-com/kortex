@@ -22,7 +22,7 @@ import com.davils.kore.core.outcome.failureOrNull
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.random.Entropy
 import com.davils.kore.core.random.nextFraction
-import com.davils.kortex.authority.EnrollmentFailure
+import com.davils.kortex.network.enrollment.EnrollmentFailure
 import kotlinx.coroutines.delay
 import kotlin.time.Clock
 import kotlin.time.Duration

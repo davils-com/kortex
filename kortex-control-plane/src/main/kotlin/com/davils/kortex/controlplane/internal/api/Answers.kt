@@ -18,11 +18,11 @@ package com.davils.kortex.controlplane.internal.api
 
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kortex.controlplane.ControlPlaneFailure
-import com.davils.kortex.controlplane.api.model.ControlPlaneError
-import com.davils.kortex.controlplane.api.model.ControlPlaneErrorCode
-import com.davils.kortex.controlplane.api.model.ControlPlaneEventType
 import com.davils.kortex.controlplane.internal.registry.Change
 import com.davils.kortex.controlplane.internal.registry.Kind
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneError
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneErrorCode
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneEventType
 
 private val codes: Map<ControlPlaneFailure, ControlPlaneErrorCode> = mapOf(
     ControlPlaneFailure.Invalid to ControlPlaneErrorCode.INVALID,

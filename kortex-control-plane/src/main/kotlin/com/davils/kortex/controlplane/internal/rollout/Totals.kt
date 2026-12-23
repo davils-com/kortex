@@ -16,7 +16,7 @@
 
 package com.davils.kortex.controlplane.internal.rollout
 
-import com.davils.kortex.controlplane.api.model.ControlPlaneSignals
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneSignals
 
 internal class Totals(
     val requests: Long,

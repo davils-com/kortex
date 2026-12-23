@@ -23,9 +23,6 @@ import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.principal.principal
 import com.davils.kore.core.principal.withPrincipal
 import com.davils.kortex.controlplane.ControlPlaneFailure
-import com.davils.kortex.controlplane.api.model.ControlPlaneKind
-import com.davils.kortex.controlplane.api.model.ControlPlaneRole
-import com.davils.kortex.controlplane.api.model.ControlPlaneVerb
 import com.davils.kortex.controlplane.fixture.FIRST
 import com.davils.kortex.controlplane.fixture.OPERATOR
 import com.davils.kortex.controlplane.fixture.ORDERS_ID
@@ -39,6 +36,9 @@ import com.davils.kortex.controlplane.internal.cache.healthOf
 import com.davils.kortex.controlplane.internal.registry.Change
 import com.davils.kortex.controlplane.internal.registry.Kinds
 import com.davils.kortex.fixture.etcd.BrokenEtcd
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneKind
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRole
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneVerb
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf

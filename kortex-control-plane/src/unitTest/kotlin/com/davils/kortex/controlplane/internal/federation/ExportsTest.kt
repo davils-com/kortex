@@ -18,7 +18,6 @@ package com.davils.kortex.controlplane.internal.federation
 
 import com.davils.kore.core.principal.principal
 import com.davils.kore.core.principal.withPrincipal
-import com.davils.kortex.controlplane.api.operation.ControlPlaneListEndpointSlicesResponse
 import com.davils.kortex.controlplane.fixture.ORDERS_ID
 import com.davils.kortex.controlplane.fixture.PAYMENTS
 import com.davils.kortex.controlplane.fixture.awaitThat
@@ -29,6 +28,7 @@ import com.davils.kortex.controlplane.internal.federation.fixture.PEER_CONTROL_P
 import com.davils.kortex.controlplane.internal.federation.fixture.peeringOf
 import com.davils.kortex.controlplane.internal.federation.fixture.sliceOf
 import com.davils.kortex.controlplane.internal.federation.fixture.withFederatedParts
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneListEndpointSlicesResponse
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf

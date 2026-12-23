@@ -25,6 +25,7 @@ plugins {
 }
 
 val isRoot: Boolean = path == ":"
+val hasEtcd: Boolean = name in setOf("kortex-control-plane", "kortex-fixture", "kortex-benchmark")
 
 kreate {
     assurance {
@@ -47,7 +48,7 @@ kreate {
         ignore("RISK_SCORE") {
             reason = "Approved by the maintainer on 2026-11-28. The score of netty-common comes from NetUtil, which " +
                 "reads the backlog limit of the operating system when it loads, from NativeLibraryUtil, the raw " +
-                "sockets of the old blocking transport and addresses in its texts. kortex-server excludes every " +
+                "sockets of the old blocking transport and addresses in its texts. kortex-network excludes every " +
                 "native transport, so Netty runs on NIO and loads no native library, and never uses the blocking " +
                 "transport; the read of the backlog limit is Netty's own and the one access to the system Kortex " +
                 "accepts through it."
@@ -65,7 +66,7 @@ kreate {
 
         ignore("RISK_SCORE") {
             reason = "Approved by the maintainer on 2026-12-01. grpc-netty-shaded is the transport of kvant, the " +
-                "etcd client through which kortex-etcd reaches etcd; its score of 75 comes from the Netty it shades. " +
+                "etcd client through which the control plane reaches etcd; its score of 75 comes from the Netty it shades. " +
                 "kvant gives every client its own event loop group and never loads a native transport, and a " +
                 "second gRPC implementation for etcd would carry more risk than this one."
             module = "io.grpc:grpc-netty-shaded"
@@ -74,7 +75,7 @@ kreate {
 
         ignore("RISK_SCORE") {
             reason = "Approved by the maintainer on 2026-12-01. Guava is a dependency of grpc-java, the transport " +
-                "of kvant, through which kortex-etcd reaches etcd; Kvant accepted the same score for the same " +
+                "of kvant, through which the control plane reaches etcd; Kvant accepted the same score for the same " +
                 "reason. Kortex calls no API of Guava itself."
             module = "com.google.guava:guava"
             expires = "2027-05-31"
@@ -126,6 +127,11 @@ kreate {
             allowedRepositoryHosts = setOf("repo.maven.apache.org", "plugins.gradle.org", "repo.davils.com")
             checkOutdated = true
             maxMajorBehind = 0
+
+            if (!hasEtcd) {
+                deny("com.davils:kvant-core", "Only the control plane reaches etcd; every other service asks its API.")
+                deny("io.grpc:*", "gRPC is the transport of etcd, which only the control plane reaches.")
+            }
         }
 
         workspace {

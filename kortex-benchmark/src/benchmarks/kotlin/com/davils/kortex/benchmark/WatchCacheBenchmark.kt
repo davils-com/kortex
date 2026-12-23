@@ -22,13 +22,13 @@ import com.davils.kore.core.outcome.getOrNull
 import com.davils.kortex.controlplane.ControlPlane
 import com.davils.kortex.controlplane.PolicyCache
 import com.davils.kortex.controlplane.Registry
-import com.davils.kortex.controlplane.api.model.ControlPlaneAccessPolicy
-import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
-import com.davils.kortex.etcd.Etcd
+import com.davils.kortex.controlplane.etcd.Etcd
 import com.davils.kortex.fixture.etcd.MemoryEtcd
 import com.davils.kortex.fixture.etcd.memory
 import com.davils.kortex.fixture.etcd.memoryEtcd
 import com.davils.kortex.fixture.server.UnboundServer
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneAccessPolicy
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.BenchmarkMode
 import kotlinx.benchmark.BenchmarkTimeUnit

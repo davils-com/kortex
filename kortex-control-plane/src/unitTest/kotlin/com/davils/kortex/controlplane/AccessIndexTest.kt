@@ -19,12 +19,12 @@
 package com.davils.kortex.controlplane
 
 import com.davils.kore.core.annotation.DavilsInternal
-import com.davils.kortex.controlplane.api.model.ControlPlaneKind
-import com.davils.kortex.controlplane.api.model.ControlPlaneVerb
 import com.davils.kortex.controlplane.fixture.ORDERS_ID
 import com.davils.kortex.controlplane.fixture.PAYMENTS_ID
 import com.davils.kortex.controlplane.fixture.bindingOf
 import com.davils.kortex.controlplane.fixture.roleOf
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneKind
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneVerb
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 

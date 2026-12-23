@@ -16,7 +16,7 @@
 
 package com.davils.kortex.fixture.server
 
-import com.davils.kortex.etcd.EtcdBuilder
+import com.davils.kortex.controlplane.etcd.EtcdBuilder
 import com.davils.krypt.tls.TlsContext
 import com.davils.krypt.tls.TlsRole
 import com.davils.krypt.tls.tls

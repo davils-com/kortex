@@ -17,7 +17,6 @@
 package com.davils.kortex.controlplane.internal.cache.fixture
 
 import com.davils.kortex.controlplane.ControlPlaneEvent
-import com.davils.kortex.controlplane.api.model.ControlPlaneRole
 import com.davils.kortex.controlplane.internal.cache.Cache
 import com.davils.kortex.controlplane.internal.cache.CacheLimits
 import com.davils.kortex.controlplane.internal.registry.Kinds
@@ -26,6 +25,7 @@ import com.davils.kortex.fixture.etcd.BrokenEtcd
 import com.davils.kortex.fixture.etcd.MemoryEtcd
 import com.davils.kortex.fixture.etcd.withClient
 import com.davils.kortex.fixture.etcd.withMemoryEtcd
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRole
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin

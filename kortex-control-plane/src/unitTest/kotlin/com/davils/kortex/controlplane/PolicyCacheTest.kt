@@ -19,14 +19,14 @@ package com.davils.kortex.controlplane
 
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.getOrNull
-import com.davils.kortex.controlplane.api.model.ControlPlaneAccessPolicy
-import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
 import com.davils.kortex.controlplane.fixture.ORDERS
 import com.davils.kortex.controlplane.fixture.PAYMENTS
 import com.davils.kortex.controlplane.internal.registry.Kinds
 import com.davils.kortex.controlplane.internal.registry.Resources
 import com.davils.kortex.fixture.etcd.withClient
 import com.davils.kortex.fixture.etcd.withMemoryEtcd
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneAccessPolicy
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineStart

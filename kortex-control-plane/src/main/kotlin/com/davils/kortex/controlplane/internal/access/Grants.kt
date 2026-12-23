@@ -16,10 +16,10 @@
 
 package com.davils.kortex.controlplane.internal.access
 
-import com.davils.kortex.controlplane.api.model.ControlPlaneKind
-import com.davils.kortex.controlplane.api.model.ControlPlaneRole
-import com.davils.kortex.controlplane.api.model.ControlPlaneRoleBinding
-import com.davils.kortex.controlplane.api.model.ControlPlaneVerb
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneKind
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRole
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRoleBinding
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneVerb
 
 internal class Grants(
     val roleRevision: Long,

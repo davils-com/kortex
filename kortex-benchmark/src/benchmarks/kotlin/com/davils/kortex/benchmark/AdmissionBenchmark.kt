@@ -27,8 +27,8 @@ import com.davils.kapi.runtime.server.operation.Operation
 import com.davils.kapi.runtime.server.reply.reply
 import com.davils.kapi.runtime.server.request.Peer
 import com.davils.kore.core.annotation.DavilsInternal
-import com.davils.kortex.server.Exposure
-import com.davils.kortex.server.listenerAdmissionOf
+import com.davils.kortex.network.server.Exposure
+import com.davils.kortex.network.server.listenerAdmissionOf
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.Scope
 import kotlinx.benchmark.Setup

@@ -18,9 +18,9 @@ package com.davils.kortex.agent.internal
 
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.random.Entropy
-import com.davils.kortex.authority.EnrollmentFailure
-import com.davils.kortex.authority.TrustAnchors
 import com.davils.kortex.fixture.pki.TestPki
+import com.davils.kortex.network.enrollment.EnrollmentFailure
+import com.davils.kortex.network.enrollment.TrustAnchors
 import com.davils.krypt.spiffe.TrustDomain
 import com.davils.krypt.x509.Certificate
 import io.kotest.core.spec.style.FunSpec

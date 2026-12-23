@@ -29,28 +29,19 @@ check:
   reproducible:
     clean-tasks:
       - ":kortex-core:clean"
-      - ":kortex-server:clean"
-      - ":kortex-client:clean"
-      - ":kortex-etcd:clean"
-      - ":kortex-authority:clean"
+      - ":kortex-network:clean"
       - ":kortex-control-plane:clean"
       - ":kortex-agent:clean"
       - ":kortex-testing:clean"
     tasks:
       - ":kortex-core:jar"
-      - ":kortex-server:jar"
-      - ":kortex-client:jar"
-      - ":kortex-etcd:jar"
-      - ":kortex-authority:jar"
+      - ":kortex-network:jar"
       - ":kortex-control-plane:jar"
       - ":kortex-agent:jar"
       - ":kortex-testing:jar"
     artifacts:
       - "kortex-core/build/libs/*.jar"
-      - "kortex-server/build/libs/*.jar"
-      - "kortex-client/build/libs/*.jar"
-      - "kortex-etcd/build/libs/*.jar"
-      - "kortex-authority/build/libs/*.jar"
+      - "kortex-network/build/libs/*.jar"
       - "kortex-control-plane/build/libs/*.jar"
       - "kortex-agent/build/libs/*.jar"
       - "kortex-testing/build/libs/*.jar"
@@ -82,10 +73,7 @@ publish:
   build-tasks: [assemble]
   tasks:
     - ":kortex-core:publishAllPublicationsToDavilsRepository"
-    - ":kortex-server:publishAllPublicationsToDavilsRepository"
-    - ":kortex-client:publishAllPublicationsToDavilsRepository"
-    - ":kortex-etcd:publishAllPublicationsToDavilsRepository"
-    - ":kortex-authority:publishAllPublicationsToDavilsRepository"
+    - ":kortex-network:publishAllPublicationsToDavilsRepository"
     - ":kortex-control-plane:publishAllPublicationsToDavilsRepository"
     - ":kortex-agent:publishAllPublicationsToDavilsRepository"
     - ":kortex-testing:publishAllPublicationsToDavilsRepository"
@@ -103,18 +91,9 @@ release:
       - path: com/davils/kortex-core
         artifact: kortex-core
         task: ":kortex-core:publishMavenPublicationToDavilsRepository"
-      - path: com/davils/kortex-server
-        artifact: kortex-server
-        task: ":kortex-server:publishMavenPublicationToDavilsRepository"
-      - path: com/davils/kortex-client
-        artifact: kortex-client
-        task: ":kortex-client:publishMavenPublicationToDavilsRepository"
-      - path: com/davils/kortex-etcd
-        artifact: kortex-etcd
-        task: ":kortex-etcd:publishMavenPublicationToDavilsRepository"
-      - path: com/davils/kortex-authority
-        artifact: kortex-authority
-        task: ":kortex-authority:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kortex-network
+        artifact: kortex-network
+        task: ":kortex-network:publishMavenPublicationToDavilsRepository"
       - path: com/davils/kortex-control-plane
         artifact: kortex-control-plane
         task: ":kortex-control-plane:publishMavenPublicationToDavilsRepository"
@@ -130,10 +109,7 @@ release:
   attest:
     subjects:
       - "kortex-core/build/libs/*.jar"
-      - "kortex-server/build/libs/*.jar"
-      - "kortex-client/build/libs/*.jar"
-      - "kortex-etcd/build/libs/*.jar"
-      - "kortex-authority/build/libs/*.jar"
+      - "kortex-network/build/libs/*.jar"
       - "kortex-control-plane/build/libs/*.jar"
       - "kortex-agent/build/libs/*.jar"
       - "kortex-testing/build/libs/*.jar"

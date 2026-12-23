@@ -18,17 +18,17 @@ package com.davils.kortex.controlplane.internal.api
 
 import com.davils.kore.core.principal.principal
 import com.davils.kore.core.principal.withPrincipal
-import com.davils.kortex.controlplane.api.model.ControlPlaneConfig
-import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
-import com.davils.kortex.controlplane.api.operation.ControlPlaneDeleteConfigResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneGetConfigResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneListConfigsResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlanePutConfigResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneWatchConfigsResponse
 import com.davils.kortex.controlplane.fixture.OPERATOR
 import com.davils.kortex.controlplane.fixture.ORDERS
 import com.davils.kortex.controlplane.fixture.ORDERS_ID
 import com.davils.kortex.controlplane.fixture.withParts
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneConfig
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneDeleteConfigResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneGetConfigResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneListConfigsResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlanePutConfigResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneWatchConfigsResponse
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf

@@ -18,12 +18,12 @@
 package com.davils.kortex.controlplane
 
 import com.davils.kore.core.annotation.DavilsInternal
-import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSlice
-import com.davils.kortex.controlplane.api.model.ControlPlaneInstance
-import com.davils.kortex.controlplane.api.model.ControlPlaneOrigin
 import com.davils.kortex.controlplane.internal.controller.DampeningPolicy
 import com.davils.kortex.controlplane.internal.controller.Planning
 import com.davils.kortex.controlplane.internal.controller.planOf
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstance
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneOrigin
 import kotlin.time.Instant
 
 /**

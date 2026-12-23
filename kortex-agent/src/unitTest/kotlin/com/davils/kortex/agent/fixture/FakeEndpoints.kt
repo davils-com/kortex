@@ -16,15 +16,15 @@
 
 package com.davils.kortex.agent.fixture
 
-import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSlice
-import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSliceEvent
-import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSliceList
-import com.davils.kortex.controlplane.api.model.ControlPlaneError
-import com.davils.kortex.controlplane.api.model.ControlPlaneErrorCode
-import com.davils.kortex.controlplane.api.operation.ControlPlaneGetEndpointSliceResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneListEndpointSlicesResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneWatchEndpointSlicesResponse
-import com.davils.kortex.controlplane.api.server.ControlPlaneEndpointsService
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSliceEvent
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSliceList
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneError
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneErrorCode
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneGetEndpointSliceResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneListEndpointSlicesResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneWatchEndpointSlicesResponse
+import com.davils.kortex.network.api.controlplane.server.ControlPlaneEndpointsService
 import kotlinx.coroutines.flow.asFlow
 
 private val unavailable: ControlPlaneError = ControlPlaneError(ControlPlaneErrorCode.UNAVAILABLE)

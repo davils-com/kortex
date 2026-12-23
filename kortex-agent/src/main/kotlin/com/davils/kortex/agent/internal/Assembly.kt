@@ -23,25 +23,25 @@ import com.davils.kortex.agent.AgentConfiguration
 import com.davils.kortex.agent.AgentEvent
 import com.davils.kortex.agent.MeshAgent
 import com.davils.kortex.agent.MeshCredentials
-import com.davils.kortex.authority.Enrolled
-import com.davils.kortex.authority.renew
-import com.davils.kortex.authority.trustBundle
-import com.davils.kortex.client.ServiceClients
-import com.davils.kortex.controlplane.api.client.ControlPlaneAccessClient
-import com.davils.kortex.controlplane.api.client.ControlPlaneConfigsClient
-import com.davils.kortex.controlplane.api.client.ControlPlaneEndpointsClient
-import com.davils.kortex.controlplane.api.client.ControlPlaneFederationClient
-import com.davils.kortex.controlplane.api.client.ControlPlaneFlagsClient
-import com.davils.kortex.controlplane.api.client.ControlPlaneInstancesClient
-import com.davils.kortex.controlplane.api.model.ControlPlaneEndpoint
-import com.davils.kortex.controlplane.api.model.ControlPlaneInstance
-import com.davils.kortex.controlplane.api.model.ControlPlaneInstanceSpec
-import com.davils.kortex.controlplane.api.model.ControlPlaneInstanceStatus
-import com.davils.kortex.controlplane.api.model.ControlPlaneLocality
-import com.davils.kortex.controlplane.api.model.ControlPlaneMeshEndpoint
-import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
-import com.davils.kortex.server.Listeners
-import com.davils.kortex.server.standard.HealthReports
+import com.davils.kortex.network.api.controlplane.client.ControlPlaneAccessClient
+import com.davils.kortex.network.api.controlplane.client.ControlPlaneConfigsClient
+import com.davils.kortex.network.api.controlplane.client.ControlPlaneEndpointsClient
+import com.davils.kortex.network.api.controlplane.client.ControlPlaneFederationClient
+import com.davils.kortex.network.api.controlplane.client.ControlPlaneFlagsClient
+import com.davils.kortex.network.api.controlplane.client.ControlPlaneInstancesClient
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpoint
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstance
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstanceSpec
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstanceStatus
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneLocality
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneMeshEndpoint
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
+import com.davils.kortex.network.client.ServiceClients
+import com.davils.kortex.network.enrollment.Enrolled
+import com.davils.kortex.network.enrollment.renew
+import com.davils.kortex.network.enrollment.trustBundle
+import com.davils.kortex.network.server.Listeners
+import com.davils.kortex.network.server.standard.HealthReports
 
 internal class Assembly(
     val settings: AgentConfiguration,

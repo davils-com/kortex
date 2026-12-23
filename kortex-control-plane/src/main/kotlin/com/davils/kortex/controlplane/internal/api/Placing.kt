@@ -16,8 +16,8 @@
 
 package com.davils.kortex.controlplane.internal.api
 
-import com.davils.kortex.controlplane.api.model.ControlPlaneInstance
-import com.davils.kortex.controlplane.api.model.ControlPlaneLocality
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstance
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneLocality
 
 internal class Placing(val cell: String, val region: String, val zones: Set<String>) {
     fun isKnown(zone: String?): Boolean = zone == null || zones.isEmpty() || zone in zones

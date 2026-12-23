@@ -23,7 +23,7 @@ import com.davils.kollect.core.meter.MeasureUnit
 import com.davils.konfetti.core.EventBus
 import com.davils.konfetti.core.publish.Emitter
 import com.davils.kortex.agent.AgentEvent
-import com.davils.kortex.authority.EnrollmentFailure
+import com.davils.kortex.network.enrollment.EnrollmentFailure
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.DurationUnit

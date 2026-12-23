@@ -18,13 +18,13 @@
 package com.davils.kortex.benchmark
 
 import com.davils.kore.core.annotation.DavilsInternal
-import com.davils.kortex.controlplane.api.model.ControlPlaneEndpoint
-import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSlice
-import com.davils.kortex.controlplane.api.model.ControlPlaneInstance
-import com.davils.kortex.controlplane.api.model.ControlPlaneInstanceSpec
-import com.davils.kortex.controlplane.api.model.ControlPlaneInstanceStatus
-import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
 import com.davils.kortex.controlplane.plannedSlicesOf
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpoint
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstance
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstanceSpec
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstanceStatus
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.BenchmarkMode
 import kotlinx.benchmark.BenchmarkTimeUnit

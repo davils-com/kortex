@@ -18,7 +18,7 @@ package com.davils.kortex.agent
 
 import com.davils.konfetti.core.Event
 import com.davils.konfetti.core.TopicKey
-import com.davils.kortex.authority.EnrollmentFailure
+import com.davils.kortex.network.enrollment.EnrollmentFailure
 import kotlin.time.Duration
 import kotlin.time.Instant
 

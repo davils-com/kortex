@@ -24,10 +24,10 @@ import com.davils.konnect.core.port.Port
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kortex.agent.MeshDiscovery
 import com.davils.kortex.agent.fixture.sliceOf
-import com.davils.kortex.client.Endpoint
-import com.davils.kortex.controlplane.api.model.ControlPlaneSplit
-import com.davils.kortex.controlplane.api.model.ControlPlaneSplitBy
 import com.davils.kortex.core.flags.bucketOf
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneSplit
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneSplitBy
+import com.davils.kortex.network.client.Endpoint
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import kotlin.time.Duration.Companion.milliseconds

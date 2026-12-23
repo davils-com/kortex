@@ -16,11 +16,11 @@
 
 package com.davils.kortex.agent.internal
 
-import com.davils.kortex.controlplane.api.model.ControlPlaneConfig
-import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
-import com.davils.kortex.controlplane.api.model.ControlPlaneStagingStatus
-import com.davils.kortex.controlplane.api.model.ControlPlaneStagingStatusPhase
 import com.davils.kortex.core.tuning.RemotePatch
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneConfig
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneStagingStatus
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneStagingStatusPhase
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe

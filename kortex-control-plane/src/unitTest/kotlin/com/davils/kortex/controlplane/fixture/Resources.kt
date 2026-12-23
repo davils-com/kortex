@@ -16,17 +16,17 @@
 
 package com.davils.kortex.controlplane.fixture
 
-import com.davils.kortex.controlplane.api.model.ControlPlaneAccessPolicy
-import com.davils.kortex.controlplane.api.model.ControlPlaneEndpoint
-import com.davils.kortex.controlplane.api.model.ControlPlaneInstance
-import com.davils.kortex.controlplane.api.model.ControlPlaneInstanceSpec
-import com.davils.kortex.controlplane.api.model.ControlPlaneInstanceStatus
-import com.davils.kortex.controlplane.api.model.ControlPlaneKind
-import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
-import com.davils.kortex.controlplane.api.model.ControlPlaneRole
-import com.davils.kortex.controlplane.api.model.ControlPlaneRoleBinding
-import com.davils.kortex.controlplane.api.model.ControlPlaneRule
-import com.davils.kortex.controlplane.api.model.ControlPlaneVerb
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneAccessPolicy
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpoint
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstance
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstanceSpec
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstanceStatus
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneKind
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRole
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRoleBinding
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRule
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneVerb
 
 internal const val TRUST_DOMAIN: String = "kortex.test"
 internal const val ORDERS: String = "orders"

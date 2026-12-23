@@ -20,28 +20,23 @@
 @SuppressWarnings({"module", "requires-automatic", "requires-transitive-automatic"})
 module com.davils.kortex.controlplane {
     requires transitive kotlin.stdlib;
-    requires transitive com.davils.kortex.core;
-    requires transitive com.davils.kortex.server;
-    requires transitive com.davils.kortex.etcd;
-    requires transitive com.davils.kortex.client;
-    requires com.davils.kortex.authority;
-    requires transitive com.davils.krypt.spiffe;
-    requires transitive com.davils.kapi.runtime.server;
-    requires transitive com.davils.kapi.runtime.client;
-    requires transitive com.davils.kapi.runtime.core;
-    requires transitive kotlinx.io.bytestring;
     requires transitive kotlinx.coroutines.core;
-    requires kotlinx.serialization.core;
-    requires kotlinx.serialization.json;
+    requires transitive kotlinx.io.bytestring;
+    requires transitive com.davils.kortex.core;
+    requires transitive com.davils.kortex.network;
+    requires transitive com.davils.krypt.authority;
+    requires transitive com.davils.krypt.spiffe;
+    requires transitive com.davils.kvant.core;
     requires com.davils.kvant.concurrency;
     requires com.davils.kvant.sync;
     requires kotlinx.collections.immutable;
+    requires kotlinx.serialization.cbor;
+    requires kotlinx.serialization.core;
+    requires kotlinx.serialization.json;
     requires io.ktor.server.core;
     requires io.ktor.utils;
 
     exports com.davils.kortex.controlplane;
-    exports com.davils.kortex.controlplane.api.client;
-    exports com.davils.kortex.controlplane.api.model;
-    exports com.davils.kortex.controlplane.api.operation;
-    exports com.davils.kortex.controlplane.api.server;
+    exports com.davils.kortex.controlplane.authority;
+    exports com.davils.kortex.controlplane.etcd;
 }

@@ -16,16 +16,16 @@
 
 package com.davils.kortex.controlplane.internal.api
 
-import com.davils.kortex.controlplane.api.model.ControlPlaneFlag
-import com.davils.kortex.controlplane.api.model.ControlPlaneFlagEvent
-import com.davils.kortex.controlplane.api.model.ControlPlaneFlagList
-import com.davils.kortex.controlplane.api.operation.ControlPlaneDeleteFlagResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneGetFlagResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneListFlagsResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlanePutFlagResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneWatchFlagsResponse
-import com.davils.kortex.controlplane.api.server.ControlPlaneFlagsService
 import com.davils.kortex.controlplane.internal.registry.Kinds
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneFlag
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneFlagEvent
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneFlagList
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneDeleteFlagResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneGetFlagResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneListFlagsResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlanePutFlagResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneWatchFlagsResponse
+import com.davils.kortex.network.api.controlplane.server.ControlPlaneFlagsService
 import kotlinx.coroutines.flow.map
 
 internal class FlagsApi(private val parts: suspend () -> Parts) : ControlPlaneFlagsService {

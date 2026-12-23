@@ -17,10 +17,10 @@
 package com.davils.kortex.controlplane.fixture
 
 import com.davils.konnect.core.port.Port
-import com.davils.kortex.client.Clients
-import com.davils.kortex.client.ServiceClients
 import com.davils.kortex.fixture.pki.TestPki
 import com.davils.kortex.fixture.pki.meshClient
+import com.davils.kortex.network.client.Clients
+import com.davils.kortex.network.client.ServiceClients
 import com.davils.kortex.testing.withTestService
 
 internal suspend fun <R> TestPki.withCaller(service: String, port: Int, block: suspend (ServiceClients) -> R): R {

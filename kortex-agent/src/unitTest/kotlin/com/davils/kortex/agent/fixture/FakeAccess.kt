@@ -16,29 +16,29 @@
 
 package com.davils.kortex.agent.fixture
 
-import com.davils.kortex.controlplane.api.model.ControlPlaneAccessPolicy
-import com.davils.kortex.controlplane.api.model.ControlPlaneAccessPolicyEvent
-import com.davils.kortex.controlplane.api.model.ControlPlaneAccessPolicyList
-import com.davils.kortex.controlplane.api.model.ControlPlaneError
-import com.davils.kortex.controlplane.api.model.ControlPlaneErrorCode
-import com.davils.kortex.controlplane.api.model.ControlPlaneRole
-import com.davils.kortex.controlplane.api.model.ControlPlaneRoleBinding
-import com.davils.kortex.controlplane.api.operation.ControlPlaneDeleteAccessPolicyResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneDeleteRoleBindingResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneDeleteRoleResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneGetAccessPolicyResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneGetRoleBindingResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneGetRoleResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneListAccessPoliciesResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneListRoleBindingsResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneListRolesResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlanePutAccessPolicyResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlanePutRoleBindingResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlanePutRoleResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneWatchAccessPoliciesResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneWatchRoleBindingsResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneWatchRolesResponse
-import com.davils.kortex.controlplane.api.server.ControlPlaneAccessService
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneAccessPolicy
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneAccessPolicyEvent
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneAccessPolicyList
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneError
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneErrorCode
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRole
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRoleBinding
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneDeleteAccessPolicyResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneDeleteRoleBindingResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneDeleteRoleResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneGetAccessPolicyResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneGetRoleBindingResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneGetRoleResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneListAccessPoliciesResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneListRoleBindingsResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneListRolesResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlanePutAccessPolicyResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlanePutRoleBindingResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlanePutRoleResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneWatchAccessPoliciesResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneWatchRoleBindingsResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneWatchRolesResponse
+import com.davils.kortex.network.api.controlplane.server.ControlPlaneAccessService
 import kotlinx.coroutines.flow.asFlow
 
 private val denied: ControlPlaneError = ControlPlaneError(ControlPlaneErrorCode.DENIED)

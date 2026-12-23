@@ -16,8 +16,6 @@
 
 package com.davils.kortex.controlplane.internal.rollout.fixture
 
-import com.davils.kortex.controlplane.api.model.ControlPlaneRollout
-import com.davils.kortex.controlplane.api.model.ControlPlaneRolloutAnalysis
 import com.davils.kortex.controlplane.internal.rollout.ALL
 import com.davils.kortex.controlplane.internal.rollout.Totals
 import com.davils.kortex.controlplane.internal.rollout.interval
@@ -25,6 +23,8 @@ import com.davils.kortex.controlplane.internal.rollout.isProgressing
 import com.davils.kortex.controlplane.internal.rollout.nextOf
 import com.davils.kortex.controlplane.internal.rollout.startOf
 import com.davils.kortex.controlplane.internal.rollout.verdictOf
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRollout
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutAnalysis
 
 internal data class Traffic(val requests: Long, val stableRate: Double, val canaryRate: Double)
 

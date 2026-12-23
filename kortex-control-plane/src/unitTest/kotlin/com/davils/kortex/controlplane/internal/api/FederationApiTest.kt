@@ -18,16 +18,6 @@ package com.davils.kortex.controlplane.internal.api
 
 import com.davils.kore.core.principal.principal
 import com.davils.kore.core.principal.withPrincipal
-import com.davils.kortex.controlplane.api.operation.ControlPlaneDeletePeeringResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneDeleteTrustBundleResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneGetPeeringResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneGetTrustBundleResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneListPeeringsResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneListTrustBundlesResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlanePutPeeringResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlanePutTrustBundleResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneWatchPeeringsResponse
-import com.davils.kortex.controlplane.api.operation.ControlPlaneWatchTrustBundlesResponse
 import com.davils.kortex.controlplane.fixture.OPERATOR
 import com.davils.kortex.controlplane.fixture.ORDERS_ID
 import com.davils.kortex.controlplane.fixture.TRUST_DOMAIN
@@ -37,6 +27,16 @@ import com.davils.kortex.controlplane.internal.federation.fixture.bundleOf
 import com.davils.kortex.controlplane.internal.federation.fixture.peeringOf
 import com.davils.kortex.controlplane.internal.federation.fixture.withFederatedParts
 import com.davils.kortex.fixture.pki.TestFederation
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneDeletePeeringResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneDeleteTrustBundleResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneGetPeeringResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneGetTrustBundleResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneListPeeringsResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneListTrustBundlesResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlanePutPeeringResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlanePutTrustBundleResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneWatchPeeringsResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneWatchTrustBundlesResponse
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf

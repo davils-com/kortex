@@ -17,8 +17,8 @@ package com.davils.kortex.controlplane
 
 import com.davils.konfetti.core.Event
 import com.davils.konfetti.core.TopicKey
-import com.davils.kortex.controlplane.api.model.ControlPlaneRolloutPhase
-import com.davils.kortex.controlplane.api.model.ControlPlaneStagingStatusPhase
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutPhase
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneStagingStatusPhase
 
 /**
  * What happens in the control plane, published by [ControlPlane] on [TOPIC] of the event bus of the service, on
