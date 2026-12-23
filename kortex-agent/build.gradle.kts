@@ -42,3 +42,9 @@ configurations.matching { configuration -> configuration.name in testConfigurati
     dependencies.add(project.dependencies.project(mapOf("path" to ":kortex-control-plane")))
     dependencies.add(project.dependencies.create(libs.ktor.server.test.host.get()))
 }
+
+val precedingSuites: List<String> = listOf("core", "network")
+
+tasks.matching { task -> task.name == "integrationTest" }.configureEach {
+    mustRunAfter(precedingSuites.map { suite -> ":kortex-$suite:integrationTest" })
+}

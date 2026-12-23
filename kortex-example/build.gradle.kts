@@ -69,3 +69,9 @@ configurations.matching { configuration -> configuration.name in testConfigurati
     dependencies.add(project.dependencies.project(mapOf("path" to ":kortex-testing")))
     dependencies.add(project.dependencies.create(libs.kotlinx.coroutines.test.get()))
 }
+
+val precedingSuites: List<String> = listOf("core", "network", "agent")
+
+tasks.matching { task -> task.name == "integrationTest" }.configureEach {
+    mustRunAfter(precedingSuites.map { suite -> ":kortex-$suite:integrationTest" })
+}

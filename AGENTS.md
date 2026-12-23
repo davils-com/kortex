@@ -203,8 +203,8 @@ the answers of other services. Kortex is built so that a mistake of a caller fai
   `BrokenEtcd` for failures, conflicts and outcomes that are unknown.
 - `src/integrationTest/kotlin` runs real listeners on loopback, real IPC sockets and, through `kortex-fixture`, etcd of
   three members under mutual TLS and roles, pinned by digest. A spec that needs Docker is guarded by it; the pipeline
-  always provides it. The suite of `kortex-control-plane` measures times and runs after the other integration suites,
-  so that they do not slow it down.
+  always provides it. The suites measure times and start whole clusters, so they run one after another: core, network,
+  agent, example and control plane.
 - A test lives in the package of the code it tests. A fixture lives in the `fixture` folder of the only subpackage
   that uses it, or in the shared `fixture` folder of the area; a `fixture` folder holds at least two files.
   `src/test` is rejected by the build.
