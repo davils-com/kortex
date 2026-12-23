@@ -42,7 +42,7 @@ private const val FIRST: String = "order-0001"
 private val bookers: List<String> = listOf("payment-1", LOST, "payment-3")
 
 private suspend fun Example.booked(key: String): String {
-    val exit = operator("book", key, CENTS)
+    val exit = answered { operator("book", key, CENTS) }
     exit.errors shouldBe ""
     return exit.output
 }
@@ -61,10 +61,12 @@ class MeshIntegrationTest : FunSpec({
                 example.areMet()
             }
 
-            test("book a payment once, however many instances take the same call at once") {
+            test("book a payment once, however many instances take the same call at once and again") {
                 val calls = bookers + bookers
                 val answers = coroutineScope {
-                    val booking = calls.map { name -> async { example.operatorTo(name, "book", FIRST, CENTS) } }
+                    val booking = calls.map { name ->
+                        async { example.answered { example.operatorTo(name, "book", FIRST, CENTS) } }
+                    }
                     booking.awaitAll()
                 }
                 val outputs = answers.map { exit -> exit.output }

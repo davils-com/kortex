@@ -27,6 +27,7 @@ kreate {
             suites {
                 named("integrationTest") {
                     enabled = true
+                    runOnCheck = true
                 }
             }
         }

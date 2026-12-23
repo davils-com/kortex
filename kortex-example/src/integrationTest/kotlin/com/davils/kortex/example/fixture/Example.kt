@@ -44,6 +44,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
+private const val UNAVAILABLE: String = "ServiceUnavailable"
 private val patience: Duration = 60.seconds
 private val pause: Duration = 500.milliseconds
 
@@ -73,6 +74,16 @@ internal class Example private constructor(
     suspend fun operatorTo(instance: String, vararg words: String): RoleExit =
         operated(directory = "$OPERATOR-$instance", words = words.toList())
 
+    suspend fun answered(call: suspend () -> RoleExit): RoleExit {
+        var exit = call()
+        eventually("an answer") {
+            val isRefused = UNAVAILABLE in exit.errors
+            if (isRefused) exit = call()
+            !isRefused
+        }
+        return exit
+    }
+
     suspend fun startUnwatched(name: String): RoleExit =
         run(arguments = listOf(AI) + optionsOf(shipped = "agent", name = name)) { }
 
@@ -95,18 +106,13 @@ internal class Example private constructor(
     }
 
     suspend fun eventuallyIs(service: String, condition: String, ready: Int, stale: Int? = null) {
+        val ending = stale?.let { count -> " stale=$count" }.orEmpty()
         eventually("$service $condition ready=$ready") {
             val listed = operator("fleets")
             val lines = listed.output.lines()
             lines.any { line ->
-                line.startsWith("$service $condition ") &&
-                    " ready=$ready " in line &&
-                    (
-                        stale == null ||
-                            line.endsWith(
-                                "stale=$stale",
-                            )
-                        )
+                val isWanted = line.startsWith("$service $condition ") && " ready=$ready " in line
+                isWanted && line.endsWith(ending)
             }
         }
     }
