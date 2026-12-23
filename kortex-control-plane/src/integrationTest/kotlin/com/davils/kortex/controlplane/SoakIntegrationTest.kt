@@ -37,6 +37,7 @@ import com.davils.kortex.network.api.controlplane.operation.ControlPlaneListEndp
 import com.davils.kortex.network.api.controlplane.operation.ControlPlanePutInstanceResult
 import com.davils.kortex.network.server.Server
 import com.davils.kortex.testing.withTestService
+import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.shouldBe
@@ -196,8 +197,11 @@ class SoakIntegrationTest : FunSpec({
                         val put = instances.putInstance(marker, instanceOf(name = marker, service = serviceOf(0)))
                         put.shouldBeInstanceOf<ControlPlanePutInstanceResult.Ok>()
                     }
+                    val written = started.elapsedNow()
                     withTimeout(patience) { everyone.await() }
-                    started.elapsedNow() shouldBeLessThan propagation
+                    withClue("The instance was written after $written") {
+                        started.elapsedNow() shouldBeLessThan propagation
+                    }
                     watching.forEach { job -> job.join() }
                 }
                 System.gc()
