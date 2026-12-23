@@ -22,4 +22,6 @@ RUN groupadd --gid 10001 kortex \
 COPY build/install/kortex-example /opt/kortex
 
 USER 10001:10001
+HEALTHCHECK --interval=10s --timeout=3s --start-period=60s --start-interval=1s \
+    CMD ["/bin/bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9443"]
 ENTRYPOINT ["/opt/kortex/bin/kortex-example"]

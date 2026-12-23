@@ -80,6 +80,7 @@ x-agent: &agent
 
 x-operator: &operator
   <<: *role
+  healthcheck: { disable: true }
   networks: [state, mesh]
   volumes:
     - ./config/operator:/etc/kortex:ro
@@ -88,6 +89,7 @@ x-operator: &operator
 services:
   prepare:
     <<: *role
+    healthcheck: { disable: true }
     command: ["operator", "prepare", "--config", "/etc/kortex"]
     network_mode: none
     volumes:
@@ -149,9 +151,9 @@ services:
     command: ["operator", "apply", "--config", "/etc/kortex", "--secrets", "/run/kortex", "--profile", "production"]
     restart: on-failure:20
     depends_on:
-      control-plane-1: { condition: service_started }
-      control-plane-2: { condition: service_started }
-      control-plane-3: { condition: service_started }
+      control-plane-1: { condition: service_healthy }
+      control-plane-2: { condition: service_healthy }
+      control-plane-3: { condition: service_healthy }
 
   tokens:
     <<: *operator
@@ -162,9 +164,9 @@ services:
       - { type: volume, source: material, target: /run/kortex, read_only: true, volume: { subpath: operator } }
       - material:/var/lib/kortex/material
     depends_on:
-      control-plane-1: { condition: service_started }
-      control-plane-2: { condition: service_started }
-      control-plane-3: { condition: service_started }
+      control-plane-1: { condition: service_healthy }
+      control-plane-2: { condition: service_healthy }
+      control-plane-3: { condition: service_healthy }
 
   ai-1:
     <<: *agent

@@ -119,7 +119,7 @@ components:
           maximum: 1000000000000
         currency:
           type: string
-          description: The currency by its code of ISO 4217.
+          description: The currency by its code of three capital letters, such as EUR.
           pattern: '^[A-Z]{3}$'
         debtor:
           type: string
