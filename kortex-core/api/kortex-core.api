@@ -597,7 +597,7 @@ public final class com/davils/kortex/core/launch/LaunchBuilder : com/davils/kore
 	public final fun getName ()Ljava/lang/String;
 	protected fun getSubject ()Ljava/lang/String;
 	public final fun getVersion ()Lcom/davils/kore/core/version/SemanticVersion;
-	public final fun kortex (Lkotlin/jvm/functions/Function2;)V
+	public final fun kortex (Lkotlin/jvm/functions/Function3;)V
 	public final fun secrets (Lcom/davils/konfig/core/secret/SecretResolver;)V
 	public final fun sections ([Lcom/davils/kortex/core/configuration/Section;)V
 	public final fun setCrypto (Lcom/davils/krypt/primitive/Crypto;)V

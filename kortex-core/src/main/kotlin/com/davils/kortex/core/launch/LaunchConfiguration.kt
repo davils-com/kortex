@@ -53,7 +53,7 @@ public class LaunchConfiguration internal constructor(
     public val crypto: Crypto,
     sections: List<Section<*, *>>,
     resolvers: List<SecretResolver>,
-    private val assembly: (ServiceBuilder.(Settings) -> Unit)?,
+    private val assembly: (suspend ServiceBuilder.(Settings) -> Unit)?,
 ) : Validatable {
     /**
      * The version of the application.
@@ -77,7 +77,7 @@ public class LaunchConfiguration internal constructor(
      */
     public val resolvers: List<SecretResolver> = resolvers.immutableList()
 
-    internal val service: ServiceBuilder.(Settings) -> Unit = assembly ?: {}
+    internal val service: suspend ServiceBuilder.(Settings) -> Unit = assembly ?: {}
 
     /**
      * Requires a kebab name, a version, sections and schemes of their own and a service.

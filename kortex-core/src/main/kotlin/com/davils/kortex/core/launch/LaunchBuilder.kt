@@ -36,7 +36,7 @@ import com.davils.krypt.primitive.Crypto
 public class LaunchBuilder internal constructor() : ValidatingBuilder<LaunchConfiguration>() {
     private val sections: MutableList<Section<*, *>> = mutableListOf()
     private val resolvers: MutableList<SecretResolver> = mutableListOf()
-    private var assembly: (ServiceBuilder.(Settings) -> Unit)? = null
+    private var assembly: (suspend ServiceBuilder.(Settings) -> Unit)? = null
 
     override val subject: String get() = "application"
 
@@ -103,10 +103,14 @@ public class LaunchBuilder internal constructor() : ValidatingBuilder<LaunchConf
      * [block] runs once, after every section was read, validated and prepared. The identity of the service is the
      * [name] and the [version] of the application, so [block] declares none.
      *
+     * [block] may suspend, such as to enroll with the authority of a mesh before it describes the addons that need the
+     * certificate; it never runs for `--check` or any other option that only shows something. What it throws ends the
+     * application with [LaunchExit.CONFIGURATION] before anything started.
+     *
      * @param block describes the service.
      * @since 1.0.0
      */
-    public fun kortex(block: ServiceBuilder.(Settings) -> Unit) {
+    public fun kortex(block: suspend ServiceBuilder.(Settings) -> Unit) {
         checkOpen()
         assembly = block
     }

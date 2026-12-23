@@ -82,6 +82,15 @@ public fun kortex(
 ): Service {
     val builder = ServiceBuilder()
     builder.configure()
+    return serviceOf(builder = builder, scope = scope, dispatcher = dispatcher, instances = instances)
+}
+
+internal fun serviceOf(
+    builder: ServiceBuilder,
+    scope: CoroutineScope,
+    dispatcher: CoroutineDispatcher,
+    instances: UuidGenerator<UuidV7> = UuidV7Generator,
+): Service {
     val composition = Composition(plan = builder.plan, parent = scope, dispatcher = dispatcher)
     try {
         composition.compose(instances)

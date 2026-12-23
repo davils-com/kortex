@@ -378,6 +378,34 @@ class LaunchTest : FunSpec({
             exit.errors shouldContain "IllegalStateException"
         }
 
+        test("may wait for something outside before it is described") {
+            val greeted = CompletableDeferred<Greeted>()
+            val exit = coroutineScope {
+                val enrolled = async { "from-outside" }
+                val running = async {
+                    launch(
+                        arguments = emptyList(),
+                        scope = this,
+                        dispatcher = testDispatcher(),
+                        ground = MemoryGround(),
+                    ) {
+                        name = NAME
+                        version = SemanticVersion.parse(VERSION)
+                        sections(GreeterSection)
+                        kortex { settings ->
+                            val greeting = enrolled.await()
+                            kaddon { install(greeter(greeted), settings[GreeterSection]) { this.greeting = greeting } }
+                        }
+                    }
+                }
+                val found = greeted.await()
+                found.settings.greeting shouldBe "from-outside"
+                found.shutdown.initiate()
+                running.await()
+            }
+            exit.code shouldBe LaunchExit.SUCCESS
+        }
+
         test("ends with the code of a software failure when it fails to start") {
             val failing = createAddon(id = "com.acme.failing") { start { error("broken") } }
             val exit = MemoryGround().ran { _ -> install(failing) }

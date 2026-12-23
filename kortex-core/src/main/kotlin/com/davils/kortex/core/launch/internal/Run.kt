@@ -16,29 +16,32 @@
 
 package com.davils.kortex.core.launch.internal
 
-import com.davils.kore.core.failure.isolated
+import com.davils.kore.core.failure.attempted
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kortex.core.Service
-import com.davils.kortex.core.kortex
+import com.davils.kortex.core.ServiceBuilder
 import com.davils.kortex.core.launch.LaunchExit
 import com.davils.kortex.core.launch.Settings
+import com.davils.kortex.core.serviceOf
 
 internal class Run(private val launch: Launched) {
     private val configuration = launch.configuration
 
     suspend fun started(settings: Settings): LaunchExit {
-        val described = isolated { described(settings) }
+        val described = attempted { described(settings) }
         val failure = described.exceptionOrNull()
         if (failure != null) return exit(LaunchExit.CONFIGURATION, errors = refusalOf(failure) + LINE)
         return ran(described.getOrThrow())
     }
 
-    private fun described(settings: Settings): Service = kortex(scope = launch.scope, dispatcher = launch.dispatcher) {
-        identity {
+    private suspend fun described(settings: Settings): Service {
+        val builder = ServiceBuilder()
+        builder.identity {
             name = configuration.name
             version = configuration.version
         }
-        configuration.service(this, settings)
+        configuration.service(builder, settings)
+        return serviceOf(builder = builder, scope = launch.scope, dispatcher = launch.dispatcher)
     }
 
     private suspend fun ran(service: Service): LaunchExit = when (val run = service.run()) {
