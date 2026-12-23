@@ -1,0 +1,253 @@
+#
+# Copyright 2026 Davils
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+name: kortex-example
+
+x-confined: &confined
+  user: "10001:10001"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 512
+
+x-role: &role
+  <<: *confined
+  image: kortex-example:local
+  build:
+    context: ..
+  environment: &environment
+    JAVA_OPTS: -XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError
+  tmpfs: ["/tmp:rw,exec,nosuid,nodev,size=64m,uid=10001,gid=10001,mode=0700"]
+  mem_limit: 512m
+
+x-etcd: &etcd
+  <<: *confined
+  image: gcr.io/etcd-development/etcd:v3.6.17@sha256:f84fa13db51b1458a5a51d7eb3fa303c179dd28f5d337935418a5bae4a305e5f
+  restart: unless-stopped
+  mem_limit: 512m
+  networks: [state]
+  depends_on:
+    prepare: { condition: service_completed_successfully }
+
+x-etcd-environment: &etcd-environment
+  ETCD_DATA_DIR: /var/lib/etcd
+  ETCD_LISTEN_CLIENT_URLS: https://0.0.0.0:2379
+  ETCD_LISTEN_PEER_URLS: https://0.0.0.0:2380
+  ETCD_INITIAL_CLUSTER: etcd-1=https://etcd-1:2380,etcd-2=https://etcd-2:2380,etcd-3=https://etcd-3:2380
+  ETCD_INITIAL_CLUSTER_STATE: new
+  ETCD_INITIAL_CLUSTER_TOKEN: kortex-example
+  ETCD_CERT_FILE: /etc/etcd/member.pem
+  ETCD_KEY_FILE: /etc/etcd/member-key.pem
+  ETCD_TRUSTED_CA_FILE: /etc/etcd/etcd-ca.pem
+  ETCD_CLIENT_CERT_AUTH: "true"
+  ETCD_PEER_CERT_FILE: /etc/etcd/member.pem
+  ETCD_PEER_KEY_FILE: /etc/etcd/member-key.pem
+  ETCD_PEER_TRUSTED_CA_FILE: /etc/etcd/etcd-ca.pem
+  ETCD_PEER_CLIENT_CERT_AUTH: "true"
+  ETCD_TLS_MIN_VERSION: TLS1.3
+
+x-control-plane: &control-plane
+  <<: *role
+  command: ["control-plane", "--config", "/etc/kortex", "--secrets", "/run/kortex", "--profile", "production"]
+  restart: unless-stopped
+  stop_grace_period: 40s
+  networks: [state, mesh]
+  volumes:
+    - ./config/control-plane:/etc/kortex:ro
+    - { type: volume, source: material, target: /run/kortex, read_only: true, volume: { subpath: control-plane } }
+  depends_on:
+    guard: { condition: service_completed_successfully }
+
+x-agent: &agent
+  <<: *role
+  restart: on-failure
+  stop_grace_period: 40s
+  networks: [mesh]
+  depends_on:
+    tokens: { condition: service_started }
+
+x-operator: &operator
+  <<: *role
+  networks: [state, mesh]
+  volumes:
+    - ./config/operator:/etc/kortex:ro
+    - { type: volume, source: material, target: /run/kortex, read_only: true, volume: { subpath: operator } }
+
+services:
+  prepare:
+    <<: *role
+    command: ["operator", "prepare", "--config", "/etc/kortex"]
+    network_mode: none
+    volumes:
+      - ./config/operator:/etc/kortex:ro
+      - material:/var/lib/kortex/material
+      - data:/var/lib/kortex/data
+
+  etcd-1:
+    <<: *etcd
+    environment:
+      <<: *etcd-environment
+      ETCD_NAME: etcd-1
+      ETCD_ADVERTISE_CLIENT_URLS: https://etcd-1:2379
+      ETCD_INITIAL_ADVERTISE_PEER_URLS: https://etcd-1:2380
+    volumes:
+      - { type: volume, source: material, target: /etc/etcd, read_only: true, volume: { subpath: etcd-1 } }
+      - { type: volume, source: data, target: /var/lib/etcd, volume: { subpath: etcd-1 } }
+
+  etcd-2:
+    <<: *etcd
+    environment:
+      <<: *etcd-environment
+      ETCD_NAME: etcd-2
+      ETCD_ADVERTISE_CLIENT_URLS: https://etcd-2:2379
+      ETCD_INITIAL_ADVERTISE_PEER_URLS: https://etcd-2:2380
+    volumes:
+      - { type: volume, source: material, target: /etc/etcd, read_only: true, volume: { subpath: etcd-2 } }
+      - { type: volume, source: data, target: /var/lib/etcd, volume: { subpath: etcd-2 } }
+
+  etcd-3:
+    <<: *etcd
+    environment:
+      <<: *etcd-environment
+      ETCD_NAME: etcd-3
+      ETCD_ADVERTISE_CLIENT_URLS: https://etcd-3:2379
+      ETCD_INITIAL_ADVERTISE_PEER_URLS: https://etcd-3:2380
+    volumes:
+      - { type: volume, source: material, target: /etc/etcd, read_only: true, volume: { subpath: etcd-3 } }
+      - { type: volume, source: data, target: /var/lib/etcd, volume: { subpath: etcd-3 } }
+
+  guard:
+    <<: *operator
+    command: ["operator", "guard", "--config", "/etc/kortex", "--secrets", "/run/kortex", "--profile", "production"]
+    restart: on-failure:20
+    depends_on:
+      etcd-1: { condition: service_started }
+      etcd-2: { condition: service_started }
+      etcd-3: { condition: service_started }
+
+  control-plane-1:
+    <<: *control-plane
+  control-plane-2:
+    <<: *control-plane
+  control-plane-3:
+    <<: *control-plane
+
+  apply:
+    <<: *operator
+    command: ["operator", "apply", "--config", "/etc/kortex", "--secrets", "/run/kortex", "--profile", "production"]
+    restart: on-failure:20
+    depends_on:
+      control-plane-1: { condition: service_started }
+      control-plane-2: { condition: service_started }
+      control-plane-3: { condition: service_started }
+
+  tokens:
+    <<: *operator
+    command: ["operator", "tokens", "--config", "/etc/kortex", "--secrets", "/run/kortex", "--profile", "production"]
+    restart: unless-stopped
+    volumes:
+      - ./config/operator:/etc/kortex:ro
+      - { type: volume, source: material, target: /run/kortex, read_only: true, volume: { subpath: operator } }
+      - material:/var/lib/kortex/material
+    depends_on:
+      control-plane-1: { condition: service_started }
+      control-plane-2: { condition: service_started }
+      control-plane-3: { condition: service_started }
+
+  ai-1:
+    <<: *agent
+    command: ["ai", "--config", "/etc/kortex", "--secrets", "/run/kortex", "--profile", "production"]
+    environment:
+      <<: *environment
+      KORTEX_AGENT_HOST: ai-1
+    volumes:
+      - ./config/agent:/etc/kortex:ro
+      - { type: volume, source: material, target: /run/kortex, read_only: true, volume: { subpath: ai-1 } }
+
+  ai-2:
+    <<: *agent
+    command: ["ai", "--config", "/etc/kortex", "--secrets", "/run/kortex", "--profile", "production"]
+    environment:
+      <<: *environment
+      KORTEX_AGENT_HOST: ai-2
+    volumes:
+      - ./config/agent:/etc/kortex:ro
+      - { type: volume, source: material, target: /run/kortex, read_only: true, volume: { subpath: ai-2 } }
+
+  ai-3:
+    <<: *agent
+    command: ["ai", "--config", "/etc/kortex", "--secrets", "/run/kortex", "--profile", "production"]
+    environment:
+      <<: *environment
+      KORTEX_AGENT_HOST: ai-3
+    volumes:
+      - ./config/agent:/etc/kortex:ro
+      - { type: volume, source: material, target: /run/kortex, read_only: true, volume: { subpath: ai-3 } }
+
+  ai-4:
+    <<: *agent
+    profiles: [surplus]
+    command: ["ai", "--config", "/etc/kortex", "--secrets", "/run/kortex", "--profile", "production"]
+    environment:
+      <<: *environment
+      KORTEX_AGENT_HOST: ai-4
+    volumes:
+      - ./config/agent:/etc/kortex:ro
+      - { type: volume, source: material, target: /run/kortex, read_only: true, volume: { subpath: ai-4 } }
+
+  payment-1:
+    <<: *agent
+    command: ["payment", "--config", "/etc/kortex", "--secrets", "/run/kortex", "--profile", "production"]
+    environment:
+      <<: *environment
+      KORTEX_AGENT_HOST: payment-1
+    volumes:
+      - ./config/agent:/etc/kortex:ro
+      - { type: volume, source: material, target: /run/kortex, read_only: true, volume: { subpath: payment-1 } }
+
+  payment-2:
+    <<: *agent
+    command: ["payment", "--config", "/etc/kortex", "--secrets", "/run/kortex", "--profile", "production"]
+    environment:
+      <<: *environment
+      KORTEX_AGENT_HOST: payment-2
+    volumes:
+      - ./config/agent:/etc/kortex:ro
+      - { type: volume, source: material, target: /run/kortex, read_only: true, volume: { subpath: payment-2 } }
+
+  payment-3:
+    <<: *agent
+    command: ["payment", "--config", "/etc/kortex", "--secrets", "/run/kortex", "--profile", "production"]
+    environment:
+      <<: *environment
+      KORTEX_AGENT_HOST: payment-3
+    volumes:
+      - ./config/agent:/etc/kortex:ro
+      - { type: volume, source: material, target: /run/kortex, read_only: true, volume: { subpath: payment-3 } }
+
+  operator:
+    <<: *operator
+    profiles: [tools]
+    entrypoint: ["/bin/sh", "-c", 'exec /opt/kortex/bin/kortex-example operator "$$@" --config /etc/kortex --secrets /run/kortex --profile production', "operator"]
+
+networks:
+  state:
+    internal: true
+  mesh:
+    internal: true
+
+volumes:
+  material:
+  data:

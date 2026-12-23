@@ -85,8 +85,9 @@ knot-shutdown = { module = "com.davils:knot-shutdown", version.ref = "knot" }
 knot-failure = { module = "com.davils:knot-failure", version.ref = "knot" }
 knot-testing = { module = "com.davils:knot-testing", version.ref = "knot" }
 
-# katalog: the file system, whose local disk only kortex-application reaches
+# katalog: the file system, whose local disk only the launch of kortex-core and the example reach
 katalog-core = { module = "com.davils:katalog-core", version.ref = "katalog" }
+katalog-files = { module = "com.davils:katalog-files", version.ref = "katalog" }
 katalog-local = { module = "com.davils:katalog-local", version.ref = "katalog" }
 
 # konfig: the configuration of services

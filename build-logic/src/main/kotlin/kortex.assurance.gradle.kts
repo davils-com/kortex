@@ -25,7 +25,8 @@ plugins {
 }
 
 val isRoot: Boolean = path == ":"
-val hasEtcd: Boolean = name in setOf("kortex-control-plane", "kortex-fixture", "kortex-benchmark")
+val etcdProjects: Set<String> = setOf("kortex-control-plane", "kortex-fixture", "kortex-benchmark", "kortex-example")
+val hasEtcd: Boolean = name in etcdProjects
 
 kreate {
     assurance {

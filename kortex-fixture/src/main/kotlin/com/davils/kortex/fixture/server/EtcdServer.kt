@@ -31,24 +31,14 @@ import com.davils.kvant.testing.TestPki
 import com.davils.kvant.testing.testPki
 import kotlinx.coroutines.coroutineScope
 import kotlinx.io.bytestring.encodeToByteString
-import org.testcontainers.DockerClientFactory
-import org.testcontainers.containers.GenericContainer
-import org.testcontainers.containers.Network
-import org.testcontainers.containers.wait.strategy.Wait
-import org.testcontainers.images.builder.Transferable
-import org.testcontainers.lifecycle.Startables
-import org.testcontainers.utility.DockerImageName
-import java.time.Duration
 
 public class EtcdServer private constructor(
-    private val network: Network,
-    private val containers: List<GenericContainer<*>>,
+    private val members: EtcdMembers,
     private val pki: TestPki,
 ) : AutoCloseable {
-    public val endpoints: List<String>
-        get() = containers.map { container -> "https://localhost:${container.getMappedPort(CLIENT_PORT)}" }
+    public val endpoints: List<String> get() = members.endpoints
 
-    public val size: Int get() = containers.size
+    public val size: Int get() = members.size
 
     public suspend fun tls(user: String = USER): TlsContext {
         val identity = pki.client(user)
@@ -77,23 +67,19 @@ public class EtcdServer private constructor(
     }
 
     public fun pause(member: Int) {
-        val command = docker().pauseContainerCmd(containers[member].containerId)
-        command.exec()
+        members.pause(member)
     }
 
     public fun kill(member: Int) {
-        val command = docker().killContainerCmd(containers[member].containerId)
-        command.exec()
+        members.kill(member)
     }
 
     public fun unpause(member: Int) {
-        val command = docker().unpauseContainerCmd(containers[member].containerId)
-        command.exec()
+        members.unpause(member)
     }
 
     override fun close() {
-        containers.forEach(GenericContainer<*>::stop)
-        network.close()
+        members.close()
     }
 
     private suspend fun secure() {
@@ -126,72 +112,19 @@ public class EtcdServer private constructor(
         public const val PREFIX: String = "/kortex/"
         private const val ROOT: String = "root"
         private const val H2: String = "h2"
-        private const val CLIENT_PORT: Int = 2379
-        private const val PEER_PORT: Int = 2380
-        private const val CERTS: String = "/etc/etcd"
-        private const val READY: String = ".*ready to serve client requests.*"
-        private const val IMAGE: String =
-            "gcr.io/etcd-development/etcd:v3.6.17@sha256:f84fa13db51b1458a5a51d7eb3fa303c179dd28f5d337935418a5bae4a305e5f"
-        private val startup: Duration = Duration.ofMinutes(2)
 
         public suspend fun start(members: Int = 3): EtcdServer {
             val pki = testPki()
             val identity = pki.server("localhost", "127.0.0.1")
             val certificates = Certificates(pki.crypto)
-            val files = mapOf(
-                "server.crt" to certificates.encodePem(identity.certificate),
-                "server.key" to pki.crypto.keys.encodePem(identity.privateKey),
-                "ca.crt" to certificates.encodePem(identity.chain.last()),
+            val files = EtcdFiles(
+                certificate = certificates.encodePem(identity.certificate),
+                key = pki.crypto.keys.encodePem(identity.privateKey),
+                authority = certificates.encodePem(identity.chain.last()),
             )
-            val network = Network.newNetwork()
-            val names = List(members) { index -> "etcd-$index" }
-            val initial = names.joinToString(separator = ",") { name -> "$name=http://$name:$PEER_PORT" }
-            val containers = names.map { name ->
-                containerOf(
-                    name = name,
-                    initial = initial,
-                    network = network,
-                    files = files,
-                )
-            }
-            Startables.deepStart(containers).join()
-            val server = EtcdServer(network = network, containers = containers, pki = pki)
+            val server = EtcdServer(members = EtcdMembers.start(List(members) { files }), pki = pki)
             server.secure()
             return server
         }
-
-        private fun containerOf(
-            name: String,
-            initial: String,
-            network: Network,
-            files: Map<String, String>,
-        ): GenericContainer<*> {
-            val container = GenericContainer(DockerImageName.parse(IMAGE))
-            container.withNetwork(network)
-            container.withNetworkAliases(name)
-            container.withExposedPorts(CLIENT_PORT)
-            container.waitingFor(Wait.forLogMessage(READY, 1).withStartupTimeout(startup))
-            files.forEach { (file, content) -> container.withCopyToContainer(Transferable.of(content), "$CERTS/$file") }
-            container.withCommand(
-                listOf(
-                    "/usr/local/bin/etcd",
-                    "--name=$name",
-                    "--data-dir=/var/lib/etcd",
-                    "--listen-client-urls=https://0.0.0.0:$CLIENT_PORT",
-                    "--advertise-client-urls=https://localhost:$CLIENT_PORT",
-                    "--listen-peer-urls=http://0.0.0.0:$PEER_PORT",
-                    "--initial-advertise-peer-urls=http://$name:$PEER_PORT",
-                    "--initial-cluster=$initial",
-                    "--initial-cluster-state=new",
-                    "--cert-file=$CERTS/server.crt",
-                    "--key-file=$CERTS/server.key",
-                    "--trusted-ca-file=$CERTS/ca.crt",
-                    "--client-cert-auth",
-                ).joinToString(separator = " "),
-            )
-            return container
-        }
-
-        private fun docker() = DockerClientFactory.instance().client()
     }
 }

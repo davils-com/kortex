@@ -1,0 +1,169 @@
+#
+# Copyright 2026 Davils
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+openapi: 3.2.0
+info:
+  title: Example Payment API
+  version: 1.0.0
+  summary: What the agents of the topic payment do for the other services of the mesh.
+  description: >-
+    The agents book payments. The key of a payment is chosen by the caller and makes the call idempotent: however often
+    and at however many instances it arrives, the payment is booked at most once. An instance that cannot tell whether
+    a payment was booked says so and never books it again.
+  license:
+    name: Apache License 2.0
+    identifier: Apache-2.0
+tags:
+  - name: payments
+    summary: Payments
+    description: The payments and their bookings.
+paths:
+  /payments/{key}:
+    parameters:
+      - $ref: '#/components/parameters/Key'
+    put:
+      operationId: book
+      x-kapi-criticality: critical-plus
+      tags: [payments]
+      summary: Books a payment once.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Order'
+      responses:
+        '200':
+          description: The booking, the same for every call with this key and order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '409':
+          description: >-
+            The key belongs to another order, or an earlier attempt ended without an answer and an operator has to look
+            at it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: The payment was assessed as too risky.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    get:
+      operationId: find
+      x-kapi-criticality: critical
+      tags: [payments]
+      summary: Returns the booking of a payment.
+      responses:
+        '200':
+          description: The booking.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '404':
+          description: No payment was booked under this key.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+components:
+  parameters:
+    Key:
+      name: key
+      in: path
+      required: true
+      description: The key the caller chose for the payment.
+      schema:
+        type: string
+        pattern: '^[a-z0-9][a-z0-9-]{6,61}[a-z0-9]$'
+  responses:
+    Unavailable:
+      description: Nothing was booked, because the assessment or the coordination cannot be reached.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Order:
+      type: object
+      description: A payment to book.
+      additionalProperties: false
+      required: [amount, currency, debtor, creditor]
+      properties:
+        amount:
+          type: integer
+          format: int64
+          description: The amount in the smallest unit of the currency.
+          minimum: 1
+          maximum: 1000000000000
+        currency:
+          type: string
+          description: The currency by its code of ISO 4217.
+          pattern: '^[A-Z]{3}$'
+        debtor:
+          type: string
+          description: The account that pays.
+          pattern: '^[A-Z0-9]{8,34}$'
+        creditor:
+          type: string
+          description: The account that is paid.
+          pattern: '^[A-Z0-9]{8,34}$'
+    Booking:
+      type: object
+      description: A payment that was booked.
+      additionalProperties: false
+      required: [key, order, entry, bookedAt]
+      properties:
+        key:
+          type: string
+          description: The key of the payment.
+          minLength: 1
+          maxLength: 63
+        order:
+          $ref: '#/components/schemas/Order'
+        entry:
+          type: string
+          description: The entry of the ledger.
+          minLength: 1
+          maxLength: 64
+        bookedAt:
+          type: string
+          format: date-time
+          description: When the ledger booked it.
+    Error:
+      type: object
+      description: Why a payment was not booked.
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: A stable code.
+          minLength: 1
+          maxLength: 64
+        message:
+          type: string
+          description: What went wrong, without anything the caller sent.
+          minLength: 1
+          maxLength: 256

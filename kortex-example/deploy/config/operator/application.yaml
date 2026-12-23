@@ -1,0 +1,47 @@
+#
+# Copyright 2026 Davils
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+operator:
+  material: /var/lib/kortex/material
+  data: /var/lib/kortex/data
+  members: [etcd-1, etcd-2, etcd-3]
+  fleets:
+    ai:
+      replicas: 3
+      minReady: 2
+      instances: [ai-1, ai-2, ai-3, ai-4]
+      callers: [payment, operator]
+    payment:
+      replicas: 3
+      minReady: 2
+      instances: [payment-1, payment-2, payment-3]
+      callers: [operator]
+etcd:
+  endpoints: ["https://etcd-1:2379", "https://etcd-2:2379", "https://etcd-3:2379"]
+  tls:
+    identity: { certificates: etcd.pem, key: etcd-key.pem }
+    anchors: [etcd-ca.pem]
+authority:
+  trustDomain: example.internal
+  certificate: ca.pem
+  validity: 1h
+clients:
+  targets:
+    control-plane:
+      hosts: [control-plane-1, control-plane-2, control-plane-3]
+    ai:
+      hosts: [ai-1, ai-2, ai-3]
+    payment:
+      hosts: [payment-1, payment-2, payment-3]

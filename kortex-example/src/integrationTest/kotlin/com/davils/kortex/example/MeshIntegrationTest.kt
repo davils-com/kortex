@@ -1,0 +1,134 @@
+/*
+ * Copyright 2026 Davils
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.davils.kortex.example
+
+import com.davils.kortex.core.launch.LaunchExit
+import com.davils.kortex.example.fixture.Example
+import com.davils.kortex.example.fixture.Example.Companion.controlPlanes
+import com.davils.kortex.example.fixture.Example.Companion.withExample
+import com.davils.kortex.example.payment.api.client.PaymentPaymentsClient
+import com.davils.kortex.example.payment.api.operation.PaymentFindResult
+import com.davils.kortex.fixture.server.Docker
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+
+private const val SPEC_TIMEOUT: Long = 600_000L
+private const val FORBIDDEN: Int = 403
+private const val CENTS: String = "12000"
+private const val MET: String = "met"
+private const val LOST: String = "payment-2"
+private const val FIRST: String = "order-0001"
+private val bookers: List<String> = listOf("payment-1", LOST, "payment-3")
+
+private suspend fun Example.booked(key: String): String {
+    val exit = operator("book", key, CENTS)
+    exit.errors shouldBe ""
+    return exit.output
+}
+
+private suspend fun Example.areMet() {
+    eventuallyIs(service = AI, condition = MET, ready = 3)
+    eventuallyIs(service = PAYMENT, condition = MET, ready = 3)
+}
+
+class MeshIntegrationTest : FunSpec({
+    timeout = SPEC_TIMEOUT
+
+    context("three control planes, three agents that assess and three that book").config(Docker.isAvailable) {
+        withExample { example ->
+            test("meet the fleets the operator described") {
+                example.areMet()
+            }
+
+            test("book a payment once, however many instances take the same call at once") {
+                val calls = bookers + bookers
+                val answers = coroutineScope {
+                    val booking = calls.map { name -> async { example.operatorTo(name, "book", FIRST, CENTS) } }
+                    booking.awaitAll()
+                }
+                val outputs = answers.map { exit -> exit.output }
+                outputs.toSet() shouldHaveSize 1
+                outputs.first() shouldContain "$FIRST booked as"
+            }
+
+            test("refuse another payment under the same key and one that is too risky, and answer a question") {
+                example.operator("book", FIRST, "13000").errors shouldContain "Conflict"
+                example.operator("book", "order-0002", "990000").errors shouldContain "UnprocessableContent"
+                example.operator("ask", "how", "are", "you").output shouldContain "3 words"
+            }
+
+            test("deny a call that no policy allows") {
+                val answered = CompletableDeferred<PaymentFindResult>()
+                example.asService(AI) { mesh ->
+                    val payments = PaymentPaymentsClient(mesh.api(PAYMENT))
+                    answered.complete(payments.find(FIRST))
+                }
+                answered.await().shouldBeInstanceOf<PaymentFindResult.Unexpected>().status shouldBe FORBIDDEN
+            }
+
+            test("refuse an agent whose join token was used before") {
+                example.startUnwatched("ai-1").code shouldBe LaunchExit.CONFIGURATION
+            }
+
+            test("take a fourth agent, report it as surplus and let it go in an orderly way") {
+                val surplus = example.start("ai-4")
+                example.eventuallyIs(service = AI, condition = "surplus", ready = 4)
+                example.operator("drain", example.addressOf("ai-4")).errors shouldBe ""
+                surplus.ended() shouldBe LaunchExit.SUCCESS
+                example.eventuallyIs(service = AI, condition = MET, ready = 3, stale = 0)
+            }
+
+            test("go on without an agent that died, and keep the rest from being drained") {
+                example.nodeOf(LOST).kill()
+                example.booked("order-0003")
+                example.eventuallyIs(service = PAYMENT, condition = "degraded", ready = 2)
+                example.operator("drain", example.addressOf("payment-1")).errors shouldContain "keeps running"
+                example.handOutTokens()
+                example.start(LOST)
+                example.eventuallyIs(service = PAYMENT, condition = MET, ready = 3)
+            }
+
+            test("go on without a member of etcd and without each control plane in turn") {
+                example.etcd.kill(0)
+                controlPlanes.forEach { name ->
+                    example.nodeOf(name).kill()
+                    listOf("a", "b", "c").forEach { suffix -> example.booked("order-$name-$suffix") }
+                    example.start(name)
+                    example.areMet()
+                }
+            }
+
+            test("answer without any control plane, but book nothing until one is back") {
+                val booked = example.booked(FIRST)
+                controlPlanes.forEach { name -> example.nodeOf(name).kill() }
+                example.operator("ask", "who", "are", "you").output shouldContain "3 words"
+                example.operator("book", "order-0004", CENTS).errors shouldContain "ServiceUnavailable"
+                controlPlanes.forEach { name -> example.start(name) }
+                example.areMet()
+                example.booked(FIRST) shouldBe booked
+                example.booked("order-0004")
+            }
+        }
+    }
+})

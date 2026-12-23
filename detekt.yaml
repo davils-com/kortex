@@ -166,8 +166,11 @@ style:
   MaxLineLength:
     maxLineLength: 120
     excludeCommentStatements: false
+  # The example is an application: its entry point is the one place that prints and ends the process.
   ForbiddenMethodCall:
     active: true
+    excludes:
+      - '**/kortex/example/Main.kt'
     methods:
       - value: 'kotlin.io.print'
         reason: 'A library never writes to the standard streams. Return the result and let the caller decide where it goes.'

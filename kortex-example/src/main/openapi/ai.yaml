@@ -1,0 +1,177 @@
+#
+# Copyright 2026 Davils
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+openapi: 3.2.0
+info:
+  title: Example AI API
+  version: 1.0.0
+  summary: What the agents of the topic AI do for the other services of the mesh.
+  description: >-
+    The agents assess the risk of a payment and answer questions. They are served on the mesh only and to the services
+    an access policy allows. An assessment is a pure function of its request, so a caller may repeat it.
+  license:
+    name: Apache License 2.0
+    identifier: Apache-2.0
+tags:
+  - name: assessments
+    summary: Assessments
+    description: The risk of a payment.
+  - name: answers
+    summary: Answers
+    description: Answers to questions, as they are written.
+paths:
+  /ai/assessments:
+    post:
+      operationId: assess
+      x-kapi-criticality: critical
+      x-kapi-idempotent: true
+      tags: [assessments]
+      summary: Assesses the risk of a payment before it is booked.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssessmentRequest'
+      responses:
+        '200':
+          description: The verdict.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assessment'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /ai/answers:
+    post:
+      operationId: answer
+      x-kapi-criticality: sheddable-plus
+      tags: [answers]
+      summary: Answers a question piece by piece, as the model writes it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Question'
+      responses:
+        '200':
+          description: The pieces of the answer in their order.
+          content:
+            text/event-stream:
+              itemSchema:
+                $ref: '#/components/schemas/Piece'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+components:
+  responses:
+    Unavailable:
+      description: The model cannot answer now; a later attempt may succeed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    AssessmentRequest:
+      type: object
+      description: A payment to assess.
+      additionalProperties: false
+      required: [amount, currency, debtor, creditor]
+      properties:
+        amount:
+          type: integer
+          format: int64
+          description: The amount in the smallest unit of the currency.
+          minimum: 1
+          maximum: 1000000000000
+        currency:
+          type: string
+          description: The currency by its code of ISO 4217.
+          pattern: '^[A-Z]{3}$'
+        debtor:
+          type: string
+          description: The account that pays.
+          pattern: '^[A-Z0-9]{8,34}$'
+        creditor:
+          type: string
+          description: The account that is paid.
+          pattern: '^[A-Z0-9]{8,34}$'
+    Assessment:
+      type: object
+      description: The verdict on a payment.
+      additionalProperties: false
+      required: [verdict, score, model]
+      properties:
+        verdict:
+          $ref: '#/components/schemas/Verdict'
+        score:
+          type: integer
+          format: int32
+          description: The risk from 0, none, to 100.
+          minimum: 0
+          maximum: 100
+        model:
+          type: string
+          description: The name of the model that decided, for the audit trail.
+          minLength: 1
+          maxLength: 64
+    Verdict:
+      type: string
+      description: Whether the payment may be booked.
+      enum: [accept, reject]
+    Question:
+      type: object
+      description: A question.
+      additionalProperties: false
+      required: [text]
+      properties:
+        text:
+          type: string
+          description: The question in plain words.
+          minLength: 1
+          maxLength: 2000
+    Piece:
+      type: object
+      description: A piece of an answer.
+      additionalProperties: false
+      required: [index, text]
+      properties:
+        index:
+          type: integer
+          format: int32
+          description: The place of the piece in the answer, from 0.
+          minimum: 0
+          maximum: 100000
+        text:
+          type: string
+          description: The text of the piece.
+          minLength: 1
+          maxLength: 1000
+    Error:
+      type: object
+      description: Why a call was refused.
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: A stable code.
+          minLength: 1
+          maxLength: 64
+        message:
+          type: string
+          description: What went wrong, without anything the caller sent.
+          minLength: 1
+          maxLength: 256
