@@ -223,6 +223,21 @@ public class AuthorityBuilder internal constructor() : ValidatingBuilder<Authori
         }
 
     /**
+     * The credentials of the service the authority runs in, from [ownCredentials], or `null` when its certificate
+     * comes from elsewhere; `null` by default. The authority records their certificate and renews it at half of its
+     * lifetime, give or take a tenth, with its own key and also while etcd cannot be reached. The readiness of the
+     * service is degraded in the last quarter of the lifetime and fails once the certificate expired.
+     *
+     * @throws IllegalStateException when the builder was already evaluated.
+     * @since 1.0.0
+     */
+    public var own: OwnCredentials? = null
+        set(value) {
+            checkOpen()
+            field = value
+        }
+
+    /**
      * Names certificates the authority issued before it ran, such as the own identity of a member of the control
      * plane from [ownIdentity]; they are recorded after the authority started, as soon as etcd takes writes, so that
      * they can be revoked. While etcd has no leader or cannot be reached, the authority tries again every
@@ -267,6 +282,7 @@ public class AuthorityBuilder internal constructor() : ValidatingBuilder<Authori
         federationRoot = federationRoot,
         recorded = recorded.toList(),
         admins = admins.toSet(),
+        own = own,
     )
 
     /**

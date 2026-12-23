@@ -17,24 +17,23 @@
 package com.davils.kortex.controlplane.authority
 
 import com.davils.kore.core.outcome.getOrNull
+import com.davils.kortex.controlplane.authority.internal.issuance.OwnIssuance
 import com.davils.kortex.controlplane.authority.internal.state.Unrecorded
 import com.davils.krypt.authority.CertificateAuthority
-import com.davils.krypt.authority.IssuanceRequest
-import com.davils.krypt.authority.profile.CertificateProfile
 import com.davils.krypt.core.algorithm.KeyType
-import com.davils.krypt.keystore.Identities
 import com.davils.krypt.keystore.Identity
 import com.davils.krypt.primitive.Crypto
 import com.davils.krypt.primitive.signature.Signer
 import com.davils.krypt.spiffe.SpiffeId
 import com.davils.krypt.x509.Certificate
-import com.davils.krypt.x509.name.DistinguishedName
 import kotlin.time.Duration
 
 /**
  * Issues the own X.509-SVID of a member of the control plane with the key of the authority, before the addon
  * [Authority] runs, so that the member can speak mutual TLS before the authority took its first write in etcd. Hand
  * the certificate to [AuthorityBuilder.record], so that it is recorded once the authority starts.
+ *
+ * Nobody renews this certificate: a service that runs longer than [validity] takes [ownCredentials] instead.
  *
  * @param crypto the primitives of krypt.
  * @param certificate the certificate of the authority.
@@ -61,15 +60,6 @@ public suspend fun ownIdentity(
         signer = signer,
         repository = Unrecorded,
     )
-    val pair = crypto.keys.generate(keyType)
-    val request = IssuanceRequest(
-        subject = DistinguishedName.Empty,
-        publicKey = pair.publicKey,
-        profile = CertificateProfile.SpiffeSvid,
-        names = listOf(subject.toGeneralName()),
-        validity = validity,
-    )
-    val issued = checkNotNull(authority.issue(request).getOrNull()) { "The authority refused the own identity" }
-    val identity = Identities(crypto).of(pair.privateKey, listOf(issued))
-    return checkNotNull(identity.getOrNull()) { "The key does not fit" }
+    val issuance = OwnIssuance(crypto = crypto, subject = subject, validity = validity, keyType = keyType)
+    return checkNotNull(issuance.issue(authority).getOrNull()) { "The authority refused the own identity" }
 }

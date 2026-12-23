@@ -17,12 +17,17 @@
 package com.davils.kortex.controlplane.authority.internal
 
 import com.davils.kore.kheck.Logger
+import com.davils.kore.kheck.error
 import com.davils.kore.kheck.info
+import com.davils.kore.kheck.warn
 import com.davils.kortex.controlplane.authority.AuthorityEvent
 
 private const val TOKEN: String = "token"
 private const val SUBJECT: String = "subject"
 private const val BY: String = "by"
+private const val NOT_AFTER: String = "notAfter"
+private const val ATTEMPT: String = "attempt"
+private const val REMAINING: String = "remaining"
 private const val ITSELF: String = "the authority itself"
 
 internal fun Logger.log(event: AuthorityEvent) {
@@ -33,6 +38,28 @@ internal fun Logger.log(event: AuthorityEvent) {
                 field(name = SUBJECT, value = event.subject.text)
                 field(name = BY, value = event.by ?: ITSELF)
                 "A join token was handed out"
+            }
+        }
+
+        is AuthorityEvent.OwnCertificateRenewed -> {
+            info {
+                field(name = NOT_AFTER, value = event.notAfter.toString())
+                "The authority renewed its own certificate"
+            }
+        }
+
+        is AuthorityEvent.OwnCertificateRenewalFailed -> {
+            warn {
+                field(name = ATTEMPT, value = event.attempt.toString())
+                field(name = REMAINING, value = event.remaining.toString())
+                "The authority could not renew its own certificate"
+            }
+        }
+
+        is AuthorityEvent.OwnCertificateExpired -> {
+            error {
+                field(name = NOT_AFTER, value = event.notAfter.toString())
+                "The own certificate of the authority expired"
             }
         }
     }

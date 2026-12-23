@@ -49,6 +49,7 @@ import kotlin.time.Duration
  * @property federationRoot the offline root of the federation of cells, or `null` for a cell alone.
  * @property recorded the certificates issued before the store existed, recorded as soon as the store takes writes.
  * @property admins the SPIFFE ids that may ask for join tokens over the mesh.
+ * @property own the credentials of the service of the authority, which it renews, or `null`.
  * @since 1.0.0
  */
 public class AuthorityConfiguration internal constructor(
@@ -67,6 +68,7 @@ public class AuthorityConfiguration internal constructor(
     public val federationRoot: Certificate? = null,
     public val recorded: List<Certificate>,
     public val admins: Set<String> = emptySet(),
+    public val own: OwnCredentials? = null,
 ) : Validatable {
     /**
      * The authorities the mesh trusts.
@@ -74,6 +76,13 @@ public class AuthorityConfiguration internal constructor(
      * @since 1.0.0
      */
     public val anchors: List<Certificate> = anchors.ifEmpty { listOfNotNull(certificate) }
+
+    internal val chain: List<Certificate>
+        get() {
+            val issuing = listOfNotNull(certificate)
+            return issuing.filterNot { found -> anchors.any { anchor -> anchor.encoded == found.encoded } } +
+                intermediates
+        }
 
     override fun ValidationScope.validate() {
         if (crypto == null) fail(::crypto, "must name the primitives of krypt", ViolationCodes.MISSING)
@@ -110,6 +119,8 @@ public class AuthorityConfiguration internal constructor(
             ?: return fail(::trustDomain, "must name a valid trust domain", ViolationCodes.MISSING)
         val areMembers = admins.all { admin -> isMember(admin, domain) }
         if (!areMembers) fail(::admins, "must be SPIFFE ids of the trust domain", ViolationCodes.MISMATCH)
+        val isOwnMember = own == null || own.subject.trustDomain == domain
+        if (!isOwnMember) fail(::own, "must belong to the trust domain", ViolationCodes.MISMATCH)
     }
 
     private fun ValidationScope.federated(issuing: Certificate) {

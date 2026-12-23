@@ -64,12 +64,12 @@ private suspend fun <R> withAuthority(ca: TestAuthority, block: suspend (Issuing
                     mesh {
                         host = LOOPBACK
                         port = Port(0)
-                        tls = ca.meshServer()
+                        tls = ca.own.mesh
                     }
                     bootstrap {
                         host = LOOPBACK
                         port = Port(0)
-                        tls = ca.bootstrapServer()
+                        tls = ca.own.bootstrap
                     }
                 }
                 install(Etcd) { memory(etcd) }
@@ -80,7 +80,7 @@ private suspend fun <R> withAuthority(ca: TestAuthority, block: suspend (Issuing
                     trustDomain = TRUST_DOMAIN
                     crlInterval = 1.seconds
                     crlValidity = 1.days
-                    record(ca.own.certificate)
+                    own = ca.own
                 }
             }
         }) { tested -> block(checkNotNull(tested.addon(Authority)), checkNotNull(tested.addon(Server))) }

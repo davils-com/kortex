@@ -16,7 +16,8 @@
 
 package com.davils.kortex.controlplane.authority.fixture
 
-import com.davils.kortex.controlplane.authority.ownIdentity
+import com.davils.kortex.controlplane.authority.OwnCredentials
+import com.davils.kortex.controlplane.authority.ownCredentials
 import com.davils.krypt.authority.CertificateAuthority
 import com.davils.krypt.core.algorithm.KeyType
 import com.davils.krypt.keystore.Identity
@@ -26,7 +27,6 @@ import com.davils.krypt.spiffe.SpiffeId
 import com.davils.krypt.spiffe.TrustDomain
 import com.davils.krypt.spiffe.bundle.BundleSet
 import com.davils.krypt.spiffe.bundle.TrustBundle
-import com.davils.krypt.tls.ClientAuthentication
 import com.davils.krypt.tls.TlsConfigurationBuilder
 import com.davils.krypt.tls.TlsContext
 import com.davils.krypt.tls.TlsRole
@@ -49,7 +49,7 @@ internal class TestAuthority private constructor(
     val crypto: Crypto,
     val root: Certificate,
     val signer: Signer,
-    val own: Identity,
+    val own: OwnCredentials,
 ) {
     val trustDomain: TrustDomain = TrustDomain.of(TRUST_DOMAIN)
 
@@ -59,23 +59,13 @@ internal class TestAuthority private constructor(
 
     fun idOf(service: String): SpiffeId = trustDomain.idOf("service", service)
 
-    fun meshServer(): TlsContext = context(TlsRole.Server, own) {
-        clientAuthentication = ClientAuthentication.Required
-        authorizer = SpiffeAuthorizer.trustDomains(bundles, trustDomain)
-    }
-
-    fun bootstrapServer(): TlsContext = context(
-        TlsRole.Server,
-        own,
-    ) { clientAuthentication = ClientAuthentication.None }
-
-    fun meshClient(identity: Identity, peer: String = AUTHORITY): TlsContext = context(TlsRole.Client, identity) {
+    fun meshClient(identity: Identity, peer: String = AUTHORITY): TlsContext = context(identity) {
         isHostnameVerified = false
         authorizer = SpiffeAuthorizer.ids(bundles, idOf(peer))
     }
 
-    private fun context(role: TlsRole, identity: Identity, configure: TlsConfigurationBuilder.() -> Unit): TlsContext {
-        val configuration = tls(role, crypto) {
+    private fun context(identity: Identity, configure: TlsConfigurationBuilder.() -> Unit): TlsContext {
+        val configuration = tls(TlsRole.Client, crypto) {
             trust {
                 anchors = listOf(TrustAnchor.of(root))
                 revocation = RevocationMode.Off
@@ -98,8 +88,12 @@ internal class TestAuthority private constructor(
                 subject = distinguishedName { commonName(name) },
                 validity = ROOT_DAYS.days,
             )
-            val subject = TrustDomain.of(TRUST_DOMAIN).idOf("service", AUTHORITY)
-            val own = ownIdentity(crypto = crypto, certificate = root, signer = signer, subject = subject)
+            val own = ownCredentials(service = AUTHORITY) {
+                this.crypto = crypto
+                certificate = root
+                this.signer = signer
+                trustDomain = TRUST_DOMAIN
+            }
             return TestAuthority(crypto = crypto, root = root, signer = signer, own = own)
         }
     }

@@ -19,10 +19,13 @@ package com.davils.kortex.controlplane.authority
 import com.davils.konfetti.core.Event
 import com.davils.konfetti.core.TopicKey
 import com.davils.krypt.spiffe.SpiffeId
+import kotlin.time.Duration
+import kotlin.time.Instant
 
 /**
- * What the authority of a mesh hands out, published by [Authority] on [TOPIC] of the event bus of the service, so that
- * it can be audited. An event names identities and the public part of a token, never a token, a digest or a key.
+ * What the authority of a mesh hands out and how it renews its own certificate, published by [Authority] on [TOPIC]
+ * of the event bus of the service, so that it can be audited. An event names identities, times and the public part of
+ * a token, never a token, a digest or a key.
  *
  * @since 1.0.0
  */
@@ -41,6 +44,43 @@ public sealed interface AuthorityEvent : Event {
         public val by: String?,
     ) : AuthorityEvent {
         override fun toString(): String = "JoinTokenCreated($id, $subject, by=${by.orEmpty()})"
+    }
+
+    /**
+     * The authority renewed the certificate of its own service.
+     *
+     * @property notAfter when the new certificate expires.
+     * @since 1.0.0
+     */
+    public class OwnCertificateRenewed internal constructor(public val notAfter: Instant) : AuthorityEvent {
+        override fun toString(): String = "OwnCertificateRenewed(notAfter=$notAfter)"
+    }
+
+    /**
+     * The authority could not renew the certificate of its own service, such as because its signer does not answer;
+     * it tries again after a pause that grows with [attempt].
+     *
+     * @property attempt how many attempts failed since the last renewal.
+     * @property remaining how long the certificate in use is still valid, negative once it expired.
+     * @since 1.0.0
+     */
+    public class OwnCertificateRenewalFailed internal constructor(
+        public val attempt: Int,
+        public val remaining: Duration,
+    ) : AuthorityEvent {
+        override fun toString(): String =
+            "OwnCertificateRenewalFailed(attempt=$attempt, remaining=${remaining.coerceAtLeast(Duration.ZERO)})"
+    }
+
+    /**
+     * The certificate of the service of the authority expired before it was renewed; no service of the mesh reaches it
+     * until a renewal succeeds.
+     *
+     * @property notAfter when the certificate expired.
+     * @since 1.0.0
+     */
+    public class OwnCertificateExpired internal constructor(public val notAfter: Instant) : AuthorityEvent {
+        override fun toString(): String = "OwnCertificateExpired(notAfter=$notAfter)"
     }
 
     /**

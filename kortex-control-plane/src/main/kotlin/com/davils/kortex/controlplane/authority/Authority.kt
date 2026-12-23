@@ -14,12 +14,16 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kortex.controlplane.authority
 
 import com.davils.kaddon.core.addon.Addon
 import com.davils.kaddon.core.addon.createAddon
 import com.davils.kapi.runtime.server.mount
+import com.davils.kollect.core.health.HealthIndicator
 import com.davils.konfetti.core.publish.Emitter
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kortex.controlplane.authority.internal.api.CertificatesApi
 import com.davils.kortex.controlplane.authority.internal.api.EnrollmentApi
 import com.davils.kortex.controlplane.authority.internal.api.TokensApi
@@ -27,18 +31,23 @@ import com.davils.kortex.controlplane.authority.internal.api.TrustApi
 import com.davils.kortex.controlplane.authority.internal.isRootedIn
 import com.davils.kortex.controlplane.authority.internal.issuance.Issuer
 import com.davils.kortex.controlplane.authority.internal.issuance.Publisher
+import com.davils.kortex.controlplane.authority.internal.issuance.ownRenewal
 import com.davils.kortex.controlplane.authority.internal.log
 import com.davils.kortex.controlplane.authority.internal.state.EtcdRepository
 import com.davils.kortex.controlplane.authority.internal.state.JournaledRepository
 import com.davils.kortex.controlplane.authority.internal.state.Recording
 import com.davils.kortex.controlplane.authority.internal.state.Tokens
 import com.davils.kortex.controlplane.etcd.Etcd
+import com.davils.kortex.core.health.HealthIndicators
+import com.davils.kortex.core.health.IndicatorContribution
 import com.davils.kortex.core.logging.EventLog
 import com.davils.kortex.core.logging.EventLogs
 import com.davils.kortex.network.api.authority.server.AuthorityCertificatesRoutes
 import com.davils.kortex.network.api.authority.server.AuthorityEnrollmentRoutes
 import com.davils.kortex.network.api.authority.server.AuthorityTokensRoutes
 import com.davils.kortex.network.api.authority.server.AuthorityTrustRoutes
+import com.davils.kortex.network.enrollment.renewal.RenewalSchedule
+import com.davils.kortex.network.enrollment.renewal.Validity
 import com.davils.kortex.network.server.Exposure
 import com.davils.kortex.network.server.RouteContribution
 import com.davils.kortex.network.server.Routes
@@ -47,6 +56,9 @@ import com.davils.krypt.authority.CertificateAuthority
 import com.davils.krypt.authority.policy.issuancePolicy
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
+import kotlin.time.Clock
+
+private const val CERTIFICATE_INDICATOR: String = "authority_certificate"
 
 /**
  * The authority of a mesh: it issues the X.509-SVIDs of the services of its trust domain with a certificate authority
@@ -62,7 +74,9 @@ import kotlinx.coroutines.launch
  * of the key of a certification request whose signature verifies, for a SPIFFE id of the trust domain; the names of
  * the request are ignored. Join tokens are kept only as a digest under a lease of etcd and consumed in the same
  * transaction that checks them. One instance holds a mutex of etcd under the lease of its session to publish the
- * revocation lists, fencing every list by the revision of that mutex, so that two never publish at once.
+ * revocation lists, fencing every list by the revision of that mutex, so that two never publish at once. The own
+ * certificate of the service, from [ownCredentials], is renewed by the authority itself; the health indicator
+ * `authority_certificate`, an [AuthorityEvent] and the meters `kortex.authority.certificate.*` tell how that goes.
  *
  * @since 1.0.0
  */
@@ -89,7 +103,16 @@ public val Authority: Addon<AuthorityBuilder, AuthorityConfiguration, IssuingAut
         )
         extend(Routes, RouteContribution(setOf(Exposure.Mesh)) { mount(AuthorityTokensRoutes(TokensApi(issuing))) })
         extend(EventLogs, EventLog(AuthorityEvent.TOPIC) { event -> log(event) })
+        val own = settings.own
+        val time = CompletableDeferred<Clock>()
+        own?.let { credentials ->
+            val certificate = HealthIndicator {
+                RenewalSchedule.healthOf(Validity(credentials.certificate), time.await().now())
+            }
+            extend(HealthIndicators, IndicatorContribution(name = CERTIFICATE_INDICATOR, indicator = certificate))
+        }
         start {
+            time.complete(clock)
             val emitter = Emitter(events, AuthorityEvent.TOPIC)
             val material = settings.material()
             val crypto = material.crypto
@@ -114,13 +137,10 @@ public val Authority: Addon<AuthorityBuilder, AuthorityConfiguration, IssuingAut
                 repository = repository,
                 policy = policy,
             )
-            val issuedBefore = listOf(
-                certificate,
-            ).filterNot { found -> settings.anchors.any { anchor -> anchor.encoded == found.encoded } }
             val issuer = Issuer(
                 crypto = crypto,
                 authority = authority,
-                chain = issuedBefore + settings.intermediates,
+                chain = settings.chain,
                 validity = settings.validity,
             )
             val instance = IssuingAuthority(
@@ -139,8 +159,13 @@ public val Authority: Addon<AuthorityBuilder, AuthorityConfiguration, IssuingAut
             )
             scope.launch(dispatcher) { publisher.run() }
             val recording = Recording(repository = repository, pause = settings.leadership)
-            scope.launch(dispatcher) { recording.run(settings.recorded) }
+            val issuedBefore = settings.recorded + listOfNotNull(own?.certificate)
+            scope.launch(dispatcher) { recording.run(issuedBefore) }
             scope.launch(dispatcher) { repository.flush() }
+            own?.let { credentials ->
+                val renewal = ownRenewal(credentials = credentials, authority = authority)
+                scope.launch(dispatcher) { renewal.run() }
+            }
             started.complete(instance)
             instance
         }
