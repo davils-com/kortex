@@ -120,6 +120,9 @@ class EnrollmentIntegrationTest : FunSpec({
             withStandIn(pki) { listeners ->
                 val enrolled = enrolledWith(pki, listeners, reached = listOf(LOST, LOOPBACK))
                 checkNotNull(enrolled.getOrNull()).subject shouldBe pki.idOf(ORDERS)
+                val own = "$LOOPBACK:${checkNotNull(listeners.bootstrapPort)}"
+                val elsewhere = enrolledWith(pki, listeners, reached = listOf("$LOOPBACK:1", own))
+                checkNotNull(elsewhere.getOrNull()).subject shouldBe pki.idOf(ORDERS)
                 val lost = enrolledWith(pki, listeners, reached = listOf(LOST))
                 lost.failureOrNull() shouldBe EnrollmentFailure.Unreachable
             }

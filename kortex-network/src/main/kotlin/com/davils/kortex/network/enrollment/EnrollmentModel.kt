@@ -25,6 +25,7 @@ import com.davils.kore.core.text.SafeText
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
 import com.davils.kortex.core.configuration.isTrustDomain
+import com.davils.kortex.network.internal.HostAddress
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -50,7 +51,7 @@ private const val MAX_PORT: Int = 65_535
  * Immutable and thread-safe.
  *
  * @param hostNames the hosts of the bootstrap listeners of the authority, written as `hosts`.
- * @property port the port of every one of them, 9444 by default.
+ * @property port the port of every one that names none, 9444 by default.
  * @property service the name of the service of the authority, whose SPIFFE id its certificate must name.
  * @property trustDomain the trust domain of the mesh.
  * @param anchorNames the names of the certificates of the anchors, written as `anchors`.
@@ -92,7 +93,7 @@ public class EnrollmentModel(
      * @since 1.0.0
      */
     override fun ValidationScope.validate() {
-        val isAddressed = hosts.isNotEmpty() && hosts.none(String::isBlank)
+        val isAddressed = hosts.isNotEmpty() && hosts.all { text -> HostAddress.parseOrNull(text) != null }
         if (!isAddressed) fail(::hosts, "must name the hosts of the authority", ViolationCodes.MISSING)
         val isBounded = hosts.size <= EnrollmentBuilder.MAX_HOSTS
         if (!isBounded) fail(::hosts, "must name fewer hosts", ViolationCodes.OUT_OF_RANGE)

@@ -23,6 +23,7 @@ import com.davils.konnect.ipc.core.address.IpcAddress
 import com.davils.konnect.ipc.core.address.IpcName
 import com.davils.kortex.core.configuration.Section
 import com.davils.kortex.core.configuration.section
+import com.davils.kortex.network.internal.HostAddress
 import com.davils.krypt.tls.TlsRole
 
 private const val SECTION: String = "clients"
@@ -65,7 +66,9 @@ public val ClientsSection: Section<ClientsModel, ClientsBuilder> =
             if (placing != null) locality { placing.applyTo(this) }
             model.targets.forEach { (service, target) ->
                 target(service) {
-                    target.hosts.forEach { host -> mesh(host = host, port = Port(target.port)) }
+                    target.hosts.mapNotNull(HostAddress::parseOrNull).forEach { address ->
+                        mesh(host = address.host, port = address.port(Port(target.port)))
+                    }
                     target.ipc?.let { name -> ipc(IpcAddress.Named(name = IpcName(name), scope = target.ipcScope)) }
                     val own = target.resilience
                     if (own != null) resilience { own.applyTo(this) }

@@ -40,7 +40,8 @@ public class EnrollmentBuilder internal constructor() : ValidatingBuilder<Enroll
 
     /**
      * The hosts of the bootstrap listeners of the authority, one to [MAX_HOSTS], one for each of its instances. They
-     * are asked in their order; the next one is asked only when one cannot be reached or cannot issue now.
+     * are asked in their order; the next one is asked only when one cannot be reached or cannot issue now. A host that
+     * listens on a port of its own names it, such as `10.0.0.7:19444` or `[fd00::7]:19444`.
      *
      * @throws IllegalStateException when the builder was already evaluated.
      * @since 1.0.0

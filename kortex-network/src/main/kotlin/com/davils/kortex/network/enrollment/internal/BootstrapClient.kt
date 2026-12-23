@@ -20,6 +20,7 @@ import com.davils.kapi.runtime.client.ApiClient
 import com.davils.kapi.runtime.client.apiClient
 import com.davils.kapi.runtime.core.destination.destinationPolicy
 import com.davils.kortex.network.enrollment.EnrollmentConfiguration
+import com.davils.kortex.network.internal.HostAddress
 import com.davils.krypt.primitive.Crypto
 import com.davils.krypt.spiffe.bundle.BundleSet
 import com.davils.krypt.spiffe.bundle.TrustBundle
@@ -66,10 +67,10 @@ internal fun bootstrapClient(crypto: Crypto, settings: EnrollmentConfiguration):
             }
         }
     }
-    val apis = settings.hosts.map { host ->
+    val apis = settings.hosts.mapNotNull(HostAddress::parseOrNull).map { address ->
         apiClient(http) {
-            baseUrl = "https://$host:${settings.port.value}"
-            destinations = destinationPolicy { hosts = setOf(host) }
+            baseUrl = "https://${address.authority}:${address.port(settings.port).value}"
+            destinations = destinationPolicy { hosts = setOf(address.authority) }
             isDefaultResilience = false
             isDefaultProtection = false
         }

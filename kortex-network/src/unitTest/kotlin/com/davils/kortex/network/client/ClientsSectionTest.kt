@@ -217,12 +217,12 @@ class ClientsSectionTest : FunSpec({
         }
 
         test("reaches every host of a target") {
-            val model = ClientsSection.definition.valueOf(yamlOf(TARGETS_LINE, "  $PEER: {hosts: [first, second]}"))
+            val document = yamlOf(TARGETS_LINE, "  $PEER: {hosts: [first, 'second:19443']}")
+            val model = ClientsSection.definition.valueOf(document)
             val configured = ClientsSection.prepare(model, MemoryMaterials().materials()).configured()
             val credentials = TestPki.create().meshClient(NAME, peer = PEER)
             val endpoints = configurationOf(configured) { tls = credentials }.targets.getValue(PEER).endpoints
-            endpoints.map { endpoint -> endpoint.shouldBeInstanceOf<Endpoint.Mesh>().host } shouldBe
-                listOf("first", "second")
+            endpoints.map(Endpoint::toString) shouldBe listOf("Mesh(first:9443)", "Mesh(second:19443)")
             val many = List(65) { index -> "host-$index" }
             val refused = ClientsSection.definition.resolutionOf(yamlOf(TARGETS_LINE, "  $PEER: {hosts: $many}"))
             val errors = refused.shouldBeInstanceOf<Resolution.Rejected>().diagnostics.filter { found -> found.isError }

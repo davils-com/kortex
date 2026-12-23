@@ -25,6 +25,7 @@ import com.davils.kore.core.collection.immutableList
 import com.davils.kore.core.text.SafeText
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
+import com.davils.kortex.network.internal.HostAddress
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -46,8 +47,9 @@ private const val MAX_HOSTS: Int = 64
  *
  * Immutable and thread-safe.
  *
- * @param hostNames the hosts of the instances of the service on the mesh, at most 64, written as `hosts`.
- * @property port the port of every host on the mesh, 9443 by default.
+ * @param hostNames the hosts of the instances of the service on the mesh, at most 64, written as `hosts`; one that
+ *   listens on a port of its own names it, such as `10.0.0.7:19443` or `[fd00::7]:19443`.
+ * @property port the port of every host that names none, 9443 by default.
  * @property ipc the IPC name of the service on the same host, or `null` for none.
  * @property ipcScope whether the IPC name lies with the user or the system.
  * @property resilience how the calls to the service are retried and throttled, or `null` for that of the clients.
@@ -80,7 +82,7 @@ public class ClientsTarget(
      * @since 1.0.0
      */
     override fun ValidationScope.validate() {
-        val isAddressed = hosts.size <= MAX_HOSTS && hosts.none(String::isBlank)
+        val isAddressed = hosts.size <= MAX_HOSTS && hosts.all { text -> HostAddress.parseOrNull(text) != null }
         if (!isAddressed) fail(::hosts, "must name at most $MAX_HOSTS hosts", ViolationCodes.INVALID_ADDRESS)
         if (port !in 1..MAX_PORT) fail(::port, "must be a port from 1 to $MAX_PORT", ViolationCodes.INVALID_PORT)
         val isNamed = ipc?.let(IpcName::parseOrNull) != null || ipc == null
