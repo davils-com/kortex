@@ -32,7 +32,7 @@ import kotlin.time.Duration
  *     answer: 5s
  * ```
  *
- * @property connect how long an attempt may take to open a connection.
+ * @property connect how long an attempt may take to open a connection, the handshake of TLS included.
  * @property answer how long an endpoint may take until its answer begins.
  * @since 1.0.0
  */

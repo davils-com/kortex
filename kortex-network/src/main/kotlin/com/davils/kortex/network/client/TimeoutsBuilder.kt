@@ -41,8 +41,9 @@ public class TimeoutsBuilder internal constructor() : ValidatingBuilder<Timeouts
     override val subject: String get() = "timeouts"
 
     /**
-     * How long an attempt may take to open a connection to an endpoint; between [MIN_TIMEOUT] and [MAX_TIMEOUT],
-     * [DEFAULT_CONNECT] by default.
+     * How long an attempt may take to open a connection to an endpoint, the handshake of TLS included; between
+     * [MIN_TIMEOUT] and [MAX_TIMEOUT], [DEFAULT_CONNECT] by default. The first handshake of a process takes the
+     * longest, so a shorter limit may leave out an endpoint that is well.
      *
      * @throws IllegalStateException when the builder was already evaluated.
      * @since 1.0.0
@@ -75,11 +76,11 @@ public class TimeoutsBuilder internal constructor() : ValidatingBuilder<Timeouts
      */
     public companion object {
         /**
-         * How long opening a connection may take, unless another duration is set.
+         * How long opening a connection may take, the handshake of TLS included, unless another duration is set.
          *
          * @since 1.0.0
          */
-        public val DEFAULT_CONNECT: Duration = 1.seconds
+        public val DEFAULT_CONNECT: Duration = 3.seconds
 
         /**
          * How long an endpoint may take until its answer begins, unless another duration is set.

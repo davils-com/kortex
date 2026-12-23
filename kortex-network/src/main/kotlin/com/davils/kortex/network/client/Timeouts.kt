@@ -29,7 +29,7 @@ import kotlin.time.Duration
  *
  * Immutable and thread-safe.
  *
- * @property connect how long an attempt may take to open a connection.
+ * @property connect how long an attempt may take to open a connection, the handshake of TLS included.
  * @property answer how long an endpoint may take until its answer begins, that of a stream included.
  * @since 1.0.0
  */

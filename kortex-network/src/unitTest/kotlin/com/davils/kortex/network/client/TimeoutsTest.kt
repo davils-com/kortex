@@ -40,7 +40,7 @@ class TimeoutsTest : FunSpec({
         test("start at their defaults") {
             val timeouts = TimeoutsBuilder().build()
             timeouts shouldBe Timeouts.DEFAULT
-            timeouts.toString() shouldBe "Timeouts(connect=1s, answer=10s)"
+            timeouts.toString() shouldBe "Timeouts(connect=3s, answer=10s)"
         }
 
         test("refuse durations out of their range and take its ends") {

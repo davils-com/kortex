@@ -384,7 +384,7 @@ instance whose calls failed several times in a row for a while, unless it is the
 criticality and the deadline of the calling coroutine along, which the listeners put into the coroutine context of the
 call; the mesh and IPC listeners cancel a call when its deadline passes and answer it with 504.
 
-A host that is gone refuses nothing, it only never answers. `timeouts { connect = 1.seconds; answer = 10.seconds }`,
+A host that is gone refuses nothing, it only never answers. `timeouts { connect = 3.seconds; answer = 10.seconds }`,
 the defaults, bound how long an attempt waits for a connection and for an answer to begin; a silent instance counts as
 failed, and a call that may be repeated goes to the next one.
 

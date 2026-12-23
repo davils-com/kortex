@@ -39,7 +39,7 @@ import kotlin.time.toJavaDuration
 import java.net.http.HttpClient as JdkHttpClient
 
 private const val SERVICE_SEGMENT: String = "service"
-private val connectTimeout: Duration = 2.seconds
+private val connectTimeout: Duration = 3.seconds
 private val callTimeout: Duration = 10.seconds
 private val protocols: List<String> = listOf("h2", "http/1.1")
 
