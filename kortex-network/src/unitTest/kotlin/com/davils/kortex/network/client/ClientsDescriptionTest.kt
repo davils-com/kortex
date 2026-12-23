@@ -56,6 +56,7 @@ class ClientsDescriptionTest : FunSpec({
             configuration.isIpcPreferred shouldBe true
             configuration.ejectionFailures shouldBe ClientsBuilder.DEFAULT_FAILURES
             configuration.ejection shouldBe ClientsBuilder.DEFAULT_EJECTION
+            configuration.timeouts shouldBe Timeouts.DEFAULT
             configuration.targets.keys.shouldBeEmpty()
             configuration.discovery shouldBe null
             configuration.tls shouldBe null
@@ -164,6 +165,7 @@ class ClientsDescriptionTest : FunSpec({
             shouldThrow<IllegalStateException> { builder.isIpcPreferred = false }
             shouldThrow<IllegalStateException> { builder.ejectionFailures = 1 }
             shouldThrow<IllegalStateException> { builder.ejection = 1.minutes }
+            shouldThrow<IllegalStateException> { builder.timeouts { } }
             shouldThrow<IllegalStateException> { builder.target(PAYMENTS) { } }
             val target = TargetBuilder(PAYMENTS)
             target.build()

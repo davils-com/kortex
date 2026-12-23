@@ -60,6 +60,7 @@ public val ClientsSection: Section<ClientsModel, ClientsBuilder> =
             isIpcPreferred = model.isIpcPreferred
             ejectionFailures = model.ejectionFailures
             ejection = model.ejection
+            timeouts { model.timeouts.applyTo(this) }
             val shared = model.resilience
             if (shared != null) resilience { shared.applyTo(this) }
             val placing = model.locality

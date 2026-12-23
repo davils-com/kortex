@@ -19,6 +19,7 @@
 package com.davils.kortex.agent.internal
 
 import com.davils.kaddon.core.addon.AddonContext
+import com.davils.kapi.runtime.client.call.Timeout
 import com.davils.knot.shutdown.ShutdownReason
 import com.davils.kollect.core.health.HealthStatus
 import com.davils.konfetti.core.publish.Emitter
@@ -50,8 +51,12 @@ import com.davils.kortex.network.enrollment.trustBundle
 import com.davils.kortex.network.server.Listeners
 import com.davils.kortex.network.server.standard.HealthReports
 import kotlinx.coroutines.launch
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 private const val DRAIN: String = "control-plane.drain"
+private const val ATTEMPTS: Int = 3
+private val leastSilence: Duration = 1.seconds
 
 internal class Assembly(
     val settings: AgentConfiguration,
@@ -95,19 +100,20 @@ internal fun AddonContext.agentOf(assembly: Assembly): MeshAgent {
     val api = assembly.clients.api(settings.controlPlane)
     val discovery = settings.discovery
     discovery?.locate(settings.zone)
+    val pause = settings.heartbeat
     val hostId = settings.hostId
     val instance = host.instance.toString()
     val slices = discovery?.let { found ->
-        Informer(slicesOf(ControlPlaneEndpointsClient(api)), settings.heartbeat) { known ->
+        Informer(slicesOf(ControlPlaneEndpointsClient(api)), pause) { known ->
             found.replace(endpointsOf(slices = known, hostId = hostId, zone = settings.zone, caller = instance))
         }
     }
-    val policies = Informer(policiesOf(ControlPlaneAccessClient(api)), settings.heartbeat, assembly.access::update)
+    val policies = Informer(policiesOf(ControlPlaneAccessClient(api)), pause) { known -> assembly.access.update(known) }
     val tuning = ConfigTuning(service = host.name, instance = host.instance.toString())
-    val configs = Informer(configsOf(ControlPlaneConfigsClient(api)), settings.heartbeat, tuning::update)
+    val configs = Informer(configsOf(ControlPlaneConfigsClient(api)), pause) { known -> tuning.update(known) }
     val feed = FlagFeed(host.name)
-    val flags = Informer(flagsOf(ControlPlaneFlagsClient(api)), settings.heartbeat, feed::update)
-    val federation = Informer(trustBundlesOf(ControlPlaneFederationClient(api)), settings.heartbeat) { known ->
+    val flags = Informer(flagsOf(ControlPlaneFlagsClient(api)), pause) { known -> feed.update(known) }
+    val federation = Informer(trustBundlesOf(ControlPlaneFederationClient(api)), pause) { known ->
         credentials.federate(peersOf(material.crypto, known.values))
         assembly.access.federate(domains = cellsOf(known.values), regions = regionsOf(known.values))
     }
@@ -190,7 +196,8 @@ private fun AddonContext.registrationOf(
 ): Registration {
     val settings = assembly.settings
     val listeners = assembly.listeners
-    val api = assembly.clients.api(settings.controlPlane)
+    val silence = (settings.heartbeat / ATTEMPTS).coerceAtLeast(leastSilence)
+    val api = assembly.clients.api(settings.controlPlane) { timeout = Timeout(request = silence, socket = silence) }
     val registrationEvents = Emitter(events, AgentEvent.TOPIC)
     return Registration(
         client = ControlPlaneInstancesClient(api),

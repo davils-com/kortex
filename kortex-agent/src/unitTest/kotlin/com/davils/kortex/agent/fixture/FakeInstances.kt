@@ -50,6 +50,9 @@ internal class FakeInstances : ControlPlaneInstancesService {
     var isDraining: Boolean = false
 
     @Volatile
+    var isUnavailable: Boolean = false
+
+    @Volatile
     var deletes: Int = 0
 
     private var next: Long = 0L
@@ -78,8 +81,10 @@ internal class FakeInstances : ControlPlaneInstancesService {
     ): ControlPlaneHeartbeatInstanceResponse {
         heartbeats += 1
         signals = body
-        if (stored == null) return ControlPlaneHeartbeatInstanceResponse.NotFound(missing)
-        return ControlPlaneHeartbeatInstanceResponse.Ok(ControlPlaneHeartbeat(draining = isDraining))
+        val answer = ControlPlaneHeartbeatInstanceResponse.Ok(ControlPlaneHeartbeat(draining = isDraining))
+        val refusal = ControlPlaneHeartbeatInstanceResponse.Forbidden(denied).takeIf { isUnavailable }
+        val absence = ControlPlaneHeartbeatInstanceResponse.NotFound(missing).takeIf { stored == null }
+        return refusal ?: absence ?: answer
     }
 
     override suspend fun drainInstance(name: String): ControlPlaneDrainInstanceResponse =

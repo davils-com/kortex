@@ -22,6 +22,7 @@ import com.davils.kore.core.random.SecureEntropy
 import com.davils.kortex.network.client.Balancing
 import com.davils.kortex.network.client.Discovery
 import com.davils.kortex.network.client.Endpoint
+import com.davils.kortex.network.client.Timeouts
 import com.davils.kortex.network.client.UnreachableServiceException
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
@@ -53,6 +54,7 @@ private fun engineOf(discovery: Discovery, dispatcher: CoroutineDispatcher = Dis
         balancer = balancer,
         ejection = { Ejection(failures = 1, duration = 1.seconds) },
         tls = null,
+        timeouts = Timeouts.DEFAULT,
         ipcDispatcher = dispatcher,
     )
 }

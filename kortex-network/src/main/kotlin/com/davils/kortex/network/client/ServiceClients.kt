@@ -22,6 +22,7 @@ import com.davils.kaddon.core.addon.AddonContext
 import com.davils.kapi.runtime.client.ApiClient
 import com.davils.kapi.runtime.client.ClientSettingsBuilder
 import com.davils.kapi.runtime.client.apiClient
+import com.davils.kapi.runtime.client.call.Timeout
 import com.davils.kapi.runtime.client.pipeline.CallPhase
 import com.davils.kapi.runtime.core.destination.destinationPolicy
 import com.davils.kollect.core.Family
@@ -41,6 +42,8 @@ import io.ktor.client.plugins.HttpTimeout
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * The clients of the services a service calls, the instance of the addon [Clients].
@@ -124,6 +127,7 @@ public class ServiceClients internal constructor(
             resilience = shared.resilience
             protection = shared.protection
             unserved = ::isUnserved
+            timeout = Timeout(request = CALL_TIMEOUT)
             intercept(CallPhase.Prepare, Propagation.NAME, Propagation)
             configure()
         }
@@ -152,6 +156,7 @@ public class ServiceClients internal constructor(
             balancer = balancer,
             ejection = ::ejectionNow,
             tls = configuration.tlsOf(service),
+            timeouts = configuration.timeouts,
             ipcDispatcher = context.dispatcher,
         )
         engines[service] = engine
@@ -169,5 +174,6 @@ public class ServiceClients internal constructor(
 
     private companion object {
         private const val SCHEME: String = "https://"
+        private val CALL_TIMEOUT: Duration = 1.minutes
     }
 }

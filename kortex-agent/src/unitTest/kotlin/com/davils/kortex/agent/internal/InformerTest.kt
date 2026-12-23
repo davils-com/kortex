@@ -35,6 +35,8 @@ import com.davils.kortex.network.api.controlplane.model.ControlPlaneFlagEvent
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -144,6 +146,29 @@ class InformerTest : FunSpec({
             revisionOf(bookmark) shouldBe CHANGED_REVISION
             appliedOf(mapOf(ORDERS to LISTED), bookmark) shouldBe mapOf(ORDERS to LISTED)
             revisionOf(Seen.Lost) shouldBe null
+        }
+    }
+
+    context("an informer whose watch falls silent") {
+        test("opens another watch after the last change it saw, without listing again") {
+            val lists = mutableListOf<Unit>()
+            val watches = Channel<Long>(Channel.UNLIMITED)
+            val source = Source(list = {
+                lists += Unit
+                Listing(items = mapOf(ORDERS to LISTED), version = LISTED_REVISION)
+            }, watch = { after ->
+                val _ = watches.trySend(after)
+                flow {
+                    emit(Seen.Bookmark(CHANGED_REVISION))
+                    awaitCancellation()
+                }
+            })
+            val informer = Informer(source = source, pause = 1.milliseconds, silence = 20.milliseconds) { }
+            val running = launch { informer.run() }
+            withTimeout(10.seconds) { List(size = 3) { watches.receive() } } shouldBe
+                listOf(LISTED_REVISION, CHANGED_REVISION, CHANGED_REVISION)
+            running.cancel()
+            lists.size shouldBe 1
         }
     }
 

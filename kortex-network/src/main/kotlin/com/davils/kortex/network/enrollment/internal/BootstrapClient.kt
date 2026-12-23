@@ -18,6 +18,7 @@ package com.davils.kortex.network.enrollment.internal
 
 import com.davils.kapi.runtime.client.ApiClient
 import com.davils.kapi.runtime.client.apiClient
+import com.davils.kapi.runtime.client.call.Timeout
 import com.davils.kapi.runtime.core.destination.destinationPolicy
 import com.davils.kortex.network.enrollment.EnrollmentConfiguration
 import com.davils.kortex.network.internal.HostAddress
@@ -32,9 +33,14 @@ import com.davils.krypt.tls.trust.RevocationMode
 import com.davils.krypt.x509.path.TrustAnchor
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.java.Java
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.toJavaDuration
 import java.net.http.HttpClient as JdkHttpClient
 
 private const val SERVICE_SEGMENT: String = "service"
+private val connectTimeout: Duration = 2.seconds
+private val callTimeout: Duration = 10.seconds
 private val protocols: List<String> = listOf("h2", "http/1.1")
 
 internal class BootstrapClient(private val http: HttpClient, val apis: List<ApiClient>) : AutoCloseable {
@@ -62,6 +68,7 @@ internal fun bootstrapClient(crypto: Crypto, settings: EnrollmentConfiguration):
         engine {
             protocolVersion = JdkHttpClient.Version.HTTP_2
             config {
+                connectTimeout(connectTimeout.toJavaDuration())
                 sslContext(context.sslContext)
                 sslParameters(context.parameters())
             }
@@ -71,6 +78,7 @@ internal fun bootstrapClient(crypto: Crypto, settings: EnrollmentConfiguration):
         apiClient(http) {
             baseUrl = "https://${address.authority}:${address.port(settings.port).value}"
             destinations = destinationPolicy { hosts = setOf(address.authority) }
+            timeout = Timeout(request = callTimeout)
             isDefaultResilience = false
             isDefaultProtection = false
         }

@@ -43,6 +43,7 @@ import kotlin.time.Duration.Companion.seconds
 @DavilsDsl
 public class ClientsBuilder internal constructor() : ValidatingBuilder<ClientsConfiguration>() {
     private val targets: MutableMap<String, Target> = linkedMapOf()
+    private var timeouts: Timeouts? = null
     private var resilience: Resilience? = null
     private var locality: Locality? = null
 
@@ -125,6 +126,16 @@ public class ClientsBuilder internal constructor() : ValidatingBuilder<ClientsCo
         }
 
     /**
+     * Configures how long a call waits for an endpoint before it counts it as failed; see [Timeouts].
+     *
+     * @param block the configuration, starting at the defaults.
+     * @since 1.0.0
+     */
+    public fun timeouts(block: TimeoutsBuilder.() -> Unit) {
+        timeouts = nested(TimeoutsBuilder(), ::timeouts, block)
+    }
+
+    /**
      * Configures how the calls to every service are retried and throttled; a target may declare its own.
      *
      * @param block the configuration, starting at the defaults.
@@ -164,6 +175,7 @@ public class ClientsBuilder internal constructor() : ValidatingBuilder<ClientsCo
         isIpcPreferred = isIpcPreferred,
         ejectionFailures = ejectionFailures,
         ejection = ejection,
+        timeouts = timeouts ?: Timeouts.DEFAULT,
         resilience = resilience ?: Resilience.DEFAULT,
         locality = locality ?: Locality.DEFAULT,
     )

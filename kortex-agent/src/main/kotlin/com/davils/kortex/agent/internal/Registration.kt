@@ -55,6 +55,7 @@ internal class Registration(
     private val reported: AtomicReference<Boolean?> = AtomicReference(null)
     private val confirmed: AtomicReference<ComparableTimeMark?> = AtomicReference(null)
     private val lost: AtomicBoolean = AtomicBoolean(false)
+    private val missed: AtomicBoolean = AtomicBoolean(false)
     private val leaving: AtomicBoolean = AtomicBoolean(false)
 
     val isConfirmed: Boolean get() = confirmed.load()?.let { mark -> mark.elapsedNow() < interval * LOST_AFTER } == true
@@ -65,13 +66,23 @@ internal class Registration(
 
     suspend fun run(): Nothing {
         while (true) {
-            attempted { step() }
+            tried()
             noticed()
             delay(pause())
         }
     }
 
-    fun pause(): Duration = interval * (LEAST + SPREAD * entropy.nextFraction())
+    suspend fun tried() {
+        val before = confirmed.load()
+        attempted { step() }
+        missed.store(confirmed.load() == before)
+    }
+
+    fun pause(): Duration {
+        val isHurried = missed.load() && isConfirmed
+        val base = (interval / HURRY).takeIf { isHurried } ?: interval
+        return base * (LEAST + SPREAD * entropy.nextFraction())
+    }
 
     fun health(): Health = Health.Up.takeIf { isConfirmed } ?: Health.degraded(ReasonCode.Reported)
 
@@ -145,6 +156,7 @@ internal class Registration(
 
     private companion object {
         private const val LOST_AFTER: Int = 3
+        private const val HURRY: Int = 6
         private const val LEAST: Double = 0.8
         private const val SPREAD: Double = 0.4
     }

@@ -55,4 +55,22 @@ class PenaltiesTest : FunSpec({
             state.isEjected shouldBe false
         }
     }
+
+    context("an endpoint that fails again after it was left out") {
+        test("is left out at once, and only after a success takes the failures in a row again") {
+            val time = TestTimeSource()
+            val state = EndpointState(Endpoint.Mesh("orders.internal", Port(MESH_PORT)), time)
+            repeat(2) { state.failed(limit = 3, ejection = 10.seconds) }
+            state.isEjected shouldBe false
+            state.failed(limit = 3, ejection = 10.seconds)
+            state.isEjected shouldBe true
+            time += 11.seconds
+            state.isEjected shouldBe false
+            state.failed(limit = 3, ejection = 10.seconds)
+            state.isEjected shouldBe true
+            state.succeeded()
+            state.failed(limit = 3, ejection = 10.seconds)
+            state.isEjected shouldBe false
+        }
+    }
 })

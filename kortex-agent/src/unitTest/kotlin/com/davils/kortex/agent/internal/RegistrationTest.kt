@@ -146,6 +146,35 @@ class RegistrationTest : FunSpec({
             }
         }
 
+        test("tries again soon after a missed heartbeat, but only until the instance counts as lost") {
+            val fake = FakeInstances()
+            withFakes(instances = fake) { api ->
+                val time = TestTimeSource()
+                val registration = Registration(
+                    client = ControlPlaneInstancesClient(api),
+                    name = NAME,
+                    describe = ::describedAs,
+                    readiness = { true },
+                    interval = INTERVAL,
+                    entropy = { 0L },
+                    timeSource = time,
+                )
+                val usual = INTERVAL * LEAST
+                registration.tried()
+                registration.pause() shouldBe usual
+                fake.isUnavailable = true
+                time += INTERVAL
+                registration.tried()
+                (registration.pause() < usual / 2) shouldBe true
+                time += INTERVAL
+                time += INTERVAL * 2
+                registration.pause() shouldBe usual
+                fake.isUnavailable = false
+                registration.tried()
+                registration.pause() shouldBe usual
+            }
+        }
+
         test("reports when the control plane stops confirming the instance and when it confirms it again") {
             val fake = FakeInstances()
             withFakes(instances = fake) { api ->

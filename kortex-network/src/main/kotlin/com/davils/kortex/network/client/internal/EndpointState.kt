@@ -56,7 +56,7 @@ internal class EndpointState(val endpoint: Endpoint, private val timeSource: Tim
 
     fun failed(limit: Int, ejection: Duration) {
         if (failures.incrementAndFetch() < limit) return
-        failures.store(0)
+        failures.store(limit - 1)
         ejectedUntil.store(timeSource.markNow() + ejection)
     }
 }

@@ -22,6 +22,7 @@ import com.davils.konnect.ipc.client.http.IpcHttp
 import com.davils.konnect.ipc.client.ipcClient
 import com.davils.kortex.network.client.Discovery
 import com.davils.kortex.network.client.Endpoint
+import com.davils.kortex.network.client.Timeouts
 import com.davils.kortex.network.client.UnreachableServiceException
 import com.davils.krypt.tls.TlsContext
 import io.ktor.client.engine.HttpClientEngine
@@ -38,8 +39,12 @@ import io.ktor.client.request.isSseRequest
 import io.ktor.client.request.isUpgradeRequest
 import io.ktor.utils.io.InternalAPI
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.toJavaDuration
 import java.net.http.HttpClient as JdkHttpClient
 
 internal class ServiceEngine(
@@ -48,9 +53,10 @@ internal class ServiceEngine(
     private val balancer: Balancer,
     private val ejection: () -> Ejection,
     tls: TlsContext?,
+    private val timeouts: Timeouts,
     private val ipcDispatcher: CoroutineDispatcher,
 ) : HttpClientEngineBase(ENGINE_PREFIX + service) {
-    private val mesh: HttpClientEngine? = tls?.let(::meshEngineOf)
+    private val mesh: HttpClientEngine? = tls?.let { context -> meshEngineOf(context, timeouts.connect) }
     private val local: ConcurrentHashMap<String, HttpClientEngine> = ConcurrentHashMap()
 
     override val config: HttpClientEngineConfig = HttpClientEngineConfig()
@@ -80,7 +86,9 @@ internal class ServiceEngine(
     private suspend fun sent(state: EndpointState, data: HttpRequestData): HttpResponseData {
         state.enter()
         try {
-            val response = engineOf(state.endpoint).execute(rewritten(data, state.endpoint))
+            val response = withTimeoutOrNull(patienceOf(data)) {
+                engineOf(state.endpoint).execute(rewritten(data, state.endpoint))
+            } ?: throw SilentEndpointTimeoutException(service)
             val penalty = penaltyOf(response.headers)
             penalty?.let(state::penalized) ?: state.succeeded()
             return response
@@ -91,6 +99,12 @@ internal class ServiceEngine(
         } finally {
             state.leave()
         }
+    }
+
+    private fun patienceOf(data: HttpRequestData): Duration {
+        val limits = data.getCapabilityOrNull(HttpTimeoutCapability)
+        val own = limits?.socketTimeoutMillis?.milliseconds ?: return timeouts.answer
+        return own.coerceAtMost(timeouts.answer)
     }
 
     private fun engineOf(endpoint: Endpoint): HttpClientEngine = when (endpoint) {
@@ -116,9 +130,10 @@ internal class ServiceEngine(
     private companion object {
         private const val ENGINE_PREFIX: String = "kortex-client-"
 
-        private fun meshEngineOf(context: TlsContext): HttpClientEngine = Java.create {
+        private fun meshEngineOf(context: TlsContext, connect: Duration): HttpClientEngine = Java.create {
             protocolVersion = JdkHttpClient.Version.HTTP_2
             config {
+                connectTimeout(connect.toJavaDuration())
                 sslContext(context.sslContext)
                 sslParameters(context.parameters())
             }

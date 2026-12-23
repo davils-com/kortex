@@ -34,6 +34,7 @@ import kotlin.time.Duration
  * @property isIpcPreferred whether a call takes an endpoint over IPC when there is one.
  * @property ejectionFailures the failures in a row before an endpoint is left out.
  * @property ejection how long a failed endpoint is left out.
+ * @property timeouts how long a call waits for an endpoint before it counts it as failed.
  * @property resilience how the calls to every service without a resilience of its own are retried and throttled.
  * @property locality how the calls prefer the endpoints of their own zone, cell and region.
  * @since 1.0.0
@@ -46,6 +47,7 @@ public class ClientsConfiguration internal constructor(
     public val isIpcPreferred: Boolean,
     public val ejectionFailures: Int,
     public val ejection: Duration,
+    public val timeouts: Timeouts,
     public val resilience: Resilience,
     public val locality: Locality = Locality.DEFAULT,
 ) : Validatable {

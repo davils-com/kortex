@@ -19,12 +19,19 @@
 package com.davils.kortex.agent.internal
 
 import com.davils.kore.core.failure.attempted
+import kotlinx.coroutines.channels.ChannelResult
+import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.flow.takeWhile
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 internal fun <T> appliedOf(items: Map<String, T>, seen: Seen<T>): Map<String, T> = when (seen) {
     is Seen.Put -> items + (seen.name to seen.resource)
@@ -42,6 +49,7 @@ internal fun revisionOf(seen: Seen<*>): Long? = when (seen) {
 internal class Informer<T>(
     private val source: Source<T>,
     private val pause: Duration,
+    private val silence: Duration = 30.seconds,
     private val changed: (Map<String, T>) -> Unit,
 ) {
     private val synced: AtomicBoolean = AtomicBoolean(false)
@@ -59,10 +67,23 @@ internal class Informer<T>(
 
     suspend fun follow() {
         val after = version.load() ?: relisted() ?: return
-        val changes = source.watch(after).takeWhile { seen -> seen !is Seen.Lost }
-        changes.collect { seen -> applied(seen) }
-        version.store(null)
+        val broken = AtomicBoolean(false)
+        val isSilent = coroutineScope {
+            val lasting = source.watch(after).takeWhile { seen -> seen !is Seen.Lost }
+            val changes = lasting.catch { broken.store(true) }.produceIn(this)
+            var next = heard(changes)
+            while (next?.isSuccess == true) {
+                applied(next.getOrThrow())
+                next = heard(changes)
+            }
+            changes.cancel()
+            next == null
+        }
+        if (!isSilent && !broken.load()) version.store(null)
     }
+
+    private suspend fun heard(changes: ReceiveChannel<Seen<T>>): ChannelResult<Seen<T>>? =
+        withTimeoutOrNull(silence) { changes.receiveCatching() }
 
     private suspend fun relisted(): Long? {
         val listed = source.list() ?: return null

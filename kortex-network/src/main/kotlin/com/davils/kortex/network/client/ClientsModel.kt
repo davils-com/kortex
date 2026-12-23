@@ -60,6 +60,7 @@ import kotlin.time.Duration
  * @property isIpcPreferred whether an instance on the same host is called over IPC first, written as `preferIpc`.
  * @property ejectionFailures how many failures in a row eject an instance.
  * @property ejection how long an ejected instance is left out.
+ * @property timeouts how long a call waits for an instance before it counts it as failed.
  * @param targetsByService the services the service calls, written as `targets`.
  * @property resilience how the calls to every service are retried and throttled, or `null` for the defaults.
  * @property locality how the calls prefer the endpoints of their own zone, cell and region, or `null` for the
@@ -77,6 +78,7 @@ public class ClientsModel(
     public val ejectionFailures: Int = ClientsBuilder.DEFAULT_FAILURES,
     @Serializable(with = DurationText::class)
     public val ejection: Duration = ClientsBuilder.DEFAULT_EJECTION,
+    public val timeouts: ClientsTimeouts = ClientsTimeouts(),
     @SerialName("targets")
     private val targetsByService: Map<String, ClientsTarget> = emptyMap(),
     public val resilience: ClientsResilience? = null,
@@ -106,6 +108,7 @@ public class ClientsModel(
             isIpcPreferred,
             ejectionFailures,
             ejection,
+            timeouts,
             targetsByService,
             resilience,
             locality,
@@ -122,6 +125,7 @@ public class ClientsModel(
         val isNamed = trustDomains.all(::isTrustDomain)
         if (!isNamed) fail(::trustDomains, "must name trust domains", ViolationCodes.INVALID_TRUST_DOMAIN)
         each(::targets, targets) { target -> with(target) { validate() } }
+        within(::timeouts) { with(timeouts) { validate() } }
         val retrying = resilience
         if (retrying != null) within(::resilience) { with(retrying) { validate() } }
         val placing = locality
@@ -154,6 +158,7 @@ public class ClientsModel(
     override fun toString(): String =
         "ClientsModel(tls=${tls ?: "none"}, trustDomainNames=$trustDomainNames, balancing=$balancing, " +
             "isIpcPreferred=$isIpcPreferred, ejectionFailures=$ejectionFailures, ejection=$ejection, " +
+            "timeouts=$timeouts, " +
             "targetsByService=$targetsByService, resilience=${resilience ?: "default"}, " +
             "locality=${locality ?: "default"})"
 }

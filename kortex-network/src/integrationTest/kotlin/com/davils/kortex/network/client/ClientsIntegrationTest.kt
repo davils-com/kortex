@@ -17,7 +17,9 @@
 package com.davils.kortex.network.client
 
 import com.davils.kapi.runtime.client.call.Call
+import com.davils.kapi.runtime.client.call.CallFailure
 import com.davils.kapi.runtime.client.call.Exchange
+import com.davils.kapi.runtime.client.call.Timeout
 import com.davils.kapi.runtime.client.call.apiCall
 import com.davils.konnect.core.port.Port
 import com.davils.konnect.ipc.core.address.IpcAddress
@@ -32,6 +34,7 @@ import com.davils.kortex.network.client.fixture.LOOPBACK
 import com.davils.kortex.network.client.fixture.NO_DEADLINE
 import com.davils.kortex.network.client.fixture.NO_TRACE
 import com.davils.kortex.network.client.fixture.SEPARATOR
+import com.davils.kortex.network.client.fixture.SilentHost
 import com.davils.kortex.network.client.fixture.echo
 import com.davils.kortex.network.client.fixture.ipcAddress
 import com.davils.kortex.network.server.Exposure
@@ -45,11 +48,15 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import java.io.IOException
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 private const val PAYMENTS: String = "payments"
 private const val ORDERS: String = "orders"
+private const val CALLS: Int = 4
 private const val ECHO_URL: String = "https://$PAYMENTS$ECHO_PATH"
 
 private suspend fun <R> withPayments(tls: TlsContext, block: suspend (meshPort: Port, address: IpcAddress) -> R): R {
@@ -121,6 +128,54 @@ class ClientsIntegrationTest : FunSpec({
                     val answered = exchange.shouldBeInstanceOf<Exchange.Answered>()
                     val fields = fieldsOf(answered.content.toByteArray().decodeToString())
                     fields shouldBe listOf(PAYMENTS, Exposure.Mesh.name, trace.traceId, BOUNDED)
+                }
+            }
+        }
+
+        test("leaves an endpoint that accepts the connection but never answers, and counts it as failed") {
+            val pki = TestPki.create()
+            withPayments(pki.meshServer(PAYMENTS)) { meshPort, _ ->
+                SilentHost().use { silent ->
+                    val credentials = pki.meshClient(service = ORDERS, peer = PAYMENTS)
+                    withOrders({
+                        tls = credentials
+                        timeouts {
+                            connect = 200.milliseconds
+                            answer = 400.milliseconds
+                        }
+                        ejectionFailures = 1
+                        balancing = Balancing.RoundRobin
+                        target(PAYMENTS) {
+                            mesh(host = LOOPBACK, port = silent.port)
+                            mesh(host = LOOPBACK, port = meshPort)
+                        }
+                    }) { clients ->
+                        val api = clients.api(PAYMENTS)
+                        repeat(CALLS) { api.execute(echoCall()).shouldBeInstanceOf<Exchange.Answered>() }
+                        repeat(CALLS) { clients.echoed().first() shouldBe PAYMENTS }
+                    }
+                }
+            }
+        }
+
+        test("ends when no endpoint begins its answer in time, sooner when the call asks for it") {
+            val pki = TestPki.create()
+            SilentHost().use { silent ->
+                val credentials = pki.meshClient(service = ORDERS, peer = PAYMENTS)
+                withOrders({
+                    tls = credentials
+                    timeouts {
+                        connect = 1.minutes
+                        answer = 1.minutes
+                    }
+                    target(PAYMENTS) { mesh(host = LOOPBACK, port = silent.port) }
+                }) { clients ->
+                    val api = clients.api(PAYMENTS) {
+                        isDefaultResilience = false
+                        timeout = Timeout(socket = 100.milliseconds)
+                    }
+                    val exchange = withTimeout(30.seconds) { api.execute(echoCall()) }
+                    exchange.shouldBeInstanceOf<Exchange.Failed>().failure shouldBe CallFailure.TimedOut
                 }
             }
         }

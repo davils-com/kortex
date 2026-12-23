@@ -179,6 +179,7 @@ class ClientsSectionTest : FunSpec({
                 "preferIpc: false",
                 "ejectionFailures: $FAILURES",
                 "ejection: 30s",
+                "timeouts: {connect: 2s, answer: 5s}",
                 TARGETS_LINE,
                 "  $PEER: {hosts: [$HOST], port: $PORT, ipc: $PEER, ipcScope: System}",
             )
@@ -189,6 +190,7 @@ class ClientsSectionTest : FunSpec({
             configuration.isIpcPreferred shouldBe false
             configuration.ejectionFailures shouldBe FAILURES
             configuration.ejection shouldBe 30.seconds
+            configuration.timeouts shouldBe Timeouts(connect = 2.seconds, answer = 5.seconds)
             checkNotNull(configuration.tls).configuration.identities.size shouldBe 1
             val endpoints = configuration.targets.getValue(PEER).endpoints
             val mesh = endpoints.first().shouldBeInstanceOf<Endpoint.Mesh>()
@@ -272,6 +274,7 @@ class ClientsSectionTest : FunSpec({
                 isIpcPreferred = false,
                 ejectionFailures = FAILURES,
                 ejection = 30.seconds,
+                timeouts = ClientsTimeouts(connect = 2.seconds, answer = 5.seconds),
                 targetsByService = mapOf(PEER to target),
                 resilience = retrying,
             )
