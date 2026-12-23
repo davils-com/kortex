@@ -14,12 +14,15 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kortex.agent.internal
 
 import com.davils.kaddon.core.addon.AddonContext
 import com.davils.knot.shutdown.ShutdownReason
 import com.davils.kollect.core.health.HealthStatus
 import com.davils.konfetti.core.publish.Emitter
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kortex.agent.AgentConfiguration
 import com.davils.kortex.agent.AgentEvent
 import com.davils.kortex.agent.MeshAgent
@@ -40,6 +43,9 @@ import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
 import com.davils.kortex.network.client.ServiceClients
 import com.davils.kortex.network.enrollment.Enrolled
 import com.davils.kortex.network.enrollment.renew
+import com.davils.kortex.network.enrollment.renewal.Renewal
+import com.davils.kortex.network.enrollment.renewal.RenewalSchedule
+import com.davils.kortex.network.enrollment.renewal.Validity
 import com.davils.kortex.network.enrollment.trustBundle
 import com.davils.kortex.network.server.Listeners
 import com.davils.kortex.network.server.standard.HealthReports
@@ -74,10 +80,7 @@ internal fun instanceOf(advertised: Advertised, meshPort: Int?, ipc: String?, is
     )
 }
 
-internal fun validityOf(credentials: MeshCredentials): Validity {
-    val certificate = credentials.current.identity.certificate
-    return Validity(notBefore = certificate.notBefore, notAfter = certificate.notAfter)
-}
+internal fun validityOf(credentials: MeshCredentials): Validity = Validity(credentials.current.identity.certificate)
 
 internal fun isReadyOf(isSynced: Boolean, status: HealthStatus?): Boolean = isSynced && status != HealthStatus.Down
 
@@ -164,7 +167,7 @@ private fun AddonContext.renewalOf(assembly: Assembly, material: Material): Rene
         recovering = settings.recovery,
         clock = clock,
         entropy = entropy,
-        report = RenewalReport(events = events, meters = meters, validity = validity, clock = clock),
+        report = RenewalReports(events = events, meters = meters, validity = validity, clock = clock),
     )
 }
 

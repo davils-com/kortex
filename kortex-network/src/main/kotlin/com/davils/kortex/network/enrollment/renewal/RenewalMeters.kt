@@ -14,37 +14,43 @@
  * limitations under the License.
  */
 
-package com.davils.kortex.agent.internal
+package com.davils.kortex.network.enrollment.renewal
 
 import com.davils.kollect.core.Family
 import com.davils.kollect.core.MeterRegistry
 import com.davils.kollect.core.meter.Counter
 import com.davils.kollect.core.meter.MeasureUnit
-import com.davils.konfetti.core.EventBus
-import com.davils.konfetti.core.publish.Emitter
-import com.davils.kortex.agent.AgentEvent
-import com.davils.kortex.network.enrollment.EnrollmentFailure
+import com.davils.kore.core.annotation.DavilsInternal
 import kotlin.time.Clock
-import kotlin.time.Duration
 import kotlin.time.DurationUnit
 
-private const val RENEWALS: String = "kortex.agent.certificate.renewals"
-private const val REMAINING: String = "kortex.agent.certificate.remaining"
+private const val RENEWALS: String = "certificate.renewals"
+private const val REMAINING: String = "certificate.remaining"
 private const val OUTCOME: String = "outcome"
 private const val RENEWED: String = "renewed"
 private const val FAILED: String = "failed"
 
-internal class RenewalReport(events: EventBus?, meters: MeterRegistry, validity: () -> Validity, clock: Clock) {
-    private val emitter: Emitter<AgentEvent> = Emitter(events, AgentEvent.TOPIC)
+/**
+ * The meters of a [Renewal], for the modules of Kortex that renew a certificate: `certificate.renewals` by how they
+ * ended and `certificate.remaining` in seconds, below the prefix of the module. Thread-safe.
+ *
+ * @param prefix the prefix of the names, such as `kortex.agent`.
+ * @param meters the registry.
+ * @param clock the time.
+ * @param validity the validity of the current certificate.
+ * @since 1.0.0
+ */
+@DavilsInternal
+public class RenewalMeters(prefix: String, meters: MeterRegistry, clock: Clock, validity: () -> Validity) {
     private val renewals: Family<Counter>
 
     init {
-        val declared = meters.counter(RENEWALS) {
+        val declared = meters.counter("$prefix.$RENEWALS") {
             description = "The renewals of the certificate of the service on the mesh by how they ended."
             labelKeys(OUTCOME)
         }
         renewals = declared.family
-        meters.observedGauge(REMAINING, configure = {
+        meters.observedGauge("$prefix.$REMAINING", configure = {
             unit = MeasureUnit.SECONDS
             description = "The time the certificate of the service on the mesh has left."
         }) {
@@ -53,23 +59,21 @@ internal class RenewalReport(events: EventBus?, meters: MeterRegistry, validity:
         }
     }
 
-    fun renewed(validity: Validity) {
+    /**
+     * Counts a renewal that succeeded.
+     *
+     * @since 1.0.0
+     */
+    public fun renewed() {
         renewals.with(RENEWED).increment()
-        emitter.emit { AgentEvent.CertificateRenewed(validity.notAfter) }
     }
 
-    fun failed(failure: EnrollmentFailure, attempt: Int, remaining: Duration) {
+    /**
+     * Counts an attempt that failed.
+     *
+     * @since 1.0.0
+     */
+    public fun failed() {
         renewals.with(FAILED).increment()
-        emitter.emit {
-            AgentEvent.CertificateRenewalFailed(
-                failure = failure,
-                attempt = attempt,
-                remaining = remaining,
-            )
-        }
-    }
-
-    fun expired(validity: Validity) {
-        emitter.emit { AgentEvent.CertificateExpired(validity.notAfter) }
     }
 }

@@ -14,8 +14,11 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kortex.agent.internal
 
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.random.Entropy
 import com.davils.kore.kheck.LogLevel
@@ -27,6 +30,9 @@ import com.davils.kortex.agent.fixture.fixed
 import com.davils.kortex.agent.fixture.now
 import com.davils.kortex.agent.fixture.probed
 import com.davils.kortex.network.enrollment.EnrollmentFailure
+import com.davils.kortex.network.enrollment.renewal.Renewal
+import com.davils.kortex.network.enrollment.renewal.RenewalSchedule
+import com.davils.kortex.network.enrollment.renewal.Validity
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldStartWith
@@ -51,7 +57,7 @@ private fun renewalOf(
     answers: List<() -> Outcome<String, EnrollmentFailure>>,
     validity: () -> Validity,
     rotated: MutableList<String>,
-    report: RenewalReport,
+    report: RenewalReports,
 ): Renewal<String> {
     val queue = ArrayDeque(answers)
     return Renewal(

@@ -30,10 +30,11 @@ import kotlin.time.Duration
  * Plain text is never possible on the mesh. Not thread-safe: a builder is filled by one caller and sealed by its
  * evaluation, after which every setter throws.
  *
+ * @param shared the context unless [tls] names another.
  * @since 1.0.0
  */
 @DavilsDsl
-public class MeshListenerBuilder internal constructor() : ValidatingBuilder<MeshListener>() {
+public class MeshListenerBuilder internal constructor(shared: TlsContext? = null) : ValidatingBuilder<MeshListener>() {
     override val subject: String get() = "mesh"
 
     /**
@@ -61,12 +62,13 @@ public class MeshListenerBuilder internal constructor() : ValidatingBuilder<Mesh
         }
 
     /**
-     * The TLS context of krypt every connection is terminated with; required.
+     * The TLS context of krypt every connection is terminated with; required, unless
+     * [ServerBuilder.meshTls] names one.
      *
      * @throws IllegalStateException when the builder was already evaluated.
      * @since 1.0.0
      */
-    public var tls: TlsContext? = null
+    public var tls: TlsContext? = shared
         set(value) {
             checkOpen()
             field = value

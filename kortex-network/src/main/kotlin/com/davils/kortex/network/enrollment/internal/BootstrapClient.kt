@@ -36,7 +36,7 @@ import java.net.http.HttpClient as JdkHttpClient
 private const val SERVICE_SEGMENT: String = "service"
 private val protocols: List<String> = listOf("h2", "http/1.1")
 
-internal class BootstrapClient(private val http: HttpClient, val api: ApiClient) : AutoCloseable {
+internal class BootstrapClient(private val http: HttpClient, val apis: List<ApiClient>) : AutoCloseable {
     override fun close() {
         http.close()
     }
@@ -66,11 +66,13 @@ internal fun bootstrapClient(crypto: Crypto, settings: EnrollmentConfiguration):
             }
         }
     }
-    val api = apiClient(http) {
-        baseUrl = "https://${settings.host}:${settings.port.value}"
-        destinations = destinationPolicy { hosts = setOf(settings.host) }
-        isDefaultResilience = false
-        isDefaultProtection = false
+    val apis = settings.hosts.map { host ->
+        apiClient(http) {
+            baseUrl = "https://$host:${settings.port.value}"
+            destinations = destinationPolicy { hosts = setOf(host) }
+            isDefaultResilience = false
+            isDefaultProtection = false
+        }
     }
-    return BootstrapClient(http = http, api = api)
+    return BootstrapClient(http = http, apis = apis)
 }

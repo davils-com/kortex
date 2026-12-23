@@ -21,13 +21,17 @@ package com.davils.kortex.network.client
 import com.davils.konnect.ipc.core.address.IpcName
 import com.davils.konnect.ipc.core.address.IpcScope
 import com.davils.kore.core.annotation.DavilsInternal
+import com.davils.kore.core.collection.immutableList
 import com.davils.kore.core.text.SafeText
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 private const val MESH_PORT: Int = 9443
 private const val MAX_PORT: Int = 65_535
+private const val MAX_HOSTS: Int = 64
 
 /**
  * A service of the section `clients` and where its instances are reached when no discovery finds them: an address
@@ -36,14 +40,14 @@ private const val MAX_PORT: Int = 65_535
  * ```yaml
  * targets:
  *   payments:
- *     host: payments.prod.example
+ *     hosts: [payments-0.prod.example, payments-1.prod.example]
  *     ipc: payments
  * ```
  *
  * Immutable and thread-safe.
  *
- * @property host the host of the service on the mesh, or `null` for none.
- * @property port the port of the service on the mesh, 9443 by default.
+ * @param hostNames the hosts of the instances of the service on the mesh, at most 64, written as `hosts`.
+ * @property port the port of every host on the mesh, 9443 by default.
  * @property ipc the IPC name of the service on the same host, or `null` for none.
  * @property ipcScope whether the IPC name lies with the user or the system.
  * @property resilience how the calls to the service are retried and throttled, or `null` for that of the clients.
@@ -52,23 +56,32 @@ private const val MAX_PORT: Int = 65_535
  */
 @Serializable
 public class ClientsTarget(
-    public val host: String? = null,
+    @SerialName("hosts")
+    private val hostNames: List<String> = emptyList(),
     public val port: Int = MESH_PORT,
     public val ipc: String? = null,
     public val ipcScope: IpcScope = IpcScope.User,
     public val resilience: ClientsResilience? = null,
     public val locality: ClientsLocality? = null,
 ) : Validatable {
-    private val facts: List<Any?> get() = listOf(host, port, ipc, ipcScope, resilience, locality)
+    /**
+     * The hosts of the instances of the service on the mesh.
+     *
+     * @since 1.0.0
+     */
+    @Transient
+    public val hosts: List<String> = hostNames.immutableList()
+
+    private val facts: List<Any?> get() = listOf(hostNames, port, ipc, ipcScope, resilience, locality)
 
     /**
-     * Requires a host that names something, a port and an IPC name Konnect accepts.
+     * Requires at most 64 hosts that name something, a port and an IPC name Konnect accepts.
      *
      * @since 1.0.0
      */
     override fun ValidationScope.validate() {
-        val isAddressed = host?.isNotBlank() != false
-        if (!isAddressed) fail(::host, "must name the host", ViolationCodes.INVALID_ADDRESS)
+        val isAddressed = hosts.size <= MAX_HOSTS && hosts.none(String::isBlank)
+        if (!isAddressed) fail(::hosts, "must name at most $MAX_HOSTS hosts", ViolationCodes.INVALID_ADDRESS)
         if (port !in 1..MAX_PORT) fail(::port, "must be a port from 1 to $MAX_PORT", ViolationCodes.INVALID_PORT)
         val isNamed = ipc?.let(IpcName::parseOrNull) != null || ipc == null
         if (!isNamed) fail(::ipc, "must be an IPC name such as payments", ViolationCodes.INVALID_IPC_NAME)
@@ -102,9 +115,9 @@ public class ClientsTarget(
      * @since 1.0.0
      */
     override fun toString(): String {
-        val shownHost = listOfNotNull(host).joinToString { name -> SafeText.quoted(name) }
+        val shownHosts = hosts.joinToString(prefix = "[", postfix = "]") { name -> SafeText.quoted(name) }
         val shownIpc = listOfNotNull(ipc).joinToString { name -> SafeText.quoted(name) }
-        return "ClientsTarget(host=${shownHost.ifEmpty { "none" }}, port=$port, ipc=${shownIpc.ifEmpty { "none" }}, " +
+        return "ClientsTarget(hosts=$shownHosts, port=$port, ipc=${shownIpc.ifEmpty { "none" }}, " +
             "ipcScope=$ipcScope, resilience=${resilience ?: "default"}, locality=${locality ?: "default"})"
     }
 }

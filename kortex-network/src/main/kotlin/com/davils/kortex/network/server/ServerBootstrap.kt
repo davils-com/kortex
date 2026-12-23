@@ -46,7 +46,8 @@ private const val MAX_PORT: Int = 65_535
  *
  * @property host the address to listen on.
  * @property port the port to listen on, 9444 by default.
- * @property tls the key material of the listener; callers present no certificate.
+ * @property tls the key material of the listener, or `null` for the context of the code; callers present no
+ *   certificate.
  * @property handshakeTimeout how long a caller may take for the TLS handshake.
  * @since 1.0.0
  */
@@ -54,7 +55,7 @@ private const val MAX_PORT: Int = 65_535
 public class ServerBootstrap(
     public val host: String = HttpListenerBuilder.DEFAULT_HOST,
     public val port: Int = BOOTSTRAP_PORT,
-    public val tls: TlsMaterial = TlsMaterial(),
+    public val tls: TlsMaterial? = null,
     @Serializable(with = DurationText::class)
     public val handshakeTimeout: Duration = HttpListenerBuilder.DEFAULT_HANDSHAKE_TIMEOUT,
 ) : Validatable {
@@ -93,6 +94,9 @@ public class ServerBootstrap(
      * @return the section as text.
      * @since 1.0.0
      */
-    override fun toString(): String =
-        "ServerBootstrap(host=${SafeText.quoted(host)}, port=$port, tls=$tls, handshakeTimeout=$handshakeTimeout)"
+    override fun toString(): String {
+        val shownTls: Any = tls ?: "none"
+        return "ServerBootstrap(host=${SafeText.quoted(host)}, port=$port, tls=$shownTls, " +
+            "handshakeTimeout=$handshakeTimeout)"
+    }
 }

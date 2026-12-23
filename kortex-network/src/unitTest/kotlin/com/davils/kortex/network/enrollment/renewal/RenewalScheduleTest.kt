@@ -14,9 +14,12 @@
  * limitations under the License.
  */
 
-package com.davils.kortex.agent.internal
+@file:OptIn(DavilsInternal::class)
+
+package com.davils.kortex.network.enrollment.renewal
 
 import com.davils.kollect.core.health.HealthStatus
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kortex.network.enrollment.EnrollmentFailure
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -34,6 +37,14 @@ class RenewalScheduleTest : FunSpec({
             RenewalSchedule.plannedAt(tenHours, draw = 0.0) shouldBe start + 4.hours
             RenewalSchedule.plannedAt(tenHours, draw = 0.5) shouldBe start + 5.hours
             RenewalSchedule.plannedAt(tenHours, draw = 1.0) shouldBe start + 6.hours
+        }
+    }
+
+    context("the rest after a renewal") {
+        test("is a quarter of the time the certificate has left and never shorter than a second") {
+            RenewalSchedule.restOf(4.minutes) shouldBe 1.minutes
+            RenewalSchedule.restOf(2.seconds) shouldBe 1.seconds
+            RenewalSchedule.restOf(-1.hours) shouldBe 1.seconds
         }
     }
 

@@ -14,10 +14,12 @@
  * limitations under the License.
  */
 
-@file:OptIn(ExperimentalAtomicApi::class)
+@file:OptIn(DavilsInternal::class, ExperimentalAtomicApi::class)
 
 package com.davils.kortex.agent.internal
 
+import com.davils.kore.core.annotation.DavilsInternal
+import com.davils.kortex.network.enrollment.renewal.Renewal
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job

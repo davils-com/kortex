@@ -39,15 +39,16 @@ public class EnrollmentBuilder internal constructor() : ValidatingBuilder<Enroll
     override val subject: String get() = "enrollment"
 
     /**
-     * The host of the bootstrap listener of the authority.
+     * The hosts of the bootstrap listeners of the authority, one to [MAX_HOSTS], one for each of its instances. They
+     * are asked in their order; the next one is asked only when one cannot be reached or cannot issue now.
      *
      * @throws IllegalStateException when the builder was already evaluated.
      * @since 1.0.0
      */
-    public var host: String = ""
+    public var hosts: List<String> = emptyList()
         set(value) {
             checkOpen()
-            field = value
+            field = value.toList()
         }
 
     /**
@@ -125,7 +126,7 @@ public class EnrollmentBuilder internal constructor() : ValidatingBuilder<Enroll
         }
 
     override fun assemble(): EnrollmentConfiguration = EnrollmentConfiguration(
-        host = host,
+        hosts = hosts,
         port = port,
         service = service,
         trustDomain = TrustDomain.parse(trustDomain).getOrNull(),
@@ -146,6 +147,13 @@ public class EnrollmentBuilder internal constructor() : ValidatingBuilder<Enroll
          * @since 1.0.0
          */
         public const val DEFAULT_SERVICE: String = "authority"
+
+        /**
+         * The most hosts of an authority.
+         *
+         * @since 1.0.0
+         */
+        public const val MAX_HOSTS: Int = 64
 
         /**
          * The port of the bootstrap listener unless another is set.

@@ -17,22 +17,27 @@
 package com.davils.kortex.network.enrollment
 
 import com.davils.kore.core.outcome.Outcome
+import com.davils.kore.core.outcome.failureOrNull
 import com.davils.kortex.network.api.authority.client.AuthorityCertificatesClient
 import com.davils.kortex.network.api.authority.client.AuthorityEnrollmentClient
 import com.davils.kortex.network.api.authority.client.AuthorityTrustClient
 import com.davils.kortex.network.api.authority.model.AuthorityEnrollmentRequest
 import com.davils.kortex.network.api.authority.model.AuthorityRenewalRequest
 import com.davils.kortex.network.client.ServiceClients
+import com.davils.kortex.network.enrollment.internal.Prepared
 import com.davils.kortex.network.enrollment.internal.Requests
 import com.davils.kortex.network.enrollment.internal.bootstrapClient
 import com.davils.krypt.core.algorithm.KeyType
 import com.davils.krypt.primitive.Crypto
 
+private val passing: Set<EnrollmentFailure> = setOf(EnrollmentFailure.Unreachable, EnrollmentFailure.Unavailable)
+
 /**
  * Enrolls a service without a certificate with the authority of its mesh: it makes a new key, sends a certification
  * request with the join token to the bootstrap listener of the authority over TLS that trusts only the anchors and only
- * the SPIFFE id of the authority, and returns the issued certificate with its key. The token is consumed, whatever the
- * answer; it is revealed only for the one request.
+ * the SPIFFE id of the authority, and returns the issued certificate with its key. An instance of the authority that
+ * cannot be reached or cannot issue now is passed over for the next host; an answer that refuses ends the enrollment.
+ * The token counts as consumed, whatever the outcome; it is revealed only for the requests that carry it.
  *
  * @param crypto the primitives of krypt.
  * @param configure where the authority is, the token and the anchors.
@@ -50,15 +55,20 @@ public suspend fun enroll(
     val requests = Requests(crypto = crypto, keyType = settings.keyType)
     val prepared = requests.prepare()
     return bootstrapClient(crypto = crypto, settings = settings).use { client ->
-        val token = settings.tokenOrThrow()
-        val body = token.reveal { chars ->
-            AuthorityEnrollmentRequest(
-                token = String(chars),
-                request = prepared.request,
-            )
+        var outcome: Outcome<Enrolled, EnrollmentFailure> = Outcome.Failure(EnrollmentFailure.Unreachable)
+        for (api in client.apis) {
+            val body = requestOf(settings, prepared)
+            val answer = AuthorityEnrollmentClient(api).enroll(body)
+            outcome = requests.enrolled(prepared = prepared, result = answer)
+            if (outcome.failureOrNull() !in passing) break
         }
-        requests.enrolled(prepared = prepared, result = AuthorityEnrollmentClient(client.api).enroll(body))
+        outcome
     }
+}
+
+private fun requestOf(settings: EnrollmentConfiguration, prepared: Prepared): AuthorityEnrollmentRequest {
+    val token = settings.tokenOrThrow()
+    return token.reveal { chars -> AuthorityEnrollmentRequest(token = String(chars), request = prepared.request) }
 }
 
 /**

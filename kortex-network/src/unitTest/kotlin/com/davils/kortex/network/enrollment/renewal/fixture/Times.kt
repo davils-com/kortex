@@ -14,11 +14,13 @@
  * limitations under the License.
  */
 
-package com.davils.kortex.agent.internal
+package com.davils.kortex.network.enrollment.renewal.fixture
 
-import kotlin.time.Duration
+import kotlin.time.Clock
 import kotlin.time.Instant
 
-internal class Validity(val notBefore: Instant, val notAfter: Instant) {
-    val lifetime: Duration get() = notAfter - notBefore
+internal val now: Instant = Instant.fromEpochSeconds(1_800_000_000L)
+
+internal val fixed: Clock = object : Clock {
+    override fun now(): Instant = now
 }

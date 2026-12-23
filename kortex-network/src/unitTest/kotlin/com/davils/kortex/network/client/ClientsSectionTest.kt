@@ -83,7 +83,7 @@ class ClientsSectionTest : FunSpec({
             val text = yamlOf(
                 "resilience: {maxAttempts: 2, retryWindow: 20s}",
                 TARGETS_LINE,
-                "  $PEER: {host: $HOST, resilience: {retryRatio: 0.05, throttleMultiplier: 3.0}}",
+                "  $PEER: {hosts: [$HOST], resilience: {retryRatio: 0.05, throttleMultiplier: 3.0}}",
             )
             val model = ClientsSection.definition.valueOf(text)
             val pki = TestPki.create()
@@ -103,7 +103,7 @@ class ClientsSectionTest : FunSpec({
             val text = yamlOf(
                 "resilience: {maxAttempts: 0}",
                 TARGETS_LINE,
-                "  $PEER: {host: $HOST, resilience: {retryRatio: 2.0}}",
+                "  $PEER: {hosts: [$HOST], resilience: {retryRatio: 2.0}}",
             )
             val rejected = ClientsSection.definition.resolutionOf(text).shouldBeInstanceOf<Resolution.Rejected>()
             val errors = rejected.diagnostics.filter { diagnostic -> diagnostic.isError }
@@ -118,7 +118,7 @@ class ClientsSectionTest : FunSpec({
         test("sets the locality of one target in place of the one of the clients and refuses it out of bounds") {
             val text = yamlOf(
                 TARGETS_LINE,
-                "  $PEER: {host: $HOST, locality: {isCrossRegion: true}}",
+                "  $PEER: {hosts: [$HOST], locality: {isCrossRegion: true}}",
             )
             val model = ClientsSection.definition.valueOf(text)
             val pki = TestPki.create()
@@ -128,7 +128,7 @@ class ClientsSectionTest : FunSpec({
             configuration.localityOf(PEER).isCrossRegion shouldBe true
             configuration.localityOf("other") shouldBe configuration.locality
             model.targets.getValue(PEER).toString() shouldContain "locality=ClientsLocality("
-            val wrong = yamlOf(TARGETS_LINE, "  $PEER: {host: $HOST, locality: {panicThreshold: 2.0}}")
+            val wrong = yamlOf(TARGETS_LINE, "  $PEER: {hosts: [$HOST], locality: {panicThreshold: 2.0}}")
             val refused = ClientsSection.definition.resolutionOf(wrong).shouldBeInstanceOf<Resolution.Rejected>()
             val errors = refused.diagnostics.filter { diagnostic -> diagnostic.isError }
             errors.map { diagnostic -> diagnostic.code } shouldBe listOf(ViolationCodes.OUT_OF_RANGE)
@@ -180,7 +180,7 @@ class ClientsSectionTest : FunSpec({
                 "ejectionFailures: $FAILURES",
                 "ejection: 30s",
                 TARGETS_LINE,
-                "  $PEER: {host: $HOST, port: $PORT, ipc: $PEER, ipcScope: System}",
+                "  $PEER: {hosts: [$HOST], port: $PORT, ipc: $PEER, ipcScope: System}",
             )
             val model = ClientsSection.definition.valueOf(text)
             val prepared = ClientsSection.prepare(model, materialsOf(pki).materials())
@@ -202,7 +202,7 @@ class ClientsSectionTest : FunSpec({
         test("leaves the context of the mesh to the code when the text names no key material") {
             val pki = TestPki.create()
             val credentials = pki.meshClient(NAME, peer = PEER)
-            val model = ClientsSection.definition.valueOf(yamlOf(TARGETS_LINE, "  $PEER: {host: $HOST}"))
+            val model = ClientsSection.definition.valueOf(yamlOf(TARGETS_LINE, "  $PEER: {hosts: [$HOST]}"))
             val configured = ClientsSection.prepare(model, MemoryMaterials().materials()).configured()
             val configuration = configurationOf(configured) { tls = credentials }
             configuration.tls shouldBe credentials
@@ -216,8 +216,21 @@ class ClientsSectionTest : FunSpec({
             problems.map(SectionProblem::at) shouldBe listOf("/tls/identity", "/tls/anchors")
         }
 
+        test("reaches every host of a target") {
+            val model = ClientsSection.definition.valueOf(yamlOf(TARGETS_LINE, "  $PEER: {hosts: [first, second]}"))
+            val configured = ClientsSection.prepare(model, MemoryMaterials().materials()).configured()
+            val credentials = TestPki.create().meshClient(NAME, peer = PEER)
+            val endpoints = configurationOf(configured) { tls = credentials }.targets.getValue(PEER).endpoints
+            endpoints.map { endpoint -> endpoint.shouldBeInstanceOf<Endpoint.Mesh>().host } shouldBe
+                listOf("first", "second")
+            val many = List(65) { index -> "host-$index" }
+            val refused = ClientsSection.definition.resolutionOf(yamlOf(TARGETS_LINE, "  $PEER: {hosts: $many}"))
+            val errors = refused.shouldBeInstanceOf<Resolution.Rejected>().diagnostics.filter { found -> found.isError }
+            errors.map { diagnostic -> diagnostic.code } shouldBe listOf(ViolationCodes.INVALID_ADDRESS)
+        }
+
         test("refuses key material without trust domains, bad trust domains and bad targets") {
-            val text = yamlOf(TLS_LINE, TARGETS_LINE, "  $PEER: {host: '', port: 0, ipc: Bad Name}")
+            val text = yamlOf(TLS_LINE, TARGETS_LINE, "  $PEER: {hosts: [''], port: 0, ipc: Bad Name}")
             val rejected = ClientsSection.definition.resolutionOf(text).shouldBeInstanceOf<Resolution.Rejected>()
             val errors = rejected.diagnostics.filter { diagnostic -> diagnostic.isError }
             errors.map { diagnostic -> diagnostic.code } shouldContainExactlyInAnyOrder listOf(
@@ -244,7 +257,7 @@ class ClientsSectionTest : FunSpec({
                 throttleWindow = 30.seconds,
             )
             val target = ClientsTarget(
-                host = HOST,
+                hostNames = listOf(HOST),
                 port = PORT,
                 ipc = PEER,
                 ipcScope = IpcScope.System,
@@ -270,9 +283,10 @@ class ClientsSectionTest : FunSpec({
                 value shouldNotBe NAME
                 value.hashCode() shouldBe value.hashCode()
             }
-            target.toString() shouldContain """ClientsTarget(host="$HOST", port=$PORT, ipc="$PEER", ipcScope=System, """
+            target.toString() shouldContain
+                """ClientsTarget(hosts=["$HOST"], port=$PORT, ipc="$PEER", ipcScope=System, """
             ClientsTarget().toString() shouldBe
-                "ClientsTarget(host=none, port=9443, ipc=none, ipcScope=User, resilience=default, locality=default)"
+                "ClientsTarget(hosts=[], port=9443, ipc=none, ipcScope=User, resilience=default, locality=default)"
             retrying.toString() shouldContain "maxAttempts=2"
             ClientsResilience().toString() shouldContain "maxAttempts=default"
             model.toString() shouldContain "resilience=ClientsResilience("

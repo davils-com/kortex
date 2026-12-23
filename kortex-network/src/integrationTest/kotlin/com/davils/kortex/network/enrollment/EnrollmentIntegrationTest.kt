@@ -43,6 +43,7 @@ import io.kotest.matchers.shouldNotBe
 private const val AUTHORITY: String = "authority"
 private const val ORDERS: String = "orders"
 private const val LOOPBACK: String = "127.0.0.1"
+private const val LOST: String = "authority.invalid"
 private const val STOLEN: String = "0011223344556677.stolen"
 
 private suspend fun withStandIn(pki: TestPki, block: suspend (Listeners) -> Unit) {
@@ -92,8 +93,9 @@ private suspend fun enrolledWith(
     listeners: Listeners,
     handed: String = HANDED_OVER,
     trusted: TestPki = pki,
+    reached: List<String> = listOf(LOOPBACK),
 ): Outcome<Enrolled, EnrollmentFailure> = enroll(Crypto()) {
-    host = LOOPBACK
+    hosts = reached
     port = Port(checkNotNull(listeners.bootstrapPort))
     trustDomain = TestPki.TRUST_DOMAIN
     anchors = listOf(trusted.certificate)
@@ -110,6 +112,16 @@ class EnrollmentIntegrationTest : FunSpec({
                 enrolled.anchors shouldBe listOf(pki.certificate)
                 enrolled.sequence shouldBe SEQUENCE
                 enrolled.toString().contains(HANDED_OVER) shouldBe false
+            }
+        }
+
+        test("passes over an instance of the authority it cannot reach") {
+            val pki = TestPki.create()
+            withStandIn(pki) { listeners ->
+                val enrolled = enrolledWith(pki, listeners, reached = listOf(LOST, LOOPBACK))
+                checkNotNull(enrolled.getOrNull()).subject shouldBe pki.idOf(ORDERS)
+                val lost = enrolledWith(pki, listeners, reached = listOf(LOST))
+                lost.failureOrNull() shouldBe EnrollmentFailure.Unreachable
             }
         }
 

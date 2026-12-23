@@ -34,6 +34,8 @@ import com.davils.kortex.fixture.pki.TestPki
 import com.davils.kortex.fixture.pki.meshServer
 import com.davils.krypt.keystore.material.MaterialFailure
 import com.davils.krypt.tls.ClientAuthentication
+import com.davils.krypt.tls.TlsRole
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
@@ -66,9 +68,13 @@ private suspend fun materialsOf(pki: TestPki): MemoryMaterials {
 private fun Outcome<Configured<ServerBuilder>, SectionFailure>.configured(): Configured<ServerBuilder> =
     shouldBeInstanceOf<Outcome.Success<Configured<ServerBuilder>>>().value
 
-private fun configurationOf(configured: Configured<ServerBuilder>): ServerConfiguration {
+private fun configurationOf(
+    configured: Configured<ServerBuilder>,
+    configure: ServerBuilder.() -> Unit = {},
+): ServerConfiguration {
     val builder = ServerBuilder()
     configured.applyTo(builder)
+    builder.configure()
     return builder.build()
 }
 
@@ -105,16 +111,34 @@ class ServerSectionTest : FunSpec({
             checkNotNull(configuration.bootstrap).port.value shouldBe BOOTSTRAP_PORT
         }
 
-        test("takes the context of the code for a mesh listener without key material and binds no other listener") {
+        test("takes the contexts of the code for listeners without key material and binds no other listener") {
             val pki = TestPki.create()
             val credentials = pki.meshServer(NAME)
-            val model = ServerSection.definition.valueOf(MESH_LINE)
-            val configured = serverSection(meshTls = credentials).prepare(model, MemoryMaterials().materials())
-            val configuration = configurationOf(configured.configured())
+            val joining = pki.context(TlsRole.Server, pki.svid(NAME))
+            val model = ServerSection.definition.valueOf(yamlOf(MESH_LINE, "bootstrap: {port: $BOOTSTRAP_PORT}"))
+            val configured = ServerSection.prepare(model, MemoryMaterials().materials())
+            val configuration = configurationOf(configured.configured()) {
+                meshTls = credentials
+                bootstrapTls = joining
+            }
             checkNotNull(configuration.mesh).context shouldBe credentials
+            checkNotNull(configuration.bootstrap).context shouldBe joining
             configuration.http shouldBe null
             configuration.ipc shouldBe null
-            configuration.bootstrap shouldBe null
+            checkNotNull(model.bootstrap).toString() shouldContain "tls=none"
+        }
+
+        test("refuses a mesh and a bootstrap listener nobody hands a context") {
+            val model = ServerSection.definition.valueOf(yamlOf(MESH_LINE, "bootstrap: {port: $BOOTSTRAP_PORT}"))
+            val configured = ServerSection.prepare(model, MemoryMaterials().materials()).configured()
+            val builder = ServerBuilder()
+            configured.applyTo(builder)
+            builder.validate().errors.map { violation -> violation.path.toString() to violation.code } shouldBe listOf(
+                "mesh.tls" to ViolationCodes.TLS_REQUIRED,
+                "bootstrap.tls" to ViolationCodes.TLS_REQUIRED,
+            )
+            shouldThrow<IllegalStateException> { builder.meshTls = null }
+            shouldThrow<IllegalStateException> { builder.bootstrapTls = null }
         }
 
         test("sets the admission of every listener the text names and keeps the defaults of the others") {
@@ -125,8 +149,9 @@ class ServerSectionTest : FunSpec({
                 "ipc: {name: $NAME, admission: {mode: off, algorithm: fixed, $FIXED_LIMITS}}",
             )
             val model = ServerSection.definition.valueOf(text)
-            val configured = serverSection(meshTls = pki.meshServer(NAME)).prepare(model, MemoryMaterials().materials())
-            val configuration = configurationOf(configured.configured())
+            val credentials = pki.meshServer(NAME)
+            val configured = ServerSection.prepare(model, MemoryMaterials().materials())
+            val configuration = configurationOf(configured.configured()) { meshTls = credentials }
             checkNotNull(configuration.http).admission.toString() shouldBe
                 "Admission(Observe, Aimd, limit=64 in 16..1024, probes=16, streams=1024)"
             checkNotNull(configuration.mesh).admission.toString() shouldBe

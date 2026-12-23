@@ -31,4 +31,25 @@ public object ViolationCodes {
      * @since 1.0.0
      */
     public val MISSING: ViolationCode = ViolationCode("kortex.enrollment.missing")
+
+    /**
+     * The code of more hosts than an enrollment asks.
+     *
+     * @since 1.0.0
+     */
+    public val OUT_OF_RANGE: ViolationCode = ViolationCode("kortex.enrollment.out-of-range")
+
+    /**
+     * The code of a port that is none.
+     *
+     * @since 1.0.0
+     */
+    public val INVALID_PORT: ViolationCode = ViolationCode("kortex.enrollment.invalid-port")
+
+    /**
+     * The code of a trust domain that is none.
+     *
+     * @since 1.0.0
+     */
+    public val INVALID_TRUST_DOMAIN: ViolationCode = ViolationCode("kortex.enrollment.invalid-trust-domain")
 }

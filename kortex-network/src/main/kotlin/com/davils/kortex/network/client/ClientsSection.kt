@@ -65,7 +65,7 @@ public val ClientsSection: Section<ClientsModel, ClientsBuilder> =
             if (placing != null) locality { placing.applyTo(this) }
             model.targets.forEach { (service, target) ->
                 target(service) {
-                    target.host?.let { host -> mesh(host = host, port = Port(target.port)) }
+                    target.hosts.forEach { host -> mesh(host = host, port = Port(target.port)) }
                     target.ipc?.let { name -> ipc(IpcAddress.Named(name = IpcName(name), scope = target.ipcScope)) }
                     val own = target.resilience
                     if (own != null) resilience { own.applyTo(this) }

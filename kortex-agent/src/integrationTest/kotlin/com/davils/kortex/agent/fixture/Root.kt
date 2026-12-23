@@ -133,7 +133,7 @@ internal class Root private constructor(val crypto: Crypto, val certificate: Cer
     suspend fun enrollment(node: ControlPlaneNode, service: String): Outcome<Enrolled, EnrollmentFailure> {
         val token = node.authority.token(service).getOrNull() ?: return Outcome.Failure(EnrollmentFailure.Unavailable)
         return enroll(crypto) {
-            host = LOOPBACK
+            hosts = listOf(LOOPBACK)
             port = Port(checkNotNull(node.listeners.bootstrapPort))
             this.service = node.name
             trustDomain = TRUST_DOMAIN

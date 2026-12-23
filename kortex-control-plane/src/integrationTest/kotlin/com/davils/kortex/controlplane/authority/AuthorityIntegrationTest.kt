@@ -88,7 +88,7 @@ private suspend fun <R> withAuthority(ca: TestAuthority, block: suspend (Issuing
 
 private suspend fun TestAuthority.enrolled(listeners: Listeners, token: SecretText, anchors: TestAuthority = this) =
     enroll(crypto) {
-        host = LOOPBACK
+        hosts = listOf(LOOPBACK)
         port = Port(checkNotNull(listeners.bootstrapPort))
         trustDomain = TRUST_DOMAIN
         this.anchors = listOf(anchors.root)

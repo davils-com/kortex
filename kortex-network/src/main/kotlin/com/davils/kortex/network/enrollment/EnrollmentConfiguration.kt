@@ -29,8 +29,8 @@ import com.davils.krypt.x509.Certificate
  *
  * Its `toString` never shows the token.
  *
- * @property host the host of the bootstrap listener of the authority.
- * @property port its port.
+ * @property hosts the hosts of the bootstrap listeners of the authority, in the order they are asked.
+ * @property port the port of every one of them.
  * @property service the name of the service of the authority, whose SPIFFE id its certificate must name.
  * @property trustDomain the trust domain of the mesh.
  * @property anchors the authorities the mesh trusts, handed out with the token.
@@ -39,7 +39,7 @@ import com.davils.krypt.x509.Certificate
  * @since 1.0.0
  */
 public class EnrollmentConfiguration internal constructor(
-    public val host: String,
+    public val hosts: List<String>,
     public val port: Port,
     public val service: String,
     public val trustDomain: TrustDomain?,
@@ -48,7 +48,10 @@ public class EnrollmentConfiguration internal constructor(
     public val keyType: KeyType,
 ) : Validatable {
     override fun ValidationScope.validate() {
-        if (host.isBlank()) fail(::host, "must name the host of the authority", ViolationCodes.MISSING)
+        val isAddressed = hosts.isNotEmpty() && hosts.none(String::isBlank)
+        if (!isAddressed) fail(::hosts, "must name the hosts of the authority", ViolationCodes.MISSING)
+        val isBounded = hosts.size <= EnrollmentBuilder.MAX_HOSTS
+        if (!isBounded) fail(::hosts, "must name fewer hosts", ViolationCodes.OUT_OF_RANGE)
         if (port == Port.MIN) fail(::port, "must name the port of the bootstrap listener", ViolationCodes.MISSING)
         if (service.isBlank()) fail(::service, "must name the service of the authority", ViolationCodes.MISSING)
         if (trustDomain == null) fail(::trustDomain, "must name a valid trust domain", ViolationCodes.MISSING)
@@ -57,7 +60,7 @@ public class EnrollmentConfiguration internal constructor(
     }
 
     override fun toString(): String =
-        "EnrollmentConfiguration($host:${port.value}, $service, ${trustDomain?.name.orEmpty()})"
+        "EnrollmentConfiguration($hosts:${port.value}, $service, ${trustDomain?.name.orEmpty()})"
 
     internal fun tokenOrThrow(): SecretText = checkNotNull(token) { UNVALIDATED }
 

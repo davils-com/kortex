@@ -58,6 +58,7 @@ module com.davils.kortex.network {
 
     exports com.davils.kortex.network.client;
     exports com.davils.kortex.network.enrollment;
+    exports com.davils.kortex.network.enrollment.renewal;
     exports com.davils.kortex.network.server;
     exports com.davils.kortex.network.server.standard;
     exports com.davils.kortex.network.api.authority.client;

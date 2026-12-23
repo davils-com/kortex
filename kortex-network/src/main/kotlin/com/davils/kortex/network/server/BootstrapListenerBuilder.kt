@@ -31,10 +31,13 @@ import kotlin.time.Duration
  * single-use join token. Only APIs that declare [Exposure.Bootstrap] are served. Plain text is never possible.
  * Not thread-safe: a builder is filled by one caller and sealed by its evaluation, after which every setter throws.
  *
+ * @param shared the context unless [tls] names another.
  * @since 1.0.0
  */
 @DavilsDsl
-public class BootstrapListenerBuilder internal constructor() : ValidatingBuilder<BootstrapListener>() {
+public class BootstrapListenerBuilder internal constructor(
+    shared: TlsContext? = null,
+) : ValidatingBuilder<BootstrapListener>() {
     override val subject: String get() = "bootstrap"
 
     /**
@@ -62,12 +65,13 @@ public class BootstrapListenerBuilder internal constructor() : ValidatingBuilder
         }
 
     /**
-     * The TLS context of krypt every connection is terminated with; required.
+     * The TLS context of krypt every connection is terminated with; required, unless
+     * [ServerBuilder.bootstrapTls] names one.
      *
      * @throws IllegalStateException when the builder was already evaluated.
      * @since 1.0.0
      */
-    public var tls: TlsContext? = null
+    public var tls: TlsContext? = shared
         set(value) {
             checkOpen()
             field = value

@@ -50,7 +50,7 @@ private const val MAX_PORT: Int = 65_535
  *
  * Every peer must present a certificate whose SPIFFE id lies in one of [trustDomains], anchored in the anchors of
  * [tls].
- * Without [tls] the context comes from the code, such as the credentials of the agent, through [serverSection].
+ * Without [tls] the context comes from the code, such as the credentials of the agent, through [ServerBuilder.meshTls].
  *
  * Immutable and thread-safe.
  *

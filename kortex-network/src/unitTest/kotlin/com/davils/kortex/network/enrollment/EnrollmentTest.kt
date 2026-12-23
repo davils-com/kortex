@@ -17,6 +17,7 @@
 package com.davils.kortex.network.enrollment
 
 import com.davils.konnect.core.port.Port
+import com.davils.kore.core.validation.violation.ViolationCode
 import com.davils.kortex.fixture.pki.TestFederation
 import com.davils.krypt.core.SecretText
 import com.davils.krypt.core.algorithm.KeyType
@@ -30,7 +31,7 @@ import io.kotest.matchers.string.shouldNotContain
 private const val TRUST_DOMAIN: String = "kortex.test"
 private const val HANDED_OVER: String = "0011223344556677.handed"
 
-private val paths: List<String> = listOf("host", "trustDomain", "anchors", "token")
+private val paths: List<String> = listOf("hosts", "trustDomain", "anchors", "token")
 
 private fun EnrollmentBuilder.refusals(): List<String> = validate().errors.map { violation ->
     violation.code shouldBe ViolationCodes.MISSING
@@ -47,10 +48,25 @@ class EnrollmentTest : FunSpec({
             blank.refusals() shouldContainExactlyInAnyOrder paths + listOf("port", "service")
         }
 
+        test("asks at most as many hosts as it is allowed to") {
+            val root = TestFederation.create()
+
+            fun described(count: Int): List<ViolationCode> {
+                val builder = EnrollmentBuilder()
+                builder.hosts = List(count) { index -> "authority-$index" }
+                builder.trustDomain = TRUST_DOMAIN
+                builder.anchors = listOf(root.certificate)
+                builder.token = SecretText.of(HANDED_OVER)
+                return builder.validate().errors.map { violation -> violation.code }
+            }
+            described(EnrollmentBuilder.MAX_HOSTS) shouldBe emptyList()
+            described(EnrollmentBuilder.MAX_HOSTS + 1) shouldBe listOf(ViolationCodes.OUT_OF_RANGE)
+        }
+
         test("hands out what it describes, never its token in its text, and refuses every change once evaluated") {
             val root = TestFederation.create()
             val builder = EnrollmentBuilder()
-            builder.host = "authority.local"
+            builder.hosts = listOf("authority.local")
             builder.trustDomain = TRUST_DOMAIN
             builder.anchors = listOf(root.certificate)
             builder.token = SecretText.of(HANDED_OVER)
@@ -64,7 +80,7 @@ class EnrollmentTest : FunSpec({
             configuration.keyType shouldBe KeyType.P256
             configuration.toString() shouldContain "authority.local"
             configuration.toString() shouldNotContain HANDED_OVER
-            shouldThrow<IllegalStateException> { builder.host = "" }
+            shouldThrow<IllegalStateException> { builder.hosts = emptyList() }
             shouldThrow<IllegalStateException> { builder.port = Port(1) }
             shouldThrow<IllegalStateException> { builder.service = "" }
             shouldThrow<IllegalStateException> { builder.trustDomain = "" }
@@ -77,7 +93,7 @@ class EnrollmentTest : FunSpec({
     context("an enrollment that was never validated") {
         test("hands out none of the parts it lacks") {
             val enrollment = EnrollmentConfiguration(
-                host = "h",
+                hosts = listOf("h"),
                 port = Port(1),
                 service = "s",
                 trustDomain = null,
@@ -87,7 +103,7 @@ class EnrollmentTest : FunSpec({
             )
             shouldThrow<IllegalStateException> { enrollment.tokenOrThrow() }
             shouldThrow<IllegalStateException> { enrollment.trustDomainOrThrow() }
-            enrollment.toString() shouldBe "EnrollmentConfiguration(h:1, s, )"
+            enrollment.toString() shouldBe "EnrollmentConfiguration([h]:1, s, )"
         }
     }
 

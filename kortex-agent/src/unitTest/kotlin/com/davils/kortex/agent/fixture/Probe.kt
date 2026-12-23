@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kortex.agent.fixture
 
 import com.davils.kollect.core.MeterRegistry
@@ -23,9 +25,10 @@ import com.davils.kollect.core.snapshot.SumPoint
 import com.davils.konfetti.core.EventBus
 import com.davils.konfetti.core.eventBus
 import com.davils.konfetti.core.publish.Emitter
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kortex.agent.AgentEvent
-import com.davils.kortex.agent.internal.RenewalReport
-import com.davils.kortex.agent.internal.Validity
+import com.davils.kortex.agent.internal.RenewalReports
+import com.davils.kortex.network.enrollment.renewal.Validity
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -50,8 +53,8 @@ val fixed: Clock = object : Clock {
 internal class Probe(val events: EventBus, val meters: MeterRegistry) {
     val seen: MutableList<AgentEvent> = mutableListOf()
 
-    fun reportOf(validity: () -> Validity): RenewalReport =
-        RenewalReport(events = events, meters = meters, validity = validity, clock = fixed)
+    fun reportOf(validity: () -> Validity): RenewalReports =
+        RenewalReports(events = events, meters = meters, validity = validity, clock = fixed)
 
     suspend fun awaitEvents(count: Int) {
         withTimeout(5.seconds) {

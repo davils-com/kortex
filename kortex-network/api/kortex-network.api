@@ -12520,10 +12520,10 @@ public final class com/davils/kortex/network/client/ClientsSectionKt {
 public final class com/davils/kortex/network/client/ClientsTarget : com/davils/kore/core/validation/Validatable {
 	public static final field Companion Lcom/davils/kortex/network/client/ClientsTarget$Companion;
 	public fun <init> ()V
-	public fun <init> (Ljava/lang/String;ILjava/lang/String;Lcom/davils/konnect/ipc/core/address/IpcScope;Lcom/davils/kortex/network/client/ClientsResilience;Lcom/davils/kortex/network/client/ClientsLocality;)V
-	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;Lcom/davils/konnect/ipc/core/address/IpcScope;Lcom/davils/kortex/network/client/ClientsResilience;Lcom/davils/kortex/network/client/ClientsLocality;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/List;ILjava/lang/String;Lcom/davils/konnect/ipc/core/address/IpcScope;Lcom/davils/kortex/network/client/ClientsResilience;Lcom/davils/kortex/network/client/ClientsLocality;)V
+	public synthetic fun <init> (Ljava/util/List;ILjava/lang/String;Lcom/davils/konnect/ipc/core/address/IpcScope;Lcom/davils/kortex/network/client/ClientsResilience;Lcom/davils/kortex/network/client/ClientsLocality;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getHost ()Ljava/lang/String;
+	public final fun getHosts ()Ljava/util/List;
 	public final fun getIpc ()Ljava/lang/String;
 	public final fun getIpcScope ()Lcom/davils/konnect/ipc/core/address/IpcScope;
 	public final fun getLocality ()Lcom/davils/kortex/network/client/ClientsLocality;
@@ -12735,10 +12735,11 @@ public final class com/davils/kortex/network/enrollment/Enrolled {
 public final class com/davils/kortex/network/enrollment/EnrollmentBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
 	public static final field Companion Lcom/davils/kortex/network/enrollment/EnrollmentBuilder$Companion;
 	public static final field DEFAULT_SERVICE Ljava/lang/String;
+	public static final field MAX_HOSTS I
 	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
 	protected fun assemble ()Lcom/davils/kortex/network/enrollment/EnrollmentConfiguration;
 	public final fun getAnchors ()Ljava/util/List;
-	public final fun getHost ()Ljava/lang/String;
+	public final fun getHosts ()Ljava/util/List;
 	public final fun getKeyType ()Lcom/davils/krypt/core/algorithm/KeyType;
 	public final fun getPort-KoCe0UA ()I
 	public final fun getService ()Ljava/lang/String;
@@ -12746,7 +12747,7 @@ public final class com/davils/kortex/network/enrollment/EnrollmentBuilder : com/
 	public final fun getToken ()Lcom/davils/krypt/core/SecretText;
 	public final fun getTrustDomain ()Ljava/lang/String;
 	public final fun setAnchors (Ljava/util/List;)V
-	public final fun setHost (Ljava/lang/String;)V
+	public final fun setHosts (Ljava/util/List;)V
 	public final fun setKeyType (Lcom/davils/krypt/core/algorithm/KeyType;)V
 	public final fun setPort-nxrjWs4 (I)V
 	public final fun setService (Ljava/lang/String;)V
@@ -12760,7 +12761,7 @@ public final class com/davils/kortex/network/enrollment/EnrollmentBuilder$Compan
 
 public final class com/davils/kortex/network/enrollment/EnrollmentConfiguration : com/davils/kore/core/validation/Validatable {
 	public final fun getAnchors ()Ljava/util/List;
-	public final fun getHost ()Ljava/lang/String;
+	public final fun getHosts ()Ljava/util/List;
 	public final fun getKeyType ()Lcom/davils/krypt/core/algorithm/KeyType;
 	public final fun getPort-KoCe0UA ()I
 	public final fun getService ()Ljava/lang/String;
@@ -12797,6 +12798,31 @@ public final class com/davils/kortex/network/enrollment/EnrollmentFailure$Unreac
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/davils/kortex/network/enrollment/EnrollmentModel : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/network/enrollment/EnrollmentModel$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;ILjava/lang/String;Ljava/lang/String;Ljava/util/List;Lcom/davils/konfig/core/secret/Secret;)V
+	public synthetic fun <init> (Ljava/util/List;ILjava/lang/String;Ljava/lang/String;Ljava/util/List;Lcom/davils/konfig/core/secret/Secret;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAnchors ()Ljava/util/List;
+	public final fun getHosts ()Ljava/util/List;
+	public final fun getPort ()I
+	public final fun getService ()Ljava/lang/String;
+	public final fun getToken ()Lcom/davils/konfig/core/secret/Secret;
+	public final fun getTrustDomain ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/network/enrollment/EnrollmentModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/network/enrollment/EnrollmentSectionKt {
+	public static final fun getEnrollmentSection ()Lcom/davils/kortex/core/configuration/Section;
+}
+
 public final class com/davils/kortex/network/enrollment/EnrollmentsKt {
 	public static final fun enroll (Lcom/davils/krypt/primitive/Crypto;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static final fun renew (Lcom/davils/kortex/network/client/ServiceClients;Lcom/davils/krypt/primitive/Crypto;Ljava/lang/String;Lcom/davils/krypt/core/algorithm/KeyType;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -12814,7 +12840,52 @@ public final class com/davils/kortex/network/enrollment/TrustAnchors {
 
 public final class com/davils/kortex/network/enrollment/ViolationCodes {
 	public static final field INSTANCE Lcom/davils/kortex/network/enrollment/ViolationCodes;
+	public final fun getINVALID_PORT-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_TRUST_DOMAIN-J_S2PC0 ()Ljava/lang/String;
 	public final fun getMISSING-J_S2PC0 ()Ljava/lang/String;
+	public final fun getOUT_OF_RANGE-J_S2PC0 ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/network/enrollment/renewal/Renewal {
+	public fun <init> (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/time/Clock;Lcom/davils/kore/core/random/Entropy;Lcom/davils/kortex/network/enrollment/renewal/RenewalReport;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/time/Clock;Lcom/davils/kore/core/random/Entropy;Lcom/davils/kortex/network/enrollment/renewal/RenewalReport;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun renew (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun renew$default (Lcom/davils/kortex/network/enrollment/renewal/Renewal;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun renewUntilDone (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun run (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun untilPlanned-UwyO8pc ()J
+}
+
+public final class com/davils/kortex/network/enrollment/renewal/RenewalMeters {
+	public fun <init> (Ljava/lang/String;Lcom/davils/kollect/core/MeterRegistry;Lkotlin/time/Clock;Lkotlin/jvm/functions/Function0;)V
+	public final fun failed ()V
+	public final fun renewed ()V
+}
+
+public abstract interface class com/davils/kortex/network/enrollment/renewal/RenewalReport {
+	public abstract fun expired (Lcom/davils/kortex/network/enrollment/renewal/Validity;)V
+	public abstract fun failed-SxA4cEA (Lcom/davils/kortex/network/enrollment/EnrollmentFailure;IJ)V
+	public abstract fun renewed (Lcom/davils/kortex/network/enrollment/renewal/Validity;)V
+}
+
+public final class com/davils/kortex/network/enrollment/renewal/RenewalSchedule {
+	public static final field INSTANCE Lcom/davils/kortex/network/enrollment/renewal/RenewalSchedule;
+	public static final field PERMANENT_STEP I
+	public final fun backoff-JjQYPqc (IJD)J
+	public final fun getMIN_PAUSE-UwyO8pc ()J
+	public final fun healthOf (Lcom/davils/kortex/network/enrollment/renewal/Validity;Lkotlin/time/Instant;)Lcom/davils/kollect/core/health/Health;
+	public final fun plannedAt (Lcom/davils/kortex/network/enrollment/renewal/Validity;D)Lkotlin/time/Instant;
+	public final fun restOf-wmV0flA (J)J
+	public final fun stepOf (Lcom/davils/kortex/network/enrollment/EnrollmentFailure;)I
+}
+
+public final class com/davils/kortex/network/enrollment/renewal/Validity {
+	public fun <init> (Lcom/davils/krypt/x509/Certificate;)V
+	public fun <init> (Lkotlin/time/Instant;Lkotlin/time/Instant;)V
+	public final fun getLifetime-UwyO8pc ()J
+	public final fun getNotAfter ()Lkotlin/time/Instant;
+	public final fun getNotBefore ()Lkotlin/time/Instant;
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/davils/kortex/network/server/Admission : com/davils/kore/core/validation/Validatable {
@@ -12901,6 +12972,8 @@ public final class com/davils/kortex/network/server/BootstrapListener : com/davi
 
 public final class com/davils/kortex/network/server/BootstrapListenerBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
 	public static final field Companion Lcom/davils/kortex/network/server/BootstrapListenerBuilder$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (Lcom/davils/krypt/tls/TlsContext;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
 	protected fun assemble ()Lcom/davils/kortex/network/server/BootstrapListener;
 	public final fun getHandshakeTimeout-UwyO8pc ()J
@@ -13021,6 +13094,8 @@ public final class com/davils/kortex/network/server/MeshListener : com/davils/ko
 
 public final class com/davils/kortex/network/server/MeshListenerBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
 	public static final field Companion Lcom/davils/kortex/network/server/MeshListenerBuilder$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (Lcom/davils/krypt/tls/TlsContext;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun admission (Lkotlin/jvm/functions/Function1;)V
 	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
 	protected fun assemble ()Lcom/davils/kortex/network/server/MeshListener;
@@ -13096,13 +13171,17 @@ public final class com/davils/kortex/network/server/ServerBuilder : com/davils/k
 	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
 	protected fun assemble ()Lcom/davils/kortex/network/server/ServerConfiguration;
 	public final fun bootstrap (Lkotlin/jvm/functions/Function1;)V
+	public final fun getBootstrapTls ()Lcom/davils/krypt/tls/TlsContext;
 	public final fun getDrainTimeout-UwyO8pc ()J
+	public final fun getMeshTls ()Lcom/davils/krypt/tls/TlsContext;
 	public final fun getMinimumDeadline-UwyO8pc ()J
 	protected fun getSubject ()Ljava/lang/String;
 	public final fun http (Lkotlin/jvm/functions/Function1;)V
 	public final fun ipc (Lkotlin/jvm/functions/Function1;)V
 	public final fun mesh (Lkotlin/jvm/functions/Function1;)V
+	public final fun setBootstrapTls (Lcom/davils/krypt/tls/TlsContext;)V
 	public final fun setDrainTimeout-LRDsOJo (J)V
+	public final fun setMeshTls (Lcom/davils/krypt/tls/TlsContext;)V
 	public final fun setMinimumDeadline-LRDsOJo (J)V
 }
 
@@ -13236,8 +13315,6 @@ public final class com/davils/kortex/network/server/ServerModel$Companion {
 
 public final class com/davils/kortex/network/server/ServerSectionKt {
 	public static final fun getServerSection ()Lcom/davils/kortex/core/configuration/Section;
-	public static final fun serverSection (Lcom/davils/krypt/tls/TlsContext;)Lcom/davils/kortex/core/configuration/Section;
-	public static synthetic fun serverSection$default (Lcom/davils/krypt/tls/TlsContext;ILjava/lang/Object;)Lcom/davils/kortex/core/configuration/Section;
 }
 
 public final class com/davils/kortex/network/server/ViolationCodes {

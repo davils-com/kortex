@@ -18,6 +18,7 @@ package com.davils.kortex.network.server
 
 import com.davils.kore.core.annotation.DavilsDsl
 import com.davils.kore.core.dsl.ValidatingBuilder
+import com.davils.krypt.tls.TlsContext
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -42,11 +43,10 @@ import kotlin.time.Duration.Companion.seconds
  */
 @DavilsDsl
 public class ServerBuilder internal constructor() : ValidatingBuilder<ServerConfiguration>() {
-    private var http: HttpListener? = null
-    private var ipc: IpcListener? = null
-    private var mesh: MeshListener? = null
-    private var bootstrap: BootstrapListener? = null
-    private var isListenerDeclared: Boolean = false
+    private val http: MutableList<HttpListenerBuilder.() -> Unit> = mutableListOf()
+    private val ipc: MutableList<IpcListenerBuilder.() -> Unit> = mutableListOf()
+    private val mesh: MutableList<MeshListenerBuilder.() -> Unit> = mutableListOf()
+    private val bootstrap: MutableList<BootstrapListenerBuilder.() -> Unit> = mutableListOf()
 
     override val subject: String get() = "server"
 
@@ -78,6 +78,33 @@ public class ServerBuilder internal constructor() : ValidatingBuilder<ServerConf
         }
 
     /**
+     * The TLS context of a mesh listener whose description names none, such as that of the credentials of the agent
+     * or of the authority; `null` by default. It is what a configured mesh listener without key material takes, so
+     * that the certificate can be renewed in place.
+     *
+     * @throws IllegalStateException when the builder was already evaluated.
+     * @since 1.0.0
+     */
+    public var meshTls: TlsContext? = null
+        set(value) {
+            checkOpen()
+            field = value
+        }
+
+    /**
+     * The TLS context of a bootstrap listener whose description names none, such as that of the credentials of the
+     * authority; `null` by default.
+     *
+     * @throws IllegalStateException when the builder was already evaluated.
+     * @since 1.0.0
+     */
+    public var bootstrapTls: TlsContext? = null
+        set(value) {
+            checkOpen()
+            field = value
+        }
+
+    /**
      * Describes the public listener; at most once.
      *
      * @param block the description.
@@ -85,8 +112,8 @@ public class ServerBuilder internal constructor() : ValidatingBuilder<ServerConf
      * @since 1.0.0
      */
     public fun http(block: HttpListenerBuilder.() -> Unit) {
-        isListenerDeclared = true
-        http = nested(HttpListenerBuilder(), ::http, block)
+        checkOpen()
+        http += block
     }
 
     /**
@@ -97,8 +124,8 @@ public class ServerBuilder internal constructor() : ValidatingBuilder<ServerConf
      * @since 1.0.0
      */
     public fun mesh(block: MeshListenerBuilder.() -> Unit) {
-        isListenerDeclared = true
-        mesh = nested(MeshListenerBuilder(), ::mesh, block)
+        checkOpen()
+        mesh += block
     }
 
     /**
@@ -109,8 +136,8 @@ public class ServerBuilder internal constructor() : ValidatingBuilder<ServerConf
      * @since 1.0.0
      */
     public fun ipc(block: IpcListenerBuilder.() -> Unit) {
-        isListenerDeclared = true
-        ipc = nested(IpcListenerBuilder(), ::ipc, block)
+        checkOpen()
+        ipc += block
     }
 
     /**
@@ -122,19 +149,27 @@ public class ServerBuilder internal constructor() : ValidatingBuilder<ServerConf
      * @since 1.0.0
      */
     public fun bootstrap(block: BootstrapListenerBuilder.() -> Unit) {
-        isListenerDeclared = true
-        bootstrap = nested(BootstrapListenerBuilder(), ::bootstrap, block)
+        checkOpen()
+        bootstrap += block
     }
 
-    override fun assemble(): ServerConfiguration = ServerConfiguration(
-        http = http,
-        ipc = ipc,
-        mesh = mesh,
-        bootstrap = bootstrap,
-        drainTimeout = drainTimeout,
-        minimumDeadline = minimumDeadline,
-        isListenerDeclared = isListenerDeclared,
-    )
+    override fun assemble(): ServerConfiguration {
+        val publicListeners = http.map { block -> nested(HttpListenerBuilder(), ServerConfiguration::http, block) }
+        val ipcListeners = ipc.map { block -> nested(IpcListenerBuilder(), ServerConfiguration::ipc, block) }
+        val meshListeners = mesh.map { block -> nested(MeshListenerBuilder(meshTls), ServerConfiguration::mesh, block) }
+        val bootstrapListeners = bootstrap.map { block ->
+            nested(BootstrapListenerBuilder(bootstrapTls), ServerConfiguration::bootstrap, block)
+        }
+        return ServerConfiguration(
+            http = publicListeners.firstOrNull(),
+            ipc = ipcListeners.firstOrNull(),
+            mesh = meshListeners.firstOrNull(),
+            bootstrap = bootstrapListeners.firstOrNull(),
+            drainTimeout = drainTimeout,
+            minimumDeadline = minimumDeadline,
+            isListenerDeclared = listOf(http, ipc, mesh, bootstrap).any { declared -> declared.isNotEmpty() },
+        )
+    }
 
     /**
      * The defaults and limits of a server.

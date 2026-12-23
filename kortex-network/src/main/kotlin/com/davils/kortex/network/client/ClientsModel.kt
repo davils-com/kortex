@@ -45,7 +45,7 @@ import kotlin.time.Duration
  *   trustDomains: [prod.example]
  *   targets:
  *     payments:
- *       host: payments.prod.example
+ *       hosts: [payments.prod.example]
  * ```
  *
  * Every service called on the mesh must present a certificate whose SPIFFE id lies in one of [trustDomains]. Without

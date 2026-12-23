@@ -14,9 +14,12 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kortex.agent.internal
 
 import com.davils.kollect.core.meterRegistry
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.random.SecureEntropy
 import com.davils.kortex.agent.fixture.FakeInstances
@@ -28,6 +31,8 @@ import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstanceSpec
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstanceStatus
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
 import com.davils.kortex.network.enrollment.EnrollmentFailure
+import com.davils.kortex.network.enrollment.renewal.Renewal
+import com.davils.kortex.network.enrollment.renewal.Validity
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineDispatcher
@@ -75,7 +80,7 @@ class TasksTest : FunSpec({
                     rotate = { },
                     clock = Clock.System,
                     entropy = SecureEntropy,
-                    report = RenewalReport(
+                    report = RenewalReports(
                         events = null,
                         meters = meterRegistry(),
                         validity = validity,
