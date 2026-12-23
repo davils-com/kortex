@@ -27,6 +27,7 @@ import com.davils.kore.core.random.nextFraction
 import com.davils.kortex.agent.AgentEvent
 import com.davils.kortex.network.api.controlplane.client.ControlPlaneInstancesClient
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstance
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneSignals
 import com.davils.kortex.network.api.controlplane.operation.ControlPlaneGetInstanceResult
 import com.davils.kortex.network.api.controlplane.operation.ControlPlaneHeartbeatInstanceResult
@@ -107,11 +108,23 @@ internal class Registration(
         val known = version.load()
         version.store(null)
         reported.store(null)
+        val first = terminated(known)
+        val result = first.takeUnless { found -> found is ControlPlanePutInstanceResult.Conflict }
+            ?: current()?.run { terminated(resourceVersion) }
+        val isKept = result != null && result !is ControlPlanePutInstanceResult.Ok
+        if (isKept) client.deleteInstance(name)
+    }
+
+    private suspend fun terminated(known: Long?): ControlPlanePutInstanceResult {
         val described = describe(false)
         val metadata = described.metadata.copy(resourceVersion = known)
         val terminating = described.copy(metadata = metadata, status = described.status.copy(terminating = true))
-        val result = client.putInstance(name, terminating)
-        if (result !is ControlPlanePutInstanceResult.Ok) client.deleteInstance(name)
+        return client.putInstance(name, terminating)
+    }
+
+    private suspend fun current(): ControlPlaneMetadata? {
+        val found = client.getInstance(name) as? ControlPlaneGetInstanceResult.Ok
+        return found?.run { body.metadata }
     }
 
     private suspend fun put(isReady: Boolean, known: Long?) {
@@ -129,9 +142,7 @@ internal class Registration(
     }
 
     private suspend fun refresh() {
-        val found = client.getInstance(name) as? ControlPlaneGetInstanceResult.Ok
-        val body = found?.body
-        val metadata = body?.metadata
+        val metadata = current()
         record(version = metadata?.resourceVersion, isReady = null)
     }
 

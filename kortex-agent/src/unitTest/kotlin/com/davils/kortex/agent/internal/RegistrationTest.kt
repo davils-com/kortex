@@ -111,12 +111,36 @@ class RegistrationTest : FunSpec({
                 registration.step()
                 fake.stored = null
                 registration.deregister()
-                fake.deletes shouldBe 1
+                fake.stored shouldBe null
+                fake.deletes shouldBe 0
                 val running = launch { registration.run() }
                 withTimeout(10.seconds) {
                     while (!registration.isRegistered) delay(20.milliseconds)
                 }
                 running.cancel()
+            }
+        }
+
+        test("leaves as terminating although the control plane changed the instance in the meantime") {
+            val fake = FakeInstances()
+            withFakes(instances = fake) { api ->
+                val registration = Registration(
+                    client = ControlPlaneInstancesClient(api),
+                    name = NAME,
+                    describe = ::describedAs,
+                    readiness = { true },
+                    interval = 50.milliseconds,
+                )
+                registration.step()
+                fake.bump(BUMPED)
+                registration.deregister()
+                fake.deletes shouldBe 0
+                checkNotNull(fake.stored).status.terminating shouldBe true
+                registration.step()
+                registration.step()
+                fake.isUnavailable = true
+                registration.deregister()
+                fake.deletes shouldBe 1
             }
         }
 

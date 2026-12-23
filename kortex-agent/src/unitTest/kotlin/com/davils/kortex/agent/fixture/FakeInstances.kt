@@ -67,7 +67,12 @@ internal class FakeInstances : ControlPlaneInstancesService {
         puts += 1
         val known = stored?.metadata
         val isFitting = known?.resourceVersion == body.metadata.resourceVersion
-        if (!isFitting) return ControlPlanePutInstanceResponse.Conflict(conflict)
+        val refusal = ControlPlanePutInstanceResponse.Forbidden(denied).takeIf { isUnavailable }
+        val conflicting = ControlPlanePutInstanceResponse.Conflict(conflict).takeUnless { isFitting }
+        return refusal ?: conflicting ?: written(body)
+    }
+
+    private fun written(body: ControlPlaneInstance): ControlPlanePutInstanceResponse {
         next += 1
         val ordered = body.status.copy(draining = isDraining)
         val written = body.copy(metadata = body.metadata.copy(resourceVersion = next), status = ordered)
