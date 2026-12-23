@@ -52,22 +52,24 @@ private val serviceTime = 20.milliseconds
 private val window = 3.seconds
 
 private suspend fun <R> withWorkingServer(block: suspend (String) -> R): R = withTestService(configure = {
-    install(Server) {
-        http {
-            host = LOOPBACK
-            port = Port(0)
-            isTlsDisabled = true
-            admission {
-                algorithm = AdmissionAlgorithm.Fixed
-                initialLimit = LIMIT
-                minLimit = 1
-                maxLimit = LIMIT
+    kaddon {
+        install(Server) {
+            http {
+                host = LOOPBACK
+                port = Port(0)
+                isTlsDisabled = true
+                admission {
+                    algorithm = AdmissionAlgorithm.Fixed
+                    initialLimit = LIMIT
+                    minLimit = 1
+                    maxLimit = LIMIT
+                }
             }
         }
+        install(Health)
+        install(working(serviceTime))
     }
-    install(Health)
-    install(working(serviceTime))
-}) { tested -> block("http://$LOOPBACK:${checkNotNull(checkNotNull(tested.plugin(Server)).httpPort)}") }
+}) { tested -> block("http://$LOOPBACK:${checkNotNull(checkNotNull(tested.addon(Server)).httpPort)}") }
 
 class OverloadIntegrationTest : FunSpec({
     timeout = SPEC_TIMEOUT

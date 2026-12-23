@@ -23,7 +23,7 @@ plugins {
 kreate {
     project {
         description = "The listeners of Kortex: public, mesh, IPC and bootstrap listeners on Ktor, TLS 1.3 through " +
-            "krypt terminated in Netty, and the standard plugins every service carries."
+            "krypt terminated in Netty, and the standard addons every service carries."
     }
 }
 

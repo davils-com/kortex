@@ -21,9 +21,11 @@ import com.davils.kollect.core.health.HealthStatus
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kortex.controlplane.ControlPlaneEvent
 import com.davils.kortex.controlplane.fixture.PAYMENTS
+import com.davils.kortex.controlplane.fixture.TRUST_DOMAIN
 import com.davils.kortex.controlplane.fixture.Ticking
 import com.davils.kortex.controlplane.fixture.awaitThat
 import com.davils.kortex.controlplane.fixture.fenceOf
+import com.davils.kortex.controlplane.fixture.withParts
 import com.davils.kortex.controlplane.internal.api.Parts
 import com.davils.kortex.controlplane.internal.federation.fixture.FakePeers
 import com.davils.kortex.controlplane.internal.federation.fixture.OWN_CELL
@@ -36,6 +38,7 @@ import com.davils.kortex.controlplane.internal.federation.fixture.withFederatedP
 import com.davils.kortex.controlplane.internal.rollout.RolloutJudge
 import com.davils.kortex.controlplane.internal.staged.StagedController
 import com.davils.kortex.fixture.pki.TestFederation
+import com.davils.krypt.spiffe.TrustDomain
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -197,6 +200,25 @@ class FederationControllerTest : FunSpec({
                 controller.tick(fence)
                 parts.sliceNames() shouldBe listOf(OWN_SLICE)
                 parts.bundleSequence().shouldBeNull()
+            }
+        }
+
+        test("forgets no peer before it knows which peerings there are") {
+            val federation = TestFederation.create()
+            withParts { parts, _ ->
+                parts.endpointSlices.put(sliceOf(FIRST_SLICE))
+                val controller = FederationController(
+                    parts = parts,
+                    peers = FakePeers(slices = emptyList()),
+                    check = BundleCheck(
+                        crypto = federation.crypto,
+                        roots = listOf(federation.certificate),
+                        own = TrustDomain.of(TRUST_DOMAIN),
+                    ),
+                    clock = Ticking(Instant.fromEpochSeconds(1_800_000_000L)),
+                )
+                controller.tick(fenceOf(parts))
+                parts.sliceNames() shouldBe listOf(FIRST_SLICE)
             }
         }
 

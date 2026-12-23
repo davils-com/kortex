@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * Where the definitions of the flags of a service come from while it runs, such as the flags of the control plane
- * that the agent watches. A plugin contributes it under [FlagSources].
+ * that the agent watches. An addon contributes it under [FlagSources].
  *
  * Foreign code: a call of it runs contained, and a flow of it that fails keeps the definitions it delivered last.
  *

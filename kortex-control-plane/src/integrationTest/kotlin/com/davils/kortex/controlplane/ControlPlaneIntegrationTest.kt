@@ -74,21 +74,23 @@ private suspend fun <R> withControlPlane(pki: TestPki, block: suspend (Int) -> R
     val tls = pki.meshServer(CONTROL_PLANE)
     return withMemoryEtcd { etcd ->
         withTestService(name = CONTROL_PLANE, configure = {
-            install(Server) {
-                drainTimeout = 1.seconds
-                mesh {
-                    host = LOOPBACK
-                    port = Port(0)
-                    this.tls = tls
+            kaddon {
+                install(Server) {
+                    drainTimeout = 1.seconds
+                    mesh {
+                        host = LOOPBACK
+                        port = Port(0)
+                        this.tls = tls
+                    }
+                }
+                install(Etcd) { memory(etcd) }
+                install(ControlPlane) {
+                    trustDomain = pki.trustDomain.name
+                    admin(pki.idOf(OPERATOR).text)
+                    leadership = 2.seconds
                 }
             }
-            install(Etcd) { memory(etcd) }
-            install(ControlPlane) {
-                trustDomain = pki.trustDomain.name
-                admin(pki.idOf(OPERATOR).text)
-                leadership = 2.seconds
-            }
-        }) { tested -> block(checkNotNull(checkNotNull(tested.plugin(Server)).meshPort)) }
+        }) { tested -> block(checkNotNull(checkNotNull(tested.addon(Server)).meshPort)) }
     }
 }
 

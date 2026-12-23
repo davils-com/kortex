@@ -18,6 +18,8 @@
 
 package com.davils.kortex.agent
 
+import com.davils.kaddon.core.addon.Addon
+import com.davils.kaddon.core.addon.createAddon
 import com.davils.kollect.core.health.Health
 import com.davils.kollect.core.health.HealthIndicator
 import com.davils.kollect.core.health.Impact
@@ -37,10 +39,8 @@ import com.davils.kortex.core.flags.FlagSource
 import com.davils.kortex.core.flags.FlagSources
 import com.davils.kortex.core.health.HealthIndicators
 import com.davils.kortex.core.health.IndicatorContribution
-import com.davils.kortex.core.kheck.EventLog
-import com.davils.kortex.core.kheck.EventLogs
-import com.davils.kortex.core.plugin.Plugin
-import com.davils.kortex.core.plugin.createPlugin
+import com.davils.kortex.core.logging.EventLog
+import com.davils.kortex.core.logging.EventLogs
 import com.davils.kortex.core.tuning.TuningSource
 import com.davils.kortex.core.tuning.TuningSources
 import com.davils.kortex.server.MeshAuthorizers
@@ -49,13 +49,12 @@ import com.davils.kortex.server.Server
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
-import com.davils.kortex.server.standard.Health as HealthPlugin
+import com.davils.kortex.server.standard.Health as HealthAddon
 
 private const val INDICATOR: String = "mesh_agent"
 private const val CERTIFICATE_INDICATOR: String = "mesh_certificate"
 private const val CONTROL_PLANE_INDICATOR: String = "mesh_control_plane"
 private const val WITHDRAW_TASK: String = "agent.withdraw"
-private const val STOP_TASK: String = "agent.stop"
 
 private val unsynced: Health = Health.down(ReasonCode.Reported)
 
@@ -65,7 +64,7 @@ private val unsynced: Health = Health.down(ReasonCode.Reported)
  * - it registers the instance with the control plane under its instance id, with the mesh listener at
  *   [AgentConfiguration.host] and, with a [AgentConfiguration.hostId], its IPC listener; it sends a heartbeat every
  *   [AgentConfiguration.heartbeat], registers again when the control plane lost the instance, and reports it ready
- *   once its watches are synced and the readiness of [HealthPlugin], when installed, is not down;
+ *   once its watches are synced and the readiness of [HealthAddon], when installed, is not down;
  * - it lists and watches the endpoint slices and fills the [MeshDiscovery] of the clients from them;
  * - it lists and watches the access policies and lets a caller through the mesh listener only when it is an instance
  *   of the same service or a policy for this service names its service among the sources; a policy that names
@@ -83,7 +82,7 @@ private val unsynced: Health = Health.down(ReasonCode.Reported)
  * degraded while the control plane has not confirmed the instance for three heartbeats and never down, and
  * `mesh_certificate`, which is degraded once a quarter of the life of the certificate remains and down once it
  * expired. Its heartbeats are spread by a fifth of their interval either way. It publishes
- * [AgentEvent]s, which the plugin `Logging` writes, and counts the renewals in `kortex.agent.certificate.renewals`
+ * [AgentEvent]s, which the addon `Logging` writes, and counts the renewals in `kortex.agent.certificate.renewals`
  * with the remaining life in `kortex.agent.certificate.remaining`.
  *
  * ```kotlin
@@ -95,54 +94,57 @@ private val unsynced: Health = Health.down(ReasonCode.Reported)
  * }
  * val credentials = MeshCredentials.of(crypto, enrolled.getOrThrow())
  * val found = MeshDiscovery()
- * service(scope, Dispatchers.IO) {
- *     install(Server) { mesh { port = Port(8444); tls = credentials.server } }
- *     install(Clients) {
- *         tls = credentials.client
- *         discovery = found
- *         target("control-plane") { mesh(host = "control-plane.prod.example", port = Port(8444)) }
- *         target("authority") { mesh(host = "control-plane.prod.example", port = Port(8444)) }
- *     }
- *     install(Agent) {
- *         this.crypto = crypto
- *         this.credentials = credentials
- *         discovery = found
- *         host = "10.0.0.7"
+ * kortex {
+ *     identity { name = "payments"; version = SemanticVersion.parse("1.0.0") }
+ *     kaddon {
+ *         install(Server) { mesh { port = Port(8444); tls = credentials.server } }
+ *         install(Clients) {
+ *             tls = credentials.client
+ *             discovery = found
+ *             target("control-plane") { mesh(host = "control-plane.prod.example", port = Port(8444)) }
+ *             target("authority") { mesh(host = "control-plane.prod.example", port = Port(8444)) }
+ *         }
+ *         install(Agent) {
+ *             this.crypto = crypto
+ *             this.credentials = credentials
+ *             discovery = found
+ *             host = "10.0.0.7"
+ *         }
  *     }
  * }
  * ```
  *
  * @since 1.0.0
  */
-public val Agent: Plugin<AgentBuilder, AgentConfiguration, MeshAgent> =
-    createPlugin(name = "agent", configuration = ::AgentBuilder) {
+public val Agent: Addon<AgentBuilder, AgentConfiguration, MeshAgent> =
+    createAddon(id = "com.davils.kortex.agent", configuration = ::AgentBuilder) {
         val settings = configuration
         val clients = requires(Clients)
         val server = requires(Server)
-        val health = optional(HealthPlugin)
+        val health = optional(HealthAddon)
         val held = CompletableDeferred<MeshAgent>()
         val coordination = CompletableDeferred<Coordination>()
-        contribute(Coordinations, DeferredCoordination(coordination))
-        val access = Access(service = identity.name, trustDomain = settings.material().credentials.trustDomain)
-        if (settings.isAccessEnforced) contribute(MeshAuthorizers, access)
-        if (settings.isAccessEnforced) contribute(OperationGuards, access)
+        extend(Coordinations, DeferredCoordination(coordination))
+        val access = Access(service = host.name, trustDomain = settings.material().credentials.trustDomain)
+        if (settings.isAccessEnforced) extend(MeshAuthorizers, access)
+        if (settings.isAccessEnforced) extend(OperationGuards, access)
         val synced = HealthIndicator {
             val isSynced = held.await().isSynced
             Health.Up.takeIf { isSynced } ?: unsynced
         }
-        contribute(HealthIndicators, IndicatorContribution(name = INDICATOR, indicator = synced))
+        extend(HealthIndicators, IndicatorContribution(name = INDICATOR, indicator = synced))
         val certificate = HealthIndicator { held.await().certificateHealth() }
-        contribute(HealthIndicators, IndicatorContribution(name = CERTIFICATE_INDICATOR, indicator = certificate))
+        extend(HealthIndicators, IndicatorContribution(name = CERTIFICATE_INDICATOR, indicator = certificate))
         val registered = HealthIndicator { held.await().registrationHealth() }
         val controlPlane = IndicatorContribution(
             name = CONTROL_PLANE_INDICATOR,
             indicator = registered,
             impact = Impact.Degrading,
         )
-        contribute(HealthIndicators, controlPlane)
-        contribute(EventLogs, EventLog(AgentEvent.TOPIC) { event -> log(event) })
-        contribute(TuningSources, TuningSource { section -> flow { emitAll(held.await().patchesOf(section)) } })
-        contribute(FlagSources, FlagSource { flow { emitAll(held.await().flagDefinitions()) } })
+        extend(HealthIndicators, controlPlane)
+        extend(EventLogs, EventLog(AgentEvent.TOPIC) { event -> log(event) })
+        extend(TuningSources, TuningSource { section -> flow { emitAll(held.await().patchesOf(section)) } })
+        extend(FlagSources, FlagSource { flow { emitAll(held.await().flagDefinitions()) } })
         shutdown { agent ->
             announce {
                 task(WITHDRAW_TASK) {
@@ -150,16 +152,14 @@ public val Agent: Plugin<AgentBuilder, AgentConfiguration, MeshAgent> =
                     action { agent.withdraw() }
                 }
             }
-            release {
-                task(STOP_TASK) { action { agent.stop() } }
-            }
         }
+        stop { agent -> agent.stop() }
         start {
             val assembly = Assembly(
                 settings = settings,
                 clients = clients.get(),
                 listeners = server.get(),
-                health = health.get(),
+                health = health::get,
                 access = access,
             )
             val agent = agentOf(assembly)

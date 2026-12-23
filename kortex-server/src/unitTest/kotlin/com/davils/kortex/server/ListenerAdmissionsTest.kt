@@ -18,31 +18,31 @@
 
 package com.davils.kortex.server
 
+import com.davils.kaddon.core.addon.AddonContext
+import com.davils.kaddon.core.addon.createAddon
 import com.davils.kapi.runtime.core.response.Headers
 import com.davils.kapi.runtime.server.admission.AdmissionDecision
 import com.davils.kapi.runtime.server.operation.Operation
 import com.davils.kapi.runtime.server.reply.reply
 import com.davils.kapi.runtime.server.request.Peer
 import com.davils.kore.core.annotation.DavilsInternal
-import com.davils.kortex.core.plugin.Pipeline
-import com.davils.kortex.core.plugin.createPlugin
 import com.davils.kortex.testing.withTestService
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.types.shouldBeInstanceOf
 
 private const val OK: Int = 200
 
-private val Capturing = createPlugin<Pipeline>(name = "capturing") { start { this } }
+private val Capturing = createAddon<AddonContext>(id = "com.acme.capturing") { start { this } }
 
 private val work: Operation = Operation(name = "work", method = "GET", path = "/work") { _ -> reply(OK) }
 
 class ListenerAdmissionsTest : FunSpec({
     context("the admission of the benchmarks") {
         test("admits a call on every kind of listener with its defaults") {
-            withTestService(configure = { install(Capturing) }) { tested ->
-                val pipeline = checkNotNull(tested.plugin(Capturing))
+            withTestService(configure = { kaddon { install(Capturing) } }) { tested ->
+                val context = checkNotNull(tested.addon(Capturing))
                 Exposure.entries.forEach { exposure ->
-                    val admission = listenerAdmissionOf(pipeline = pipeline, exposure = exposure)
+                    val admission = listenerAdmissionOf(context = context, exposure = exposure)
                     val decision = admission.admit(operation = work, headers = Headers.Empty, peer = Peer())
                     val admitted = decision.shouldBeInstanceOf<AdmissionDecision.Admitted>()
                     admitted.permit.release()

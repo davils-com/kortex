@@ -19,7 +19,7 @@ package com.davils.kortex.server
 import com.davils.kore.core.principal.Principal
 
 /**
- * Decides whether a peer of the mesh may call this service, after mutual TLS proved its SPIFFE id. A plugin
+ * Decides whether a peer of the mesh may call this service, after mutual TLS proved its SPIFFE id. An addon
  * contributes it to [MeshAuthorizers]; once one is contributed, the mesh listener answers every call with 403 that
  * not every authorizer allows, such as the access policies of the control plane.
  *

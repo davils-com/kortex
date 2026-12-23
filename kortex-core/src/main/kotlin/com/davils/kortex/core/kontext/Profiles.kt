@@ -19,21 +19,20 @@ package com.davils.kortex.core.kontext
 import com.davils.kontext.core.Profile
 
 /**
- * The profiles of the containers of Kortex. A module declares a variant per profile, such as a live and a mock
- * implementation of a downstream service, and [KontextBuilder.profile] picks one for the whole service.
+ * The profiles of the container of [Kontext].
  *
  * @since 1.0.0
  */
 public object Profiles {
     /**
-     * The real implementations; the profile of a service unless another one is set.
+     * The profile of the real variants of every module.
      *
      * @since 1.0.0
      */
     public val LIVE: Profile = Profile("live")
 
     /**
-     * Implementations that reach nothing outside the process, for local development and tests.
+     * The profile of the mock variants, for tests and demonstrations.
      *
      * @since 1.0.0
      */

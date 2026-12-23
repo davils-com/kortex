@@ -20,16 +20,16 @@ import com.davils.konfig.core.ConfigDefinition
 import com.davils.kore.core.outcome.Outcome
 
 /**
- * The part of the configuration of a service that one plugin reads: a [definition] of knot for its model and the
- * preparation that turns a validated model into the configuration of the plugin, created by [section].
+ * The part of the configuration of a service that one addon reads: a [definition] of konfig for its model and the
+ * preparation that turns a validated model into the configuration of the addon, created by [section].
  *
- * A section lives next to its plugin, such as `EtcdSection` next to `Etcd`. It does no I/O of its own: the model was
- * read and validated by knot, and key material is loaded through the [Materials] of the application.
+ * A section lives next to its addon, such as `EtcdSection` next to `Etcd`. It does no I/O of its own: the model was
+ * read and validated by konfig, and key material is loaded through the [Materials] of the application.
  *
  * Immutable and thread-safe.
  *
  * @param M the model of the section.
- * @param B the builder of the configuration of the plugin.
+ * @param B the builder of the configuration of the addon.
  * @property definition the definition of the model, whose id names the section.
  * @param plaintext tells whether a model turns TLS off.
  * @param preparation turns a validated model into the steps that set the builder.
@@ -58,7 +58,7 @@ public class Section<M, B> internal constructor(
     public fun isPlaintext(model: M): Boolean = plaintext(model)
 
     /**
-     * Turns [model] into the configuration of the plugin, loading its key material through [materials].
+     * Turns [model] into the configuration of the addon, loading its key material through [materials].
      *
      * @param model the validated model.
      * @param materials loads the key material of the application.
@@ -96,7 +96,7 @@ public class Section<M, B> internal constructor(
  * ```
  *
  * @param M the model of the section.
- * @param B the builder of the configuration of the plugin.
+ * @param B the builder of the configuration of the addon.
  * @param definition the definition of the model.
  * @param isPlaintext tells whether a model turns TLS off; never by default.
  * @param prepare turns a validated model into the steps that set the builder.

@@ -26,27 +26,6 @@ import kotlin.time.Duration.Companion.hours
  */
 public object Limits {
     /**
-     * The longest name of a service: a label of the domain name system, as the name of a service in Kubernetes.
-     *
-     * @since 1.0.0
-     */
-    public const val MAX_SERVICE_NAME_LENGTH: Int = 63
-
-    /**
-     * The longest version of a service, in characters of its semantic version.
-     *
-     * @since 1.0.0
-     */
-    public const val MAX_VERSION_LENGTH: Int = 128
-
-    /**
-     * The longest name of a plugin.
-     *
-     * @since 1.0.0
-     */
-    public const val MAX_PLUGIN_NAME_LENGTH: Int = 63
-
-    /**
      * The longest `tracestate` that is carried on, in characters, as the Trace Context of the W3C allows.
      *
      * @since 1.0.0

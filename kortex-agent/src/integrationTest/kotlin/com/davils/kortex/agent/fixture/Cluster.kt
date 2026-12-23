@@ -59,16 +59,22 @@ private suspend fun <R> Root.joined(
     val name = waiting.firstOrNull() ?: return block(joined)
     val identity = cluster.identities.getValue(name)
     return withTestService(name = name, configure = {
-        install(Etcd) {
-            cluster.server.configure(this, cluster.tls) {
-                timeouts {
-                    call = callTimeout
-                    attempt = attemptTimeout
-                    streamProbe = probeInterval
+        kaddon {
+            install(Etcd) {
+                cluster.server.configure(this, cluster.tls) {
+                    timeouts {
+                        call = callTimeout
+                        attempt = attemptTimeout
+                        streamProbe = probeInterval
+                    }
                 }
             }
+            controlPlane(
+                identity = identity,
+                validity = cluster.validity,
+                recorded = cluster.identities.values.toList(),
+            )
         }
-        controlPlane(identity = identity, validity = cluster.validity, recorded = cluster.identities.values.toList())
     }) { tested ->
         val node = nodeOf(name, tested)
         joined(cluster = cluster, waiting = waiting.drop(1), joined = joined + node, block = block)

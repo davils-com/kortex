@@ -101,7 +101,7 @@ public final class com/davils/kortex/agent/AgentEvent$RegistrationRestored : com
 }
 
 public final class com/davils/kortex/agent/AgentKt {
-	public static final fun getAgent ()Lcom/davils/kortex/core/plugin/Plugin;
+	public static final fun getAgent ()Lcom/davils/kaddon/core/addon/Addon;
 }
 
 public final class com/davils/kortex/agent/AgentModel : com/davils/kore/core/validation/Validatable {

@@ -22,7 +22,7 @@ kreate {
     project {
         description = "The test harness of Kortex: a public key infrastructure in memory that issues SPIFFE " +
             "identities and TLS contexts, and etcd in memory and in Testcontainers, for the tests of the listeners, " +
-            "clients, plugins and the mesh. It is never published."
+            "clients, addons and the mesh. It is never published."
     }
 }
 
@@ -37,5 +37,6 @@ dependencies {
     api(libs.testcontainers)
     api(project(":kortex-etcd"))
     api(project(":kortex-core"))
+    implementation(project(":kortex-server"))
     api(libs.kvant.testing)
 }

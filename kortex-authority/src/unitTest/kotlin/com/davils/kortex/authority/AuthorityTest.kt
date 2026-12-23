@@ -38,6 +38,7 @@ import com.davils.kortex.authority.internal.api.TrustApi
 import com.davils.kortex.etcd.Etcd
 import com.davils.kortex.fixture.etcd.memory
 import com.davils.kortex.fixture.etcd.withMemoryEtcd
+import com.davils.kortex.fixture.server.UnboundServer
 import com.davils.kortex.testing.withTestService
 import com.davils.krypt.asn1.DerInteger
 import com.davils.krypt.core.algorithm.KeyType
@@ -68,30 +69,36 @@ private val lapsed = 2_500.milliseconds
 private suspend fun <R> withAuthority(root: Root, block: suspend (IssuingAuthority, EtcdClient) -> R): R =
     withMemoryEtcd { etcd ->
         withTestService(configure = {
-            install(Etcd) { memory(etcd) }
-            install(Authority) {
-                crypto = root.crypto
-                certificate = root.certificate
-                signer = root.signer
-                trustDomain = TRUST_DOMAIN
-                crlInterval = 1.seconds
-                leadership = 2.seconds
+            kaddon {
+                install(UnboundServer)
+                install(Etcd) { memory(etcd) }
+                install(Authority) {
+                    crypto = root.crypto
+                    certificate = root.certificate
+                    signer = root.signer
+                    trustDomain = TRUST_DOMAIN
+                    crlInterval = 1.seconds
+                    leadership = 2.seconds
+                }
             }
-        }) { tested -> block(checkNotNull(tested.plugin(Authority)), checkNotNull(tested.plugin(Etcd))) }
+        }) { tested -> block(checkNotNull(tested.addon(Authority)), checkNotNull(tested.addon(Etcd))) }
     }
 
 private suspend fun <R> withFederated(cell: Root, federation: Root, block: suspend (IssuingAuthority) -> R): R =
     withMemoryEtcd { etcd ->
         withTestService(configure = {
-            install(Etcd) { memory(etcd) }
-            install(Authority) {
-                crypto = cell.crypto
-                certificate = cell.certificate
-                signer = cell.signer
-                trustDomain = TRUST_DOMAIN
-                federationRoot = federation.certificate
+            kaddon {
+                install(UnboundServer)
+                install(Etcd) { memory(etcd) }
+                install(Authority) {
+                    crypto = cell.crypto
+                    certificate = cell.certificate
+                    signer = cell.signer
+                    trustDomain = TRUST_DOMAIN
+                    federationRoot = federation.certificate
+                }
             }
-        }) { tested -> block(checkNotNull(tested.plugin(Authority))) }
+        }) { tested -> block(checkNotNull(tested.addon(Authority))) }
     }
 
 private suspend fun Root.request(): CertificationRequest {

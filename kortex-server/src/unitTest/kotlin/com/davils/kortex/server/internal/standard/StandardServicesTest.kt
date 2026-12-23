@@ -16,6 +16,8 @@
 
 package com.davils.kortex.server.internal.standard
 
+import com.davils.kaddon.core.addon.AddonContext
+import com.davils.kaddon.core.addon.createAddon
 import com.davils.kollect.core.MeterRegistry
 import com.davils.kollect.core.health.Health
 import com.davils.kollect.core.health.HealthIndicator
@@ -26,8 +28,6 @@ import com.davils.kollect.exposition.exposition
 import com.davils.kollect.exposition.expositionLimits
 import com.davils.kortex.core.health.IndicatorContribution
 import com.davils.kortex.core.health.Probe
-import com.davils.kortex.core.plugin.Pipeline
-import com.davils.kortex.core.plugin.createPlugin
 import com.davils.kortex.server.standard.HealthReports
 import com.davils.kortex.server.system.model.SystemStatus
 import com.davils.kortex.server.system.operation.SystemLiveResponse
@@ -43,17 +43,21 @@ import kotlinx.coroutines.CompletableDeferred
 private val down: HealthIndicator = HealthIndicator { Health.down(ReasonCode.Reported) }
 private val degraded: HealthIndicator = HealthIndicator { Health.degraded(ReasonCode.Reported) }
 
-private val Capturing = createPlugin<Pipeline>(name = "capturing") { start { this } }
+private val Capturing = createAddon<AddonContext>(id = "com.acme.capturing") { start { this } }
 
-private suspend fun <R> withPipeline(block: suspend (Pipeline) -> R): R =
-    withTestService(configure = { install(Capturing) }) { tested -> block(checkNotNull(tested.plugin(Capturing))) }
+private suspend fun <R> withContext(block: suspend (AddonContext) -> R): R =
+    withTestService(configure = { kaddon { install(Capturing) } }) { tested ->
+        block(
+            checkNotNull(tested.addon(Capturing)),
+        )
+    }
 
 class StandardServicesTest : FunSpec({
     context("the probes") {
-        test("fail readiness until every plugin started, and pass it afterwards") {
-            withPipeline { pipeline ->
-                val reports = HealthReports(pipeline, emptyList())
-                val service = ProbeService(pipeline.identity, CompletableDeferred(reports), isDetailed = false)
+        test("fail readiness until every addon started, and pass it afterwards") {
+            withContext { context ->
+                val reports = HealthReports(context, emptyList())
+                val service = ProbeService(context.host, CompletableDeferred(reports), isDetailed = false)
                 service.ready().shouldBeInstanceOf<SystemReadyResponse.ServiceUnavailable>()
                 reports.toString() shouldBe "HealthReports(started=false)"
                 reports.markStarted()
@@ -62,7 +66,7 @@ class StandardServicesTest : FunSpec({
         }
 
         test("fail liveness and startup with a failing indicator and warn with a degrading one") {
-            withPipeline { pipeline ->
+            withContext { context ->
                 val contributions = listOf(
                     IndicatorContribution(name = "heart", indicator = down, probe = Probe.Liveness),
                     IndicatorContribution(name = "boot", indicator = down, probe = Probe.Startup),
@@ -73,9 +77,9 @@ class StandardServicesTest : FunSpec({
                         impact = Impact.Degrading,
                     ),
                 )
-                val reports = HealthReports(pipeline, contributions)
+                val reports = HealthReports(context, contributions)
                 reports.markStarted()
-                val service = ProbeService(pipeline.identity, CompletableDeferred(reports), isDetailed = true)
+                val service = ProbeService(context.host, CompletableDeferred(reports), isDetailed = true)
                 service.live().shouldBeInstanceOf<SystemLiveResponse.ServiceUnavailable>()
                 service.startup().shouldBeInstanceOf<SystemStartupResponse.ServiceUnavailable>()
                 val ready = service.ready().shouldBeInstanceOf<SystemReadyResponse.Ok>()

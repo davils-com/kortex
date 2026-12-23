@@ -65,7 +65,7 @@ class CallBenchmark {
             }
             install(Health)
         }
-        val listeners = checkNotNull(callee.plugin(Server)) { "The callee has no listeners" }
+        val listeners = checkNotNull(callee.addon(Server)) { "The callee has no listeners" }
         val port = Port(checkNotNull(listeners.meshPort) { "The callee has no mesh listener" })
         val caller = opened.start(name = CALLER) {
             install(Clients) {
@@ -76,7 +76,7 @@ class CallBenchmark {
                 }
             }
         }
-        clients = checkNotNull(caller.plugin(Clients)) { "The caller has no clients" }
+        clients = checkNotNull(caller.addon(Clients)) { "The caller has no clients" }
         check(call()) { "The call did not reach the callee" }
     }
 

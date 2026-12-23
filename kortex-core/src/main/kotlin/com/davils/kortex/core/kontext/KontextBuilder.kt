@@ -16,29 +16,20 @@
 
 package com.davils.kortex.core.kontext
 
-import com.davils.kollect.core.health.Impact
+import com.davils.kaddon.core.addon.Addon
+import com.davils.kaddon.core.addon.AddonId
+import com.davils.kaddon.core.addon.AddonSetup
+import com.davils.kaddon.core.addon.Dependency
 import com.davils.kontext.core.Container
 import com.davils.kontext.core.Module
 import com.davils.kontext.core.Profile
 import com.davils.kore.core.annotation.DavilsDsl
 import com.davils.kore.core.dsl.ValidatingBuilder
-import com.davils.kortex.core.plugin.Plugin
 
 /**
- * Describes the container of a service: its profile, its modules and the plugins whose instances it holds.
+ * Describes the container of the addon [Kontext]: its profile, its modules and the addons whose instances it holds.
  *
- * ```
- * install(Kontext) {
- *     profile = Profiles.MOCK
- *     modules(payments, orders)
- *     bind(Clients)
- * }
- * ```
- *
- * A bound plugin starts before the container, and its instance is a single of the container, found by its type,
- * such as the `EtcdClient` of `Etcd`. A module declares a variant per profile, so that one profile picks the live
- * implementation of a downstream service and another one a mock. Not thread-safe: a builder is filled by one caller
- * and sealed by its evaluation, after which every setter throws.
+ * Not thread-safe: a builder is used only while its block runs.
  *
  * @since 1.0.0
  */
@@ -51,9 +42,9 @@ public class KontextBuilder internal constructor() : ValidatingBuilder<KontextCo
     override val subject: String get() = "kontext"
 
     /**
-     * The profile of the container; [Profiles.LIVE] by default.
+     * The profile of the container, which picks between the live and the mock variants of a module;
+     * [Profiles.LIVE] by default.
      *
-     * @throws IllegalStateException when the builder was already evaluated.
      * @since 1.0.0
      */
     public var profile: Profile = Profiles.LIVE
@@ -63,35 +54,9 @@ public class KontextBuilder internal constructor() : ValidatingBuilder<KontextCo
         }
 
     /**
-     * The name of the health indicator of the container: a lower-case letter, then lower-case letters, digits and
-     * `_`; `kontext` by default.
-     *
-     * @throws IllegalStateException when the builder was already evaluated.
-     * @since 1.0.0
-     */
-    public var indicator: String = DEFAULT_INDICATOR
-        set(value) {
-            checkOpen()
-            field = value
-        }
-
-    /**
-     * How far the container pulls the readiness of the service down; [Impact.Critical] by default.
-     *
-     * @throws IllegalStateException when the builder was already evaluated.
-     * @since 1.0.0
-     */
-    public var impact: Impact = Impact.Critical
-        set(value) {
-            checkOpen()
-            field = value
-        }
-
-    /**
-     * Adds modules to the container.
+     * Adds [modules] to the container.
      *
      * @param modules the modules.
-     * @throws IllegalStateException when the builder was already evaluated.
      * @since 1.0.0
      */
     public fun modules(vararg modules: Module) {
@@ -100,43 +65,54 @@ public class KontextBuilder internal constructor() : ValidatingBuilder<KontextCo
     }
 
     /**
-     * Holds the instance of [plugin] in the container as a single of [I]; the plugin starts before the container,
-     * and the service refuses to be described without it.
+     * Binds the instance of [addon] into the container: [Kontext] requires [addon], so it starts after it, the host
+     * refuses to be described without it, and unloading [addon] unloads or refuses [Kontext] first. Once [addon]
+     * started, [declaration] runs with its instance; by default it declares the instance as a single of type [I].
+     * Every addon is bound once.
      *
-     * @param I the instance of the plugin.
-     * @param plugin the plugin.
-     * @throws IllegalStateException when the builder was already evaluated.
+     * @param I the instance of the addon.
+     * @param addon the addon.
+     * @param declaration declares what the container offers of the instance.
      * @since 1.0.0
      */
-    public inline fun <reified I : Any> bind(plugin: Plugin<*, *, I>) {
-        bound(plugin) { instance -> declare(instance) }
+    public inline fun <reified I : Any> bind(
+        addon: Addon<*, *, I>,
+        noinline declaration: suspend Container.(instance: I) -> Unit = { instance -> val _ = declare(instance) },
+    ) {
+        bound(id = addon.id, dependency = { requires(addon) }, declaration = declaration)
+    }
+
+    /**
+     * Binds the instance of the addon [id] into the container, for an addon whose value is not shared, such as one
+     * loaded from an archive. [Kontext] requires it as the other [bind] does; its instance is checked against [I]
+     * when [Kontext] starts, and the start fails when it is of another class. Every addon is bound once.
+     *
+     * @param I the class the instance of the addon must be of.
+     * @param id the id of the addon.
+     * @param declaration declares what the container offers of the instance; by default the instance as a single
+     *   of type [I].
+     * @since 1.0.0
+     */
+    public inline fun <reified I : Any> bind(
+        id: AddonId,
+        noinline declaration: suspend Container.(instance: I) -> Unit = { instance -> val _ = declare(instance) },
+    ) {
+        bound(id = id, dependency = { requires(id, I::class) }, declaration = declaration)
     }
 
     @PublishedApi
-    internal fun <I : Any> bound(plugin: Plugin<*, *, I>, declaration: suspend Container.(I) -> Unit) {
+    internal fun <I : Any> bound(
+        id: AddonId,
+        dependency: AddonSetup<*, *>.() -> Dependency<I>,
+        declaration: suspend Container.(I) -> Unit,
+    ) {
         checkOpen()
-        bindings += Binding(plugin, declaration)
+        bindings += Binding(id = id, dependency = dependency, declaration = declaration)
     }
 
     override fun assemble(): KontextConfiguration = KontextConfiguration(
         modules = modules,
         bindings = bindings,
         profile = profile,
-        indicator = indicator,
-        impact = impact,
     )
-
-    /**
-     * The defaults of the plugin.
-     *
-     * @since 1.0.0
-     */
-    public companion object {
-        /**
-         * The name of the health indicator unless another one is set.
-         *
-         * @since 1.0.0
-         */
-        public const val DEFAULT_INDICATOR: String = "kontext"
-    }
 }

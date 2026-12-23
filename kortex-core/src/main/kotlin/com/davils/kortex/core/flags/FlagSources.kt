@@ -16,11 +16,12 @@
 
 package com.davils.kortex.core.flags
 
-import com.davils.kortex.core.plugin.ContributionKey
+import com.davils.kaddon.core.extension.ExtensionPoint
+import com.davils.kaddon.core.extension.extensionPoint
 
 /**
  * The sources of the definitions of the flags of a service.
  *
  * @since 1.0.0
  */
-public val FlagSources: ContributionKey<FlagSource> = ContributionKey("kortex.flags.sources")
+public val FlagSources: ExtensionPoint<FlagSource> = extensionPoint(name = "kortex.flags.sources")

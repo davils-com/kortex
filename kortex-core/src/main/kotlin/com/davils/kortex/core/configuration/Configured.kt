@@ -17,12 +17,12 @@
 package com.davils.kortex.core.configuration
 
 /**
- * The configuration of a plugin prepared from its section: the steps that set its builder, ready to be applied inside
+ * The configuration of an addon prepared from its section: the steps that set its builder, ready to be applied inside
  * [com.davils.kortex.core.ServiceBuilder.install], created by [Section.prepare].
  *
  * Immutable; applying it twice to two builders sets both the same way.
  *
- * @param B the builder of the configuration of the plugin.
+ * @param B the builder of the configuration of the addon.
  * @property section the id of the section it was prepared from.
  * @param steps the steps that set the builder, in their order.
  * @since 1.0.0
@@ -34,7 +34,7 @@ public class Configured<in B> internal constructor(
     /**
      * Sets [builder] as the section describes. What the caller sets on the builder afterwards overrides the section.
      *
-     * @param builder the builder of the plugin, still open.
+     * @param builder the builder of the addon, still open.
      * @throws IllegalStateException if the builder was already evaluated.
      * @since 1.0.0
      */

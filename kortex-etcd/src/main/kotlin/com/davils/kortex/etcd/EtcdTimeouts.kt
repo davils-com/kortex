@@ -31,7 +31,7 @@ import kotlin.time.Duration
  *   attempt: 1s
  * ```
  *
- * kvant checks the range of every timeout when the plugin is installed.
+ * kvant checks the range of every timeout when the addon is installed.
  *
  * Immutable and thread-safe.
  *

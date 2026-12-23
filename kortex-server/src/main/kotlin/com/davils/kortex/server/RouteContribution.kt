@@ -19,10 +19,10 @@ package com.davils.kortex.server
 import io.ktor.server.routing.Route
 
 /**
- * Routes a plugin contributes under [Routes] for the listeners of [exposures], usually the routes kapi generated for
+ * Routes an addon contributes under [Routes] for the listeners of [exposures], usually the routes kapi generated for
  * one of its OpenAPI documents, mounted with `mount`.
  *
- * [mount] runs once for every listener of a matching kind, after every plugin of the service started.
+ * [mount] runs once for every listener of a matching kind, after every addon of the service started.
  *
  * @property exposures the kinds of listener the routes are served on; never empty.
  * @property mount adds the routes.

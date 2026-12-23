@@ -18,6 +18,7 @@
 
 package com.davils.kortex.agent
 
+import com.davils.kaddon.core.HostBuilder
 import com.davils.konnect.core.port.Port
 import com.davils.kore.core.failure.attempted
 import com.davils.kortex.agent.fixture.Member
@@ -30,7 +31,6 @@ import com.davils.kortex.client.Clients
 import com.davils.kortex.client.ServiceClients
 import com.davils.kortex.controlplane.api.model.ControlPlaneAccessPolicy
 import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
-import com.davils.kortex.core.ServiceBuilder
 import com.davils.kortex.server.standard.Health
 import com.davils.krypt.asn1.DerInteger
 import com.davils.krypt.x509.Certificate
@@ -65,9 +65,9 @@ private val policy: ControlPlaneAccessPolicy = ControlPlaneAccessPolicy(
     target = PAYMENTS,
     sources = listOf(ORDERS),
 )
-private val payments: Member = Member(isDiscovering = false, extra = { paymentPlugins() })
+private val payments: Member = Member(isDiscovering = false, extra = { paymentAddons() })
 
-private fun ServiceBuilder.paymentPlugins() {
+private fun HostBuilder.paymentAddons() {
     install(Health)
     install(paying())
 }
@@ -124,7 +124,7 @@ class StaticStabilityIntegrationTest : FunSpec({
             root.withControlPlane(validity = 20.seconds) { node ->
                 root.withMember(PAYMENTS, node, payments) { _ ->
                     root.withMember(ORDERS, node) { orders ->
-                        val clients = checkNotNull(orders.plugin(Clients))
+                        val clients = checkNotNull(orders.addon(Clients))
                         node.registry.put(policy).value()
                         awaitThat { clients.isPaying() }
                         node.service.stop()
@@ -141,8 +141,8 @@ class StaticStabilityIntegrationTest : FunSpec({
             root.withControlPlaneOn(validity = 6.seconds) { node, etcd ->
                 root.withMember(PAYMENTS, node, payments) { _ ->
                     root.withMember(ORDERS, node) { orders ->
-                        val clients = checkNotNull(orders.plugin(Clients))
-                        val agent = checkNotNull(orders.plugin(Agent))
+                        val clients = checkNotNull(orders.addon(Clients))
+                        val agent = checkNotNull(orders.addon(Agent))
                         node.registry.put(policy).value()
                         awaitThat { clients.isPaying() }
                         etcd.faults.loseLeader()
@@ -162,8 +162,8 @@ class StaticStabilityIntegrationTest : FunSpec({
             root.withControlPlaneOn(validity = 20.seconds) { node, etcd ->
                 root.withMember(PAYMENTS, node, payments) { _ ->
                     root.withMember(ORDERS, node) { orders ->
-                        val clients = checkNotNull(orders.plugin(Clients))
-                        val discovery = checkNotNull(checkNotNull(orders.plugin(Agent)).discovery)
+                        val clients = checkNotNull(orders.addon(Clients))
+                        val discovery = checkNotNull(checkNotNull(orders.addon(Agent)).discovery)
                         node.registry.put(policy).value()
                         awaitThat { clients.isPaying() }
                         val port = node.meshPort
@@ -188,13 +188,13 @@ class StaticStabilityIntegrationTest : FunSpec({
                     Member(
                         isDiscovering = service == ORDERS,
                         agent = { recovery = { root.enrollment(current.load(), service) } },
-                        extra = { if (service == PAYMENTS) paymentPlugins() },
+                        extra = { if (service == PAYMENTS) paymentAddons() },
                     )
                 }
                 root.withMember(PAYMENTS, first, recovering(PAYMENTS)) { _ ->
                     root.withMember(ORDERS, first, recovering(ORDERS)) { orders ->
-                        val clients = checkNotNull(orders.plugin(Clients))
-                        val agent = checkNotNull(orders.plugin(Agent))
+                        val clients = checkNotNull(orders.addon(Clients))
+                        val agent = checkNotNull(orders.addon(Agent))
                         first.registry.put(policy).value()
                         awaitThat { clients.isPaying() }
                         val before = agent.serial()
@@ -222,8 +222,8 @@ class StaticStabilityIntegrationTest : FunSpec({
             old.withControlPlaneOn(validity = ROTATION_VALIDITY) { first, etcd ->
                 old.withMember(PAYMENTS, first, payments) { paying ->
                     old.withMember(ORDERS, first) { orders ->
-                        val clients = checkNotNull(orders.plugin(Clients))
-                        val agents = listOf(checkNotNull(orders.plugin(Agent)), checkNotNull(paying.plugin(Agent)))
+                        val clients = checkNotNull(orders.addon(Clients))
+                        val agents = listOf(checkNotNull(orders.addon(Agent)), checkNotNull(paying.addon(Agent)))
                         first.registry.put(policy).value()
                         awaitThat { clients.isPaying() }
                         val port = first.meshPort

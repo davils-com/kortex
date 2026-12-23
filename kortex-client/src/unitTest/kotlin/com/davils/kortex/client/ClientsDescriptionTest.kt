@@ -16,11 +16,11 @@
 
 package com.davils.kortex.client
 
+import com.davils.kaddon.core.Limits
 import com.davils.konnect.core.port.Port
 import com.davils.konnect.ipc.core.address.IpcAddress
 import com.davils.konnect.ipc.core.address.IpcName
 import com.davils.kore.core.validation.violation.ViolationCode
-import com.davils.kortex.core.Limits
 import com.davils.kortex.fixture.pki.TestPki
 import com.davils.kortex.fixture.pki.meshClient
 import com.davils.kortex.fixture.pki.meshServer
@@ -86,7 +86,7 @@ class ClientsDescriptionTest : FunSpec({
         test("must have a name of a service") {
             refusalsOf { target("Payments") { ipc(local) } } shouldBe
                 listOf("targets[\"Payments\"].service" to ViolationCodes.INVALID_SERVICE)
-            val tooLong = "p".repeat(Limits.MAX_SERVICE_NAME_LENGTH + 1)
+            val tooLong = "p".repeat(Limits.MAX_NAME_LENGTH + 1)
             refusalsOf { target(tooLong) { ipc(local) } } shouldBe
                 listOf("targets[\"$tooLong\"].service" to ViolationCodes.INVALID_SERVICE)
         }

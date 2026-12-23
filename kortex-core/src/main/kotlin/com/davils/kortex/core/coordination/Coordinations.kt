@@ -16,14 +16,18 @@
 
 package com.davils.kortex.core.coordination
 
-import com.davils.kortex.core.plugin.ContributionKey
+import com.davils.kaddon.core.extension.Cardinality
+import com.davils.kaddon.core.extension.ExtensionPoint
+import com.davils.kaddon.core.extension.extensionPoint
 
 /**
- * The key under which the agent of a mesh, or the control plane for its own service, contributes the [Coordination]
- * of the service; a service has at most one. The coordination serves once the plugin that contributed it started, so
- * a plugin uses it from its `started` block or later, never from its `start` block, whose order among the plugins is
- * not fixed.
+ * The extension point through which the agent of a mesh, or the control plane for its own service, brings the
+ * [Coordination] of the service; it takes one, a second one is refused. The coordination serves once the addon that
+ * brings it started, so an addon uses it from its `started` block or later, never from its `start` block, whose order
+ * among the addons is not fixed.
  *
  * @since 1.0.0
  */
-public val Coordinations: ContributionKey<Coordination> = ContributionKey("kortex.coordination")
+public val Coordinations: ExtensionPoint<Coordination> = extensionPoint(name = "kortex.coordination") {
+    cardinality = Cardinality.Single
+}

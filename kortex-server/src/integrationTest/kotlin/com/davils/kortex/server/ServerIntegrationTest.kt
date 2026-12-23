@@ -144,15 +144,17 @@ class ServerIntegrationTest : FunSpec({
             val pki = TestPki.create()
             val tls = publicContext(pki)
             withTestService(configure = {
-                server {
-                    http {
-                        host = LOOPBACK
-                        port = Port(0)
-                        this.tls = tls
+                kaddon {
+                    server {
+                        http {
+                            host = LOOPBACK
+                            port = Port(0)
+                            this.tls = tls
+                        }
                     }
                 }
             }) { tested ->
-                val port = checkNotNull(checkNotNull(tested.plugin(Server)).httpPort)
+                val port = checkNotNull(checkNotNull(tested.addon(Server)).httpPort)
                 trustingClient(pki).use { client ->
                     val ready = client.get(urlOf(port, READY))
                     ready.status shouldBe HttpStatusCode.OK
@@ -173,15 +175,17 @@ class ServerIntegrationTest : FunSpec({
             val pki = TestPki.create()
             val tls = publicContext(pki)
             withTestService(configure = {
-                server {
-                    http {
-                        host = LOOPBACK
-                        port = Port(0)
-                        this.tls = tls
+                kaddon {
+                    server {
+                        http {
+                            host = LOOPBACK
+                            port = Port(0)
+                            this.tls = tls
+                        }
                     }
                 }
             }) { tested ->
-                val port = checkNotNull(checkNotNull(tested.plugin(Server)).httpPort)
+                val port = checkNotNull(checkNotNull(tested.addon(Server)).httpPort)
                 statusLineOf(pki = pki, port = port, request = h2cUpgrade) shouldStartWith "HTTP/1.1 200"
             }
         }
@@ -190,17 +194,19 @@ class ServerIntegrationTest : FunSpec({
             val pki = TestPki.create()
             val tls = publicContext(pki)
             withTestService(configure = {
-                install(Server) {
-                    http {
-                        host = LOOPBACK
-                        port = Port(0)
-                        this.tls = tls
+                kaddon {
+                    install(Server) {
+                        http {
+                            host = LOOPBACK
+                            port = Port(0)
+                            this.tls = tls
+                        }
                     }
+                    install(Health) { isDetailed = true }
+                    install(failingDatabase())
                 }
-                install(Health) { isDetailed = true }
-                install(failingDatabase())
             }) { tested ->
-                val port = checkNotNull(checkNotNull(tested.plugin(Server)).httpPort)
+                val port = checkNotNull(checkNotNull(tested.addon(Server)).httpPort)
                 trustingClient(pki).use { client ->
                     val ready = client.get(urlOf(port, READY))
                     ready.status shouldBe HttpStatusCode.ServiceUnavailable
@@ -216,8 +222,8 @@ class ServerIntegrationTest : FunSpec({
     context("a listener on IPC") {
         test("serves the probes, the identity and the meters") {
             val address = ipcAddress()
-            withTestService(configure = { server { ipc { this.address = address } } }) { tested ->
-                checkNotNull(tested.plugin(Server)).ipcAddress shouldBe address
+            withTestService(configure = { kaddon { server { ipc { this.address = address } } } }) { tested ->
+                checkNotNull(tested.addon(Server)).ipcAddress shouldBe address
                 ipcClientOf(address).use { client ->
                     statusOf(client.get("http://kortex$READY").bodyAsText()) shouldBe "pass"
                     client.get("http://kortex$INFO").status shouldBe HttpStatusCode.OK
@@ -230,10 +236,10 @@ class ServerIntegrationTest : FunSpec({
 
         test("records every request of the routes in the meters of the service") {
             val address = ipcAddress()
-            withTestService(configure = { server { ipc { this.address = address } } }) { tested ->
+            withTestService(configure = { kaddon { server { ipc { this.address = address } } } }) { tested ->
                 val info = ipcClientOf(address).use { client -> client.get("http://kortex$INFO") }
                 info.status shouldBe HttpStatusCode.OK
-                val snapshot = tested.meters.snapshot()
+                val snapshot = tested.host.meters.snapshot()
                 val families = snapshot.families.map { family -> family.descriptor.name.value }
                 families shouldContain REQUESTS_FAMILY
                 families shouldContain DURATION_FAMILY
@@ -246,16 +252,18 @@ class ServerIntegrationTest : FunSpec({
             val pki = TestPki.create()
             val tls = pki.meshServer(SERVICE)
             withTestService(name = SERVICE, configure = {
-                server {
-                    mesh {
-                        host = LOOPBACK
-                        port = Port(0)
-                        this.tls = tls
+                kaddon {
+                    server {
+                        mesh {
+                            host = LOOPBACK
+                            port = Port(0)
+                            this.tls = tls
+                        }
                     }
+                    install(whoami())
                 }
-                install(whoami())
             }) { tested ->
-                val port = checkNotNull(checkNotNull(tested.plugin(Server)).meshPort)
+                val port = checkNotNull(checkNotNull(tested.addon(Server)).meshPort)
                 val peer = pki.meshClient(service = CALLER, peer = SERVICE)
                 meshClientOf(peer).use { client ->
                     val ready = client.get(urlOf(port, READY))
@@ -273,17 +281,19 @@ class ServerIntegrationTest : FunSpec({
             val pki = TestPki.create()
             val tls = pki.meshServer(SERVICE)
             withTestService(name = SERVICE, configure = {
-                server {
-                    mesh {
-                        host = LOOPBACK
-                        port = Port(0)
-                        this.tls = tls
+                kaddon {
+                    server {
+                        mesh {
+                            host = LOOPBACK
+                            port = Port(0)
+                            this.tls = tls
+                        }
                     }
+                    install(whoami())
+                    install(guarded(pki.idOf(CALLER).text, pki.idOf(BROKEN_AUTHORIZER).text))
                 }
-                install(whoami())
-                install(guarded(pki.idOf(CALLER).text, pki.idOf(BROKEN_AUTHORIZER).text))
             }) { tested ->
-                val port = checkNotNull(checkNotNull(tested.plugin(Server)).meshPort)
+                val port = checkNotNull(checkNotNull(tested.addon(Server)).meshPort)
                 meshClientOf(pki.meshClient(service = CALLER, peer = SERVICE)).use { client ->
                     client.get(urlOf(port, WHOAMI_PATH)).bodyAsText() shouldBe pki.idOf(CALLER).text
                 }
@@ -302,17 +312,19 @@ class ServerIntegrationTest : FunSpec({
             val pki = TestPki.create()
             val tls = pki.context(role = TlsRole.Server, identity = pki.server(LOOPBACK))
             withTestService(name = SERVICE, configure = {
-                install(Server) {
-                    bootstrap {
-                        host = LOOPBACK
-                        port = Port(0)
-                        this.tls = tls
+                kaddon {
+                    install(Server) {
+                        bootstrap {
+                            host = LOOPBACK
+                            port = Port(0)
+                            this.tls = tls
+                        }
                     }
+                    install(whoami())
+                    install(bootstrapped())
                 }
-                install(whoami())
-                install(bootstrapped())
             }) { tested ->
-                val port = checkNotNull(checkNotNull(tested.plugin(Server)).bootstrapPort)
+                val port = checkNotNull(checkNotNull(tested.addon(Server)).bootstrapPort)
                 trustingClient(pki).use { client ->
                     client.get(urlOf(port, BOOTSTRAPPED_PATH)).bodyAsText() shouldBe NOBODY
                     client.get(urlOf(port, WHOAMI_PATH)).status shouldBe HttpStatusCode.NotFound
@@ -328,20 +340,22 @@ class ServerIntegrationTest : FunSpec({
         test("is the user of its process over IPC and nobody on a public listener") {
             val address = ipcAddress()
             withTestService(configure = {
-                install(Server) {
-                    ipc { this.address = address }
-                    http {
-                        host = LOOPBACK
-                        port = Port(0)
-                        isTlsDisabled = true
+                kaddon {
+                    install(Server) {
+                        ipc { this.address = address }
+                        http {
+                            host = LOOPBACK
+                            port = Port(0)
+                            isTlsDisabled = true
+                        }
                     }
+                    install(whoami())
                 }
-                install(whoami())
             }) { tested ->
                 ipcClientOf(address).use { client ->
                     client.get("http://kortex$WHOAMI_PATH").bodyAsText() shouldStartWith "ipc:"
                 }
-                val port = checkNotNull(checkNotNull(tested.plugin(Server)).httpPort)
+                val port = checkNotNull(checkNotNull(tested.addon(Server)).httpPort)
                 plainClient().use { client ->
                     client.get("http://$LOOPBACK:$port$WHOAMI_PATH").bodyAsText() shouldBe NOBODY
                 }
@@ -352,16 +366,18 @@ class ServerIntegrationTest : FunSpec({
     context("a listener without TLS") {
         test("serves in plain text") {
             withTestService(configure = {
-                install(Server) {
-                    http {
-                        host = LOOPBACK
-                        port = Port(0)
-                        isTlsDisabled = true
+                kaddon {
+                    install(Server) {
+                        http {
+                            host = LOOPBACK
+                            port = Port(0)
+                            isTlsDisabled = true
+                        }
                     }
+                    install(Info)
                 }
-                install(Info)
             }) { tested ->
-                val port = checkNotNull(checkNotNull(tested.plugin(Server)).httpPort)
+                val port = checkNotNull(checkNotNull(tested.addon(Server)).httpPort)
                 plainClient().use { client ->
                     client.get("http://$LOOPBACK:$port$INFO").status shouldBe HttpStatusCode.OK
                 }
@@ -374,8 +390,10 @@ class ServerIntegrationTest : FunSpec({
             val address = ipcAddress()
             val trace = TraceContext.root()
             withTestService(configure = {
-                install(Server) { ipc { this.address = address } }
-                install(traced())
+                kaddon {
+                    install(Server) { ipc { this.address = address } }
+                    install(traced())
+                }
             }) { _ ->
                 ipcClientOf(address).use { client ->
                     val sent = mapOf(
@@ -394,8 +412,10 @@ class ServerIntegrationTest : FunSpec({
         test("carry the criticality a caller on IPC sent, raised at most to critical, and ignore one that names none") {
             val address = ipcAddress()
             withTestService(configure = {
-                install(Server) { ipc { this.address = address } }
-                install(traced())
+                kaddon {
+                    install(Server) { ipc { this.address = address } }
+                    install(traced())
+                }
             }) { _ ->
                 ipcClientOf(address).use { client ->
                     val lowered = mapOf(CallCriticality.HEADER to SHEDDABLE)
@@ -415,8 +435,10 @@ class ServerIntegrationTest : FunSpec({
             val address = ipcAddress()
             val gates = Gates()
             withTestService(configure = {
-                install(Server) { ipc { this.address = address } }
-                install(lingering(gates))
+                kaddon {
+                    install(Server) { ipc { this.address = address } }
+                    install(lingering(gates))
+                }
             }) { _ ->
                 ipcClientOf(address).use { client ->
                     val late = client.get(LINGERING_URL) { header(key = CallDeadline.HEADER, value = SHORT_DEADLINE) }
@@ -435,16 +457,18 @@ class ServerIntegrationTest : FunSpec({
         test("keep a trace but no deadline from a public caller and ignore what breaks the format") {
             val trace = TraceContext.root()
             withTestService(configure = {
-                install(Server) {
-                    http {
-                        host = LOOPBACK
-                        port = Port(0)
-                        isTlsDisabled = true
+                kaddon {
+                    install(Server) {
+                        http {
+                            host = LOOPBACK
+                            port = Port(0)
+                            isTlsDisabled = true
+                        }
                     }
+                    install(traced())
                 }
-                install(traced())
             }) { tested ->
-                val port = checkNotNull(checkNotNull(tested.plugin(Server)).httpPort)
+                val port = checkNotNull(checkNotNull(tested.addon(Server)).httpPort)
                 plainClient().use { client ->
                     val url = "http://$LOOPBACK:$port$TRACED_PATH"
                     val sent = mapOf(
@@ -462,8 +486,10 @@ class ServerIntegrationTest : FunSpec({
         test("ignore a deadline that breaks the format") {
             val address = ipcAddress()
             withTestService(configure = {
-                install(Server) { ipc { this.address = address } }
-                install(traced())
+                kaddon {
+                    install(Server) { ipc { this.address = address } }
+                    install(traced())
+                }
             }) { _ ->
                 ipcClientOf(address).use { client ->
                     val sent = mapOf(CallDeadline.HEADER to "-1")
@@ -479,22 +505,24 @@ class ServerIntegrationTest : FunSpec({
             val tls = publicContext(pki)
             val gates = Gates()
             withTestService(configure = {
-                server {
-                    http {
-                        host = LOOPBACK
-                        port = Port(0)
-                        this.tls = tls
-                        admission {
-                            algorithm = AdmissionAlgorithm.Fixed
-                            initialLimit = 1
-                            minLimit = 1
-                            maxLimit = 1
+                kaddon {
+                    server {
+                        http {
+                            host = LOOPBACK
+                            port = Port(0)
+                            this.tls = tls
+                            admission {
+                                algorithm = AdmissionAlgorithm.Fixed
+                                initialLimit = 1
+                                minLimit = 1
+                                maxLimit = 1
+                            }
                         }
                     }
+                    install(blocked(gates))
                 }
-                install(blocked(gates))
             }) { tested ->
-                val port = checkNotNull(checkNotNull(tested.plugin(Server)).httpPort)
+                val port = checkNotNull(checkNotNull(tested.addon(Server)).httpPort)
                 trustingClient(pki).use { client ->
                     coroutineScope {
                         val pending = async { client.get(urlOf(port, BLOCKED_PATH)) }
@@ -519,16 +547,18 @@ class ServerIntegrationTest : FunSpec({
             val tls = publicContext(pki)
             val gates = Gates()
             withTestService(configure = {
-                server {
-                    http {
-                        host = LOOPBACK
-                        port = Port(0)
-                        this.tls = tls
+                kaddon {
+                    server {
+                        http {
+                            host = LOOPBACK
+                            port = Port(0)
+                            this.tls = tls
+                        }
                     }
+                    install(slow(gates))
                 }
-                install(slow(gates))
             }) { tested ->
-                val port = checkNotNull(checkNotNull(tested.plugin(Server)).httpPort)
+                val port = checkNotNull(checkNotNull(tested.addon(Server)).httpPort)
                 trustingClient(pki).use { client ->
                     coroutineScope {
                         val pending = async { client.get(urlOf(port, SLOW_PATH)) }
@@ -550,22 +580,26 @@ class ServerIntegrationTest : FunSpec({
     context("a port that is taken") {
         test("fails the start of the second service") {
             withTestService(configure = {
-                install(Server) {
-                    http {
-                        host = LOOPBACK
-                        port = Port(0)
-                        isTlsDisabled = true
+                kaddon {
+                    install(Server) {
+                        http {
+                            host = LOOPBACK
+                            port = Port(0)
+                            isTlsDisabled = true
+                        }
                     }
                 }
             }) { first ->
-                val taken = checkNotNull(checkNotNull(first.plugin(Server)).httpPort)
+                val taken = checkNotNull(checkNotNull(first.addon(Server)).httpPort)
                 shouldThrow<IllegalStateException> {
                     withTestService(name = "second", configure = {
-                        install(Server) {
-                            http {
-                                host = LOOPBACK
-                                port = Port(taken)
-                                isTlsDisabled = true
+                        kaddon {
+                            install(Server) {
+                                http {
+                                    host = LOOPBACK
+                                    port = Port(taken)
+                                    isTlsDisabled = true
+                                }
                             }
                         }
                     }) { }

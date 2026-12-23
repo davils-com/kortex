@@ -16,12 +16,12 @@
 
 package com.davils.kortex.server.internal.standard
 
-import com.davils.kortex.core.ServiceIdentity
+import com.davils.kaddon.core.HostIdentity
 import com.davils.kortex.server.system.model.SystemInfo
 import com.davils.kortex.server.system.operation.SystemInfoResponse
 import com.davils.kortex.server.system.server.SystemInfoService
 
-internal class IdentityInfo(identity: ServiceIdentity) : SystemInfoService {
+internal class IdentityInfo(identity: HostIdentity) : SystemInfoService {
     private val response: SystemInfoResponse = SystemInfoResponse.Ok(
         SystemInfo(
             name = identity.name,

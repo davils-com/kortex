@@ -16,6 +16,7 @@
 
 package com.davils.kortex.server.standard
 
+import com.davils.kaddon.core.addon.AddonContext
 import com.davils.kollect.core.health.HealthIndicator
 import com.davils.kollect.core.health.HealthRegistry
 import com.davils.kollect.core.health.HealthReport
@@ -23,36 +24,35 @@ import com.davils.kollect.core.health.ReasonCode
 import com.davils.kollect.core.health.healthRegistry
 import com.davils.kortex.core.health.IndicatorContribution
 import com.davils.kortex.core.health.Probe
-import com.davils.kortex.core.plugin.Pipeline
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import com.davils.kollect.core.health.Health as IndicatorHealth
 
 /**
- * The probes of the health of a running service, the instance of the plugin [Health]: liveness, readiness and
- * startup, each evaluated through kollect from the indicators the plugins of the service contributed.
+ * The probes of the health of a running service, the instance of the addon [Health]: liveness, readiness and
+ * startup, each evaluated through kollect from the indicators the addons of the service contributed.
  *
- * Readiness fails until every plugin started and from the moment the shutdown of the service begins, so that no new
+ * Readiness fails until every addon started and from the moment the shutdown of the service begins, so that no new
  * traffic reaches a service that drains. Thread-safe; an evaluation never throws, a failing or slow indicator counts
  * as down.
  *
  * @since 1.0.0
  */
 @OptIn(ExperimentalAtomicApi::class)
-public class HealthReports internal constructor(pipeline: Pipeline, contributions: List<IndicatorContribution>) {
+public class HealthReports internal constructor(context: AddonContext, contributions: List<IndicatorContribution>) {
     private val startMark: AtomicBoolean = AtomicBoolean(false)
     private val started: HealthIndicator = HealthIndicator {
         IndicatorHealth.Up.takeIf { startMark.load() } ?: NOT_STARTED
     }
-    private val liveness: HealthRegistry = registryOf(pipeline, contributions, Probe.Liveness, ALIVE to alive)
+    private val liveness: HealthRegistry = registryOf(context, contributions, Probe.Liveness, ALIVE to alive)
     private val readiness: HealthRegistry = registryOf(
-        pipeline = pipeline,
+        context = context,
         contributions = contributions,
         probe = Probe.Readiness,
         STARTED to started,
-        SHUTDOWN to pipeline.shutdown,
+        SHUTDOWN to context.shutdown,
     )
-    private val startup: HealthRegistry = registryOf(pipeline, contributions, Probe.Startup, STARTED to started)
+    private val startup: HealthRegistry = registryOf(context, contributions, Probe.Startup, STARTED to started)
 
     /**
      * Evaluates whether the service lives.
@@ -92,11 +92,11 @@ public class HealthReports internal constructor(pipeline: Pipeline, contribution
         private val alive: HealthIndicator = HealthIndicator { IndicatorHealth.Up }
 
         private fun registryOf(
-            pipeline: Pipeline,
+            context: AddonContext,
             contributions: List<IndicatorContribution>,
             probe: Probe,
             vararg own: Pair<String, HealthIndicator>,
-        ): HealthRegistry = healthRegistry(meters = pipeline.meters, clock = pipeline.clock) {
+        ): HealthRegistry = healthRegistry(meters = context.meters, clock = context.clock) {
             own.forEach { (name, indicator) -> indicator(name = name, indicator = indicator) }
             contributions.filter { contribution -> contribution.probe == probe }.forEach { contribution ->
                 indicator(

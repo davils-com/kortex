@@ -16,36 +16,59 @@
 
 package com.davils.kortex.server.standard
 
+import com.davils.kaddon.core.addon.Addon
+import com.davils.kaddon.core.addon.createAddon
+import com.davils.kaddon.core.health.HealthStatus
 import com.davils.kapi.runtime.server.mount
+import com.davils.kollect.core.health.ReasonCode
+import com.davils.kortex.core.extension.ServiceExtensions
+import com.davils.kortex.core.extension.serviceExtensions
 import com.davils.kortex.core.health.HealthIndicators
-import com.davils.kortex.core.plugin.Plugin
-import com.davils.kortex.core.plugin.createPlugin
+import com.davils.kortex.core.health.IndicatorContribution
 import com.davils.kortex.server.RouteContribution
 import com.davils.kortex.server.Routes
+import com.davils.kortex.server.Server
 import com.davils.kortex.server.internal.standard.ProbeService
 import com.davils.kortex.server.system.server.SystemHealthRoutes
 import kotlinx.coroutines.CompletableDeferred
+import com.davils.kollect.core.health.Health as IndicatorHealth
+
+private const val ADDONS: String = "addons"
 
 /**
  * The probes of liveness, readiness and startup of a service, as `openapi.yaml` of `kortex-server` documents them:
  * `GET /health/live`, `/health/ready` and `/health/startup`, answered with `application/health+json`, 200 while the
  * probe passes or warns and 503 once it fails.
  *
- * Every plugin contributes its indicators under [HealthIndicators]. Readiness also fails until every plugin started
- * and from the moment the shutdown begins. A probe names the indicators only when [HealthBuilder.isDetailed] is on.
+ * Every addon brings its indicators through [HealthIndicators]. Readiness also holds the indicator `addons`, the worst
+ * health the addons of the service report to its host with `health { }`, fails until every addon started and from the
+ * moment the shutdown begins. A probe names the indicators only when [HealthBuilder.isDetailed] is on.
  *
  * @since 1.0.0
  */
-public val Health: Plugin<HealthBuilder, HealthConfiguration, HealthReports> =
-    createPlugin(name = "health", configuration = ::HealthBuilder) {
-        val indicators = collect(HealthIndicators)
+public val Health: Addon<HealthBuilder, HealthConfiguration, HealthReports> =
+    createAddon(id = "com.davils.kortex.health", configuration = ::HealthBuilder) {
+        requires(Server)
+        val extensions = serviceExtensions()
         val reports = CompletableDeferred<HealthReports>()
-        val routes = SystemHealthRoutes(ProbeService(identity, reports, configuration.isDetailed))
-        contribute(Routes, RouteContribution(configuration.exposures) { mount(routes) })
+        val routes = SystemHealthRoutes(ProbeService(host, reports, configuration.isDetailed))
+        extend(Routes, RouteContribution(configuration.exposures) { mount(routes) })
         start {
-            val built = HealthReports(this, indicators.all())
+            val contributed = extensions.get()
+            val built = HealthReports(this, contributed.healthIndicators + addonHealthOf(contributed))
             reports.complete(built)
             built
         }
         started { reports.await().markStarted() }
     }
+
+private fun addonHealthOf(extensions: ServiceExtensions): IndicatorContribution = IndicatorContribution(
+    name = ADDONS,
+    indicator = { healthOf(extensions.hostHealth()) },
+)
+
+private fun healthOf(status: HealthStatus): IndicatorHealth = when (status) {
+    HealthStatus.Up -> IndicatorHealth.Up
+    HealthStatus.Degraded -> IndicatorHealth.degraded(ReasonCode.Reported)
+    HealthStatus.Down -> IndicatorHealth.down(ReasonCode.Reported)
+}

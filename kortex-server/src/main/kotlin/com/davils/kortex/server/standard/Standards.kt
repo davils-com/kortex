@@ -16,21 +16,21 @@
 
 package com.davils.kortex.server.standard
 
-import com.davils.kortex.core.ServiceBuilder
+import com.davils.kaddon.core.HostBuilder
 import com.davils.kortex.server.Server
 import com.davils.kortex.server.ServerBuilder
 
 /**
- * Installs the listeners of [Server] together with the standard plugins every service carries, [Health], [Info] and
- * [Metrics], in their default configurations. A service that needs another configuration of a standard plugin
- * installs the plugins one by one instead.
+ * Installs the listeners of [Server] together with the standard addons every service carries, [Health], [Info] and
+ * [Metrics], in their default configurations. A service that needs another configuration of a standard addon
+ * installs the addons one by one instead.
  *
  * @param configure the description of the listeners.
  * @throws IllegalStateException when the builder was already evaluated.
  * @since 1.0.0
  */
-public fun ServiceBuilder.server(configure: ServerBuilder.() -> Unit) {
-    install(Server, configure)
+public fun HostBuilder.server(configure: ServerBuilder.() -> Unit) {
+    install(Server, configure = configure)
     install(Health)
     install(Info)
     install(Metrics)

@@ -15,7 +15,7 @@
  */
 
 /**
- * The plugin of etcd for services of Kortex.
+ * The addon of etcd for services of Kortex.
  */
 @SuppressWarnings({"module", "requires-automatic", "requires-transitive-automatic"})
 module com.davils.kortex.etcd {

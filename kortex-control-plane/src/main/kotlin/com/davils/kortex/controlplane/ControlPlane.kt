@@ -18,10 +18,13 @@
 
 package com.davils.kortex.controlplane
 
+import com.davils.kaddon.core.addon.Addon
+import com.davils.kaddon.core.addon.createAddon
 import com.davils.kapi.runtime.server.mount
 import com.davils.kollect.core.health.Health
 import com.davils.kollect.core.health.HealthIndicator
 import com.davils.kollect.core.health.Impact
+import com.davils.konfetti.core.EventBus
 import com.davils.konfetti.core.publish.Emitter
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kortex.client.Clients
@@ -64,14 +67,13 @@ import com.davils.kortex.core.coordination.Coordinations
 import com.davils.kortex.core.coordination.DeferredCoordination
 import com.davils.kortex.core.health.HealthIndicators
 import com.davils.kortex.core.health.IndicatorContribution
-import com.davils.kortex.core.kheck.EventLog
-import com.davils.kortex.core.kheck.EventLogs
-import com.davils.kortex.core.plugin.Plugin
-import com.davils.kortex.core.plugin.createPlugin
+import com.davils.kortex.core.logging.EventLog
+import com.davils.kortex.core.logging.EventLogs
 import com.davils.kortex.etcd.Etcd
 import com.davils.kortex.server.Exposure
 import com.davils.kortex.server.RouteContribution
 import com.davils.kortex.server.Routes
+import com.davils.kortex.server.Server
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 
@@ -81,7 +83,7 @@ private const val FEDERATION_INDICATOR: String = "federation"
 /**
  * The control plane of a mesh in the manner of Kubernetes: the registry of the instances of its services, the
  * endpoints of every service, and the roles, role bindings and access policies that say who may do what, kept in
- * etcd through the plugin [Etcd], which every instance of the control plane shares and without which no mesh runs.
+ * etcd through the addon [Etcd], which every instance of the control plane shares and without which no mesh runs.
  *
  * The instance is [Registry]. The API of `control-plane.yaml` is served on the mesh listener only, for the SPIFFE id
  * of every caller: an instance is written, renewed and removed only by the service it names or by a role binding;
@@ -93,25 +95,27 @@ private const val FEDERATION_INDICATOR: String = "federation"
  *
  * @since 1.0.0
  */
-public val ControlPlane: Plugin<ControlPlaneBuilder, ControlPlaneConfiguration, Registry> =
-    createPlugin(name = "control-plane", configuration = ::ControlPlaneBuilder) {
+public val ControlPlane: Addon<ControlPlaneBuilder, ControlPlaneConfiguration, Registry> =
+    createAddon(id = "com.davils.kortex.controlplane", configuration = ::ControlPlaneBuilder) {
         val settings = configuration
         val etcd = requires(Etcd)
+        requires(Server)
         val clients = optional(Clients)
+        val held = Leadership()
         val started = CompletableDeferred<Parts>()
         val parts: suspend () -> Parts = { started.await() }
         val coordination = CompletableDeferred<Coordination>()
-        contribute(Coordinations, DeferredCoordination(coordination))
+        extend(Coordinations, DeferredCoordination(coordination))
         val cached = HealthIndicator { healthOf(started.await().caches) }
-        contribute(HealthIndicators, IndicatorContribution(name = CACHE_INDICATOR, indicator = cached))
+        extend(HealthIndicators, IndicatorContribution(name = CACHE_INDICATOR, indicator = cached))
         val federating = CompletableDeferred<FederationController?>()
         val federated = HealthIndicator { federating.await()?.health() ?: Health.Up }
-        contribute(
+        extend(
             HealthIndicators,
             IndicatorContribution(name = FEDERATION_INDICATOR, indicator = federated, impact = Impact.Degrading),
         )
-        contribute(EventLogs, EventLog(ControlPlaneEvent.TOPIC) { event -> log(event) })
-        contribute(
+        extend(EventLogs, EventLog(ControlPlaneEvent.TOPIC) { event -> log(event) })
+        extend(
             Routes,
             RouteContribution(setOf(Exposure.Mesh)) {
                 mount(ControlPlaneInstancesRoutes(InstancesApi(parts)))
@@ -125,8 +129,6 @@ public val ControlPlane: Plugin<ControlPlaneBuilder, ControlPlaneConfiguration, 
             },
         )
         start {
-            val emitter = Emitter(events, ControlPlaneEvent.TOPIC)
-            val report: (ControlPlaneEvent) -> Unit = { event -> emitter.send(event) }
             val built = Parts(
                 client = etcd.get(),
                 trustDomain = settings.trustDomainOrThrow(),
@@ -137,11 +139,21 @@ public val ControlPlane: Plugin<ControlPlaneBuilder, ControlPlaneConfiguration, 
                     BundleCheck(crypto = crypto, roots = settings.federationRoots, own = settings.trustDomainOrThrow())
                 },
                 timeSource = timeSource,
-                report = report,
+                report = reportOf(events),
             )
+            built.caches.forEach { cache -> scope.launch(dispatcher) { cache.run() } }
+            meters.observe(built.caches)
+            meters.observeRollouts(built.rolloutCache)
+            started.complete(built)
+            val service = host.name
+            coordination.complete(LocalCoordination(built.coordinator, service = service, timeSource = timeSource))
+            Registry(configuration = settings, parts = built, leadership = held)
+        }
+        started {
+            val built = started.await()
+            val report = reportOf(events)
             val federation = federationOf(parts = built, clients = clients.get(), clock = clock)
             federating.complete(federation)
-            val held = Leadership()
             val controller = EndpointController(
                 client = built.client,
                 instances = built.instances,
@@ -172,12 +184,10 @@ public val ControlPlane: Plugin<ControlPlaneBuilder, ControlPlaneConfiguration, 
                 ),
             )
             scope.launch(dispatcher) { controller.run() }
-            built.caches.forEach { cache -> scope.launch(dispatcher) { cache.run() } }
-            meters.observe(built.caches)
-            meters.observeRollouts(built.rolloutCache)
-            started.complete(built)
-            val service = identity.name
-            coordination.complete(LocalCoordination(built.coordinator, service = service, timeSource = timeSource))
-            Registry(configuration = settings, parts = built, leadership = held)
         }
     }
+
+private fun reportOf(events: EventBus): (ControlPlaneEvent) -> Unit {
+    val emitter = Emitter(events, ControlPlaneEvent.TOPIC)
+    return { event -> emitter.send(event) }
+}

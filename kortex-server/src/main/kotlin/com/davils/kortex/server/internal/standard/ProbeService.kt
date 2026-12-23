@@ -16,10 +16,10 @@
 
 package com.davils.kortex.server.internal.standard
 
+import com.davils.kaddon.core.HostIdentity
 import com.davils.kollect.core.health.HealthReport
 import com.davils.kollect.core.health.HealthStatus
 import com.davils.kollect.core.health.MemberReport
-import com.davils.kortex.core.ServiceIdentity
 import com.davils.kortex.server.standard.HealthReports
 import com.davils.kortex.server.system.model.SystemCheck
 import com.davils.kortex.server.system.model.SystemHealth
@@ -31,7 +31,7 @@ import com.davils.kortex.server.system.server.SystemHealthService
 import kotlinx.coroutines.Deferred
 
 internal class ProbeService(
-    private val identity: ServiceIdentity,
+    private val identity: HostIdentity,
     private val reports: Deferred<HealthReports>,
     private val isDetailed: Boolean,
 ) : SystemHealthService {

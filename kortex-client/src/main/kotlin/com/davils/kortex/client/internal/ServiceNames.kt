@@ -16,9 +16,8 @@
 
 package com.davils.kortex.client.internal
 
-import com.davils.kortex.core.Limits
+import com.davils.kaddon.core.Limits
 
 private val serviceNames: Regex = Regex("[a-z]([a-z0-9]*(-[a-z0-9]+)*)?")
 
-internal fun isServiceName(name: String): Boolean =
-    name.length <= Limits.MAX_SERVICE_NAME_LENGTH && serviceNames.matches(name)
+internal fun isServiceName(name: String): Boolean = name.length <= Limits.MAX_NAME_LENGTH && serviceNames.matches(name)

@@ -65,6 +65,20 @@ class CoordinationTest : FunSpec({
             }
         }
 
+        test("follows as long as it never reached the lease") {
+            runTest {
+                val script = Script(listOf(Acquisition.Failed))
+                val leaderships = campaigned(
+                    ttl = ttl,
+                    timeSource = testScheduler.timeSource,
+                    acquire = { script.acquire() },
+                    release = { fence -> script.released += fence },
+                )
+                leaderships.take(1).toList() shouldContainExactly listOf(Leadership.Following)
+                script.released shouldBe emptyList()
+            }
+        }
+
         test("follows while another holder holds the lease and releases its own tenure when it ends") {
             runTest {
                 val script = Script(listOf(Acquisition.Refused, Acquisition.Held(Fence(SECOND)), Acquisition.Refused))
@@ -105,7 +119,7 @@ class CoordinationTest : FunSpec({
         }
     }
 
-    context("a coordination deferred until its plugin started") {
+    context("a coordination deferred until its addon started") {
         test("waits for it and then hands every call on") {
             runTest {
                 val started = CompletableDeferred<Coordination>()

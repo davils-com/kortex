@@ -16,32 +16,32 @@
 
 package com.davils.kortex.core.configuration
 
+import com.davils.kaddon.core.HostBuilder
+import com.davils.kaddon.core.addon.Addon
 import com.davils.kore.core.dsl.ValidatingBuilder
 import com.davils.kore.core.validation.Validatable
-import com.davils.kortex.core.ServiceBuilder
-import com.davils.kortex.core.plugin.Plugin
 
 /**
- * Installs [plugin] with the configuration its section prepared, refined by [configure].
+ * Installs [addon] with the configuration its section prepared, refined by [configure].
  *
  * The section sets the builder first; what [configure] sets overrides it, so code always wins over a file. The
- * problems of the configuration are reported like those of [ServiceBuilder.install].
+ * problems of the configuration are reported like those of [HostBuilder.install].
  *
  * @param B the builder of the configuration.
  * @param C the validated configuration.
- * @param I the instance the plugin provides.
- * @param plugin the plugin.
- * @param configured the configuration prepared from the section of the plugin.
+ * @param I the instance the addon provides.
+ * @param addon the addon.
+ * @param configured the configuration prepared from the section of the addon.
  * @param configure refines the configuration.
  * @throws IllegalStateException when the builder was already evaluated.
  * @since 1.0.0
  */
-public fun <B : ValidatingBuilder<C>, C : Validatable, I : Any> ServiceBuilder.install(
-    plugin: Plugin<B, C, I>,
+public fun <B : ValidatingBuilder<C>, C : Validatable, I : Any> HostBuilder.install(
+    addon: Addon<B, C, I>,
     configured: Configured<B>,
     configure: B.() -> Unit = {},
 ) {
-    install(plugin) {
+    install(addon) {
         configured.applyTo(this)
         configure()
     }

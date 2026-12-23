@@ -94,31 +94,33 @@ private suspend fun <R> withCell(
     val reach = own.federatedClient(service = CONTROL_PLANE, peer = peer, peerService = CONTROL_PLANE)
     return withMemoryEtcd { etcd ->
         withTestService(name = CONTROL_PLANE, configure = {
-            install(Server) {
-                drainTimeout = 1.seconds
-                mesh {
-                    host = LOOPBACK
-                    port = Port(0)
-                    this.tls = tls
+            kaddon {
+                install(Server) {
+                    drainTimeout = 1.seconds
+                    mesh {
+                        host = LOOPBACK
+                        port = Port(0)
+                        this.tls = tls
+                    }
+                }
+                install(Etcd) { memory(etcd) }
+                peerPort?.let { found ->
+                    install(Clients) {
+                        this.tls = reach
+                        target(CONTROL_PLANE) { mesh(host = LOOPBACK, port = Port(found)) }
+                    }
+                }
+                install(ControlPlane) {
+                    trustDomain = own.trustDomain.name
+                    cell = own.cell
+                    region = own.cell
+                    admin(own.idOf(OPERATOR).text)
+                    leadership = 2.seconds
+                    federationRoots = listOf(federation.certificate)
+                    crypto = federation.crypto
                 }
             }
-            install(Etcd) { memory(etcd) }
-            peerPort?.let { found ->
-                install(Clients) {
-                    this.tls = reach
-                    target(CONTROL_PLANE) { mesh(host = LOOPBACK, port = Port(found)) }
-                }
-            }
-            install(ControlPlane) {
-                trustDomain = own.trustDomain.name
-                cell = own.cell
-                region = own.cell
-                admin(own.idOf(OPERATOR).text)
-                leadership = 2.seconds
-                federationRoots = listOf(federation.certificate)
-                crypto = federation.crypto
-            }
-        }) { tested -> block(checkNotNull(checkNotNull(tested.plugin(Server)).meshPort), tested) }
+        }) { tested -> block(checkNotNull(checkNotNull(tested.addon(Server)).meshPort), tested) }
     }
 }
 
@@ -158,12 +160,14 @@ class FederationIntegrationTest : FunSpec({
                 }
                 val reach = a.federatedClient(service = ORDERS, peer = b, peerService = CONTROL_PLANE)
                 withTestService(name = ORDERS, configure = {
-                    install(Clients) {
-                        tls = reach
-                        target(CONTROL_PLANE) { mesh(host = LOOPBACK, port = Port(portB)) }
+                    kaddon {
+                        install(Clients) {
+                            tls = reach
+                            target(CONTROL_PLANE) { mesh(host = LOOPBACK, port = Port(portB)) }
+                        }
                     }
                 }) { tested ->
-                    val peers = MeshPeers(clients = checkNotNull(tested.plugin(Clients)), crypto = federation.crypto)
+                    val peers = MeshPeers(clients = checkNotNull(tested.addon(Clients)), crypto = federation.crypto)
                     val peering = peeringOf(b, imports = listOf(ORDERS), exports = emptyList())
                     peers.slicesOf(peering).shouldBeNull()
                     peers.bundleOf(peering).shouldBeNull()

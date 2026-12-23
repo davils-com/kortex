@@ -15,6 +15,7 @@
  */
 package com.davils.kortex.agent
 
+import com.davils.kaddon.core.HostBuilder
 import com.davils.kore.core.failure.attempted
 import com.davils.kortex.agent.fixture.Member
 import com.davils.kortex.agent.fixture.PAY_PATH
@@ -25,7 +26,6 @@ import com.davils.kortex.client.Clients
 import com.davils.kortex.client.ServiceClients
 import com.davils.kortex.controlplane.api.model.ControlPlaneAccessPolicy
 import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
-import com.davils.kortex.core.ServiceBuilder
 import com.davils.kortex.fixture.etcd.MemoryEtcd
 import com.davils.kortex.server.standard.Health
 import com.davils.kvant.core.failure.ServerError
@@ -60,9 +60,9 @@ private val policy: ControlPlaneAccessPolicy = ControlPlaneAccessPolicy(
     target = PAYMENTS,
     sources = listOf(ORDERS),
 )
-private val payments: Member = Member(isDiscovering = false, extra = { paymentPlugins() })
+private val payments: Member = Member(isDiscovering = false, extra = { paymentAddons() })
 
-private fun ServiceBuilder.paymentPlugins() {
+private fun HostBuilder.paymentAddons() {
     install(Health)
     install(paying())
 }
@@ -93,8 +93,8 @@ private suspend fun survives(inject: MemoryEtcd.() -> Unit, heal: MemoryEtcd.() 
     root.withControlPlaneOn(validity = validity) { node, etcd ->
         root.withMember(PAYMENTS, node, payments) { _ ->
             root.withMember(ORDERS, node) { orders ->
-                val clients = checkNotNull(orders.plugin(Clients))
-                val discovery = checkNotNull(checkNotNull(orders.plugin(Agent)).discovery)
+                val clients = checkNotNull(orders.addon(Clients))
+                val discovery = checkNotNull(checkNotNull(orders.addon(Agent)).discovery)
                 node.registry.put(policy).value()
                 awaitThat { clients.isPaying() && discovery.endpoints(PAYMENTS).size == 1 }
                 etcd.inject()

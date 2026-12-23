@@ -29,6 +29,7 @@ import com.davils.kortex.etcd.Etcd
 import com.davils.kortex.fixture.etcd.MemoryEtcd
 import com.davils.kortex.fixture.etcd.memory
 import com.davils.kortex.fixture.etcd.memoryEtcd
+import com.davils.kortex.fixture.server.UnboundServer
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.Scope
 import kotlinx.benchmark.Setup
@@ -53,10 +54,11 @@ class RegistryBenchmark {
         val memory = opened.joined { memoryEtcd() }
         etcd = memory
         val running = opened.start(name = "registry-benchmark") {
+            install(UnboundServer)
             install(Etcd) { memory(memory) }
             install(ControlPlane) { trustDomain = TRUST_DOMAIN }
         }
-        registry = checkNotNull(running.plugin(ControlPlane)) { "The control plane did not start" }
+        registry = checkNotNull(running.addon(ControlPlane)) { "The control plane did not start" }
         checkNotNull(write()) { "The registry refused a write" }
     }
 

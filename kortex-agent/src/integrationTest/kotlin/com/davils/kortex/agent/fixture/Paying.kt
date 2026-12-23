@@ -16,20 +16,22 @@
 
 package com.davils.kortex.agent.fixture
 
-import com.davils.kortex.core.plugin.Plugin
-import com.davils.kortex.core.plugin.Unconfigured
-import com.davils.kortex.core.plugin.UnconfiguredBuilder
-import com.davils.kortex.core.plugin.createPlugin
+import com.davils.kaddon.core.addon.Addon
+import com.davils.kaddon.core.addon.Unconfigured
+import com.davils.kaddon.core.addon.UnconfiguredBuilder
+import com.davils.kaddon.core.addon.createAddon
 import com.davils.kortex.server.Exposure
 import com.davils.kortex.server.RouteContribution
 import com.davils.kortex.server.Routes
+import com.davils.kortex.server.Server
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
 
 internal const val PAY_PATH: String = "/pay"
 
-internal fun paying(): Plugin<UnconfiguredBuilder, Unconfigured, String> = createPlugin(name = "paying") {
-    val instance = identity.instance.toString()
-    contribute(Routes, RouteContribution(setOf(Exposure.Mesh)) { get(PAY_PATH) { call.respondText(instance) } })
+internal fun paying(): Addon<UnconfiguredBuilder, Unconfigured, String> = createAddon(id = "com.acme.paying") {
+    requires(Server)
+    val instance = host.instance.toString()
+    extend(Routes, RouteContribution(setOf(Exposure.Mesh)) { get(PAY_PATH) { call.respondText(instance) } })
     start { instance }
 }

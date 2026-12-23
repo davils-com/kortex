@@ -16,6 +16,7 @@
 
 package com.davils.kortex.agent.internal
 
+import com.davils.kaddon.core.addon.AddonContext
 import com.davils.kollect.core.health.HealthStatus
 import com.davils.konfetti.core.publish.Emitter
 import com.davils.kortex.agent.AgentConfiguration
@@ -39,7 +40,6 @@ import com.davils.kortex.controlplane.api.model.ControlPlaneInstanceStatus
 import com.davils.kortex.controlplane.api.model.ControlPlaneLocality
 import com.davils.kortex.controlplane.api.model.ControlPlaneMeshEndpoint
 import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
-import com.davils.kortex.core.plugin.Pipeline
 import com.davils.kortex.server.Listeners
 import com.davils.kortex.server.standard.HealthReports
 
@@ -47,7 +47,7 @@ internal class Assembly(
     val settings: AgentConfiguration,
     val clients: ServiceClients,
     val listeners: Listeners,
-    val health: HealthReports?,
+    val health: () -> HealthReports?,
     val access: Access,
 )
 
@@ -77,28 +77,28 @@ internal fun validityOf(credentials: MeshCredentials): Validity {
 
 internal fun isReadyOf(isSynced: Boolean, status: HealthStatus?): Boolean = isSynced && status != HealthStatus.Down
 
-internal fun Pipeline.agentOf(assembly: Assembly): MeshAgent {
+internal fun AddonContext.agentOf(assembly: Assembly): MeshAgent {
     val settings = assembly.settings
     val material = settings.material()
     val credentials = material.credentials
     val subject = credentials.subject
-    check(serviceOf(subject, credentials.trustDomain) == identity.name) {
+    check(serviceOf(subject, credentials.trustDomain) == host.name) {
         "The certificate of the service is that of another service: $subject"
     }
     val api = assembly.clients.api(settings.controlPlane)
     val discovery = settings.discovery
     discovery?.locate(settings.zone)
     val hostId = settings.hostId
-    val instance = identity.instance.toString()
+    val instance = host.instance.toString()
     val slices = discovery?.let { found ->
         Informer(slicesOf(ControlPlaneEndpointsClient(api)), settings.heartbeat) { known ->
             found.replace(endpointsOf(slices = known, hostId = hostId, zone = settings.zone, caller = instance))
         }
     }
     val policies = Informer(policiesOf(ControlPlaneAccessClient(api)), settings.heartbeat, assembly.access::update)
-    val tuning = ConfigTuning(service = identity.name, instance = identity.instance.toString())
+    val tuning = ConfigTuning(service = host.name, instance = host.instance.toString())
     val configs = Informer(configsOf(ControlPlaneConfigsClient(api)), settings.heartbeat, tuning::update)
-    val feed = FlagFeed(identity.name)
+    val feed = FlagFeed(host.name)
     val flags = Informer(flagsOf(ControlPlaneFlagsClient(api)), settings.heartbeat, feed::update)
     val federation = Informer(trustBundlesOf(ControlPlaneFederationClient(api)), settings.heartbeat) { known ->
         credentials.federate(peersOf(material.crypto, known.values))
@@ -107,7 +107,7 @@ internal fun Pipeline.agentOf(assembly: Assembly): MeshAgent {
     val informers = listOfNotNull(slices, policies.takeIf { settings.isAccessEnforced }, configs, flags, federation)
     val health = assembly.health
     val readiness: suspend () -> Boolean = {
-        val report = health?.readiness()
+        val report = health()?.readiness()
         isReadyOf(isSynced = informers.all { informer -> informer.isSynced }, status = report?.status)
     }
     val registration = registrationOf(
@@ -132,17 +132,17 @@ internal fun Pipeline.agentOf(assembly: Assembly): MeshAgent {
     )
 }
 
-private fun Pipeline.advertisedOf(settings: AgentConfiguration): Advertised = Advertised(
-    name = identity.instance.toString(),
-    service = identity.name,
-    version = identity.version.toString(),
+private fun AddonContext.advertisedOf(settings: AgentConfiguration): Advertised = Advertised(
+    name = host.instance.toString(),
+    service = host.name,
+    version = host.version.toString(),
     host = settings.host,
     hostId = settings.hostId,
     zone = settings.zone,
     ttl = settings.instanceTtl,
 )
 
-private fun Pipeline.renewalOf(assembly: Assembly, material: Material): Renewal<Enrolled> {
+private fun AddonContext.renewalOf(assembly: Assembly, material: Material): Renewal<Enrolled> {
     val settings = assembly.settings
     val credentials = material.credentials
     val validity = { validityOf(credentials) }
@@ -164,7 +164,7 @@ private fun Pipeline.renewalOf(assembly: Assembly, material: Material): Renewal<
     )
 }
 
-private fun Pipeline.refreshOf(assembly: Assembly, material: Material): BundleRefresh {
+private fun AddonContext.refreshOf(assembly: Assembly, material: Material): BundleRefresh {
     val settings = assembly.settings
     return BundleRefresh(
         fetch = { trustBundle(clients = assembly.clients, crypto = material.crypto, service = settings.authority) },
@@ -174,7 +174,7 @@ private fun Pipeline.refreshOf(assembly: Assembly, material: Material): BundleRe
     )
 }
 
-private fun Pipeline.registrationOf(
+private fun AddonContext.registrationOf(
     assembly: Assembly,
     advertised: Advertised,
     readiness: suspend () -> Boolean,

@@ -75,6 +75,13 @@ class CacheTest : FunSpec({
             }
         }
 
+        test("gives up on a revision that etcd never reaches") {
+            cached(CacheLimits(listWait = 50.milliseconds)) { given ->
+                awaitThat { given.cache.isSynced }
+                given.cache.reached(revision = Long.MAX_VALUE).shouldBeNull()
+            }
+        }
+
         test("is reached at a revision etcd answered, and not at all before it synced") {
             cached { given ->
                 val cache = given.cache

@@ -135,6 +135,33 @@ class StagedControllerTest : FunSpec({
                 listOf(ControlPlaneStagingStatusPhase.PROMOTED, ControlPlaneStagingStatusPhase.ROLLED_BACK)
         }
 
+        test("reports no transition that etcd did not take") {
+            val events = mutableListOf<ControlPlaneEvent>()
+            withCaches(report = { event -> events += event }) { parts ->
+                parts.instances.put(instanceOf(FIRST))
+                parts.configs.put(stagedOf(body = staged, stored = null))
+                awaitThat {
+                    parts.configCache.snapshot.items.values
+                        .any(::isProgressing) &&
+                        parts.instanceCache.snapshot.items.size == 1
+                }
+                val clock = Ticking(Instant.fromEpochSeconds(1_800_000_000L))
+                val controller = StagedController(parts = parts, clock = clock)
+                val fence = fenceOf(parts)
+                controller.tick(fence)
+                val refusal = appliedOf(isApplied = false)
+                parts.signals.put(instance = FIRST, lease = null, signals = refusal)
+                val broken = parts.client as BrokenEtcd
+                broken.failing = setOf("txn")
+                controller.tick(fence)
+                broken.failing = emptySet()
+                parts.phase() shouldBe ControlPlaneStagingStatusPhase.PROGRESSING
+                events.filterIsInstance<ControlPlaneEvent.StagingTransitioned>() shouldBe emptyList()
+                controller.tick(fence)
+                parts.phase() shouldBe ControlPlaneStagingStatusPhase.ROLLED_BACK
+            }
+        }
+
         test("waits while nothing is staged, etcd fails or the config is gone, and counts only ready instances") {
             withCaches { parts ->
                 val clock = Ticking(Instant.fromEpochSeconds(1_800_000_000L))

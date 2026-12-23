@@ -16,6 +16,7 @@
 
 package com.davils.kortex.controlplane
 
+import com.davils.kaddon.core.addon.createAddon
 import com.davils.kollect.core.health.HealthStatus
 import com.davils.kollect.core.health.Impact
 import com.davils.kore.core.outcome.failureOrNull
@@ -31,13 +32,13 @@ import com.davils.kortex.controlplane.fixture.bindingOf
 import com.davils.kortex.controlplane.fixture.policyOf
 import com.davils.kortex.controlplane.fixture.roleOf
 import com.davils.kortex.core.Service
-import com.davils.kortex.core.health.HealthIndicators
+import com.davils.kortex.core.extension.serviceExtensions
 import com.davils.kortex.core.health.IndicatorContribution
-import com.davils.kortex.core.plugin.createPlugin
 import com.davils.kortex.etcd.Etcd
 import com.davils.kortex.fixture.etcd.memory
 import com.davils.kortex.fixture.etcd.withMemoryEtcd
 import com.davils.kortex.fixture.pki.TestFederation
+import com.davils.kortex.fixture.server.UnboundServer
 import com.davils.kortex.testing.withTestService
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
@@ -63,9 +64,9 @@ private const val OBSERVER: String = "observer"
 private const val LEADING_PATIENCE: Long = 20_000L
 private const val LEADING_POLL: Long = 50L
 
-private val Indicators = createPlugin<List<IndicatorContribution>>(name = "indicators") {
-    val contributed = collect(HealthIndicators)
-    start { contributed.all() }
+private val Indicators = createAddon<List<IndicatorContribution>>(id = "com.acme.indicators") {
+    val extensions = serviceExtensions()
+    start { extensions.get().healthIndicators }
 }
 
 class ControlPlaneTest : FunSpec({
@@ -159,21 +160,24 @@ class ControlPlaneTest : FunSpec({
         }
     }
 
-    context("the plugin") {
+    context("the addon") {
         test("needs etcd and hands its service the registry to write the first resources with") {
             shouldThrow<ValidationException> {
                 withTestService(
-                    configure = { install(ControlPlane) { trustDomain = TRUST_DOMAIN } },
+                    configure = { kaddon { install(ControlPlane) { trustDomain = TRUST_DOMAIN } } },
                 ) { }
             }
             withMemoryEtcd { etcd ->
                 withTestService(configure = {
-                    install(Etcd) { memory(etcd) }
-                    install(ControlPlane) { trustDomain = TRUST_DOMAIN }
-                    install(Indicators)
+                    kaddon {
+                        install(UnboundServer)
+                        install(Etcd) { memory(etcd) }
+                        install(ControlPlane) { trustDomain = TRUST_DOMAIN }
+                        install(Indicators)
+                    }
                 }) { tested ->
                     registered(tested)
-                    val contributed = checkNotNull(tested.plugin(Indicators))
+                    val contributed = checkNotNull(tested.addon(Indicators))
                     val federation = contributed.single { contribution -> contribution.name == "federation" }
                     federation.indicator.check().status shouldBe HealthStatus.Up
                     federation.impact shouldBe Impact.Degrading
@@ -182,16 +186,19 @@ class ControlPlaneTest : FunSpec({
             val federated = TestFederation.create()
             withMemoryEtcd { etcd ->
                 withTestService(configure = {
-                    install(Etcd) { memory(etcd) }
-                    install(Clients) { }
-                    install(ControlPlane) {
-                        trustDomain = TRUST_DOMAIN
-                        federationRoots = listOf(federated.certificate)
-                        crypto = federated.crypto
+                    kaddon {
+                        install(UnboundServer)
+                        install(Etcd) { memory(etcd) }
+                        install(Clients) { }
+                        install(ControlPlane) {
+                            trustDomain = TRUST_DOMAIN
+                            federationRoots = listOf(federated.certificate)
+                            crypto = federated.crypto
+                        }
+                        install(Indicators)
                     }
-                    install(Indicators)
                 }) { tested ->
-                    val contributed = checkNotNull(tested.plugin(Indicators))
+                    val contributed = checkNotNull(tested.addon(Indicators))
                     val federation = contributed.single { contribution -> contribution.name == "federation" }
                     federation.indicator.check().status shouldBe HealthStatus.Up
                 }
@@ -216,7 +223,7 @@ class ControlPlaneTest : FunSpec({
 })
 
 private suspend fun registered(tested: Service) {
-    val registry = checkNotNull(tested.plugin(ControlPlane))
+    val registry = checkNotNull(tested.addon(ControlPlane))
     withTimeout(LEADING_PATIENCE) {
         while (!registry.isLeading) delay(LEADING_POLL)
     }

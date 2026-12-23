@@ -25,7 +25,7 @@ import kotlin.concurrent.atomics.plusAssign
 
 /**
  * Evaluates the flags of a service against the definitions its [FlagSource]s delivered last; the instance of the
- * plugin [Flags].
+ * addon [Flags].
  *
  * Thread-safe and lock-free: an evaluation never suspends, never blocks and never fails. A flag without a definition,
  * without an applying rule and fallback, or whose chosen value its kind cannot read takes its default; the last case

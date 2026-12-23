@@ -19,7 +19,7 @@ package com.davils.kortex.server
 import com.davils.kore.core.validation.violation.ViolationCode
 
 /**
- * The stable codes of the violations the configuration of the listeners and the standard plugins reports.
+ * The stable codes of the violations the configuration of the listeners and the standard addons reports.
  *
  * @since 1.0.0
  */
@@ -75,7 +75,7 @@ public object ViolationCodes {
     public val MISSING_ADDRESS: ViolationCode = ViolationCode("kortex.server.missing-address")
 
     /**
-     * A standard plugin is exposed on no kind of listener.
+     * A standard addon is exposed on no kind of listener.
      *
      * @since 1.0.0
      */

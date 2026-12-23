@@ -59,16 +59,18 @@ class EtcdIntegrationTest : FunSpec({
             EtcdServer.start().use { server ->
                 val tls = server.tls()
                 withTestService(configure = {
-                    install(Etcd) {
-                        server.configure(this, tls) {
-                            timeouts {
-                                call = 5.seconds
-                                attempt = 1.seconds
+                    kaddon {
+                        install(Etcd) {
+                            server.configure(this, tls) {
+                                timeouts {
+                                    call = 5.seconds
+                                    attempt = 1.seconds
+                                }
                             }
                         }
                     }
                 }) { tested ->
-                    val client = checkNotNull(tested.plugin(Etcd))
+                    val client = checkNotNull(tested.addon(Etcd))
                     val inside = "${EtcdServer.PREFIX}test".encodeToByteString()
                     client.kv.put(key = inside, value = original)
                     val read = client.kv.get(inside)
@@ -95,7 +97,7 @@ class EtcdIntegrationTest : FunSpec({
             EtcdServer.start(members = 1).use { server ->
                 val tls = server.tls(user = "stranger")
                 shouldThrow<IllegalStateException> {
-                    withTestService(configure = { install(Etcd) { server.configure(this, tls) } }) { }
+                    withTestService(configure = { kaddon { install(Etcd) { server.configure(this, tls) } } }) { }
                 }
             }
         }

@@ -161,18 +161,20 @@ class FlagsTest : FunSpec({
         }
     }
 
-    context("the plugin") {
+    context("the addon") {
         test("evaluates in the identity and place of the service against what its sources delivered last") {
             val feed = MutableStateFlow<Collection<FlagDefinition>>(emptyList())
             withTestService(configure = {
-                install(Flags) {
-                    cell = "cell-a"
-                    region = "eu"
-                    zone = ZONE
+                kaddon {
+                    install(Flags) {
+                        cell = "cell-a"
+                        region = "eu"
+                        zone = ZONE
+                    }
+                    install(feeding(feed))
                 }
-                install(feeding(feed))
             }) { tested ->
-                val evaluator = checkNotNull(tested.plugin(Flags))
+                val evaluator = checkNotNull(tested.addon(Flags))
                 evaluator.context.zone shouldBe ZONE
                 evaluator.valueOf(checkout) shouldBe false
                 feed.value = listOf(definitionOf(FlagRule(value = ON, regions = setOf("eu"))))

@@ -28,6 +28,7 @@ import com.davils.kortex.etcd.Etcd
 import com.davils.kortex.fixture.etcd.MemoryEtcd
 import com.davils.kortex.fixture.etcd.memory
 import com.davils.kortex.fixture.etcd.memoryEtcd
+import com.davils.kortex.fixture.server.UnboundServer
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.BenchmarkMode
 import kotlinx.benchmark.BenchmarkTimeUnit
@@ -69,11 +70,12 @@ class WatchCacheBenchmark {
         val memory = opened.joined { memoryEtcd() }
         etcd = memory
         val running = opened.start(name = "watch-cache-benchmark") {
+            install(UnboundServer)
             install(Etcd) { memory(memory) }
             install(ControlPlane) { trustDomain = TRUST_DOMAIN }
         }
-        registry = checkNotNull(running.plugin(ControlPlane)) { "The control plane did not start" }
-        val client = checkNotNull(running.plugin(Etcd)) { "etcd did not start" }
+        registry = checkNotNull(running.addon(ControlPlane)) { "The control plane did not start" }
+        val client = checkNotNull(running.addon(Etcd)) { "etcd did not start" }
         val cache = PolicyCache(client)
         jobs += opened.launched { cache.run() }
         opened.joined {

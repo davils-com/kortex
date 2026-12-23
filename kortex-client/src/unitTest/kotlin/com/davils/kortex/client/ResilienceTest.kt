@@ -58,12 +58,14 @@ private suspend fun attemptsOf(
     warmups: Int = WARMUPS,
     configure: ResilienceBuilder.() -> Unit = {},
 ): Int = withTestService(configure = {
-    install(Clients) {
-        discovery = Discovery { emptyList() }
-        resilience(configure)
+    kaddon {
+        install(Clients) {
+            discovery = Discovery { emptyList() }
+            resilience(configure)
+        }
     }
 }) { tested ->
-    val clients = checkNotNull(tested.plugin(Clients))
+    val clients = checkNotNull(tested.addon(Clients))
     val script = List(warmups) { answerOf(OK) } + answers
     var sent = 0
     val client = clients.api(PAYMENTS) {

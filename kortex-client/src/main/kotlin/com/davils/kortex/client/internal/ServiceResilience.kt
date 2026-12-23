@@ -16,6 +16,7 @@
 
 package com.davils.kortex.client.internal
 
+import com.davils.kaddon.core.addon.AddonContext
 import com.davils.kapi.runtime.client.retry.CallProtection
 import com.davils.kapi.runtime.client.retry.CallRetry
 import com.davils.kapi.runtime.client.retry.CallThrottle
@@ -32,21 +33,20 @@ import com.davils.kontinuity.retry.retry
 import com.davils.kontinuity.retry.retryBudget
 import com.davils.kortex.client.Resilience
 import com.davils.kortex.core.deadline.CallDeadline
-import com.davils.kortex.core.plugin.Pipeline
 import kotlinx.coroutines.currentCoroutineContext
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-internal class ServiceResilience(service: String, settings: Resilience, pipeline: Pipeline) {
+internal class ServiceResilience(service: String, settings: Resilience, context: AddonContext) {
     private val environment: Environment = environment {
-        timeSource = pipeline.timeSource
-        tracer = pipeline.tracer
-        entropy(pipeline.entropy)
-        meters(pipeline.meters)
-        events(pipeline.events)
-        scope(pipeline.scope)
+        timeSource = context.timeSource
+        tracer = context.tracer
+        entropy(context.entropy)
+        meters(context.meters)
+        events(context.events)
+        scope(context.scope)
     }
 
     val budget: RetryBudget = retryBudget(environment) {
@@ -69,7 +69,7 @@ internal class ServiceResilience(service: String, settings: Resilience, pipeline
         budget = this@ServiceResilience.budget
         remaining = ::remaining
         results = retryable
-        interval = CallRetry.interval(maximum = MAX_SERVER_DELAY, clock = pipeline.clock)
+        interval = CallRetry.interval(maximum = MAX_SERVER_DELAY, clock = context.clock)
     }
 
     val resilience: Policy = resilience(name = "kortex-client-$service", environment = environment) { retry(retry) }

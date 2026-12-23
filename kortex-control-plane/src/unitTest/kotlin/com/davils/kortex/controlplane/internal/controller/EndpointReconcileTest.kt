@@ -22,14 +22,20 @@ import com.davils.kortex.controlplane.api.model.ControlPlaneConditions
 import com.davils.kortex.controlplane.api.model.ControlPlaneEndpointSlice
 import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
 import com.davils.kortex.controlplane.api.model.ControlPlaneOrigin
+import com.davils.kortex.controlplane.api.model.ControlPlaneRolloutPhase
 import com.davils.kortex.controlplane.api.model.ControlPlaneSliceEndpoint
+import com.davils.kortex.controlplane.api.model.ControlPlaneSplit
 import com.davils.kortex.controlplane.fixture.ORDERS
 import com.davils.kortex.controlplane.fixture.PAYMENTS
 import com.davils.kortex.controlplane.fixture.Ticking
+import com.davils.kortex.controlplane.fixture.awaitThat
 import com.davils.kortex.controlplane.fixture.instanceOf
+import com.davils.kortex.controlplane.fixture.judged
 import com.davils.kortex.controlplane.fixture.withParts
 import com.davils.kortex.controlplane.internal.api.Parts
 import com.davils.kortex.controlplane.internal.registry.Fence
+import com.davils.kortex.controlplane.internal.rollout.isEnded
+import com.davils.kortex.controlplane.internal.rollout.startOf
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.NonCancellable
@@ -63,6 +69,11 @@ private suspend fun endpointsOf(parts: Parts, isStale: Boolean): List<String> {
     val own = listed.filter { slice -> slice.service == ORDERS && slice.origin.cell == CELL }
     val endpoints = own.flatMap { slice -> slice.endpoints }
     return endpoints.filter { endpoint -> endpoint.conditions.stale == isStale }.map { endpoint -> endpoint.instance }
+}
+
+private suspend fun splitOf(parts: Parts, service: String): ControlPlaneSplit? {
+    val listed = checkNotNull(parts.endpointSlices.list().getOrNull()).items
+    return listed.single { slice -> slice.service == service }.split
 }
 
 private suspend fun sliceNames(parts: Parts): List<String> {
@@ -176,6 +187,46 @@ class EndpointReconcileTest : FunSpec({
                         withContext(NonCancellable) { running.forEach { job -> job.cancelAndJoin() } }
                     }
                 }
+            }
+        }
+
+        test("tells the callers of a service how its rollout splits them, in its zones only while it progresses") {
+            judged(isBare = true) { given ->
+                val parts = given.parts
+                val controller = EndpointController(
+                    client = parts.client,
+                    instances = parts.instances,
+                    slices = parts.endpointSlices,
+                    leadership = 2.seconds,
+                    origin = origin,
+                    clock = given.clock,
+                    caches = ControllerCaches(rollouts = parts.rolloutCache),
+                )
+                controller.reconcile(given.fence)
+                splitOf(parts, PAYMENTS) shouldBe null
+                val bare = parts.rolloutCache.snapshot.items.values
+                    .single()
+                splitOf(parts, ORDERS)?.weight shouldBe startOf(bare).weight
+                val zoned = bare.steps.map { step -> step.copy(zones = listOf(CELL)) }
+                val progressing = bare.copy(steps = zoned, status = startOf(bare))
+                parts.rollouts.put(progressing)
+                awaitThat {
+                    parts.rolloutCache.snapshot.items.values
+                        .single()
+                        .status != null
+                }
+                controller.reconcile(given.fence)
+                splitOf(parts, ORDERS)?.zones shouldBe listOf(CELL)
+                val status = startOf(bare).copy(step = zoned.size, phase = ControlPlaneRolloutPhase.PROMOTED)
+                val current = parts.rolloutCache.snapshot.items.values
+                    .single()
+                parts.rollouts.put(current.copy(status = status))
+                awaitThat {
+                    parts.rolloutCache.snapshot.items.values
+                        .all(::isEnded)
+                }
+                controller.reconcile(given.fence)
+                splitOf(parts, ORDERS)?.zones shouldBe null
             }
         }
 

@@ -16,19 +16,19 @@
 
 package com.davils.kortex.core.configuration.fixture
 
+import com.davils.kaddon.core.addon.Addon
+import com.davils.kaddon.core.addon.createAddon
 import com.davils.konfig.core.configuration
 import com.davils.kortex.core.configuration.Section
 import com.davils.kortex.core.configuration.section
-import com.davils.kortex.core.plugin.Plugin
-import com.davils.kortex.core.plugin.createPlugin
 import com.davils.krypt.tls.TlsRole
 
 internal const val CERTIFICATES: String = "gateway/client.pem"
 internal const val KEY: String = "gateway/client.key"
 internal const val ANCHOR: String = "gateway/ca.pem"
 
-internal val Gateway: Plugin<GatewayBuilder, GatewaySettings, GatewaySettings> =
-    createPlugin(name = "gateway", configuration = ::GatewayBuilder) {
+internal val Gateway: Addon<GatewayBuilder, GatewaySettings, GatewaySettings> =
+    createAddon(id = "com.acme.gateway", configuration = ::GatewayBuilder) {
         val settings = configuration
         start { settings }
     }

@@ -53,6 +53,10 @@ class FlagsSectionTest : FunSpec({
             val rejected = refused.shouldBeInstanceOf<Resolution.Rejected>()
             val errors = rejected.diagnostics.filter { diagnostic -> diagnostic.isError }
             errors.map { diagnostic -> diagnostic.code } shouldBe listOf(FlagsConfiguration.INVALID_PLACE)
+            val away = FlagsBuilder()
+            away.region = "Not A Region"
+            away.zone = "Not A Zone"
+            away.validate().violations.map { found -> found.path.toString() } shouldBe listOf("region", "zone")
             checkRoundTrips(FlagsModel.serializer(), empty = FlagsModel(), full = model)
             FlagsModel().toString() shouldBe "FlagsModel(cell=, region=, zone=)"
         }

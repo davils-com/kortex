@@ -16,29 +16,29 @@
 
 package com.davils.kortex.server
 
+import com.davils.kaddon.core.addon.AddonContext
 import com.davils.kapi.runtime.server.admission.OperationAdmission
 import com.davils.kore.core.annotation.DavilsInternal
-import com.davils.kortex.core.plugin.Pipeline
 import com.davils.kortex.server.internal.admission.admissionOf
 
 /**
  * Builds the admission a listener of [exposure] runs with its default settings, on the telemetry, the randomness and
- * the time of [pipeline], so that the benchmarks of Kortex can measure it.
+ * the time of [context], so that the benchmarks of Kortex can measure it.
  *
  * Shared between the modules of Kortex; not meant for consumers. The admission is thread-safe.
  *
- * @param pipeline the pipeline of the service.
+ * @param context the context of an addon of the service.
  * @param exposure the kind of the listener.
  * @return the admission.
  * @since 1.0.0
  */
 @DavilsInternal
-public fun listenerAdmissionOf(pipeline: Pipeline, exposure: Exposure): OperationAdmission {
+public fun listenerAdmissionOf(context: AddonContext, exposure: Exposure): OperationAdmission {
     val settings = when (exposure) {
         Exposure.Public -> Admission.PUBLIC
         Exposure.Mesh -> Admission.MESH
         Exposure.Ipc -> Admission.IPC
         Exposure.Bootstrap -> Admission.BOOTSTRAP
     }
-    return admissionOf(pipeline = pipeline, exposure = exposure, settings = settings)
+    return admissionOf(context = context, exposure = exposure, settings = settings)
 }

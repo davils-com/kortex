@@ -98,7 +98,7 @@ public final class com/davils/kortex/authority/AuthorityFailure$Unavailable : co
 }
 
 public final class com/davils/kortex/authority/AuthorityKt {
-	public static final fun getAuthority ()Lcom/davils/kortex/core/plugin/Plugin;
+	public static final fun getAuthority ()Lcom/davils/kaddon/core/addon/Addon;
 }
 
 public final class com/davils/kortex/authority/AuthorityModel : com/davils/kore/core/validation/Validatable {

@@ -26,9 +26,11 @@ import com.davils.kortex.testing.withTestService
 internal suspend fun <R> TestPki.withCaller(service: String, port: Int, block: suspend (ServiceClients) -> R): R {
     val tls = meshClient(service = service, peer = CONTROL_PLANE)
     return withTestService(name = service, configure = {
-        install(Clients) {
-            this.tls = tls
-            target(CONTROL_PLANE) { mesh(host = LOOPBACK, port = Port(port)) }
+        kaddon {
+            install(Clients) {
+                this.tls = tls
+                target(CONTROL_PLANE) { mesh(host = LOOPBACK, port = Port(port)) }
+            }
         }
-    }) { tested -> block(checkNotNull(tested.plugin(Clients))) }
+    }) { tested -> block(checkNotNull(tested.addon(Clients))) }
 }

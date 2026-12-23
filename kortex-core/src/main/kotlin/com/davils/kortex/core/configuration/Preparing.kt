@@ -43,13 +43,13 @@ private const val ANCHORS: String = "/anchors"
 private val MESH_PROTOCOLS: List<String> = listOf("h2", "http/1.1")
 
 /**
- * The scope in which a [Section] turns its model into the configuration of its plugin: it loads the key material the
+ * The scope in which a [Section] turns its model into the configuration of its addon: it loads the key material the
  * model names, collects every problem of the section instead of stopping at the first one, and records the steps that
- * set the builder of the plugin.
+ * set the builder of the addon.
  *
  * Not thread-safe: a preparation runs in one coroutine.
  *
- * @param B the builder of the configuration of the plugin.
+ * @param B the builder of the configuration of the addon.
  * @property materials loads the key material of the application.
  * @since 1.0.0
  */
@@ -65,7 +65,7 @@ public class Preparing<B> internal constructor(public val materials: Materials) 
 
     /**
      * Builds a TLS context of [role] from [material]: its identity, the anchors it trusts and its check of the peer
-     * name, refined by [configure], such as the application protocols the plugin needs. The trust store of the JDK is
+     * name, refined by [configure], such as the application protocols the addon needs. The trust store of the JDK is
      * never included.
      *
      * A missing or broken piece of material and a configuration that breaks a rule of krypt are recorded as problems
@@ -159,8 +159,8 @@ public class Preparing<B> internal constructor(public val materials: Materials) 
     }
 
     /**
-     * Turns [secret] into a [SecretText] of krypt, the one form in which a plugin takes a secret. The caller destroys
-     * it when it is no longer needed, or hands it to a plugin that does.
+     * Turns [secret] into a [SecretText] of krypt, the one form in which an addon takes a secret. The caller destroys
+     * it when it is no longer needed, or hands it to an addon that does.
      *
      * @param secret the secret of the model.
      * @return the secret as krypt holds it.
@@ -180,7 +180,7 @@ public class Preparing<B> internal constructor(public val materials: Materials) 
     }
 
     /**
-     * Adds a step that sets the builder of the plugin. Steps run in the order they were added, before what the caller
+     * Adds a step that sets the builder of the addon. Steps run in the order they were added, before what the caller
      * of [com.davils.kortex.core.ServiceBuilder.install] sets.
      *
      * @param step sets the builder.

@@ -16,7 +16,7 @@
 
 /**
  * The listeners of Kortex: public, mesh, IPC and bootstrap listeners on Ktor, TLS 1.3 through krypt terminated in
- * Netty, and the standard plugins every service carries.
+ * Netty, and the standard addons every service carries.
  */
 @SuppressWarnings({"module", "requires-automatic", "requires-transitive-automatic"})
 module com.davils.kortex.server {

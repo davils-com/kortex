@@ -26,7 +26,7 @@ import kotlin.time.Duration
  * claims and records belong to the service that uses them; no service sees those of another.
  *
  * A mesh provides it through the agent, which speaks to the control plane, and the control plane provides it to its
- * own service directly on etcd; a plugin finds it under [Coordinations]. Every call that reaches the network returns
+ * own service directly on etcd; an addon finds it under [Coordinations]. Every call that reaches the network returns
  * an [Outcome]; a write whose outcome is unknown is reported as [CoordinationFailure.Indeterminate] and never sent
  * twice. Implementations are thread-safe.
  *

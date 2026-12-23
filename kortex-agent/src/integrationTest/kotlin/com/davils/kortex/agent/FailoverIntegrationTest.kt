@@ -16,6 +16,7 @@
 
 package com.davils.kortex.agent
 
+import com.davils.kaddon.core.HostBuilder
 import com.davils.kore.core.failure.attempted
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kortex.agent.fixture.ControlPlaneNode
@@ -28,7 +29,6 @@ import com.davils.kortex.client.Clients
 import com.davils.kortex.client.ServiceClients
 import com.davils.kortex.controlplane.api.model.ControlPlaneAccessPolicy
 import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
-import com.davils.kortex.core.ServiceBuilder
 import com.davils.kortex.fixture.server.Docker
 import com.davils.kortex.server.standard.Health
 import com.davils.krypt.asn1.DerInteger
@@ -87,7 +87,7 @@ class FailoverIntegrationTest : FunSpec({
             val root = Root.create()
             root.withCluster(names = names, validity = 20.seconds) { nodes, etcd ->
                 nodes.leader()
-                val paymentPlugins: ServiceBuilder.() -> Unit = {
+                val paymentAddons: HostBuilder.() -> Unit = {
                     install(Health)
                     install(paying())
                 }
@@ -97,10 +97,10 @@ class FailoverIntegrationTest : FunSpec({
                     sources = listOf(ORDERS),
                 )
                 awaitThat { nodes.last().accepts(policy) }
-                root.withMember(PAYMENTS, nodes, Member(extra = paymentPlugins)) { _ ->
+                root.withMember(PAYMENTS, nodes, Member(extra = paymentAddons)) { _ ->
                     root.withMember(ORDERS, nodes) { orders ->
-                        val agent = checkNotNull(orders.plugin(Agent))
-                        val clients = checkNotNull(orders.plugin(Clients))
+                        val agent = checkNotNull(orders.addon(Agent))
+                        val clients = checkNotNull(orders.addon(Clients))
                         val discovery = checkNotNull(agent.discovery)
                         awaitThat { discovery.endpoints(PAYMENTS).size == 1 }
                         awaitThat { clients.isPaying() }
@@ -109,7 +109,7 @@ class FailoverIntegrationTest : FunSpec({
                         etcd.pause(0)
                         val survivors = nodes.filter { node -> node != failed }
                         survivors.leader()
-                        root.withMember(PAYMENTS, survivors, Member(extra = paymentPlugins)) { _ ->
+                        root.withMember(PAYMENTS, survivors, Member(extra = paymentAddons)) { _ ->
                             awaitThat { discovery.endpoints(PAYMENTS).size == 2 }
                             awaitThat { clients.isPaying() }
                             val answered = (1..CALLS).map { clients.pay().bodyAsText() }.toSet()

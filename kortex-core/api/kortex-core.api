@@ -1,10 +1,7 @@
 public final class com/davils/kortex/core/Limits {
 	public static final field INSTANCE Lcom/davils/kortex/core/Limits;
-	public static final field MAX_PLUGIN_NAME_LENGTH I
-	public static final field MAX_SERVICE_NAME_LENGTH I
 	public static final field MAX_TRACESTATE_LENGTH I
 	public static final field MAX_TRACESTATE_MEMBERS I
-	public static final field MAX_VERSION_LENGTH I
 	public final fun getMAX_DEADLINE-UwyO8pc ()J
 }
 
@@ -25,13 +22,14 @@ public final class com/davils/kortex/core/Rejection$Companion {
 }
 
 public final class com/davils/kortex/core/Service {
-	public final fun getEvents ()Lcom/davils/konfetti/core/EventBus;
-	public final fun getIdentity ()Lcom/davils/kortex/core/ServiceIdentity;
-	public final fun getMeters ()Lcom/davils/kollect/core/MeterRegistry;
-	public final fun getPlugins ()Ljava/util/List;
+	public final fun addon (Lcom/davils/kaddon/core/addon/Addon;)Ljava/lang/Object;
+	public final fun getFailures ()Lcom/davils/knot/failure/FailureHandler;
+	public final fun getHost ()Lcom/davils/kaddon/core/Host;
+	public final fun getIdentity ()Lcom/davils/kaddon/core/HostIdentity;
+	public final fun getLogger ()Lcom/davils/kore/kheck/Logger;
+	public final fun getProcess ()Lcom/davils/kortex/core/process/ServiceProcess;
 	public final fun getShutdown ()Lcom/davils/knot/shutdown/Shutdown;
-	public final fun getState ()Lkotlinx/coroutines/flow/StateFlow;
-	public final fun plugin (Lcom/davils/kortex/core/plugin/Plugin;)Ljava/lang/Object;
+	public final fun run (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun start (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun stop (Lcom/davils/knot/shutdown/ShutdownReason;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun stop$default (Lcom/davils/kortex/core/Service;Lcom/davils/knot/shutdown/ShutdownReason;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
@@ -41,169 +39,31 @@ public final class com/davils/kortex/core/Service {
 public final class com/davils/kortex/core/ServiceBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
 	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
 	protected fun assemble ()Lcom/davils/kortex/core/ServiceConfiguration;
-	public final fun getShutdown ()Lcom/davils/knot/shutdown/Shutdown;
+	public final fun failure (Lkotlin/jvm/functions/Function1;)V
+	public final fun getFailureDetail ()Lcom/davils/knot/shutdown/log/FailureLogging;
 	protected fun getSubject ()Ljava/lang/String;
 	public final fun identity (Lkotlin/jvm/functions/Function1;)V
-	public final fun install (Lcom/davils/kortex/core/plugin/Plugin;Lkotlin/jvm/functions/Function1;)V
-	public static synthetic fun install$default (Lcom/davils/kortex/core/ServiceBuilder;Lcom/davils/kortex/core/plugin/Plugin;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public final fun setShutdown (Lcom/davils/knot/shutdown/Shutdown;)V
+	public final fun kaddon (Lkotlin/jvm/functions/Function1;)V
+	public final fun setFailureDetail (Lcom/davils/knot/shutdown/log/FailureLogging;)V
+	public final fun shutdown (Lkotlin/jvm/functions/Function1;)V
 	public final fun telemetry (Lkotlin/jvm/functions/Function1;)V
 }
 
 public final class com/davils/kortex/core/ServiceConfiguration : com/davils/kore/core/validation/Validatable {
-	public final fun getPluginNames ()Ljava/util/List;
-	public final fun getServiceIdentity ()Lcom/davils/kortex/core/ServiceIdentity;
-	public final fun getShutdown ()Lcom/davils/knot/shutdown/Shutdown;
-	public final fun getTelemetry ()Lcom/davils/kortex/core/Telemetry;
+	public final fun getFailureDetail ()Lcom/davils/knot/shutdown/log/FailureLogging;
 	public fun toString ()Ljava/lang/String;
 	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
-}
-
-public abstract interface class com/davils/kortex/core/ServiceEvent : com/davils/konfetti/core/Event {
-	public static final field Companion Lcom/davils/kortex/core/ServiceEvent$Companion;
-	public abstract fun getService ()Lcom/davils/kortex/core/ServiceIdentity;
-}
-
-public final class com/davils/kortex/core/ServiceEvent$Companion {
-	public final fun getTOPIC ()Lcom/davils/konfetti/core/TopicKey;
-}
-
-public final class com/davils/kortex/core/ServiceEvent$StartFailed : com/davils/kortex/core/ServiceEvent {
-	public fun <init> (Lcom/davils/kortex/core/ServiceIdentity;Lcom/davils/kortex/core/StartFailure;)V
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getFailure ()Lcom/davils/kortex/core/StartFailure;
-	public fun getService ()Lcom/davils/kortex/core/ServiceIdentity;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/davils/kortex/core/ServiceEvent$Started : com/davils/kortex/core/ServiceEvent {
-	public fun <init> (Lcom/davils/kortex/core/ServiceIdentity;Ljava/util/List;)V
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getPlugins ()Ljava/util/List;
-	public fun getService ()Lcom/davils/kortex/core/ServiceIdentity;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/davils/kortex/core/ServiceEvent$Stopping : com/davils/kortex/core/ServiceEvent {
-	public fun <init> (Lcom/davils/kortex/core/ServiceIdentity;)V
-	public fun equals (Ljava/lang/Object;)Z
-	public fun getService ()Lcom/davils/kortex/core/ServiceIdentity;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/davils/kortex/core/ServiceIdentitiesKt {
-	public static final fun serviceIdentity (Lcom/davils/kore/core/identity/generator/UuidGenerator;Lkotlin/jvm/functions/Function1;)Lcom/davils/kortex/core/ServiceIdentity;
-	public static synthetic fun serviceIdentity$default (Lcom/davils/kore/core/identity/generator/UuidGenerator;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/kortex/core/ServiceIdentity;
-}
-
-public final class com/davils/kortex/core/ServiceIdentity : com/davils/kore/core/validation/Validatable {
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getInstance ()Lcom/davils/kore/core/identity/UuidV7;
-	public final fun getName ()Ljava/lang/String;
-	public final fun getVersion ()Lcom/davils/kore/core/version/SemanticVersion;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
-}
-
-public final class com/davils/kortex/core/ServiceIdentityBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
-	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
-	protected fun assemble ()Lcom/davils/kortex/core/ServiceIdentity;
-	public final fun getName ()Ljava/lang/String;
-	protected fun getSubject ()Ljava/lang/String;
-	public final fun getVersion ()Ljava/lang/String;
-	public final fun setName (Ljava/lang/String;)V
-	public final fun setVersion (Ljava/lang/String;)V
-}
-
-public final class com/davils/kortex/core/ServiceState : java/lang/Enum {
-	public static final field Created Lcom/davils/kortex/core/ServiceState;
-	public static final field Failed Lcom/davils/kortex/core/ServiceState;
-	public static final field Running Lcom/davils/kortex/core/ServiceState;
-	public static final field Starting Lcom/davils/kortex/core/ServiceState;
-	public static final field Stopped Lcom/davils/kortex/core/ServiceState;
-	public static final field Stopping Lcom/davils/kortex/core/ServiceState;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kortex/core/ServiceState;
-	public static fun values ()[Lcom/davils/kortex/core/ServiceState;
 }
 
 public final class com/davils/kortex/core/ServicesKt {
-	public static final fun service (Lkotlinx/coroutines/CoroutineScope;Lkotlinx/coroutines/CoroutineDispatcher;Lcom/davils/kore/core/identity/generator/UuidGenerator;Lkotlin/jvm/functions/Function1;)Lcom/davils/kortex/core/Service;
-	public static synthetic fun service$default (Lkotlinx/coroutines/CoroutineScope;Lkotlinx/coroutines/CoroutineDispatcher;Lcom/davils/kore/core/identity/generator/UuidGenerator;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/kortex/core/Service;
-}
-
-public abstract interface class com/davils/kortex/core/StartFailure {
-}
-
-public final class com/davils/kortex/core/StartFailure$AlreadyStarted : com/davils/kortex/core/StartFailure {
-	public static final field INSTANCE Lcom/davils/kortex/core/StartFailure$AlreadyStarted;
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/davils/kortex/core/StartFailure$PluginFailed : com/davils/kortex/core/StartFailure {
-	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getCause ()Ljava/lang/Throwable;
-	public final fun getPlugin ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/davils/kortex/core/StartFailure$ShutdownRefused : com/davils/kortex/core/StartFailure {
-	public fun <init> (Ljava/lang/String;)V
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getPlugin ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/davils/kortex/core/StartFailure$ShuttingDown : com/davils/kortex/core/StartFailure {
-	public static final field INSTANCE Lcom/davils/kortex/core/StartFailure$ShuttingDown;
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/davils/kortex/core/Telemetry : com/davils/kore/core/validation/Validatable {
-	public final fun getClock ()Lkotlin/time/Clock;
-	public final fun getEntropy ()Lcom/davils/kore/core/random/Entropy;
-	public final fun getEvents ()Lcom/davils/konfetti/core/EventBus;
-	public final fun getMeters ()Lcom/davils/kollect/core/MeterRegistry;
-	public final fun getTimeSource ()Lkotlin/time/TimeSource$WithComparableMarks;
-	public final fun getTracer ()Lcom/davils/kollect/core/trace/Tracer;
-	public fun toString ()Ljava/lang/String;
-	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
-}
-
-public final class com/davils/kortex/core/TelemetryBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
-	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
-	protected fun assemble ()Lcom/davils/kortex/core/Telemetry;
-	public final fun getClock ()Lkotlin/time/Clock;
-	public final fun getEntropy ()Lcom/davils/kore/core/random/Entropy;
-	public final fun getEvents ()Lcom/davils/konfetti/core/EventBus;
-	public final fun getMeters ()Lcom/davils/kollect/core/MeterRegistry;
-	protected fun getSubject ()Ljava/lang/String;
-	public final fun getTimeSource ()Lkotlin/time/TimeSource$WithComparableMarks;
-	public final fun getTracer ()Lcom/davils/kollect/core/trace/Tracer;
-	public final fun setClock (Lkotlin/time/Clock;)V
-	public final fun setEntropy (Lcom/davils/kore/core/random/Entropy;)V
-	public final fun setEvents (Lcom/davils/konfetti/core/EventBus;)V
-	public final fun setMeters (Lcom/davils/kollect/core/MeterRegistry;)V
-	public final fun setTimeSource (Lkotlin/time/TimeSource$WithComparableMarks;)V
-	public final fun setTracer (Lcom/davils/kollect/core/trace/Tracer;)V
+	public static final fun kortex (Lkotlinx/coroutines/CoroutineScope;Lkotlinx/coroutines/CoroutineDispatcher;Lcom/davils/kore/core/identity/generator/UuidGenerator;Lkotlin/jvm/functions/Function1;)Lcom/davils/kortex/core/Service;
+	public static synthetic fun kortex$default (Lkotlinx/coroutines/CoroutineScope;Lkotlinx/coroutines/CoroutineDispatcher;Lcom/davils/kore/core/identity/generator/UuidGenerator;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/kortex/core/Service;
 }
 
 public final class com/davils/kortex/core/ViolationCodes {
 	public static final field INSTANCE Lcom/davils/kortex/core/ViolationCodes;
-	public final fun getDUPLICATE_PLUGIN-J_S2PC0 ()Ljava/lang/String;
-	public final fun getINVALID_NAME-J_S2PC0 ()Ljava/lang/String;
-	public final fun getINVALID_SETUP-J_S2PC0 ()Ljava/lang/String;
-	public final fun getINVALID_VERSION-J_S2PC0 ()Ljava/lang/String;
-	public final fun getMISSING_IDENTITY-J_S2PC0 ()Ljava/lang/String;
-	public final fun getMISSING_PLUGIN-J_S2PC0 ()Ljava/lang/String;
-	public final fun getPLUGIN_CYCLE-J_S2PC0 ()Ljava/lang/String;
+	public final fun getMISPLACED_IDENTITY-J_S2PC0 ()Ljava/lang/String;
+	public final fun getRESERVED-J_S2PC0 ()Ljava/lang/String;
 }
 
 public final class com/davils/kortex/core/configuration/Configured {
@@ -238,8 +98,8 @@ public final class com/davils/kortex/core/configuration/IdentityMaterial$Compani
 }
 
 public final class com/davils/kortex/core/configuration/InstallsKt {
-	public static final fun install (Lcom/davils/kortex/core/ServiceBuilder;Lcom/davils/kortex/core/plugin/Plugin;Lcom/davils/kortex/core/configuration/Configured;Lkotlin/jvm/functions/Function1;)V
-	public static synthetic fun install$default (Lcom/davils/kortex/core/ServiceBuilder;Lcom/davils/kortex/core/plugin/Plugin;Lcom/davils/kortex/core/configuration/Configured;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public static final fun install (Lcom/davils/kaddon/core/HostBuilder;Lcom/davils/kaddon/core/addon/Addon;Lcom/davils/kortex/core/configuration/Configured;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun install$default (Lcom/davils/kaddon/core/HostBuilder;Lcom/davils/kaddon/core/addon/Addon;Lcom/davils/kortex/core/configuration/Configured;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 }
 
 public final class com/davils/kortex/core/configuration/Materials {
@@ -407,7 +267,7 @@ public final class com/davils/kortex/core/coordination/CoordinationFailure$Unava
 }
 
 public final class com/davils/kortex/core/coordination/CoordinationsKt {
-	public static final fun getCoordinations ()Lcom/davils/kortex/core/plugin/ContributionKey;
+	public static final fun getCoordinations ()Lcom/davils/kaddon/core/extension/ExtensionPoint;
 }
 
 public final class com/davils/kortex/core/coordination/DeferredCoordination : com/davils/kortex/core/coordination/Coordination {
@@ -487,6 +347,26 @@ public final class com/davils/kortex/core/deadline/CallDeadline$Key : kotlin/cor
 
 public final class com/davils/kortex/core/deadline/DeadlinesKt {
 	public static final fun currentDeadline (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/davils/kortex/core/extension/ServiceExtensions {
+	public static final field Companion Lcom/davils/kortex/core/extension/ServiceExtensions$Companion;
+	public static final field ID Ljava/lang/String;
+	public final fun getCoordination ()Lcom/davils/kortex/core/coordination/Coordination;
+	public final fun getEventLogs ()Ljava/util/List;
+	public final fun getFlagSources ()Ljava/util/List;
+	public final fun getHealthIndicators ()Ljava/util/List;
+	public final fun getTuningSources ()Ljava/util/List;
+	public final fun hostHealth (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/core/extension/ServiceExtensionsKt {
+	public static final fun serviceExtensions (Lcom/davils/kaddon/core/addon/AddonSetup;)Lcom/davils/kaddon/core/addon/Dependency;
+}
+
+public final class com/davils/kortex/core/extension/ServiceFailureSinksKt {
+	public static final fun getServiceFailureSinks ()Lcom/davils/kaddon/core/extension/ExtensionPoint;
 }
 
 public final class com/davils/kortex/core/flags/BucketsKt {
@@ -584,7 +464,7 @@ public abstract interface class com/davils/kortex/core/flags/FlagSource {
 }
 
 public final class com/davils/kortex/core/flags/FlagSourcesKt {
-	public static final fun getFlagSources ()Lcom/davils/kortex/core/plugin/ContributionKey;
+	public static final fun getFlagSources ()Lcom/davils/kaddon/core/extension/ExtensionPoint;
 }
 
 public final class com/davils/kortex/core/flags/FlagsBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
@@ -613,7 +493,7 @@ public final class com/davils/kortex/core/flags/FlagsConfiguration$Companion {
 }
 
 public final class com/davils/kortex/core/flags/FlagsKt {
-	public static final fun getFlags ()Lcom/davils/kortex/core/plugin/Plugin;
+	public static final fun getFlags ()Lcom/davils/kaddon/core/addon/Addon;
 }
 
 public final class com/davils/kortex/core/flags/FlagsModel : com/davils/kore/core/validation/Validatable {
@@ -638,8 +518,8 @@ public final class com/davils/kortex/core/flags/FlagsSectionKt {
 	public static final fun getFlagsSection ()Lcom/davils/kortex/core/configuration/Section;
 }
 
-public final class com/davils/kortex/core/health/HealthContributionsKt {
-	public static final fun getHealthIndicators ()Lcom/davils/kortex/core/plugin/ContributionKey;
+public final class com/davils/kortex/core/health/HealthIndicatorsKt {
+	public static final fun getHealthIndicators ()Lcom/davils/kaddon/core/extension/ExtensionPoint;
 }
 
 public final class com/davils/kortex/core/health/IndicatorContribution {
@@ -662,103 +542,33 @@ public final class com/davils/kortex/core/health/Probe : java/lang/Enum {
 	public static fun values ()[Lcom/davils/kortex/core/health/Probe;
 }
 
-public final class com/davils/kortex/core/kheck/EventLog {
-	public fun <init> (Lcom/davils/konfetti/core/TopicKey;Lkotlin/jvm/functions/Function2;)V
-	public final fun getTopic ()Lcom/davils/konfetti/core/TopicKey;
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/davils/kortex/core/kheck/EventLogsKt {
-	public static final fun getEventLogs ()Lcom/davils/kortex/core/plugin/ContributionKey;
-}
-
-public final class com/davils/kortex/core/kheck/LoggingBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
-	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
-	protected fun assemble ()Lcom/davils/kortex/core/kheck/LoggingConfiguration;
-	public final fun getLevel ()Lcom/davils/kore/kheck/LogLevel;
-	public final fun getLogger ()Lcom/davils/kore/kheck/Logger;
-	protected fun getSubject ()Ljava/lang/String;
-	public final fun setLevel (Lcom/davils/kore/kheck/LogLevel;)V
-	public final fun setLogger (Lcom/davils/kore/kheck/Logger;)V
-}
-
-public final class com/davils/kortex/core/kheck/LoggingConfiguration : com/davils/kore/core/validation/Validatable {
-	public static final field Companion Lcom/davils/kortex/core/kheck/LoggingConfiguration$Companion;
-	public synthetic fun <init> (Lcom/davils/kore/kheck/Logger;Lcom/davils/kore/kheck/LogLevel;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getLevel ()Lcom/davils/kore/kheck/LogLevel;
-	public final fun getLogger ()Lcom/davils/kore/kheck/Logger;
-	public fun toString ()Ljava/lang/String;
-	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
-}
-
-public final class com/davils/kortex/core/kheck/LoggingConfiguration$Companion {
-	public final fun getMISSING_LOGGER-J_S2PC0 ()Ljava/lang/String;
-}
-
-public final class com/davils/kortex/core/kheck/LoggingKt {
-	public static final fun getLogging ()Lcom/davils/kortex/core/plugin/Plugin;
-}
-
-public final class com/davils/kortex/core/kheck/LoggingModel {
-	public static final field Companion Lcom/davils/kortex/core/kheck/LoggingModel$Companion;
-	public fun <init> ()V
-	public fun <init> (Lcom/davils/kore/kheck/LogLevel;)V
-	public synthetic fun <init> (Lcom/davils/kore/kheck/LogLevel;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getLevel ()Lcom/davils/kore/kheck/LogLevel;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/davils/kortex/core/kheck/LoggingModel$Companion {
-	public final fun serializer ()Lkotlinx/serialization/KSerializer;
-}
-
-public final class com/davils/kortex/core/kheck/LoggingSectionKt {
-	public static final fun getLoggingSection ()Lcom/davils/kortex/core/configuration/Section;
-}
-
-public final class com/davils/kortex/core/kheck/ServiceLogsKt {
-	public static final fun log (Lcom/davils/kore/kheck/Logger;Lcom/davils/kortex/core/ServiceEvent;)V
-	public static final fun logServiceEvents (Lcom/davils/konfetti/core/EventBus;Lcom/davils/kore/kheck/Logger;Lkotlinx/coroutines/CoroutineScope;Ljava/lang/String;)Lcom/davils/konfetti/core/consume/Consumption;
-	public static synthetic fun logServiceEvents$default (Lcom/davils/konfetti/core/EventBus;Lcom/davils/kore/kheck/Logger;Lkotlinx/coroutines/CoroutineScope;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/konfetti/core/consume/Consumption;
-}
-
 public final class com/davils/kortex/core/kontext/Binding {
-	public fun <init> (Lcom/davils/kortex/core/plugin/Plugin;Lkotlin/jvm/functions/Function3;)V
-	public final fun getPlugin ()Lcom/davils/kortex/core/plugin/Plugin;
-	public final fun requiredBy (Lcom/davils/kortex/core/plugin/PluginSetup;)Lcom/davils/kortex/core/kontext/Binding$Bound;
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getId-nnLEHfM ()Ljava/lang/String;
+	public final fun requiredBy (Lcom/davils/kaddon/core/addon/AddonSetup;)Lcom/davils/kortex/core/kontext/Binding$Bound;
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/davils/kortex/core/kontext/Binding$Bound {
-	public fun <init> (Lcom/davils/kortex/core/plugin/Dependency;Lkotlin/jvm/functions/Function3;)V
-	public final fun declareIn (Lcom/davils/kontext/core/Container;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public synthetic fun <init> (Ljava/lang/String;Lcom/davils/kaddon/core/addon/Dependency;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun declareIn (Lcom/davils/kontext/core/Container;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class com/davils/kortex/core/kontext/KontextBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
-	public static final field Companion Lcom/davils/kortex/core/kontext/KontextBuilder$Companion;
-	public static final field DEFAULT_INDICATOR Ljava/lang/String;
 	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
 	protected fun assemble ()Lcom/davils/kortex/core/kontext/KontextConfiguration;
-	public final synthetic fun bind (Lcom/davils/kortex/core/plugin/Plugin;)V
-	public final fun bound (Lcom/davils/kortex/core/plugin/Plugin;Lkotlin/jvm/functions/Function3;)V
-	public final fun getImpact ()Lcom/davils/kollect/core/health/Impact;
-	public final fun getIndicator ()Ljava/lang/String;
+	public final synthetic fun bind (Lcom/davils/kaddon/core/addon/Addon;Lkotlin/jvm/functions/Function3;)V
+	public static synthetic fun bind$default (Lcom/davils/kortex/core/kontext/KontextBuilder;Lcom/davils/kaddon/core/addon/Addon;Lkotlin/jvm/functions/Function3;ILjava/lang/Object;)V
+	public final synthetic fun bind-t8TA5nE (Ljava/lang/String;Lkotlin/jvm/functions/Function3;)V
+	public static synthetic fun bind-t8TA5nE$default (Lcom/davils/kortex/core/kontext/KontextBuilder;Ljava/lang/String;Lkotlin/jvm/functions/Function3;ILjava/lang/Object;)V
+	public final fun bound-Gt2-8dM (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;)V
 	public final fun getProfile-xuI1QKg ()Ljava/lang/String;
 	protected fun getSubject ()Ljava/lang/String;
 	public final fun modules ([Lcom/davils/kontext/core/Module;)V
-	public final fun setImpact (Lcom/davils/kollect/core/health/Impact;)V
-	public final fun setIndicator (Ljava/lang/String;)V
 	public final fun setProfile-SmeBmlo (Ljava/lang/String;)V
 }
 
-public final class com/davils/kortex/core/kontext/KontextBuilder$Companion {
-}
-
 public final class com/davils/kortex/core/kontext/KontextConfiguration : com/davils/kore/core/validation/Validatable {
-	public final fun getImpact ()Lcom/davils/kollect/core/health/Impact;
-	public final fun getIndicator ()Ljava/lang/String;
 	public final fun getModules ()Ljava/util/List;
 	public final fun getProfile-xuI1QKg ()Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
@@ -766,7 +576,7 @@ public final class com/davils/kortex/core/kontext/KontextConfiguration : com/dav
 }
 
 public final class com/davils/kortex/core/kontext/KontextKt {
-	public static final fun getKontext ()Lcom/davils/kortex/core/plugin/Plugin;
+	public static final fun getKontext ()Lcom/davils/kaddon/core/addon/Addon;
 }
 
 public final class com/davils/kortex/core/kontext/Profiles {
@@ -778,67 +588,199 @@ public final class com/davils/kortex/core/kontext/Profiles {
 public final class com/davils/kortex/core/kontext/ViolationCodes {
 	public static final field INSTANCE Lcom/davils/kortex/core/kontext/ViolationCodes;
 	public final fun getDUPLICATE_BINDING-J_S2PC0 ()Ljava/lang/String;
-	public final fun getINVALID_INDICATOR-J_S2PC0 ()Ljava/lang/String;
 }
 
-public final class com/davils/kortex/core/plugin/ContributionKey {
-	public fun <init> (Ljava/lang/String;)V
+public final class com/davils/kortex/core/launch/LaunchBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kortex/core/launch/LaunchConfiguration;
+	public final fun getCrypto ()Lcom/davils/krypt/primitive/Crypto;
 	public final fun getName ()Ljava/lang/String;
-	public fun toString ()Ljava/lang/String;
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun getVersion ()Lcom/davils/kore/core/version/SemanticVersion;
+	public final fun kortex (Lkotlin/jvm/functions/Function2;)V
+	public final fun secrets (Lcom/davils/konfig/core/secret/SecretResolver;)V
+	public final fun sections ([Lcom/davils/kortex/core/configuration/Section;)V
+	public final fun setCrypto (Lcom/davils/krypt/primitive/Crypto;)V
+	public final fun setName (Ljava/lang/String;)V
+	public final fun setVersion (Lcom/davils/kore/core/version/SemanticVersion;)V
 }
 
-public abstract interface class com/davils/kortex/core/plugin/Contributions {
-	public abstract fun all ()Ljava/util/List;
-}
-
-public abstract interface class com/davils/kortex/core/plugin/Dependency {
-	public abstract fun get ()Ljava/lang/Object;
-}
-
-public abstract interface class com/davils/kortex/core/plugin/Pipeline {
-	public abstract fun getClock ()Lkotlin/time/Clock;
-	public abstract fun getDispatcher ()Lkotlinx/coroutines/CoroutineDispatcher;
-	public abstract fun getEntropy ()Lcom/davils/kore/core/random/Entropy;
-	public abstract fun getEvents ()Lcom/davils/konfetti/core/EventBus;
-	public abstract fun getIdentity ()Lcom/davils/kortex/core/ServiceIdentity;
-	public abstract fun getMeters ()Lcom/davils/kollect/core/MeterRegistry;
-	public abstract fun getScope ()Lkotlinx/coroutines/CoroutineScope;
-	public abstract fun getShutdown ()Lcom/davils/knot/shutdown/Shutdown;
-	public abstract fun getTimeSource ()Lkotlin/time/TimeSource$WithComparableMarks;
-	public abstract fun getTracer ()Lcom/davils/kollect/core/trace/Tracer;
-}
-
-public final class com/davils/kortex/core/plugin/Plugin {
+public final class com/davils/kortex/core/launch/LaunchConfiguration : com/davils/kore/core/validation/Validatable {
+	public final fun getCrypto ()Lcom/davils/krypt/primitive/Crypto;
 	public final fun getName ()Ljava/lang/String;
-	public fun toString ()Ljava/lang/String;
-}
-
-public abstract interface class com/davils/kortex/core/plugin/PluginSetup {
-	public abstract fun collect (Lcom/davils/kortex/core/plugin/ContributionKey;)Lcom/davils/kortex/core/plugin/Contributions;
-	public abstract fun contribute (Lcom/davils/kortex/core/plugin/ContributionKey;Ljava/lang/Object;)V
-	public abstract fun getConfiguration ()Lcom/davils/kore/core/validation/Validatable;
-	public abstract fun getIdentity ()Lcom/davils/kortex/core/ServiceIdentity;
-	public abstract fun optional (Lcom/davils/kortex/core/plugin/Plugin;)Lcom/davils/kortex/core/plugin/Dependency;
-	public abstract fun requires (Lcom/davils/kortex/core/plugin/Plugin;)Lcom/davils/kortex/core/plugin/Dependency;
-	public abstract fun shutdown (Lkotlin/jvm/functions/Function2;)V
-	public abstract fun start (Lkotlin/jvm/functions/Function2;)V
-	public abstract fun started (Lkotlin/jvm/functions/Function2;)V
-}
-
-public final class com/davils/kortex/core/plugin/PluginsKt {
-	public static final fun createPlugin (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)Lcom/davils/kortex/core/plugin/Plugin;
-	public static final fun createPlugin (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/davils/kortex/core/plugin/Plugin;
-}
-
-public final class com/davils/kortex/core/plugin/Unconfigured : com/davils/kore/core/validation/Validatable {
-	public static final field INSTANCE Lcom/davils/kortex/core/plugin/Unconfigured;
+	public final fun getResolvers ()Ljava/util/List;
+	public final fun getSections ()Ljava/util/List;
+	public final fun getVersion ()Lcom/davils/kore/core/version/SemanticVersion;
 	public fun toString ()Ljava/lang/String;
 	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
 }
 
-public final class com/davils/kortex/core/plugin/UnconfiguredBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+public final class com/davils/kortex/core/launch/LaunchExit {
+	public static final field CONFIGURATION I
+	public static final field Companion Lcom/davils/kortex/core/launch/LaunchExit$Companion;
+	public static final field SOFTWARE I
+	public static final field SUCCESS I
+	public static final field USAGE I
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCode ()I
+	public final fun getErrors ()Ljava/lang/String;
+	public final fun getOutput ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/core/launch/LaunchExit$Companion {
+}
+
+public final class com/davils/kortex/core/launch/LaunchesKt {
+	public static final fun launch (Ljava/util/List;Lkotlinx/coroutines/CoroutineScope;Lkotlinx/coroutines/CoroutineDispatcher;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun launch$default (Ljava/util/List;Lkotlinx/coroutines/CoroutineScope;Lkotlinx/coroutines/CoroutineDispatcher;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class com/davils/kortex/core/launch/ProfileNames {
+	public static final field INSTANCE Lcom/davils/kortex/core/launch/ProfileNames;
+	public static final field MOCK Ljava/lang/String;
+	public static final field PRODUCTION Ljava/lang/String;
+}
+
+public final class com/davils/kortex/core/launch/Settings {
+	public final fun get (Lcom/davils/kortex/core/configuration/Section;)Lcom/davils/kortex/core/configuration/Configured;
+	public final fun getFingerprint ()Ljava/lang/String;
+	public final fun getMaterials ()Lcom/davils/kortex/core/configuration/Materials;
+	public final fun getProfiles ()Ljava/util/List;
+	public final fun isMock ()Z
+	public final fun isProduction ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/core/launch/ViolationCodes {
+	public static final field INSTANCE Lcom/davils/kortex/core/launch/ViolationCodes;
+	public final fun getDUPLICATE_SCHEME-J_S2PC0 ()Ljava/lang/String;
+	public final fun getDUPLICATE_SECTION-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_NAME-J_S2PC0 ()Ljava/lang/String;
+	public final fun getMISSING_SERVICE-J_S2PC0 ()Ljava/lang/String;
+	public final fun getMISSING_VERSION-J_S2PC0 ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/core/logging/EventLog {
+	public fun <init> (Lcom/davils/konfetti/core/TopicKey;Lkotlin/jvm/functions/Function2;)V
+	public final fun getTopic ()Lcom/davils/konfetti/core/TopicKey;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/core/logging/EventLogsKt {
+	public static final fun getEventLogs ()Lcom/davils/kaddon/core/extension/ExtensionPoint;
+}
+
+public final class com/davils/kortex/core/logging/LoggingBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
 	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
-	protected fun assemble ()Lcom/davils/kortex/core/plugin/Unconfigured;
+	protected fun assemble ()Lcom/davils/kortex/core/logging/LoggingConfiguration;
+	public final fun getCloseTimeout-UwyO8pc ()J
+	public final fun getLevel ()Lcom/davils/kore/kheck/LogLevel;
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun kheck (Lkotlin/jvm/functions/Function1;)V
+	public final fun setCloseTimeout-LRDsOJo (J)V
+	public final fun setLevel (Lcom/davils/kore/kheck/LogLevel;)V
+}
+
+public final class com/davils/kortex/core/logging/LoggingConfiguration : com/davils/kore/core/validation/Validatable {
+	public final fun getCloseTimeout-UwyO8pc ()J
+	public final fun getLevel ()Lcom/davils/kore/kheck/LogLevel;
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/core/logging/LoggingContext {
+	public final fun getClock ()Lkotlin/time/Clock;
+	public final fun getDispatcher ()Lkotlinx/coroutines/CoroutineDispatcher;
+	public final fun getMeters ()Lcom/davils/kollect/core/MeterRegistry;
+	public final fun getScope ()Lkotlinx/coroutines/CoroutineScope;
+	public final fun getTimeSource ()Lkotlin/time/TimeSource$WithComparableMarks;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/core/logging/LoggingKt {
+	public static final fun getLogging ()Lcom/davils/kaddon/core/addon/Addon;
+}
+
+public final class com/davils/kortex/core/logging/LoggingModel {
+	public static final field Companion Lcom/davils/kortex/core/logging/LoggingModel$Companion;
+	public fun <init> ()V
+	public fun <init> (Lcom/davils/kore/kheck/LogLevel;)V
+	public synthetic fun <init> (Lcom/davils/kore/kheck/LogLevel;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLevel ()Lcom/davils/kore/kheck/LogLevel;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/core/logging/LoggingModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class com/davils/kortex/core/logging/LoggingProvider {
+	public abstract fun open (Lcom/davils/kortex/core/logging/LoggingContext;)Lcom/davils/kortex/core/logging/ServiceLogging;
+}
+
+public final class com/davils/kortex/core/logging/LoggingSectionKt {
+	public static final fun getLoggingSection ()Lcom/davils/kortex/core/configuration/Section;
+}
+
+public abstract interface class com/davils/kortex/core/logging/ServiceLogging {
+	public abstract fun close-VtjQ1oo (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getCloseTimeout-UwyO8pc ()J
+	public abstract fun getLogger ()Lcom/davils/kore/kheck/Logger;
+}
+
+public final class com/davils/kortex/core/logging/ServiceLoggingsKt {
+	public static final fun getServiceLoggings ()Lcom/davils/kaddon/core/extension/ExtensionPoint;
+}
+
+public final class com/davils/kortex/core/logging/ViolationCodes {
+	public static final field INSTANCE Lcom/davils/kortex/core/logging/ViolationCodes;
+	public final fun getINVALID_CLOSE_TIMEOUT-J_S2PC0 ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/core/process/InstalledServicesKt {
+	public static final fun exit (Lcom/davils/kortex/core/Service;Lcom/davils/knot/shutdown/ShutdownReason;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun exit$default (Lcom/davils/kortex/core/Service;Lcom/davils/knot/shutdown/ShutdownReason;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static final fun jvm (Lcom/davils/kortex/core/process/ProcessBuilder;Lcom/davils/knot/shutdown/process/ShutdownRuntime;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun jvm$default (Lcom/davils/kortex/core/process/ProcessBuilder;Lcom/davils/knot/shutdown/process/ShutdownRuntime;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+}
+
+public final class com/davils/kortex/core/process/ProcessBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kortex/core/process/ProcessConfiguration;
+	protected fun getSubject ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/core/process/ProcessConfiguration : com/davils/kore/core/validation/Validatable {
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/core/process/ProcessContext {
+	public final fun getShutdown ()Lcom/davils/knot/shutdown/Shutdown;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/core/process/ProcessKt {
+	public static final fun getProcess ()Lcom/davils/kaddon/core/addon/Addon;
+}
+
+public abstract interface class com/davils/kortex/core/process/ProcessProvider {
+	public abstract fun bind (Lcom/davils/kortex/core/process/ProcessContext;)Lcom/davils/kortex/core/process/ServiceProcess;
+}
+
+public abstract interface class com/davils/kortex/core/process/ServiceProcess {
+	public fun ended (Lcom/davils/knot/shutdown/report/ShutdownReport;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun ended$suspendImpl (Lcom/davils/kortex/core/process/ServiceProcess;Lcom/davils/knot/shutdown/report/ShutdownReport;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun release ()V
+	public abstract fun report (Lcom/davils/knot/failure/FailureHandler;)V
+}
+
+public final class com/davils/kortex/core/process/ServiceProcessesKt {
+	public static final fun getServiceProcesses ()Lcom/davils/kaddon/core/extension/ExtensionPoint;
 }
 
 public final class com/davils/kortex/core/trace/TraceContext : kotlin/coroutines/AbstractCoroutineContextElement {
@@ -895,6 +837,6 @@ public abstract interface class com/davils/kortex/core/tuning/TuningSource {
 }
 
 public final class com/davils/kortex/core/tuning/TuningSourcesKt {
-	public static final fun getTuningSources ()Lcom/davils/kortex/core/plugin/ContributionKey;
+	public static final fun getTuningSources ()Lcom/davils/kaddon/core/extension/ExtensionPoint;
 }
 

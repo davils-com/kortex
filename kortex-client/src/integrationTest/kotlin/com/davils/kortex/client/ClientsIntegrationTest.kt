@@ -55,24 +55,26 @@ private const val ECHO_URL: String = "https://$PAYMENTS$ECHO_PATH"
 private suspend fun <R> withPayments(tls: TlsContext, block: suspend (meshPort: Port, address: IpcAddress) -> R): R {
     val address = ipcAddress()
     return withTestService(name = PAYMENTS, configure = {
-        install(Server) {
-            mesh {
-                host = LOOPBACK
-                port = Port(0)
-                this.tls = tls
+        kaddon {
+            install(Server) {
+                mesh {
+                    host = LOOPBACK
+                    port = Port(0)
+                    this.tls = tls
+                }
+                ipc { this.address = address }
             }
-            ipc { this.address = address }
+            install(echo(PAYMENTS))
         }
-        install(echo(PAYMENTS))
     }) { tested ->
-        val port = checkNotNull(checkNotNull(tested.plugin(Server)).meshPort)
+        val port = checkNotNull(checkNotNull(tested.addon(Server)).meshPort)
         block(Port(port), address)
     }
 }
 
 private suspend fun <R> withOrders(configure: ClientsBuilder.() -> Unit, block: suspend (ServiceClients) -> R): R =
-    withTestService(name = ORDERS, configure = { install(Clients) { configure() } }) { tested ->
-        block(checkNotNull(tested.plugin(Clients)))
+    withTestService(name = ORDERS, configure = { kaddon { install(Clients) { configure() } } }) { tested ->
+        block(checkNotNull(tested.addon(Clients)))
     }
 
 private fun fieldsOf(text: String): List<String> = text.split(SEPARATOR)

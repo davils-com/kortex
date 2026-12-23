@@ -17,6 +17,7 @@
 package com.davils.kortex.testing
 
 import com.davils.kore.core.identity.UuidV7
+import com.davils.kore.core.version.SemanticVersion
 
 /**
  * The identity a service of a test has unless the test names another.
@@ -36,7 +37,7 @@ public object TestServiceDefaults {
      *
      * @since 1.0.0
      */
-    public const val VERSION: String = "1.0.0"
+    public val VERSION: SemanticVersion = SemanticVersion(major = 1, minor = 0, patch = 0)
 
     /**
      * The instance of the service, the same in every test.

@@ -16,14 +16,17 @@
 
 package com.davils.kortex.server
 
-import com.davils.kortex.core.plugin.ContributionKey
+import com.davils.kaddon.core.extension.ExtensionPoint
+import com.davils.kaddon.core.extension.extensionPoint
 
 /**
- * The key under which plugins contribute the routes the listeners of [Server] serve.
+ * The extension point through which addons bring the routes the listeners of [Server] serve. [Server] declares it, so
+ * an addon that extends it requires [Server].
  *
  * @since 1.0.0
  */
-public val Routes: ContributionKey<RouteContribution> = ContributionKey("kortex.server.routes")
+public val Routes: ExtensionPoint<RouteContribution> =
+    extensionPoint(name = "kortex.server.routes")
 
 /**
  * The authorizers of the calls on the mesh listener; a call proceeds only when every one allows its caller, and every
@@ -31,7 +34,8 @@ public val Routes: ContributionKey<RouteContribution> = ContributionKey("kortex.
  *
  * @since 1.0.0
  */
-public val MeshAuthorizers: ContributionKey<MeshAuthorizer> = ContributionKey("kortex.server.mesh-authorizers")
+public val MeshAuthorizers: ExtensionPoint<MeshAuthorizer> =
+    extensionPoint(name = "kortex.server.mesh-authorizers")
 
 /**
  * The guards of the operations on the mesh listener; a call proceeds only when every one allows its caller to call
@@ -39,4 +43,5 @@ public val MeshAuthorizers: ContributionKey<MeshAuthorizer> = ContributionKey("k
  *
  * @since 1.0.0
  */
-public val OperationGuards: ContributionKey<OperationGuard> = ContributionKey("kortex.server.operation-guards")
+public val OperationGuards: ExtensionPoint<OperationGuard> =
+    extensionPoint(name = "kortex.server.operation-guards")

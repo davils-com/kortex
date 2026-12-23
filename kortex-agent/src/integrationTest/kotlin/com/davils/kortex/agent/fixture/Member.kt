@@ -16,8 +16,8 @@
 
 package com.davils.kortex.agent.fixture
 
+import com.davils.kaddon.core.HostBuilder
 import com.davils.kortex.agent.AgentBuilder
-import com.davils.kortex.core.ServiceBuilder
 import com.davils.kortex.server.ServerBuilder
 
 internal class Member(
@@ -25,5 +25,5 @@ internal class Member(
     val isDiscovering: Boolean = true,
     val server: ServerBuilder.() -> Unit = {},
     val agent: AgentBuilder.() -> Unit = {},
-    val extra: ServiceBuilder.() -> Unit = {},
+    val extra: HostBuilder.() -> Unit = {},
 )

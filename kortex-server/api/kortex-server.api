@@ -174,10 +174,11 @@ public final class com/davils/kortex/server/IpcListenerBuilder$Companion {
 }
 
 public final class com/davils/kortex/server/ListenerAdmissionsKt {
-	public static final fun listenerAdmissionOf (Lcom/davils/kortex/core/plugin/Pipeline;Lcom/davils/kortex/server/Exposure;)Lcom/davils/kapi/runtime/server/admission/OperationAdmission;
+	public static final fun listenerAdmissionOf (Lcom/davils/kaddon/core/addon/AddonContext;Lcom/davils/kortex/server/Exposure;)Lcom/davils/kapi/runtime/server/admission/OperationAdmission;
 }
 
 public final class com/davils/kortex/server/Listeners {
+	public fun <init> ()V
 	public final fun getBootstrapPort ()Ljava/lang/Integer;
 	public final fun getHttpPort ()Ljava/lang/Integer;
 	public final fun getIpcAddress ()Lcom/davils/konnect/ipc/core/address/IpcAddress;
@@ -305,9 +306,9 @@ public final class com/davils/kortex/server/ServerConfiguration : com/davils/kor
 }
 
 public final class com/davils/kortex/server/ServerContributionsKt {
-	public static final fun getMeshAuthorizers ()Lcom/davils/kortex/core/plugin/ContributionKey;
-	public static final fun getOperationGuards ()Lcom/davils/kortex/core/plugin/ContributionKey;
-	public static final fun getRoutes ()Lcom/davils/kortex/core/plugin/ContributionKey;
+	public static final fun getMeshAuthorizers ()Lcom/davils/kaddon/core/extension/ExtensionPoint;
+	public static final fun getOperationGuards ()Lcom/davils/kaddon/core/extension/ExtensionPoint;
+	public static final fun getRoutes ()Lcom/davils/kaddon/core/extension/ExtensionPoint;
 }
 
 public abstract interface class com/davils/kortex/server/ServerEvent : com/davils/konfetti/core/Event {
@@ -369,7 +370,7 @@ public final class com/davils/kortex/server/ServerIpc$Companion {
 }
 
 public final class com/davils/kortex/server/ServerKt {
-	public static final fun getServer ()Lcom/davils/kortex/core/plugin/Plugin;
+	public static final fun getServer ()Lcom/davils/kaddon/core/addon/Addon;
 }
 
 public final class com/davils/kortex/server/ServerMesh : com/davils/kore/core/validation/Validatable {
@@ -469,7 +470,7 @@ public final class com/davils/kortex/server/standard/HealthConfiguration : com/d
 }
 
 public final class com/davils/kortex/server/standard/HealthKt {
-	public static final fun getHealth ()Lcom/davils/kortex/core/plugin/Plugin;
+	public static final fun getHealth ()Lcom/davils/kaddon/core/addon/Addon;
 }
 
 public final class com/davils/kortex/server/standard/HealthReports {
@@ -480,15 +481,15 @@ public final class com/davils/kortex/server/standard/HealthReports {
 }
 
 public final class com/davils/kortex/server/standard/InfoKt {
-	public static final fun getInfo ()Lcom/davils/kortex/core/plugin/Plugin;
+	public static final fun getInfo ()Lcom/davils/kaddon/core/addon/Addon;
 }
 
 public final class com/davils/kortex/server/standard/MetricsKt {
-	public static final fun getMetrics ()Lcom/davils/kortex/core/plugin/Plugin;
+	public static final fun getMetrics ()Lcom/davils/kaddon/core/addon/Addon;
 }
 
 public final class com/davils/kortex/server/standard/StandardsKt {
-	public static final fun server (Lcom/davils/kortex/core/ServiceBuilder;Lkotlin/jvm/functions/Function1;)V
+	public static final fun server (Lcom/davils/kaddon/core/HostBuilder;Lkotlin/jvm/functions/Function1;)V
 }
 
 public final class com/davils/kortex/server/system/model/SystemCheck : com/davils/kore/core/validation/Validatable {

@@ -16,13 +16,14 @@
 
 package com.davils.kortex.server.standard
 
+import com.davils.kaddon.core.HostIdentity
+import com.davils.kaddon.core.addon.Addon
+import com.davils.kaddon.core.addon.createAddon
 import com.davils.kapi.runtime.server.mount
-import com.davils.kortex.core.ServiceIdentity
-import com.davils.kortex.core.plugin.Plugin
-import com.davils.kortex.core.plugin.createPlugin
 import com.davils.kortex.server.Exposure
 import com.davils.kortex.server.RouteContribution
 import com.davils.kortex.server.Routes
+import com.davils.kortex.server.Server
 import com.davils.kortex.server.internal.standard.IdentityInfo
 import com.davils.kortex.server.system.server.SystemInfoRoutes
 
@@ -32,9 +33,10 @@ import com.davils.kortex.server.system.server.SystemInfoRoutes
  *
  * @since 1.0.0
  */
-public val Info: Plugin<EndpointBuilder, EndpointConfiguration, ServiceIdentity> =
-    createPlugin(name = "info", configuration = { EndpointBuilder(Exposure.entries.toSet()) }) {
-        val routes = SystemInfoRoutes(IdentityInfo(identity))
-        contribute(Routes, RouteContribution(configuration.exposures) { mount(routes) })
-        start { identity }
+public val Info: Addon<EndpointBuilder, EndpointConfiguration, HostIdentity> =
+    createAddon(id = "com.davils.kortex.info", configuration = { EndpointBuilder(Exposure.entries.toSet()) }) {
+        requires(Server)
+        val routes = SystemInfoRoutes(IdentityInfo(host))
+        extend(Routes, RouteContribution(configuration.exposures) { mount(routes) })
+        start { host }
     }

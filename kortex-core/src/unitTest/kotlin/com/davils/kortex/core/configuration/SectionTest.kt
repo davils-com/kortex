@@ -97,7 +97,7 @@ private fun Outcome<*, SectionFailure>.problems(): List<SectionProblem> =
 
 class SectionTest : FunSpec({
     context("a section") {
-        test("turns a text with a secret reference and key material into the configuration of its plugin") {
+        test("turns a text with a secret reference and key material into the configuration of its addon") {
             val (source, model) = prepared()
             checkNotNull(model.password).toString() shouldNotContain PHRASE
             val configured = GatewaySection.prepare(model, source.materials()).configured()
@@ -287,18 +287,17 @@ class SectionTest : FunSpec({
         }
     }
 
-    context("a plugin installed from its section") {
+    context("an addon installed from its section") {
         test("takes the section first and the code of the caller last") {
             val (source, model) = prepared()
             val configured = GatewaySection.prepare(model, source.materials()).configured()
-            val settings =
-                withTestService(configure = { install(Gateway, configured) { port = CODE_PORT } }) { tested ->
-                    checkNotNull(tested.plugin(Gateway))
-                }
+            val settings = withTestService(
+                configure = { kaddon { install(Gateway, configured) { port = CODE_PORT } } },
+            ) { tested -> checkNotNull(tested.addon(Gateway)) }
             settings.host shouldBe HOST
             settings.port shouldBe CODE_PORT
-            val fromFile = withTestService(configure = { install(Gateway, configured) }) { tested ->
-                checkNotNull(tested.plugin(Gateway))
+            val fromFile = withTestService(configure = { kaddon { install(Gateway, configured) } }) { tested ->
+                checkNotNull(tested.addon(Gateway))
             }
             fromFile.port shouldBe FILE_PORT
         }

@@ -13,243 +13,114 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.davils.kortex.core
 
+import com.davils.kaddon.core.Host
+import com.davils.kaddon.core.HostIdentity
+import com.davils.kaddon.core.HostOutcome
+import com.davils.kaddon.core.StartFailure
+import com.davils.kaddon.core.addon.Addon
+import com.davils.kaddon.core.run
+import com.davils.knot.failure.FailureHandler
 import com.davils.knot.shutdown.Shutdown
 import com.davils.knot.shutdown.ShutdownReason
-import com.davils.knot.shutdown.ShutdownRegistration
-import com.davils.knot.shutdown.eventBus
 import com.davils.knot.shutdown.report.ShutdownReport
-import com.davils.knot.shutdown.shutdown
-import com.davils.kollect.core.MeterRegistry
-import com.davils.kollect.core.meterRegistry
-import com.davils.konfetti.core.EventBus
-import com.davils.konfetti.core.eventBus
-import com.davils.konfetti.core.publish.Emitter
 import com.davils.kore.core.outcome.Outcome
-import com.davils.kortex.core.internal.plugin.Assembled
-import com.davils.kortex.core.internal.plugin.Instances
-import com.davils.kortex.core.internal.plugin.PluginPipeline
-import com.davils.kortex.core.internal.plugin.StartedPlugin
-import com.davils.kortex.core.plugin.Plugin
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineName
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
+import com.davils.kore.kheck.Logger
+import com.davils.kortex.core.internal.ProcessSlot
+import com.davils.kortex.core.process.ServiceProcess
 
 /**
- * A service: its plugins, started in the order of their dependencies, and its coordinated shutdown, which runs their
- * tasks phase by phase and cancels their scopes last, in reverse order. Made with [service].
+ * A service of Kortex, as [kortex] describes it: a [host] of Kaddon with the coordinated [shutdown] and the [failures]
+ * every service has.
  *
- * A service starts once and stops once. [start] starts every plugin; when one fails, every plugin that already
- * started is stopped again and the service is [ServiceState.Failed]. [stop] runs the coordinated shutdown of Knot with
- * the tasks of every plugin; a shutdown the application handed in and initiates itself stops the service just as
- * well. The service starts no thread and installs no process hook.
+ * It has no lifecycle of its own: it starts and stops its [host], whose state is that of the service.
  *
  * Thread-safe.
  *
+ * @property host the host of the addons of the service.
+ * @property logger the root of every logger of the service, which writes nothing unless an addon brings a logging.
+ * @param slot holds the tie of the service to its process.
  * @since 1.0.0
  */
 public class Service internal constructor(
-    configuration: ServiceConfiguration,
-    scope: CoroutineScope,
-    private val dispatcher: CoroutineDispatcher,
+    public val host: Host,
+    public val logger: Logger,
+    private val slot: ProcessSlot,
 ) {
-    private val serviceScope: CoroutineScope =
-        CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job]))
-    private val telemetry: Telemetry = configuration.telemetry
-    private val order: List<Assembled<*, *>> = configuration.order
-    private val instances: Instances = Instances()
-    private val started: MutableList<StartedPlugin> = mutableListOf()
-    private val lock: Mutex = Mutex()
-    private val stateFlow: MutableStateFlow<ServiceState> = MutableStateFlow(ServiceState.Created)
-
     /**
-     * The identity of the service.
+     * Who the service is: its name, its version and the identifier of this instance.
      *
      * @since 1.0.0
      */
-    public val identity: ServiceIdentity = configuration.serviceIdentity
+    public val identity: HostIdentity get() = host.identity
 
     /**
-     * The event bus of the service: the one of the application, or the service's own.
+     * The coordinated shutdown of the service. A component registers its tasks here.
      *
      * @since 1.0.0
      */
-    public val events: EventBus = telemetry.events ?: eventBus(serviceScope)
+    public val shutdown: Shutdown get() = host.shutdown
 
     /**
-     * The meters of the service: the registry of the application, or the service's own.
+     * The failure handler of the service, for a failure that the application catches and wants reported.
      *
      * @since 1.0.0
      */
-    public val meters: MeterRegistry =
-        telemetry.meters ?: meterRegistry(clock = telemetry.clock, timeSource = telemetry.timeSource)
+    public val failures: FailureHandler get() = host.failures
 
     /**
-     * The coordinated shutdown of the service: the one of the application, or the service's own.
+     * The tie of the service to its process, or `null` while no addon brings one.
      *
      * @since 1.0.0
      */
-    public val shutdown: Shutdown = configuration.shutdown ?: shutdown(serviceScope) {
-        name = identity.name
-        events = this@Service.events
-        meters = this@Service.meters
-        tracer = telemetry.tracer
-        clock = telemetry.clock
-        timeSource = telemetry.timeSource
-    }
-
-    private val emitter: Emitter<ServiceEvent> = Emitter(events, ServiceEvent.TOPIC)
+    public val process: ServiceProcess? get() = slot.process
 
     /**
-     * Where the service is in its life.
+     * Starts the addons of the service in the order of their dependencies.
      *
+     * When it fails, every addon that had started is stopped again; the service still holds its logging and its tie
+     * to the process until [stop] releases them.
+     *
+     * @return [HostOutcome.Running] once the service runs, [HostOutcome.Concluded] when an addon concluded the start,
+     *   or why it does not run.
      * @since 1.0.0
      */
-    public val state: StateFlow<ServiceState> = stateFlow.asStateFlow()
+    public suspend fun start(): Outcome<HostOutcome, StartFailure> = host.start()
 
     /**
-     * The names of the plugins, in the order they start.
+     * Starts the service and waits until its shutdown ended. When the start fails or an addon concludes it, the
+     * shutdown runs at once; a failed start is returned as its failure.
      *
+     * @return the report of the shutdown, or why the service did not start.
      * @since 1.0.0
      */
-    public val plugins: List<String> = configuration.pluginNames
-
-    init {
-        val isOwningEvents = telemetry.events == null
-        val registration = shutdown.register {
-            announce { task(ANNOUNCE_TASK) { action { announce() } } }
-            flush { task(FLUSH_TASK) { action { finish() } } }
-            if (isOwningEvents) eventBus(bus = events, name = EVENTS_TASK)
-        }
-        registration.getOrThrow()
-    }
+    public suspend fun run(): Outcome<ShutdownReport, StartFailure> = host.run()
 
     /**
-     * Starts every plugin, each after the plugins it needs, on the dispatcher of the service.
-     *
-     * @return success once every plugin started, or why the service did not start.
-     * @since 1.0.0
-     */
-    public suspend fun start(): Outcome<Unit, StartFailure> = lock.withLock {
-        val refusal = refusalOf()
-        if (refusal != null) return@withLock Outcome.Failure(refusal)
-        launch()
-    }
-
-    /**
-     * Stops the service through its coordinated shutdown, or waits for the shutdown that already runs.
+     * Shuts the service down and waits until the shutdown ended. A second call waits for the same shutdown.
      *
      * @param reason why the service stops.
      * @return the report of the shutdown.
      * @since 1.0.0
      */
-    public suspend fun stop(reason: ShutdownReason = ShutdownReason.Requested()): ShutdownReport =
-        shutdown.initiate(reason)
+    public suspend fun stop(reason: ShutdownReason = ShutdownReason.Requested()): ShutdownReport = host.stop(reason)
 
     /**
-     * Returns the instance of [plugin].
+     * Finds the instance of [addon].
      *
-     * @param I the instance of the plugin.
-     * @param plugin the plugin.
-     * @return the instance, or null when the plugin is not installed or has not started.
+     * @param I the instance the addon provides.
+     * @param addon the addon.
+     * @return its instance, or `null` while it does not run.
      * @since 1.0.0
      */
-    public fun <I : Any> plugin(plugin: Plugin<*, *, I>): I? = instances.find(plugin)
+    public fun <I : Any> addon(addon: Addon<*, *, I>): I? = host.addons.find(addon)
 
-    override fun toString(): String = "Service($identity, ${stateFlow.value})"
-
-    private fun refusalOf(): StartFailure? {
-        if (shutdown.isStarted) return StartFailure.ShuttingDown
-        val isFirst = stateFlow.compareAndSet(expect = ServiceState.Created, update = ServiceState.Starting)
-        return StartFailure.AlreadyStarted.takeUnless { isFirst }
-    }
-
-    private suspend fun launch(): Outcome<Unit, StartFailure> {
-        val failure = order.firstNotNullOfOrNull { assembled -> startOf(assembled) } ?: afterStart()
-        if (failure != null) {
-            withdraw()
-            stateFlow.value = ServiceState.Failed
-            emitter.emit { ServiceEvent.StartFailed(identity, failure) }
-            return Outcome.Failure(failure)
-        }
-        stateFlow.value = ServiceState.Running
-        emitter.emit { ServiceEvent.Started(identity, plugins) }
-        return Outcome.Success(Unit)
-    }
-
-    private suspend fun startOf(assembled: Assembled<*, *>): StartFailure? {
-        assembled.bind(instances)
-        val pluginJob = SupervisorJob(serviceScope.coroutineContext[Job])
-        val pluginScope = CoroutineScope(serviceScope.coroutineContext + pluginJob + CoroutineName(assembled.name))
-        val pipeline = pipelineOf(pluginScope)
-        val outcome = withContext(dispatcher) { assembled.start(pipeline, instances) }
-        val cause = outcome.exceptionOrNull()
-        if (cause != null) {
-            pluginJob.cancel()
-            return StartFailure.PluginFailed(plugin = assembled.name, cause = cause)
-        }
-        val registration = assembled.register(shutdown, instances)
-        started += StartedPlugin(
-            assembled = assembled,
-            pipeline = pipeline,
-            scope = pluginScope,
-            registration = registration,
-        )
-        val refused = registration as? ShutdownRegistration.Refused
-        return refused?.let { StartFailure.ShutdownRefused(assembled.name) }
-    }
-
-    private suspend fun afterStart(): StartFailure? = started.toList().firstNotNullOfOrNull { plugin ->
-        val outcome = withContext(dispatcher) { plugin.assembled.started(plugin.pipeline) }
-        val cause = outcome.exceptionOrNull()
-        cause?.let { found -> StartFailure.PluginFailed(plugin = plugin.assembled.name, cause = found) }
-    }
-
-    private fun pipelineOf(pluginScope: CoroutineScope): PluginPipeline = PluginPipeline(
-        identity = identity,
-        scope = pluginScope,
-        dispatcher = dispatcher,
-        events = events,
-        meters = meters,
-        tracer = telemetry.tracer,
-        clock = telemetry.clock,
-        timeSource = telemetry.timeSource,
-        entropy = telemetry.entropy,
-        shutdown = shutdown,
-    )
-
-    private fun withdraw() {
-        started.asReversed().forEach(StartedPlugin::withdraw)
-        started.clear()
-        instances.clear()
-    }
-
-    private fun announce() {
-        stateFlow.compareAndSet(expect = ServiceState.Running, update = ServiceState.Stopping)
-        emitter.emit { ServiceEvent.Stopping(identity) }
-    }
-
-    private suspend fun finish() {
-        lock.withLock {
-            started.asReversed().forEach(StartedPlugin::cancel)
-            started.clear()
-            stateFlow.value = ServiceState.Stopped
-        }
-    }
-
-    private companion object {
-        private const val ANNOUNCE_TASK: String = "kortex.service.announce"
-        private const val FLUSH_TASK: String = "kortex.service.finish"
-        private const val EVENTS_TASK: String = "kortex.events"
-    }
+    /**
+     * Shows the identity and the state of the service.
+     *
+     * @return the service as text.
+     * @since 1.0.0
+     */
+    override fun toString(): String = "Service($identity, ${host.state.value})"
 }

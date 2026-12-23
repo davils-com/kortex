@@ -28,7 +28,7 @@ import com.davils.krypt.x509.Certificate
 import kotlin.time.Duration
 
 /**
- * How the plugin [Authority] issues, as [AuthorityBuilder] describes it.
+ * How the addon [Authority] issues, as [AuthorityBuilder] describes it.
  *
  * Immutable. Its `toString` never shows the signer.
  *

@@ -59,7 +59,7 @@ paths:
       tags: [health]
       summary: Whether the service is ready for traffic.
       description: >-
-        Passes once every plugin started and every critical dependency is healthy, and fails again as soon as the
+        Passes once every addon started and every critical dependency is healthy, and fails again as soon as the
         service begins to shut down, so that no new traffic reaches it while it drains.
       responses:
         '200':
@@ -72,7 +72,7 @@ paths:
       x-kapi-criticality: critical-plus
       tags: [health]
       summary: Whether the service has started.
-      description: Fails until every plugin of the service started, and passes from then on.
+      description: Fails until every addon of the service started, and passes from then on.
       responses:
         '200':
           $ref: '#/components/responses/Passing'

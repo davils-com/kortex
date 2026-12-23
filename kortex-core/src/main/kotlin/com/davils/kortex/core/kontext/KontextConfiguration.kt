@@ -18,7 +18,6 @@
 
 package com.davils.kortex.core.kontext
 
-import com.davils.kollect.core.health.Impact
 import com.davils.kontext.core.Module
 import com.davils.kontext.core.Profile
 import com.davils.kore.core.annotation.DavilsInternal
@@ -26,24 +25,18 @@ import com.davils.kore.core.collection.immutableList
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
 
-private const val NAME_MESSAGE: String = "must be a lower-case letter, then lower-case letters, digits and _"
-
-private val indicatorNames: Regex = Regex("[a-z][a-z0-9_]{0,62}")
-
 /**
- * The validated configuration of [Kontext], created by [KontextBuilder].
+ * The validated configuration of the addon [Kontext].
+ *
+ * Immutable and thread-safe.
  *
  * @property profile the profile of the container.
- * @property indicator the name of the health indicator of the container.
- * @property impact how far the container pulls the readiness of the service down.
  * @since 1.0.0
  */
 public class KontextConfiguration internal constructor(
     modules: List<Module>,
     bindings: List<Binding<*>>,
     public val profile: Profile,
-    public val indicator: String,
-    public val impact: Impact,
 ) : Validatable {
     /**
      * The modules of the container.
@@ -55,20 +48,11 @@ public class KontextConfiguration internal constructor(
     internal val bindings: List<Binding<*>> = bindings.immutableList()
 
     override fun ValidationScope.validate() {
-        if (!indicatorNames.matches(indicator)) {
-            fail(::indicator, NAME_MESSAGE, ViolationCodes.INVALID_INDICATOR)
-        }
-        val plugins = bindings.map { binding -> binding.plugin }
-        val isDistinct = plugins.distinct().size == plugins.size
-        if (!isDistinct) fail(::bindings, "must bind every plugin once", ViolationCodes.DUPLICATE_BINDING)
+        val ids = bindings.map { binding -> binding.id }
+        val isDistinct = ids.distinct().size == ids.size
+        if (!isDistinct) fail(::bindings, "must bind every addon once", ViolationCodes.DUPLICATE_BINDING)
     }
 
-    /**
-     * Shows the profile, the modules and the bound plugins.
-     *
-     * @return the configuration as text.
-     * @since 1.0.0
-     */
     override fun toString(): String =
         "KontextConfiguration(profile=${profile.value}, modules=${modules.size}, bindings=$bindings)"
 }

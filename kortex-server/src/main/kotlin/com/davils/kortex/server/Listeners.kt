@@ -17,18 +17,19 @@
 package com.davils.kortex.server
 
 import com.davils.konnect.ipc.core.address.IpcAddress
+import com.davils.kore.core.annotation.DavilsInternal
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 /**
  * The listeners of a running service, the instance of [Server].
  *
- * Thread-safe. The values are known once every plugin of the service started and the listeners are bound.
+ * Thread-safe. The values are known once every addon of the service started and the listeners are bound.
  *
  * @since 1.0.0
  */
 @OptIn(ExperimentalAtomicApi::class)
-public class Listeners internal constructor() {
+public class Listeners @DavilsInternal constructor() {
     private val boundPort: AtomicReference<Int?> = AtomicReference(null)
     private val boundAddress: AtomicReference<IpcAddress?> = AtomicReference(null)
     private val boundMeshPort: AtomicReference<Int?> = AtomicReference(null)

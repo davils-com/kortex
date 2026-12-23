@@ -15,6 +15,7 @@
  */
 package com.davils.kortex.agent
 
+import com.davils.kaddon.core.HostBuilder
 import com.davils.kore.core.failure.attempted
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kortex.agent.fixture.ControlPlaneNode
@@ -27,7 +28,6 @@ import com.davils.kortex.client.Clients
 import com.davils.kortex.client.ServiceClients
 import com.davils.kortex.controlplane.api.model.ControlPlaneAccessPolicy
 import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
-import com.davils.kortex.core.ServiceBuilder
 import com.davils.kortex.fixture.server.Docker
 import com.davils.kortex.server.standard.Health
 import io.kotest.core.spec.style.FunSpec
@@ -57,9 +57,9 @@ private val policy: ControlPlaneAccessPolicy = ControlPlaneAccessPolicy(
     target = PAYMENTS,
     sources = listOf(ORDERS),
 )
-private val payments: Member = Member(extra = { paymentPlugins() })
+private val payments: Member = Member(extra = { paymentAddons() })
 
-private fun ServiceBuilder.paymentPlugins() {
+private fun HostBuilder.paymentAddons() {
     install(Health)
     install(paying())
 }
@@ -102,8 +102,8 @@ class ClusterIntegrationTest : FunSpec({
                 nodes.accept(policy)
                 root.withMember(PAYMENTS, nodes, payments) { _ ->
                     root.withMember(ORDERS, nodes) { orders ->
-                        val clients = checkNotNull(orders.plugin(Clients))
-                        val discovery = checkNotNull(checkNotNull(orders.plugin(Agent)).discovery)
+                        val clients = checkNotNull(orders.addon(Clients))
+                        val discovery = checkNotNull(checkNotNull(orders.addon(Agent)).discovery)
                         awaitThat { clients.isPaying() }
                         etcd.kill(KILLED)
                         etcd.pause(PAUSED)
@@ -124,8 +124,8 @@ class ClusterIntegrationTest : FunSpec({
                 nodes.accept(policy)
                 root.withMember(PAYMENTS, nodes, payments) { _ ->
                     root.withMember(ORDERS, nodes) { orders ->
-                        val clients = checkNotNull(orders.plugin(Clients))
-                        val discovery = checkNotNull(checkNotNull(orders.plugin(Agent)).discovery)
+                        val clients = checkNotNull(orders.addon(Clients))
+                        val discovery = checkNotNull(checkNotNull(orders.addon(Agent)).discovery)
                         awaitThat { clients.isPaying() }
                         nodes.forEach { node -> node.service.stop() }
                         clients.failuresDuring(outage) shouldBe 0

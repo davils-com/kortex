@@ -16,11 +16,12 @@
 
 package com.davils.kortex.core.tuning
 
-import com.davils.kortex.core.plugin.ContributionKey
+import com.davils.kaddon.core.extension.ExtensionPoint
+import com.davils.kaddon.core.extension.extensionPoint
 
 /**
  * The sources of the patches that change sections of the configuration of a service while it runs.
  *
  * @since 1.0.0
  */
-public val TuningSources: ContributionKey<TuningSource> = ContributionKey("kortex.tuning.sources")
+public val TuningSources: ExtensionPoint<TuningSource> = extensionPoint(name = "kortex.tuning.sources")

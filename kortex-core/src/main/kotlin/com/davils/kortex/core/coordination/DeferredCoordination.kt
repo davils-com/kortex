@@ -25,10 +25,10 @@ import kotlinx.coroutines.flow.flow
 import kotlin.time.Duration
 
 /**
- * A [Coordination] that a plugin contributes while it sets up and that serves once the plugin started, for the
- * plugins of Kortex; every call waits until then.
+ * A [Coordination] that an addon contributes while it sets up and that serves once the addon started, for the
+ * addons of Kortex; every call waits until then.
  *
- * @param started completes with the coordination once the plugin started.
+ * @param started completes with the coordination once the addon started.
  * @since 1.0.0
  */
 @DavilsInternal

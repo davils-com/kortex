@@ -32,7 +32,7 @@ import com.davils.krypt.x509.name.DistinguishedName
 import kotlin.time.Duration
 
 /**
- * Issues the own X.509-SVID of a member of the control plane with the key of the authority, before the plugin
+ * Issues the own X.509-SVID of a member of the control plane with the key of the authority, before the addon
  * [Authority] runs, so that the member can speak mutual TLS before the authority took its first write in etcd. Hand
  * the certificate to [AuthorityBuilder.record], so that it is recorded once the authority starts.
  *

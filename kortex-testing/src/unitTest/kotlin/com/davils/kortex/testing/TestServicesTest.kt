@@ -16,9 +16,10 @@
 
 package com.davils.kortex.testing
 
+import com.davils.kaddon.core.HostState
+import com.davils.kaddon.core.addon.createAddon
+import com.davils.kore.core.version.SemanticVersion
 import com.davils.kortex.core.Service
-import com.davils.kortex.core.ServiceState
-import com.davils.kortex.core.plugin.createPlugin
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -27,28 +28,28 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 private const val ANSWER: String = "answer"
 
-private val Answering = createPlugin<String>(name = ANSWER) { start { ANSWER } }
+private val Answering = createAddon<String>(id = "com.acme.answering") { start { ANSWER } }
 
-private val Failing = createPlugin<String>(name = "failing") { start { error("cannot start") } }
+private val Failing = createAddon<String>(id = "com.acme.failing") { start { error("cannot start") } }
 
 class TestServicesTest : FunSpec({
     context("a service of a test") {
-        test("runs started with its plugins and the default identity and is stopped afterwards") {
+        test("runs started with its addons and the default identity and is stopped afterwards") {
             val seen = MutableStateFlow<Service?>(null)
-            val answer = withTestService(configure = { install(Answering) }) { tested ->
+            val answer = withTestService(configure = { kaddon { install(Answering) } }) { tested ->
                 seen.value = tested
-                tested.state.value shouldBe ServiceState.Running
+                tested.host.state.value shouldBe HostState.Running
                 tested.identity.name shouldBe TestServiceDefaults.NAME
                 tested.identity.instance shouldBe TestServiceDefaults.INSTANCE
-                tested.plugin(Answering)
+                tested.addon(Answering)
             }
             answer shouldBe ANSWER
-            checkNotNull(seen.value).state.value shouldBe ServiceState.Stopped
+            checkNotNull(seen.value).host.state.value shouldBe HostState.Stopped
         }
 
         test("refuses to run a test whose service did not start, and stops it") {
             val refusal = shouldThrow<IllegalStateException> {
-                withTestService(configure = { install(Failing) }) { }
+                withTestService(configure = { kaddon { install(Failing) } }) { }
             }
             refusal.message shouldContain "did not start"
         }
@@ -56,13 +57,17 @@ class TestServicesTest : FunSpec({
         test("stops the service when the test fails") {
             val seen = MutableStateFlow<Service?>(null)
             shouldThrow<IllegalArgumentException> {
-                withTestService(name = "named", version = "2.0.0", configure = { install(Answering) }) { tested ->
+                withTestService(
+                    name = "named",
+                    version = SemanticVersion(major = 2, minor = 0, patch = 0),
+                    configure = { kaddon { install(Answering) } },
+                ) { tested ->
                     seen.value = tested
                     tested.identity.name shouldBe "named"
                     throw IllegalArgumentException(ANSWER)
                 }
             }
-            checkNotNull(seen.value).state.value shouldBe ServiceState.Stopped
+            checkNotNull(seen.value).host.state.value shouldBe HostState.Stopped
         }
     }
 })

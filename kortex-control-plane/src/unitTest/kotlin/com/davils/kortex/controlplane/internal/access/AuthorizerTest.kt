@@ -24,6 +24,7 @@ import com.davils.kortex.controlplane.fixture.awaitThat
 import com.davils.kortex.controlplane.fixture.bindingOf
 import com.davils.kortex.controlplane.fixture.roleOf
 import com.davils.kortex.controlplane.fixture.withCaches
+import com.davils.kortex.controlplane.fixture.withParts
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
@@ -51,6 +52,16 @@ class AuthorizerTest : FunSpec({
                 val payments = checkNotNull(authorizer.callerOf(PAYMENTS_ID))
                 authorizer.allows(payments, ControlPlaneKind.ROLES, ControlPlaneVerb.LIST) shouldBe true
                 authorizer.allows(payments, ControlPlaneKind.INSTANCES, ControlPlaneVerb.LIST) shouldBe false
+            }
+        }
+
+        test("are none while neither the caches nor etcd can tell them") {
+            withParts { parts, broken ->
+                parts.roles.put(roleOf(READER, ControlPlaneKind.ROLES, ControlPlaneVerb.LIST))
+                parts.roleBindings.put(bindingOf(name = READER, role = READER, subject = ORDERS_ID))
+                val orders = checkNotNull(parts.authorizer.callerOf(ORDERS_ID))
+                broken.isBroken = true
+                parts.authorizer.allows(orders, ControlPlaneKind.ROLES, ControlPlaneVerb.LIST) shouldBe false
             }
         }
 

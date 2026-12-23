@@ -16,6 +16,7 @@
 
 package com.davils.kortex.benchmark
 
+import com.davils.kaddon.core.addon.createAddon
 import com.davils.kortex.core.flags.Flag
 import com.davils.kortex.core.flags.FlagBucket
 import com.davils.kortex.core.flags.FlagDefinition
@@ -24,7 +25,6 @@ import com.davils.kortex.core.flags.FlagRule
 import com.davils.kortex.core.flags.FlagSource
 import com.davils.kortex.core.flags.FlagSources
 import com.davils.kortex.core.flags.Flags
-import com.davils.kortex.core.plugin.createPlugin
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.Scope
 import kotlinx.benchmark.Setup
@@ -53,15 +53,15 @@ class FlagEvaluationBenchmark {
                 fallback = "true",
             ),
         )
-        val feeding = createPlugin(name = "feeding") {
-            contribute(FlagSources, FlagSource { flowOf(definitions) })
+        val feeding = createAddon(id = "com.acme.feeding") {
+            extend(FlagSources, FlagSource { flowOf(definitions) })
             start { }
         }
         val running = opened.start(name = "flags-benchmark") {
             install(Flags) { zone = "zone-a" }
             install(feeding)
         }
-        val started = checkNotNull(running.plugin(Flags)) { "The flags did not start" }
+        val started = checkNotNull(running.addon(Flags)) { "The flags did not start" }
         evaluator = started
         opened.joined {
             while (started.toString() != LOADED) delay(1L)

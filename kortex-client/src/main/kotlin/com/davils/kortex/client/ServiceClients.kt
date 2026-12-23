@@ -18,6 +18,7 @@
 
 package com.davils.kortex.client
 
+import com.davils.kaddon.core.addon.AddonContext
 import com.davils.kapi.runtime.client.ApiClient
 import com.davils.kapi.runtime.client.ClientSettingsBuilder
 import com.davils.kapi.runtime.client.apiClient
@@ -34,7 +35,6 @@ import com.davils.kortex.client.internal.ServiceEngine
 import com.davils.kortex.client.internal.ServiceResilience
 import com.davils.kortex.client.internal.isServiceName
 import com.davils.kortex.client.internal.isUnserved
-import com.davils.kortex.core.plugin.Pipeline
 import com.davils.kortex.core.tuning.Tunable
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
@@ -43,7 +43,7 @@ import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 /**
- * The clients of the services a service calls, the instance of the plugin [Clients].
+ * The clients of the services a service calls, the instance of the addon [Clients].
  *
  * A client is created on its first use and kept until the service stops. Every call of a client is sent to one
  * instance of its service: on the same host over IPC when [ClientsConfiguration.isIpcPreferred] and there is one,
@@ -64,11 +64,11 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
  */
 public class ServiceClients internal constructor(
     public val configuration: ClientsConfiguration,
-    private val pipeline: Pipeline,
+    private val context: AddonContext,
     private val tuned: Tunable<ClientsModel>,
 ) {
     private val resolution: Resolution = Resolution(configuration.targets, configuration.discovery)
-    private val picked: Family<Counter> = Picks.family(pipeline.meters)
+    private val picked: Family<Counter> = Picks.family(context.meters)
     private val clients: ConcurrentHashMap<String, HttpClient> = ConcurrentHashMap()
     private val engines: ConcurrentHashMap<String, ServiceEngine> = ConcurrentHashMap()
     private val resiliences: ConcurrentHashMap<String, ServiceResilience> = ConcurrentHashMap()
@@ -111,16 +111,16 @@ public class ServiceClients internal constructor(
     public fun api(service: String, configure: ClientSettingsBuilder.() -> Unit = {}): ApiClient {
         val http = http(service)
         val shared = resiliences.computeIfAbsent(service) { name ->
-            ServiceResilience(service = name, settings = configuration.resilienceOf(name), pipeline = pipeline)
+            ServiceResilience(service = name, settings = configuration.resilienceOf(name), context = context)
         }
         return apiClient(http) {
             name = service
             baseUrl = SCHEME + service
             destinations = destinationPolicy { hosts = setOf(service) }
-            meters = pipeline.meters
-            tracer = pipeline.tracer
-            events = pipeline.events
-            timeSource = pipeline.timeSource
+            meters = context.meters
+            tracer = context.tracer
+            events = context.events
+            timeSource = context.timeSource
             resilience = shared.resilience
             protection = shared.protection
             unserved = ::isUnserved
@@ -141,8 +141,8 @@ public class ServiceClients internal constructor(
         val balancer = Balancer(
             balancing = configuration.balancing,
             isIpcPreferred = configuration.isIpcPreferred,
-            entropy = pipeline.entropy,
-            timeSource = pipeline.timeSource,
+            entropy = context.entropy,
+            timeSource = context.timeSource,
             locality = configuration.localityOf(service),
             picks = Picks.of(family = picked, service = service),
         )
@@ -152,7 +152,7 @@ public class ServiceClients internal constructor(
             balancer = balancer,
             ejection = ::ejectionNow,
             tls = configuration.tlsOf(service),
-            ipcDispatcher = pipeline.dispatcher,
+            ipcDispatcher = context.dispatcher,
         )
         engines[service] = engine
         return HttpClient(engine) {

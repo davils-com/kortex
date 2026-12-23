@@ -16,13 +16,13 @@
 
 package com.davils.kortex.server.fixture
 
+import com.davils.kaddon.core.addon.Addon
+import com.davils.kaddon.core.addon.Unconfigured
+import com.davils.kaddon.core.addon.UnconfiguredBuilder
+import com.davils.kaddon.core.addon.createAddon
 import com.davils.kapi.runtime.server.operation
 import com.davils.kapi.runtime.server.operation.Operation
 import com.davils.kapi.runtime.server.reply.reply
-import com.davils.kortex.core.plugin.Plugin
-import com.davils.kortex.core.plugin.Unconfigured
-import com.davils.kortex.core.plugin.UnconfiguredBuilder
-import com.davils.kortex.core.plugin.createPlugin
 import com.davils.kortex.server.Exposure
 import com.davils.kortex.server.RouteContribution
 import com.davils.kortex.server.Routes
@@ -33,12 +33,12 @@ internal const val WORK_PATH: String = "/work"
 
 private const val OK: Int = 200
 
-internal fun working(serviceTime: Duration): Plugin<UnconfiguredBuilder, Unconfigured, String> =
-    createPlugin(name = "working") {
+internal fun working(serviceTime: Duration): Addon<UnconfiguredBuilder, Unconfigured, String> =
+    createAddon(id = "com.acme.working") {
         val work = Operation(name = "work", method = "GET", path = WORK_PATH) { _ ->
             delay(serviceTime)
             reply(OK)
         }
-        contribute(Routes, RouteContribution(setOf(Exposure.Public)) { operation(work) })
+        extend(Routes, RouteContribution(setOf(Exposure.Public)) { operation(work) })
         start { WORK_PATH }
     }

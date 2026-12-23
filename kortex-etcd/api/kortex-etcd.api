@@ -44,7 +44,7 @@ public final class com/davils/kortex/etcd/EtcdConnector$Companion {
 }
 
 public final class com/davils/kortex/etcd/EtcdKt {
-	public static final fun getEtcd ()Lcom/davils/kortex/core/plugin/Plugin;
+	public static final fun getEtcd ()Lcom/davils/kaddon/core/addon/Addon;
 }
 
 public final class com/davils/kortex/etcd/EtcdModel : com/davils/kore/core/validation/Validatable {

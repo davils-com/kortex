@@ -78,21 +78,23 @@ private suspend fun <R> withSoakedControlPlane(pki: TestPki, block: suspend (Int
         val tls = pki.meshServer(CONTROL_PLANE)
         val client = etcd.tls()
         withTestService(name = CONTROL_PLANE, configure = {
-            install(Server) {
-                drainTimeout = 1.seconds
-                mesh {
-                    host = LOOPBACK
-                    port = Port(0)
-                    this.tls = tls
+            kaddon {
+                install(Server) {
+                    drainTimeout = 1.seconds
+                    mesh {
+                        host = LOOPBACK
+                        port = Port(0)
+                        this.tls = tls
+                    }
+                }
+                install(Etcd) { etcd.configure(this, client) }
+                install(ControlPlane) {
+                    trustDomain = pki.trustDomain.name
+                    admin(pki.idOf(OPERATOR).text)
+                    leadership = 2.seconds
                 }
             }
-            install(Etcd) { etcd.configure(this, client) }
-            install(ControlPlane) {
-                trustDomain = pki.trustDomain.name
-                admin(pki.idOf(OPERATOR).text)
-                leadership = 2.seconds
-            }
-        }) { tested -> block(checkNotNull(checkNotNull(tested.plugin(Server)).meshPort)) }
+        }) { tested -> block(checkNotNull(checkNotNull(tested.addon(Server)).meshPort)) }
     }
 
 private suspend fun TestPki.registered(port: Int, service: String, count: Int) {

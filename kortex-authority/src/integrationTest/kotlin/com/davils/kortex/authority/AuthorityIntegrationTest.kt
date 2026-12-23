@@ -56,29 +56,31 @@ private val poll = 200.milliseconds
 private suspend fun <R> withAuthority(ca: TestAuthority, block: suspend (IssuingAuthority, Listeners) -> R): R =
     withMemoryEtcd { etcd ->
         withTestService(name = AUTHORITY, configure = {
-            install(Server) {
-                mesh {
-                    host = LOOPBACK
-                    port = Port(0)
-                    tls = ca.meshServer()
+            kaddon {
+                install(Server) {
+                    mesh {
+                        host = LOOPBACK
+                        port = Port(0)
+                        tls = ca.meshServer()
+                    }
+                    bootstrap {
+                        host = LOOPBACK
+                        port = Port(0)
+                        tls = ca.bootstrapServer()
+                    }
                 }
-                bootstrap {
-                    host = LOOPBACK
-                    port = Port(0)
-                    tls = ca.bootstrapServer()
+                install(Etcd) { memory(etcd) }
+                install(Authority) {
+                    crypto = ca.crypto
+                    certificate = ca.root
+                    signer = ca.signer
+                    trustDomain = TRUST_DOMAIN
+                    crlInterval = 1.seconds
+                    crlValidity = 1.days
+                    record(ca.own.certificate)
                 }
             }
-            install(Etcd) { memory(etcd) }
-            install(Authority) {
-                crypto = ca.crypto
-                certificate = ca.root
-                signer = ca.signer
-                trustDomain = TRUST_DOMAIN
-                crlInterval = 1.seconds
-                crlValidity = 1.days
-                record(ca.own.certificate)
-            }
-        }) { tested -> block(checkNotNull(tested.plugin(Authority)), checkNotNull(tested.plugin(Server))) }
+        }) { tested -> block(checkNotNull(tested.addon(Authority)), checkNotNull(tested.addon(Server))) }
     }
 
 private suspend fun TestAuthority.enrolled(listeners: Listeners, token: SecretText, anchors: TestAuthority = this) =
@@ -95,11 +97,13 @@ private suspend fun <R> TestAuthority.withOrders(
     listeners: Listeners,
     block: suspend (ServiceClients) -> R,
 ): R = withTestService(name = ORDERS, configure = {
-    install(Clients) {
-        tls = meshClient(identity)
-        target(AUTHORITY) { mesh(host = LOOPBACK, port = Port(checkNotNull(listeners.meshPort))) }
+    kaddon {
+        install(Clients) {
+            tls = meshClient(identity)
+            target(AUTHORITY) { mesh(host = LOOPBACK, port = Port(checkNotNull(listeners.meshPort))) }
+        }
     }
-}) { tested -> block(checkNotNull(tested.plugin(Clients))) }
+}) { tested -> block(checkNotNull(tested.addon(Clients))) }
 
 private suspend fun ServiceClients.isRevoked(ca: TestAuthority, identity: Identity): Boolean {
     val trust = AuthorityTrustClient(api(AUTHORITY) { isDefaultResilience = false })

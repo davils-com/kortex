@@ -16,4 +16,4 @@
 
 package com.davils.kortex.core.kontext.fixture
 
-internal data class Gateway(val host: String)
+internal class Gateway(val host: String)

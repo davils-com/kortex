@@ -16,6 +16,7 @@
 
 package com.davils.kortex.server.internal.admission
 
+import com.davils.kaddon.core.addon.AddonContext
 import com.davils.kontinuity.adaptive.LimitAlgorithm
 import com.davils.kontinuity.adaptive.aimdLimit
 import com.davils.kontinuity.adaptive.concurrencyLimiter
@@ -23,7 +24,6 @@ import com.davils.kontinuity.adaptive.fixedLimit
 import com.davils.kontinuity.adaptive.gradient2Limit
 import com.davils.kontinuity.adaptive.vegasLimit
 import com.davils.kontinuity.core.environment
-import com.davils.kortex.core.plugin.Pipeline
 import com.davils.kortex.server.Admission
 import com.davils.kortex.server.AdmissionAlgorithm
 import com.davils.kortex.server.Exposure
@@ -42,32 +42,32 @@ internal fun algorithmOf(settings: Admission): LimitAlgorithm {
 }
 
 internal fun admissionOf(
-    pipeline: Pipeline,
+    context: AddonContext,
     exposure: Exposure,
     settings: Admission,
     guards: List<OperationGuard> = emptyList(),
 ): ListenerAdmission {
     val environment = environment {
-        timeSource = pipeline.timeSource
-        entropy(pipeline.entropy)
-        events(pipeline.events)
-        meters(pipeline.meters)
-        scope(pipeline.scope)
+        timeSource = context.timeSource
+        entropy(context.entropy)
+        events(context.events)
+        meters(context.meters)
+        scope(context.scope)
     }
     val name = "server-${exposure.name.lowercase()}"
     val limiter = concurrencyLimiter(name = name, environment = environment) { algorithm = algorithmOf(settings) }
     val signals = AdmissionSignals(
         exposure = exposure,
-        events = pipeline.events,
-        meters = pipeline.meters,
-        timeSource = pipeline.timeSource,
+        events = context.events,
+        meters = context.meters,
+        timeSource = context.timeSource,
     )
     return ListenerAdmission(
         exposure = exposure,
         settings = settings,
         limiter = limiter,
         signals = signals,
-        entropy = pipeline.entropy,
+        entropy = context.entropy,
         guards = guards,
     )
 }

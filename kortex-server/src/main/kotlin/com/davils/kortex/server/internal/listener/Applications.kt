@@ -18,13 +18,13 @@
 
 package com.davils.kortex.server.internal.listener
 
+import com.davils.kaddon.core.addon.AddonContext
 import com.davils.kapi.runtime.server.Kapi
 import com.davils.kapi.runtime.server.ServerSettingsBuilder
 import com.davils.kapi.runtime.server.ipc.IpcPeers
 import com.davils.kapi.runtime.server.tls.TlsPeers
 import com.davils.kollect.core.meter.ExplicitBounds
 import com.davils.kore.core.annotation.DavilsExperimental
-import com.davils.kortex.core.plugin.Pipeline
 import com.davils.kortex.server.Exposure
 import com.davils.kortex.server.internal.tls.TlsSessionKey
 import com.davils.kortex.server.internal.tls.TlsSessions
@@ -41,29 +41,29 @@ private const val EXPOSURE: String = "exposure"
 private val LATENCY_BOUNDS: ExplicitBounds =
     ExplicitBounds.of(0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 30.0)
 
-internal fun configOf(pipeline: Pipeline, serving: Serving): ServerConfig {
+internal fun configOf(context: AddonContext, serving: Serving): ServerConfig {
     val environment = applicationEnvironment { log = NOPLogger.NOP_LOGGER }
     return serverConfig(environment) {
-        parentCoroutineContext = pipeline.scope.coroutineContext
+        parentCoroutineContext = context.scope.coroutineContext
         developmentMode = false
         watchPaths = emptyList()
-        module { serve(serving, pipeline) }
+        module { serve(serving, context) }
     }
 }
 
-private fun Application.serve(serving: Serving, pipeline: Pipeline) {
+private fun Application.serve(serving: Serving, context: AddonContext) {
     admit(serving.gate)
     propagate(
         isDeadlineHonored = serving.exposure != Exposure.Public,
         minimumDeadline = serving.minimumDeadline,
-        timeSource = pipeline.timeSource,
+        timeSource = context.timeSource,
     )
     if (serving.isSecure) secure()
     if (serving.exposure == Exposure.Ipc) install(IpcPeers)
     install(Kapi) {
-        observe(pipeline, serving.exposure)
+        observe(context, serving.exposure)
         admission(serving.admission)
-        entropy = pipeline.entropy
+        entropy = context.entropy
     }
     if (serving.exposure == Exposure.Mesh || serving.exposure == Exposure.Ipc) identify()
     if (serving.authorizers.isNotEmpty()) authorize(serving.authorizers)
@@ -71,10 +71,10 @@ private fun Application.serve(serving: Serving, pipeline: Pipeline) {
     routing { exposed.forEach { route -> route.mount(this) } }
 }
 
-private fun ServerSettingsBuilder.observe(pipeline: Pipeline, exposure: Exposure) {
+private fun ServerSettingsBuilder.observe(context: AddonContext, exposure: Exposure) {
     telemetry {
-        meters(pipeline.meters)
-        tracer = pipeline.tracer
+        meters(context.meters)
+        tracer = context.tracer
         attribute(name = EXPOSURE, value = exposure.name.lowercase())
         durationBounds(LATENCY_BOUNDS)
     }

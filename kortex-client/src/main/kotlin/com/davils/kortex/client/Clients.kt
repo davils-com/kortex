@@ -16,12 +16,10 @@
 
 package com.davils.kortex.client
 
-import com.davils.kortex.core.plugin.Plugin
-import com.davils.kortex.core.plugin.createPlugin
-import com.davils.kortex.core.tuning.TuningSources
+import com.davils.kaddon.core.addon.Addon
+import com.davils.kaddon.core.addon.createAddon
+import com.davils.kortex.core.extension.serviceExtensions
 import com.davils.kortex.core.tuning.tunable
-
-private const val CLOSE_TASK: String = "clients.close"
 
 /**
  * The clients a service calls the other services with: on the mesh with mutual TLS of krypt and on the same host
@@ -29,28 +27,25 @@ private const val CLOSE_TASK: String = "clients.close"
  * the deadline of the calling coroutine sent along.
  *
  * The instance is [ServiceClients]. The endpoints come from the targets of the configuration and from its
- * [Discovery]; nothing is read from the environment or the file system. The clients are closed in the release phase
- * of the shutdown, after the listeners drained, so that calls made while draining still reach their services.
+ * [Discovery]; nothing is read from the environment or the file system. The clients are closed when the addon stops,
+ * after the listeners drained and every addon that requires them stopped, so that calls made while draining still
+ * reach their services.
  *
  * @since 1.0.0
  */
-public val Clients: Plugin<ClientsBuilder, ClientsConfiguration, ServiceClients> =
-    createPlugin(name = "clients", configuration = ::ClientsBuilder) {
+public val Clients: Addon<ClientsBuilder, ClientsConfiguration, ServiceClients> =
+    createAddon(id = "com.davils.kortex.clients", configuration = ::ClientsBuilder) {
         val settings = configuration
-        val sources = collect(TuningSources)
-        shutdown { instance ->
-            release {
-                task(CLOSE_TASK) { action { instance.close() } }
-            }
-        }
+        val extensions = serviceExtensions()
+        stop { instance -> instance.close() }
         start {
             val baseline = ClientsModel(ejectionFailures = settings.ejectionFailures, ejection = settings.ejection)
             val tuned = tunable(
                 definition = ClientsSection.definition,
                 baseline = baseline,
-                sources = sources.all(),
+                sources = extensions.get().tuningSources,
                 scope = scope,
             )
-            ServiceClients(configuration = settings, pipeline = this, tuned = tuned)
+            ServiceClients(configuration = settings, context = this, tuned = tuned)
         }
     }

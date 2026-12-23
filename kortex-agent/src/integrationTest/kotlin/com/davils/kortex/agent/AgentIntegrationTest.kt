@@ -16,6 +16,7 @@
 
 package com.davils.kortex.agent
 
+import com.davils.kaddon.core.HostBuilder
 import com.davils.konnect.ipc.core.address.IpcAddress
 import com.davils.konnect.ipc.core.address.IpcName
 import com.davils.kortex.agent.fixture.Member
@@ -27,7 +28,6 @@ import com.davils.kortex.client.Clients
 import com.davils.kortex.client.ServiceClients
 import com.davils.kortex.controlplane.api.model.ControlPlaneAccessPolicy
 import com.davils.kortex.controlplane.api.model.ControlPlaneMetadata
-import com.davils.kortex.core.ServiceBuilder
 import com.davils.kortex.server.standard.Health
 import com.davils.krypt.asn1.DerInteger
 import io.kotest.assertions.throwables.shouldThrowAny
@@ -82,23 +82,23 @@ class AgentIntegrationTest : FunSpec({
         test("find, balance and guard each other, renew their certificates and forget a stopped instance") {
             val root = Root.create()
             root.withControlPlane(validity = 6.seconds) { node ->
-                val paymentPlugins: ServiceBuilder.() -> Unit = {
+                val paymentAddons: HostBuilder.() -> Unit = {
                     install(Health)
                     install(paying())
                 }
                 val random = UUID.randomUUID().toString()
                 val suffix = random.take(SUFFIX)
                 val local = IpcAddress.Named(IpcName("kortex-agent-$suffix"))
-                val first = Member(isDiscovering = false, extra = paymentPlugins)
+                val first = Member(isDiscovering = false, extra = paymentAddons)
                 val second = Member(
                     server = { ipc { address = local } },
                     agent = { hostId = "node-b" },
-                    extra = paymentPlugins,
+                    extra = paymentAddons,
                 )
                 root.withMember(PAYMENTS, node, first) { firstPayments ->
                     root.withMember(ORDERS, node, Member(agent = { hostId = "node-c" })) { orders ->
-                        val agent = checkNotNull(orders.plugin(Agent))
-                        val clients = checkNotNull(orders.plugin(Clients))
+                        val agent = checkNotNull(orders.addon(Agent))
+                        val clients = checkNotNull(orders.addon(Clients))
                         val discovery = checkNotNull(agent.discovery)
                         root.withMember(PAYMENTS, node, second) { _ ->
                             awaitThat { discovery.endpoints(PAYMENTS).size == 2 }
@@ -117,8 +117,8 @@ class AgentIntegrationTest : FunSpec({
                             val answered = (1..CALLS).map { clients.pay().bodyAsText() }.toSet()
                             answered.size shouldBe 2
                             root.withMember(BILLING, node, Member(agent = { isAccessEnforced = false })) { billing ->
-                                val stranger = checkNotNull(billing.plugin(Clients))
-                                awaitThat { checkNotNull(billing.plugin(Agent)).isSynced }
+                                val stranger = checkNotNull(billing.addon(Clients))
+                                awaitThat { checkNotNull(billing.addon(Agent)).isSynced }
                                 stranger.pay().status shouldBe HttpStatusCode.Forbidden
                             }
                         }
@@ -127,7 +127,7 @@ class AgentIntegrationTest : FunSpec({
                         awaitThat { agent.serial() != before }
                         agent.credentials.toString() shouldContain ORDERS
                         clients.pay().status shouldBe HttpStatusCode.OK
-                        val paid = checkNotNull(firstPayments.plugin(Agent))
+                        val paid = checkNotNull(firstPayments.addon(Agent))
                         paid.credentials.subject shouldNotBe agent.credentials.subject
                     }
                 }

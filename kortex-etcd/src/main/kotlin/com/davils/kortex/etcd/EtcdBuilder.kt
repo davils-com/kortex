@@ -43,7 +43,7 @@ import com.davils.kvant.core.security.Authentication
  *
  * etcd is reached only over TLS 1.3 with the context set here; the client authenticates by the certificate of the
  * context unless [password] is called. [client] describes the endpoints, the limits, the timeouts, the resilience and
- * the version policy with the DSL of kvant; the plugin sets the TLS context, the authentication and the telemetry
+ * the version policy with the DSL of kvant; the addon sets the TLS context, the authentication and the telemetry
  * itself, so a description that switches plaintext on fails the start. A member that hangs costs a read no more than
  * the `attempt` timeout of kvant before it is asked on another member, while a write that reached it fails as unknown
  * after the `call` timeout. Not thread-safe: a builder is filled by one
@@ -164,7 +164,7 @@ public class EtcdBuilder internal constructor() : ValidatingBuilder<EtcdConfigur
     }
 
     /**
-     * Describes the client with the DSL of kvant; required, once. It is evaluated when the plugin starts, so a
+     * Describes the client with the DSL of kvant; required, once. It is evaluated when the addon starts, so a
      * problem of the description fails the start of the service with the report of kvant.
      *
      * @param configure the description.
@@ -191,7 +191,7 @@ public class EtcdBuilder internal constructor() : ValidatingBuilder<EtcdConfigur
     )
 
     /**
-     * The defaults of the plugin.
+     * The defaults of the addon.
      *
      * @since 1.0.0
      */

@@ -19,20 +19,13 @@ package com.davils.kortex.core.kontext
 import com.davils.kore.core.validation.violation.ViolationCode
 
 /**
- * The codes of the violations of the configuration of [Kontext].
+ * The stable codes of the violations the configuration of [Kontext] reports.
  *
  * @since 1.0.0
  */
 public object ViolationCodes {
     /**
-     * The name of the health indicator is not a name kollect accepts.
-     *
-     * @since 1.0.0
-     */
-    public val INVALID_INDICATOR: ViolationCode = ViolationCode("kortex.kontext.invalid-indicator")
-
-    /**
-     * A plugin is bound twice.
+     * An addon is bound more than once.
      *
      * @since 1.0.0
      */

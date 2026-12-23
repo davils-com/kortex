@@ -16,64 +16,26 @@
 
 package com.davils.kortex.core
 
-import com.davils.knot.shutdown.Shutdown
+import com.davils.knot.shutdown.log.FailureLogging
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
-import com.davils.kortex.core.internal.plugin.Assembled
-import com.davils.kortex.core.internal.plugin.Assembly
-import com.davils.kortex.core.internal.plugin.Installation
-import com.davils.kortex.core.internal.plugin.Problem
 
 /**
- * A service as [ServiceBuilder] describes it: its identity, its telemetry, its shutdown and its plugins in the order
- * they start. Only a description that passed its validation is ever handed out.
+ * The validated description of a service, as [ServiceBuilder] assembles it.
  *
  * Immutable and thread-safe.
  *
- * @property telemetry the telemetry.
- * @property shutdown the shutdown of the application, or null when the service creates its own.
+ * @property failureDetail how much of a failure the shutdown and the failure handler show in the log.
  * @since 1.0.0
  */
-public class ServiceConfiguration internal constructor(
-    private val identity: ServiceIdentity?,
-    private val isIdentityDeclared: Boolean,
-    public val telemetry: Telemetry,
-    public val shutdown: Shutdown?,
-    installations: List<Installation<*, *>>,
-) : Validatable {
-    internal val assembly: Assembly? = identity?.let { found -> Assembly(installations, found) }
-
-    internal val order: List<Assembled<*, *>> = assembly?.order.orEmpty()
-
-    private val plugins: Map<String, List<Problem>> = assembly?.problems.orEmpty()
+public class ServiceConfiguration internal constructor(public val failureDetail: FailureLogging) : Validatable {
+    override fun ValidationScope.validate(): Unit = Unit
 
     /**
-     * The identity of the service.
+     * Shows how much of a failure the log shows.
      *
+     * @return the configuration as text.
      * @since 1.0.0
      */
-    public val serviceIdentity: ServiceIdentity
-        get() = checkNotNull(identity) { "Only a valid configuration is handed out" }
-
-    /**
-     * The names of the installed plugins, in the order they start.
-     *
-     * @since 1.0.0
-     */
-    public val pluginNames: List<String>
-        get() = order.map { assembled -> assembled.name }
-
-    override fun ValidationScope.validate() {
-        if (!isIdentityDeclared) fail(::identity, "is required", ViolationCodes.MISSING_IDENTITY)
-        each(::plugins, plugins) { problems -> problems.forEach { problem -> fail(problem.message, problem.code) } }
-    }
-
-    override fun toString(): String {
-        val shown: Any = identity ?: MISSING
-        return "ServiceConfiguration(identity=$shown, plugins=$pluginNames)"
-    }
-
-    private companion object {
-        private const val MISSING: String = "missing"
-    }
+    override fun toString(): String = "ServiceConfiguration(failureDetail=$failureDetail)"
 }

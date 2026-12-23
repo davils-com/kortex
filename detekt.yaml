@@ -110,7 +110,8 @@ ktlint:
 standard-library:
   # Tests keep clients, connections and servers open on purpose, to inspect them after the act.
   # The clients of kortex-client own their HTTP clients and engines for the life of the service and close them in the
-  # shutdown, so they are never used in a block, and so does the plugin Etcd with the client of kvant.
+  # shutdown, so they are never used in a block, and so does the addon Etcd with the client of kvant.
+  # The failure handler of a service lives as long as the service; its shutdown drains and closes it.
   MissingUseCall:
     active: true
     excludes:
@@ -123,6 +124,7 @@ standard-library:
       - '**/jvmIntegrationTest/**'
       - '**/kortex-fixture/**'
       - '**/benchmarks/**'
+      - '**/kortex/core/internal/Reporting.kt'
       - '**/kortex/etcd/Etcd.kt'
       - '**/kortex/etcd/EtcdConnector.kt'
       - '**/kortex/client/ServiceClients.kt'
@@ -156,65 +158,7 @@ style:
   # A public class may not be a data class (ForbiddenPublicDataClass), so the public values of Kortex write equals,
   # hashCode and toString by hand, which this rule takes for classes without functionality.
   UseDataClass:
-    active: true
-    excludes:
-      - '**/core/ServiceEvent.kt'
-      - '**/core/kheck/LoggingModel.kt'
-      - '**/core/StartFailure.kt'
-      - '**/core/plugin/Plugin.kt'
-      - '**/core/plugin/ContributionKey.kt'
-      - '**/core/health/IndicatorContribution.kt'
-      - '**/server/RouteContribution.kt'
-      - '**/server/internal/listener/Serving.kt'
-      - '**/server/ServerEvent.kt'
-      - '**/server/internal/admission/Shedding.kt'
-      - '**/controlplane/ControlPlaneEvent.kt'
-      - '**/controlplane/internal/cache/CacheLimits.kt'
-      - '**/controlplane/internal/cache/Snapshot.kt'
-      - '**/controlplane/internal/cache/fixture/Cached.kt'
-      - '**/controlplane/internal/rollout/RolloutJudge.kt'
-      - '**/controlplane/internal/rollout/Totals.kt'
-      - '**/controlplane/internal/controller/ControllerCaches.kt'
-      - '**/agent/internal/Destinations.kt'
-      - '**/agent/internal/Assembly.kt'
-      - '**/agent/internal/Advertised.kt'
-      - '**/agent/internal/Anchored.kt'
-      - '**/agent/internal/Validity.kt'
-      - '**/agent/AgentEvent.kt'
-      - '**/authority/TrustAnchors.kt'
-      - '**/controlplane/internal/controller/DampeningPolicy.kt'
-      - '**/controlplane/internal/controller/Packed.kt'
-      - '**/controlplane/internal/controller/Lost.kt'
-      - '**/controlplane/internal/api/Placing.kt'
-      - '**/agent/fixture/Member.kt'
-      - '**/agent/fixture/Cluster.kt'
-      - '**/agent/internal/Material.kt'
-      - '**/agent/internal/Listing.kt'
-      - '**/agent/internal/Source.kt'
-      - '**/agent/internal/Seen.kt'
-      - '**/server/internal/listener/NetworkEndpoint.kt'
-      - '**/core/internal/plugin/Need.kt'
-      - '**/core/internal/plugin/Problem.kt'
-      - '**/core/internal/plugin/Slot.kt'
-      - '**/core/fixture/Watched.kt'
-      - '**/client/Endpoint.kt'
-      - '**/client/internal/Ejection.kt'
-      - '**/authority/Enrolled.kt'
-      - '**/authority/JoinToken.kt'
-      - '**/authority/internal/Material.kt'
-      - '**/authority/internal/enrollment/Prepared.kt'
-      - '**/authority/internal/state/Wire*.kt'
-      - '**/authority/fixture/Root.kt'
-      - '**/authority/fixture/Parts.kt'
-      - '**/controlplane/internal/access/Caller.kt'
-      - '**/controlplane/internal/registry/Change.kt'
-      - '**/controlplane/internal/registry/Listed.kt'
-      - '**/controlplane/internal/registry/Stored.kt'
-      - '**/controlplane/internal/api/Writes.kt'
-      - '**/controlplane/internal/api/Deletes.kt'
-      - '**/controlplane/internal/coordination/Tenure.kt'
-      - '**/core/coordination/Acquisition.kt'
-      - '**/core/coordination/Leadership.kt'
+    active: false
 
   # The compiler rejects an explicit Unit return type as redundant under warnings as errors.
   OptionalUnit:
@@ -338,6 +282,10 @@ style:
         reason: 'Key material comes from krypt. A key store of the JDK reads files and system properties.'
 
 naming:
+  # `val _ =` discards a result on purpose, such as whether an event reached a consumer; it names no property.
+  BooleanPropertyNaming:
+    active: true
+    allowedPattern: '^(is|has|are|_$)'
   FunctionNameMinLength:
     minimumFunctionNameLength: 2
 

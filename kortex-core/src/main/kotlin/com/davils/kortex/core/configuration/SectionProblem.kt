@@ -25,7 +25,7 @@ import com.davils.kore.core.validation.violation.Violation
 import com.davils.krypt.keystore.material.MaterialFailure
 
 /**
- * Why a [Section] could not turn its model into the configuration of its plugin. Every problem names the place in the
+ * Why a [Section] could not turn its model into the configuration of its addon. Every problem names the place in the
  * section it belongs to, as a JSON pointer such as `/tls/identity`.
  *
  * @since 1.0.0

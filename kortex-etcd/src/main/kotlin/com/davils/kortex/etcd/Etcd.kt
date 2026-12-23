@@ -18,29 +18,28 @@
 
 package com.davils.kortex.etcd
 
+import com.davils.kaddon.core.addon.Addon
+import com.davils.kaddon.core.addon.AddonContext
+import com.davils.kaddon.core.addon.createAddon
 import com.davils.kollect.core.health.HealthIndicator
 import com.davils.kollect.core.health.HealthStatus
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.failureOrNull
 import com.davils.kortex.core.health.HealthIndicators
 import com.davils.kortex.core.health.IndicatorContribution
-import com.davils.kortex.core.plugin.Pipeline
-import com.davils.kortex.core.plugin.Plugin
-import com.davils.kortex.core.plugin.createPlugin
 import com.davils.kvant.core.EtcdClient
-import com.davils.kvant.core.etcdClient
 import com.davils.kvant.core.failure.attempt
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.io.bytestring.encodeToByteString
 
-private const val NAME: String = "etcd"
+private const val ID: String = "com.davils.kortex.etcd"
 
 /**
  * The etcd of a service through kvant: a client over mutual TLS in the scope of the service, resolving and
- * handshaking on its dispatcher with the meters, the tracer and the events of its pipeline, reached once when the
+ * handshaking on its dispatcher with the meters, the tracer and the events of its context, reached once when the
  * service starts, checked by the readiness of the service and released by its shutdown.
  *
- * etcd keeps the state of a mesh: the control plane and the authority require this plugin, so that no mesh runs
+ * etcd keeps the state of a mesh: the control plane and the authority require this addon, so that no mesh runs
  * without it, while a service on its own never needs it. The instance is the [EtcdClient] of kvant; a write whose
  * outcome is unknown is reported as such and never sent twice. Nothing of the description is read from the
  * environment or the file system; the password, if any, is a `SecretText` of krypt.
@@ -50,19 +49,19 @@ private const val NAME: String = "etcd"
  *
  * @since 1.0.0
  */
-public val Etcd: Plugin<EtcdBuilder, EtcdConfiguration, EtcdClient> =
-    createPlugin(name = NAME, configuration = ::EtcdBuilder) {
+public val Etcd: Addon<EtcdBuilder, EtcdConfiguration, EtcdClient> =
+    createAddon(id = ID, configuration = ::EtcdBuilder) {
         val settings = configuration
         val client = CompletableDeferred<EtcdClient>()
         val indicator = HealthIndicator {
             val opened = client.await()
             opened.healthIndicator().check()
         }
-        contribute(
+        extend(
             HealthIndicators,
             IndicatorContribution(name = settings.indicator, indicator = indicator, impact = settings.impact),
         )
-        shutdown { instance -> etcdClient(client = instance, name = NAME) }
+        stop { instance -> instance.shutdown() }
         start {
             val opened = clientOf(this, settings)
             refuseInsecure(opened)
@@ -72,15 +71,15 @@ public val Etcd: Plugin<EtcdBuilder, EtcdConfiguration, EtcdClient> =
         }
     }
 
-private fun clientOf(pipeline: Pipeline, settings: EtcdConfiguration): EtcdClient =
-    settings.connector.connect(pipeline.scope, pipeline.dispatcher) {
+private fun clientOf(context: AddonContext, settings: EtcdConfiguration): EtcdClient =
+    settings.connector.connect(context.scope, context.dispatcher) {
         settings.description(this)
         tls(settings.tls)
         authentication = settings.authentication
         telemetry {
-            meters(pipeline.meters)
-            events(pipeline.events)
-            tracer = pipeline.tracer
+            meters(context.meters)
+            events(context.events)
+            tracer = context.tracer
         }
     }
 

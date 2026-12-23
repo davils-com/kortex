@@ -16,11 +16,12 @@
 
 package com.davils.kortex.benchmark
 
+import com.davils.kaddon.core.HostBuilder
 import com.davils.kore.core.identity.UuidV7
 import com.davils.kore.core.outcome.failureOrNull
+import com.davils.kore.core.version.SemanticVersion
 import com.davils.kortex.core.Service
-import com.davils.kortex.core.ServiceBuilder
-import com.davils.kortex.core.service
+import com.davils.kortex.core.kortex
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -49,13 +50,13 @@ internal class Harness : AutoCloseable {
         return checkNotNull(outcome) { "The block suspended" }.getOrThrow()
     }
 
-    fun start(name: String, configure: ServiceBuilder.() -> Unit): Service {
-        val running = service(scope = scope, dispatcher = dispatcher, instances = { UuidV7.random() }) {
+    fun start(name: String, configure: HostBuilder.() -> Unit): Service {
+        val running = kortex(scope = scope, dispatcher = dispatcher, instances = { UuidV7.random() }) {
             identity {
                 this.name = name
                 version = VERSION
             }
-            configure()
+            kaddon { configure() }
         }
         val failure = joined { running.start().failureOrNull() }
         failure?.let { found -> error("The service $name did not start: $found") }
@@ -70,6 +71,6 @@ internal class Harness : AutoCloseable {
     }
 
     private companion object {
-        private const val VERSION: String = "1.0.0"
+        private val VERSION: SemanticVersion = SemanticVersion(major = 1, minor = 0, patch = 0)
     }
 }

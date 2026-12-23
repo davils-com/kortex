@@ -16,9 +16,10 @@
 
 package com.davils.kortex.core.flags
 
+import com.davils.kaddon.core.addon.Addon
+import com.davils.kaddon.core.addon.createAddon
 import com.davils.kore.core.failure.isolated
-import com.davils.kortex.core.plugin.Plugin
-import com.davils.kortex.core.plugin.createPlugin
+import com.davils.kortex.core.extension.serviceExtensions
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
@@ -35,20 +36,20 @@ import kotlinx.coroutines.launch
  *
  * @since 1.0.0
  */
-public val Flags: Plugin<FlagsBuilder, FlagsConfiguration, FlagEvaluator> =
-    createPlugin(name = "flags", configuration = ::FlagsBuilder) {
+public val Flags: Addon<FlagsBuilder, FlagsConfiguration, FlagEvaluator> =
+    createAddon(id = "com.davils.kortex.flags", configuration = ::FlagsBuilder) {
         val settings = configuration
-        val sources = collect(FlagSources)
+        val extensions = serviceExtensions()
         start {
             val context = FlagContext(
-                instance = identity.instance.toString(),
-                version = identity.version.toString(),
+                instance = host.instance.toString(),
+                version = host.version.toString(),
                 cell = settings.cell,
                 region = settings.region,
                 zone = settings.zone,
             )
             val evaluator = FlagEvaluator(context)
-            val delivered = sources.all().map(::definitionsOf)
+            val delivered = extensions.get().flagSources.map(::definitionsOf)
             scope.launch {
                 combine(delivered) { sets -> sets.flatMap { set -> set } }.collect(evaluator::update)
             }

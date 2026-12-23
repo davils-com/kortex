@@ -18,10 +18,6 @@ package com.davils.kortex.server.internal.tls.fixture
 
 import com.davils.kapi.runtime.server.Kapi
 import com.davils.kapi.runtime.server.mount
-import com.davils.kore.core.identity.UuidV7
-import com.davils.kortex.core.ServiceIdentity
-import com.davils.kortex.core.serviceIdentity
-import com.davils.kortex.server.internal.standard.IdentityInfo
 import com.davils.kortex.server.internal.tls.SecureChannel
 import com.davils.kortex.server.internal.tls.TlsSessionKey
 import com.davils.kortex.server.internal.tls.TlsSessions
@@ -54,11 +50,6 @@ internal const val SERVICE_INSTANCE: String = "019ad1e0-0000-7000-8000-000000000
 private const val STOP_MILLIS: Long = 1_000
 private const val HANDSHAKE_SECONDS: Int = 5
 
-private val service: ServiceIdentity = serviceIdentity(instances = { UuidV7.parse(SERVICE_INSTANCE) }) {
-    name = SERVICE_NAME
-    version = SERVICE_VERSION
-}
-
 private fun Application.module() {
     install(TlsSessions)
     install(Kapi)
@@ -68,7 +59,7 @@ private fun Application.module() {
             val identity = session?.let(PeerIdentity::of)
             call.respondText(identity?.uris.orEmpty().joinToString())
         }
-        mount(SystemInfoRoutes(IdentityInfo(service)))
+        mount(SystemInfoRoutes(Identified))
     }
 }
 

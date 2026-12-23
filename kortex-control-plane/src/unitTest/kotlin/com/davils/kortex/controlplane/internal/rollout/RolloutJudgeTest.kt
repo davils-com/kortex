@@ -121,6 +121,11 @@ class RolloutJudgeTest : FunSpec({
 
         test("starts a rollout without a status or an analysis by the defaults of the document") {
             judged(isBare = true) { given ->
+                val meters = meterRegistry()
+                meters.observeRollouts(given.parts.rolloutCache)
+                val families = meters.snapshot().families
+                val family = families.single { found -> found.descriptor.name.value == WEIGHT_METER }
+                family.points.map { point -> (point as GaugePoint).value } shouldBe listOf(0.0)
                 given.sampled(stable = 0, canaryErrors = 0, calls = 0)
                 given.after(seconds = 0).status shouldBe null
                 given.sampled(stable = 0, canaryErrors = 0, calls = CALLS)

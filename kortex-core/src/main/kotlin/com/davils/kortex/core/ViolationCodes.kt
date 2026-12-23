@@ -19,57 +19,22 @@ package com.davils.kortex.core
 import com.davils.kore.core.validation.violation.ViolationCode
 
 /**
- * The stable codes of the violations the configuration of a service reports.
+ * The stable codes of the violations the description of a service reports, next to those of Kaddon and Knot.
  *
  * @since 1.0.0
  */
 public object ViolationCodes {
     /**
-     * The name of a service is missing, too long or not a label of the domain name system.
+     * A block replaced a value that the service sets itself, such as the shutdown of its host.
      *
      * @since 1.0.0
      */
-    public val INVALID_NAME: ViolationCode = ViolationCode("kortex.invalid-name")
+    public val RESERVED: ViolationCode = ViolationCode("kortex.service.reserved")
 
     /**
-     * The version of a service is missing, too long or not a semantic version.
+     * The identity is declared in `kaddon { }` instead of in `kortex { }`.
      *
      * @since 1.0.0
      */
-    public val INVALID_VERSION: ViolationCode = ViolationCode("kortex.invalid-version")
-
-    /**
-     * A service has no identity.
-     *
-     * @since 1.0.0
-     */
-    public val MISSING_IDENTITY: ViolationCode = ViolationCode("kortex.missing-identity")
-
-    /**
-     * A plugin, or another plugin of the same name, is installed more than once.
-     *
-     * @since 1.0.0
-     */
-    public val DUPLICATE_PLUGIN: ViolationCode = ViolationCode("kortex.duplicate-plugin")
-
-    /**
-     * A plugin requires another plugin that is not installed.
-     *
-     * @since 1.0.0
-     */
-    public val MISSING_PLUGIN: ViolationCode = ViolationCode("kortex.missing-plugin")
-
-    /**
-     * Plugins require each other in a cycle, so none of them could start first.
-     *
-     * @since 1.0.0
-     */
-    public val PLUGIN_CYCLE: ViolationCode = ViolationCode("kortex.plugin-cycle")
-
-    /**
-     * The setup of a plugin failed, or declared no start or more than one.
-     *
-     * @since 1.0.0
-     */
-    public val INVALID_SETUP: ViolationCode = ViolationCode("kortex.invalid-setup")
+    public val MISPLACED_IDENTITY: ViolationCode = ViolationCode("kortex.service.misplaced-identity")
 }

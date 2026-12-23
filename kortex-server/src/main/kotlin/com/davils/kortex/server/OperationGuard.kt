@@ -20,7 +20,7 @@ import com.davils.kore.core.principal.Principal
 
 /**
  * Decides whether a peer of the mesh may call one operation of this service, once a [MeshAuthorizer] let it in. A
- * plugin contributes it to [OperationGuards]; the mesh listener asks every guard before the body of a call is read
+ * addon contributes it to [OperationGuards]; the mesh listener asks every guard before the body of a call is read
  * and answers 403 when one refuses, such as for an access policy of the control plane that names the operations its
  * sources may call.
  *

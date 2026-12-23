@@ -10,6 +10,7 @@ kollect = "3.0.0"
 kontinuity = "3.0.0"
 konnect = "2.1.0"
 knot = "4.0.0"
+kaddon = "1.1.0"
 katalog = "2.0.1"
 konfig = "2.1.0"
 kontext = "2.0.0"
@@ -106,7 +107,12 @@ krypt-authority = { module = "com.davils:krypt-authority", version.ref = "krypt"
 krypt-keystore = { module = "com.davils:krypt-keystore", version.ref = "krypt" }
 krypt-spiffe = { module = "com.davils:krypt-spiffe", version.ref = "krypt" }
 
-# kheck: the capturing sinks of the tests of the log
+# kaddon: the addon system the addons of a service are built on, and the test hosts of their tests
+kaddon-core = { module = "com.davils:kaddon-core", version.ref = "kaddon" }
+kaddon-testing = { module = "com.davils:kaddon-testing", version.ref = "kaddon" }
+
+# kheck: the engine behind the addon Logging, and the capturing sinks of the tests of the log
+kheck-core = { module = "com.davils:kheck-core", version.ref = "kheck" }
 kheck-testing = { module = "com.davils:kheck-testing", version.ref = "kheck" }
 
 # kapi: the runtime of every API that is generated from an OpenAPI document

@@ -21,22 +21,27 @@ plugins {
 
 kreate {
     project {
-        description = "The kernel of Kortex: the service, its identity and lifecycle, plugins with dependencies and " +
-            "contributions, the pipeline plugins read from, the coordinated shutdown, trace context and deadlines, " +
-            "the configuration of services through sections of Knot, the container of kontext and the logging of " +
-            "the events of a service through kheck."
+        description = "The core of Kortex: the entry point of a service on a host of Kaddon with its coordinated " +
+            "shutdown and failure handling, the addons for the container of kontext, the logging through kheck, the " +
+            "process and the feature flags, the extension points addons meet at, the configuration through sections " +
+            "of konfig and the launch of a service from files, profiles, the environment and the command line."
     }
 }
 
 dependencies {
     api(libs.kore.core)
+    api(libs.kaddon.core)
     api(libs.knot.shutdown)
     api(libs.knot.failure)
     api(libs.konfig.core)
+    api(libs.konfig.store)
+    implementation(libs.konfig.catalog)
+    implementation(libs.katalog.local)
     api(libs.katalog.core)
     api(libs.konfetti.core)
     api(libs.kollect.core)
     api(libs.kore.kheck)
+    api(libs.kheck.core)
     api(libs.kontext.core)
     api(libs.krypt.tls)
     api(libs.krypt.spiffe)
@@ -52,6 +57,7 @@ configurations.matching { configuration -> configuration.name in testConfigurati
     dependencies.add(project.dependencies.create(libs.kotlinx.coroutines.test.get()))
     dependencies.add(project.dependencies.create(libs.konfetti.testing.get()))
     dependencies.add(project.dependencies.create(libs.knot.testing.get()))
+    dependencies.add(project.dependencies.create(libs.kaddon.testing.get()))
     dependencies.add(project.dependencies.create(libs.kheck.testing.get()))
     dependencies.add(project.dependencies.create(libs.kontext.testing.get()))
 }

@@ -51,7 +51,7 @@ public final class com/davils/kortex/client/ClientsConfiguration : com/davils/ko
 }
 
 public final class com/davils/kortex/client/ClientsKt {
-	public static final fun getClients ()Lcom/davils/kortex/core/plugin/Plugin;
+	public static final fun getClients ()Lcom/davils/kaddon/core/addon/Addon;
 }
 
 public final class com/davils/kortex/client/ClientsLocality : com/davils/kore/core/validation/Validatable {

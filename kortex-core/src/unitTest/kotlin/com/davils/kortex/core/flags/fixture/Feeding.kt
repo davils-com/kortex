@@ -16,21 +16,21 @@
 
 package com.davils.kortex.core.flags.fixture
 
+import com.davils.kaddon.core.addon.Addon
+import com.davils.kaddon.core.addon.Unconfigured
+import com.davils.kaddon.core.addon.UnconfiguredBuilder
+import com.davils.kaddon.core.addon.createAddon
 import com.davils.kortex.core.flags.FlagDefinition
 import com.davils.kortex.core.flags.FlagSource
 import com.davils.kortex.core.flags.FlagSources
-import com.davils.kortex.core.plugin.Plugin
-import com.davils.kortex.core.plugin.Unconfigured
-import com.davils.kortex.core.plugin.UnconfiguredBuilder
-import com.davils.kortex.core.plugin.createPlugin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 
 internal fun feeding(
     feed: MutableStateFlow<Collection<FlagDefinition>>,
-): Plugin<UnconfiguredBuilder, Unconfigured, Unit> = createPlugin(name = "feeding") {
-    contribute(FlagSources, FlagSource { feed })
-    contribute(FlagSources, FlagSource { flow { error("broken") } })
-    contribute(FlagSources, FlagSource { error("refused") })
+): Addon<UnconfiguredBuilder, Unconfigured, Unit> = createAddon(id = "com.acme.feeding") {
+    extend(FlagSources, FlagSource { feed })
+    extend(FlagSources, FlagSource { flow { error("broken") } })
+    extend(FlagSources, FlagSource { error("refused") })
     start { }
 }

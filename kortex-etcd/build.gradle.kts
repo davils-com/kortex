@@ -21,7 +21,7 @@ plugins {
 
 kreate {
     project {
-        description = "The plugin of etcd for services of Kortex: an EtcdClient of kvant over mutual TLS in the scope " +
+        description = "The addon of etcd for services of Kortex: an EtcdClient of kvant over mutual TLS in the scope " +
             "and with the telemetry of the service, checked by its readiness and released by its shutdown; the one " +
             "place where the state of a mesh is kept."
     }

@@ -26,7 +26,7 @@ import com.davils.krypt.x509.Certificate
 import kotlin.time.Duration
 
 /**
- * How the plugin [ControlPlane] keeps the registry of a mesh, as [ControlPlaneBuilder] describes it.
+ * How the addon [ControlPlane] keeps the registry of a mesh, as [ControlPlaneBuilder] describes it.
  *
  * Immutable.
  *

@@ -16,6 +16,7 @@
 
 package com.davils.kortex.client
 
+import com.davils.kaddon.core.HostBuilder
 import com.davils.kortex.testing.withTestService
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
@@ -25,11 +26,15 @@ import io.ktor.client.request.get
 
 private const val PAYMENTS: String = "payments"
 
+private fun HostBuilder.installClients() {
+    install(Clients) { discovery = Discovery { emptyList() } }
+}
+
 class ServiceClientsTest : FunSpec({
     context("the clients of a service") {
         test("keep one client per service and refuse what is not the name of a service") {
-            withTestService(configure = { install(Clients) { discovery = Discovery { emptyList() } } }) { tested ->
-                val clients = checkNotNull(tested.plugin(Clients))
+            withTestService(configure = { kaddon { installClients() } }) { tested ->
+                val clients = checkNotNull(tested.addon(Clients))
                 clients.http(PAYMENTS) shouldBeSameInstanceAs clients.http(PAYMENTS)
                 clients.api(PAYMENTS).settings.baseUrl shouldBe "https://payments"
                 clients.toString() shouldBe "ServiceClients([payments])"
@@ -40,8 +45,8 @@ class ServiceClientsTest : FunSpec({
         }
 
         test("fail a call that finds no endpoint") {
-            withTestService(configure = { install(Clients) { discovery = Discovery { emptyList() } } }) { tested ->
-                val clients = checkNotNull(tested.plugin(Clients))
+            withTestService(configure = { kaddon { installClients() } }) { tested ->
+                val clients = checkNotNull(tested.addon(Clients))
                 val client = clients.http(PAYMENTS)
                 val failure = shouldThrow<UnreachableServiceException> { client.get("https://payments/") }
                 failure.message shouldBe "No endpoint of payments can take the call"
@@ -50,9 +55,11 @@ class ServiceClientsTest : FunSpec({
 
         test("are closed by the shutdown of the service") {
             val clients = withTestService(configure = {
-                install(Clients) { discovery = Discovery { emptyList() } }
+                kaddon {
+                    install(Clients) { discovery = Discovery { emptyList() } }
+                }
             }) { tested ->
-                val started = checkNotNull(tested.plugin(Clients))
+                val started = checkNotNull(tested.addon(Clients))
                 started.http(PAYMENTS)
                 started
             }

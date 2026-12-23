@@ -19,16 +19,6 @@ package com.davils.kortex.core.kontext.fixture
 import com.davils.kontext.core.Module
 import com.davils.kontext.core.module
 import com.davils.kortex.core.kontext.Profiles
-import com.davils.kortex.core.plugin.Plugin
-import com.davils.kortex.core.plugin.Unconfigured
-import com.davils.kortex.core.plugin.UnconfiguredBuilder
-import com.davils.kortex.core.plugin.createPlugin
-
-internal const val GATEWAY: String = "gateway.example"
-
-internal val Gateways: Plugin<UnconfiguredBuilder, Unconfigured, Gateway> = createPlugin(name = "gateways") {
-    start { Gateway(GATEWAY) }
-}
 
 internal val payments: Module = module("test.payments") {
     variant(Profiles.LIVE) {
@@ -38,4 +28,14 @@ internal val payments: Module = module("test.payments") {
         }
     }
     variant(Profiles.MOCK) { single<Payments> { Payments { amount -> "mock:$amount" } } }
+}
+
+internal val gateways: Module = module("test.gateways") { single { Gateway("other.example") } }
+
+internal val broken: Module = module("test.broken") {
+    single(eager = true, close = { _: Ledger -> error("broken") }) { Ledger("broken") }
+}
+
+internal fun closing(closes: Closes): Module = module("test.closing") {
+    single(eager = true, close = { counted: Closes -> counted.closed() }) { closes }
 }

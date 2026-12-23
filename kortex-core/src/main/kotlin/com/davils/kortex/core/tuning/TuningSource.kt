@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * Where the patches of the sections of a service come from while it runs, such as the configs of the control plane
- * that the agent watches. A plugin contributes it under [TuningSources].
+ * that the agent watches. An addon contributes it under [TuningSources].
  *
  * Foreign code: a call of it runs contained, and a flow of it that fails ends the patches of that section, so that
  * the last good value stays.

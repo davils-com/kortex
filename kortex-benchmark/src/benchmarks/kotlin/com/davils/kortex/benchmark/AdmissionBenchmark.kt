@@ -18,6 +18,8 @@
 
 package com.davils.kortex.benchmark
 
+import com.davils.kaddon.core.addon.AddonContext
+import com.davils.kaddon.core.addon.createAddon
 import com.davils.kapi.runtime.core.response.Headers
 import com.davils.kapi.runtime.server.admission.AdmissionDecision
 import com.davils.kapi.runtime.server.admission.OperationAdmission
@@ -25,8 +27,6 @@ import com.davils.kapi.runtime.server.operation.Operation
 import com.davils.kapi.runtime.server.reply.reply
 import com.davils.kapi.runtime.server.request.Peer
 import com.davils.kore.core.annotation.DavilsInternal
-import com.davils.kortex.core.plugin.Pipeline
-import com.davils.kortex.core.plugin.createPlugin
 import com.davils.kortex.server.Exposure
 import com.davils.kortex.server.listenerAdmissionOf
 import kotlinx.benchmark.Benchmark
@@ -47,10 +47,10 @@ class AdmissionBenchmark {
     fun prepare() {
         val opened = Harness()
         harness = opened
-        val capturing = createPlugin<Pipeline>(name = "capturing") { start { this } }
+        val capturing = createAddon<AddonContext>(id = "com.acme.capturing") { start { this } }
         val running = opened.start(name = "admission-benchmark") { install(capturing) }
-        val pipeline = checkNotNull(running.plugin(capturing)) { "The pipeline was not captured" }
-        admission = listenerAdmissionOf(pipeline = pipeline, exposure = Exposure.Mesh)
+        val context = checkNotNull(running.addon(capturing)) { "The context was not captured" }
+        admission = listenerAdmissionOf(context = context, exposure = Exposure.Mesh)
     }
 
     @TearDown

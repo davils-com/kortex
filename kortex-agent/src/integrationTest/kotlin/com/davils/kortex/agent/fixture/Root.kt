@@ -16,6 +16,7 @@
 
 package com.davils.kortex.agent.fixture
 
+import com.davils.kaddon.core.HostBuilder
 import com.davils.konnect.core.port.Port
 import com.davils.kore.core.identity.UuidV7
 import com.davils.kore.core.outcome.Outcome
@@ -31,7 +32,6 @@ import com.davils.kortex.authority.ownIdentity
 import com.davils.kortex.client.Clients
 import com.davils.kortex.controlplane.ControlPlane
 import com.davils.kortex.core.Service
-import com.davils.kortex.core.ServiceBuilder
 import com.davils.kortex.etcd.Etcd
 import com.davils.kortex.fixture.etcd.MemoryEtcd
 import com.davils.kortex.fixture.etcd.memory
@@ -147,8 +147,10 @@ internal class Root private constructor(val crypto: Crypto, val certificate: Cer
         val identity = identityOf(CONTROL_PLANE)
         return withMemoryEtcd { etcd ->
             withTestService(name = CONTROL_PLANE, configure = {
-                install(Etcd) { memory(etcd) }
-                controlPlane(identity = identity, validity = validity, recorded = listOf(identity))
+                kaddon {
+                    install(Etcd) { memory(etcd) }
+                    controlPlane(identity = identity, validity = validity, recorded = listOf(identity))
+                }
             }) { tested -> block(nodeOf(CONTROL_PLANE, tested), etcd) }
         }
     }
@@ -161,8 +163,10 @@ internal class Root private constructor(val crypto: Crypto, val certificate: Cer
     ): R {
         val identity = identityOf(CONTROL_PLANE)
         return withTestService(name = CONTROL_PLANE, configure = {
-            install(Etcd) { memory(etcd) }
-            controlPlane(identity = identity, validity = validity, recorded = listOf(identity), meshPort = meshPort)
+            kaddon {
+                install(Etcd) { memory(etcd) }
+                controlPlane(identity = identity, validity = validity, recorded = listOf(identity), meshPort = meshPort)
+            }
         }) { tested -> block(nodeOf(CONTROL_PLANE, tested)) }
     }
 
@@ -174,15 +178,17 @@ internal class Root private constructor(val crypto: Crypto, val certificate: Cer
         val issuer = rotation.issuer
         val identity = issuer.identityOf(CONTROL_PLANE)
         return withTestService(name = CONTROL_PLANE, configure = {
-            install(Etcd) { memory(etcd) }
-            with(issuer) {
-                controlPlane(
-                    identity = identity,
-                    validity = rotation.validity,
-                    recorded = listOf(identity),
-                    meshPort = rotation.meshPort,
-                    rotation = rotation,
-                )
+            kaddon {
+                install(Etcd) { memory(etcd) }
+                with(issuer) {
+                    controlPlane(
+                        identity = identity,
+                        validity = rotation.validity,
+                        recorded = listOf(identity),
+                        meshPort = rotation.meshPort,
+                        rotation = rotation,
+                    )
+                }
             }
         }) { tested -> block(nodeOf(CONTROL_PLANE, tested)) }
     }
@@ -202,7 +208,7 @@ internal class Root private constructor(val crypto: Crypto, val certificate: Cer
         return TlsContext(configuration)
     }
 
-    fun ServiceBuilder.controlPlane(
+    fun HostBuilder.controlPlane(
         identity: Identity,
         validity: Duration,
         recorded: List<Identity>,
@@ -242,9 +248,9 @@ internal class Root private constructor(val crypto: Crypto, val certificate: Cer
     fun nodeOf(name: String, tested: Service): ControlPlaneNode = ControlPlaneNode(
         name = name,
         service = tested,
-        authority = checkNotNull(tested.plugin(Authority)),
-        registry = checkNotNull(tested.plugin(ControlPlane)),
-        listeners = checkNotNull(tested.plugin(Server)),
+        authority = checkNotNull(tested.addon(Authority)),
+        registry = checkNotNull(tested.addon(ControlPlane)),
+        listeners = checkNotNull(tested.addon(Server)),
     )
 
     suspend fun <R> withMember(
@@ -264,32 +270,34 @@ internal class Root private constructor(val crypto: Crypto, val certificate: Cer
         val found = MeshDiscovery().takeIf { member.isDiscovering }
         val ports = nodes.map { node -> node.meshPort }
         return withTestService(name = service, instance = UuidV7.random(), configure = {
-            install(Server) {
-                drainTimeout = 1.seconds
-                mesh {
-                    host = LOOPBACK
-                    port = Port(0)
-                    tls = credentials.server
+            kaddon {
+                install(Server) {
+                    drainTimeout = 1.seconds
+                    mesh {
+                        host = LOOPBACK
+                        port = Port(0)
+                        tls = credentials.server
+                    }
+                    member.server(this)
                 }
-                member.server(this)
+                install(Clients) {
+                    tls = credentials.client
+                    discovery = found
+                    target(CONTROL_PLANE) { ports.forEach { port -> mesh(host = LOOPBACK, port = port) } }
+                    target(AUTHORITY) { ports.forEach { port -> mesh(host = LOOPBACK, port = port) } }
+                }
+                install(Agent) {
+                    crypto = this@Root.crypto
+                    this.credentials = credentials
+                    discovery = found
+                    host = LOOPBACK
+                    heartbeat = 200.milliseconds
+                    instanceTtl = 2.seconds
+                    bundleRefresh = 1.seconds
+                    member.agent(this)
+                }
+                member.extra(this)
             }
-            install(Clients) {
-                tls = credentials.client
-                discovery = found
-                target(CONTROL_PLANE) { ports.forEach { port -> mesh(host = LOOPBACK, port = port) } }
-                target(AUTHORITY) { ports.forEach { port -> mesh(host = LOOPBACK, port = port) } }
-            }
-            install(Agent) {
-                crypto = this@Root.crypto
-                this.credentials = credentials
-                discovery = found
-                host = LOOPBACK
-                heartbeat = 200.milliseconds
-                instanceTtl = 2.seconds
-                bundleRefresh = 1.seconds
-                member.agent(this)
-            }
-            member.extra(this)
         }, block = block)
     }
 

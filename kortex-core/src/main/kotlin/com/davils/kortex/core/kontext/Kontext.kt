@@ -16,67 +16,82 @@
 
 package com.davils.kortex.core.kontext
 
-import com.davils.kollect.core.health.HealthIndicator
+import com.davils.kaddon.core.addon.Addon
+import com.davils.kaddon.core.addon.AddonContext
+import com.davils.kaddon.core.addon.createAddon
+import com.davils.kaddon.core.health.HealthStatus
 import com.davils.kontext.core.Container
 import com.davils.kontext.core.container
-import com.davils.kortex.core.health.HealthIndicators
-import com.davils.kortex.core.health.IndicatorContribution
-import com.davils.kortex.core.plugin.Pipeline
-import com.davils.kortex.core.plugin.Plugin
-import com.davils.kortex.core.plugin.createPlugin
-import kotlinx.coroutines.CompletableDeferred
+import com.davils.kontext.core.container.ContainerState
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
-private const val NAME: String = "kontext"
-private const val CLOSE_TASK: String = "kontext.close"
+private const val ID: String = "com.davils.kortex.kontext"
 
 /**
- * The container of kontext of a service, configured by [KontextBuilder].
+ * The container of kontext of a Kaddon host, configured by [KontextBuilder] and installed with
+ * `install(Kontext) { … }`; its id is `com.davils.kortex.kontext`.
  *
- * The container starts after every plugin it binds, on the dispatcher and with the tracer, the meters, the event bus
- * and the time source of the service, contributes itself as a health indicator of the readiness and closes in the
- * release phase of the shutdown, after the plugins that use it stopped; a close that leaves instances open fails
- * that task of the shutdown. Kortex never resolves from the container itself, and a caller on the dispatcher of the
- * service resolves with the suspending `await`, because `get` may wait for another thread on the JVM. Nothing global
- * is created: the container belongs to the service alone.
+ * The container opens when the addon starts, after every addon it binds, with the tracer, the meters, the event bus,
+ * the time source and the logger of the addon, on the dispatcher of the host and below the scope of the addon, so that
+ * a failure in a coroutine of the container reaches the failure handler of the host. When a declaration of a bound
+ * addon fails or the start is cancelled, the container is closed again before the start fails. The container closes
+ * when the addon stops, once, whether the host stops or the addon is unloaded or reloaded; a close that leaves
+ * instances open makes the stop unclean. Its health is up while the container runs and down otherwise.
+ *
+ * The addon logs the profile and the size of the container it opened, a bound addon whose instance could not be
+ * declared and how many instances failed to close, always without the message of a failure.
+ *
+ * Kortex never resolves from the container itself, and a caller on the dispatcher of the host resolves with the
+ * suspending `await`, because `get` may wait for another thread on the JVM. Nothing global is created: the container
+ * belongs to its host alone.
  *
  * The instance is the [Container] of kontext.
  *
  * @since 1.0.0
  */
-public val Kontext: Plugin<KontextBuilder, KontextConfiguration, Container> =
-    createPlugin(name = NAME, configuration = ::KontextBuilder) {
+public val Kontext: Addon<KontextBuilder, KontextConfiguration, Container> =
+    createAddon(id = ID, configuration = ::KontextBuilder) {
         val settings = configuration
         val bound = settings.bindings.map { binding -> binding.requiredBy(this) }
-        val started = CompletableDeferred<Container>()
-        val indicator = HealthIndicator { started.await().check() }
-        contribute(
-            HealthIndicators,
-            IndicatorContribution(name = settings.indicator, indicator = indicator, impact = settings.impact),
-        )
-        shutdown { opened ->
-            release {
-                task(CLOSE_TASK) { action { closed(opened) } }
-            }
-        }
-        start {
-            val opened = containerOf(this, settings)
-            bound.forEach { binding -> binding.declareIn(opened) }
-            started.complete(opened)
-            opened
-        }
+        health { opened -> healthOf(opened) }
+        stop { opened -> closed(opened, onUnclean = ContainerLog(this)::closeFailed) }
+        start { opened(context = this, settings = settings, bound = bound) }
     }
 
-private suspend fun containerOf(pipeline: Pipeline, settings: KontextConfiguration): Container =
-    container(settings.profile) {
-        tracer = pipeline.tracer
-        meters = pipeline.meters
-        events = pipeline.events
-        timeSource = pipeline.timeSource
-        coroutineContext = pipeline.dispatcher
+private suspend fun opened(
+    context: AddonContext,
+    settings: KontextConfiguration,
+    bound: List<Binding.Bound<*>>,
+): Container {
+    val opened = container(settings.profile) {
+        tracer = context.tracer
+        meters = context.meters
+        events = context.events
+        timeSource = context.timeSource
+        logger = context.logger
+        coroutineContext = context.scope.coroutineContext + context.dispatcher
         modules(settings.modules)
     }
+    val log = ContainerLog(context)
+    var isDeclared = false
+    try {
+        bound.forEach { binding -> binding.declareIn(container = opened, onFailure = log::bindingFailed) }
+        isDeclared = true
+        log.opened(settings)
+    } finally {
+        if (!isDeclared) withContext(NonCancellable) { val _ = opened.close() }
+    }
+    return opened
+}
 
-internal suspend fun closed(container: Container) {
+private fun healthOf(container: Container): HealthStatus {
+    val isRunning = container.state.value == ContainerState.Running
+    return HealthStatus.Up.takeIf { isRunning } ?: HealthStatus.Down
+}
+
+internal suspend fun closed(container: Container, onUnclean: (instances: Int) -> Unit = {}) {
     val report = container.close()
+    if (!report.isClean) onUnclean(report.failures.size)
     check(report.isClean) { "${report.failures.size} instances of the container failed to close" }
 }

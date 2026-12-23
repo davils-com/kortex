@@ -16,6 +16,8 @@
 
 package com.davils.kortex.authority
 
+import com.davils.kaddon.core.addon.Addon
+import com.davils.kaddon.core.addon.createAddon
 import com.davils.kapi.runtime.server.mount
 import com.davils.kortex.authority.api.server.AuthorityCertificatesRoutes
 import com.davils.kortex.authority.api.server.AuthorityEnrollmentRoutes
@@ -30,12 +32,11 @@ import com.davils.kortex.authority.internal.state.EtcdRepository
 import com.davils.kortex.authority.internal.state.JournaledRepository
 import com.davils.kortex.authority.internal.state.Recording
 import com.davils.kortex.authority.internal.state.Tokens
-import com.davils.kortex.core.plugin.Plugin
-import com.davils.kortex.core.plugin.createPlugin
 import com.davils.kortex.etcd.Etcd
 import com.davils.kortex.server.Exposure
 import com.davils.kortex.server.RouteContribution
 import com.davils.kortex.server.Routes
+import com.davils.kortex.server.Server
 import com.davils.krypt.authority.CertificateAuthority
 import com.davils.krypt.authority.policy.issuancePolicy
 import kotlinx.coroutines.CompletableDeferred
@@ -44,7 +45,7 @@ import kotlinx.coroutines.launch
 /**
  * The authority of a mesh: it issues the X.509-SVIDs of the services of its trust domain with a certificate authority
  * of krypt, whose key stays behind the signer of the application, and keeps what it issued, revoked and handed out in
- * etcd through the plugin [Etcd], so that every instance of the authority, each with the signer, issues alike.
+ * etcd through the addon [Etcd], so that every instance of the authority, each with the signer, issues alike.
  *
  * The instance is [IssuingAuthority]. The API of `authority.yaml` is served in three parts: enrollment only on the
  * bootstrap listener, where a service without a certificate trades a single-use join token and a certification request
@@ -57,21 +58,22 @@ import kotlinx.coroutines.launch
  *
  * @since 1.0.0
  */
-public val Authority: Plugin<AuthorityBuilder, AuthorityConfiguration, IssuingAuthority> =
-    createPlugin(name = "authority", configuration = ::AuthorityBuilder) {
+public val Authority: Addon<AuthorityBuilder, AuthorityConfiguration, IssuingAuthority> =
+    createAddon(id = "com.davils.kortex.authority", configuration = ::AuthorityBuilder) {
         val settings = configuration
         val etcd = requires(Etcd)
+        requires(Server)
         val started = CompletableDeferred<IssuingAuthority>()
         val issuing: suspend () -> IssuingAuthority = { started.await() }
-        contribute(
+        extend(
             Routes,
             RouteContribution(setOf(Exposure.Bootstrap)) { mount(AuthorityEnrollmentRoutes(EnrollmentApi(issuing))) },
         )
-        contribute(
+        extend(
             Routes,
             RouteContribution(setOf(Exposure.Mesh)) { mount(AuthorityCertificatesRoutes(CertificatesApi(issuing))) },
         )
-        contribute(
+        extend(
             Routes,
             RouteContribution(setOf(Exposure.Mesh, Exposure.Bootstrap)) {
                 mount(AuthorityTrustRoutes(TrustApi(authority = issuing, etcd = { etcd.get() })))

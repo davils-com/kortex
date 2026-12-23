@@ -104,8 +104,10 @@ class EtcdSectionTest : FunSpec({
             model.timeouts.connect shouldBe EtcdTimeouts().connect
             val configured = EtcdSection.prepare(model, materialsOf(pki).materials()).configured()
             val described = withTestService(configure = {
-                install(Etcd, configured) { connector = idle }
-            }) { tested -> checkNotNull(tested.plugin(Etcd)).configuration }
+                kaddon {
+                    install(Etcd, configured) { connector = idle }
+                }
+            }) { tested -> checkNotNull(tested.addon(Etcd)).configuration }
             described.discovery.endpoints shouldBe listOf(Endpoint.parse(MEMBER))
             described.timeouts.call shouldBe 5.seconds
             described.timeouts.attempt shouldBe 1.seconds

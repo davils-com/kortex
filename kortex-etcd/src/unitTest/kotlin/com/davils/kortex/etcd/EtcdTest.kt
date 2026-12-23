@@ -16,14 +16,14 @@
 
 package com.davils.kortex.etcd
 
+import com.davils.kaddon.core.addon.createAddon
 import com.davils.kollect.core.health.HealthStatus
 import com.davils.kollect.core.health.Impact
 import com.davils.kontinuity.core.backoff.fixed
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.validation.violation.ViolationCode
-import com.davils.kortex.core.health.HealthIndicators
+import com.davils.kortex.core.extension.serviceExtensions
 import com.davils.kortex.core.health.IndicatorContribution
-import com.davils.kortex.core.plugin.createPlugin
 import com.davils.kortex.fixture.etcd.MemoryEtcd
 import com.davils.kortex.fixture.etcd.memory
 import com.davils.kortex.fixture.etcd.withMemoryEtcd
@@ -41,9 +41,9 @@ import io.kotest.matchers.shouldBe
 import kotlinx.io.bytestring.encodeToByteString
 import kotlin.time.Duration.Companion.seconds
 
-private val Indicators = createPlugin<List<IndicatorContribution>>(name = "indicators") {
-    val contributed = collect(HealthIndicators)
-    start { contributed.all() }
+private val Indicators = createAddon<List<IndicatorContribution>>(id = "com.acme.indicators") {
+    val extensions = serviceExtensions()
+    start { extensions.get().healthIndicators }
 }
 
 private const val TLS_CONTEXT: String = "tlsContext"
@@ -186,17 +186,19 @@ class EtcdTest : FunSpec({
             withMemoryEtcd { etcd ->
                 val key = "/kortex/test".encodeToByteString()
                 val client = withTestService(configure = {
-                    install(Etcd) { memory(etcd) }
-                    install(Indicators)
+                    kaddon {
+                        install(Etcd) { memory(etcd) }
+                        install(Indicators)
+                    }
                 }) { tested ->
-                    val contributions = checkNotNull(tested.plugin(Indicators))
+                    val contributions = checkNotNull(tested.addon(Indicators))
                     contributions.map { contribution -> contribution.name } shouldBe listOf("etcd")
                     contributions
                         .single()
                         .indicator
                         .check()
                         .status shouldBe HealthStatus.Up
-                    val client = checkNotNull(tested.plugin(Etcd))
+                    val client = checkNotNull(tested.addon(Etcd))
                     client.kv.put(key, "value".encodeToByteString())
                     client.kv
                         .get(key)
@@ -211,8 +213,8 @@ class EtcdTest : FunSpec({
 
         test("keeps the breaker of a member open for seconds and not for the minute of kontinuity") {
             withMemoryEtcd { etcd ->
-                withTestService(configure = { install(Etcd) { memory(etcd) } }) { tested ->
-                    val client = checkNotNull(tested.plugin(Etcd))
+                withTestService(configure = { kaddon { install(Etcd) { memory(etcd) } } }) { tested ->
+                    val client = checkNotNull(tested.addon(Etcd))
                     val breaker = client.configuration.resilience.circuitBreaker
                     breaker?.waitInOpenState shouldBe fixed(5.seconds)
                 }
@@ -223,11 +225,13 @@ class EtcdTest : FunSpec({
             withMemoryEtcd { etcd ->
                 etcd.members.forEach { member -> member.down() }
                 val client = withTestService(configure = {
-                    install(Etcd) {
-                        memory(etcd)
-                        isConnectedOnStart = false
+                    kaddon {
+                        install(Etcd) {
+                            memory(etcd)
+                            isConnectedOnStart = false
+                        }
                     }
-                }) { tested -> checkNotNull(tested.plugin(Etcd)) }
+                }) { tested -> checkNotNull(tested.addon(Etcd)) }
                 client.isClosed shouldBe true
             }
         }
@@ -236,7 +240,7 @@ class EtcdTest : FunSpec({
             withMemoryEtcd { etcd ->
                 etcd.members.forEach { member -> member.down() }
                 shouldThrow<IllegalStateException> {
-                    withTestService(configure = { install(Etcd) { memory(etcd) } }) { }
+                    withTestService(configure = { kaddon { install(Etcd) { memory(etcd) } } }) { }
                 }
             }
         }
@@ -245,7 +249,7 @@ class EtcdTest : FunSpec({
             withMemoryEtcd { etcd ->
                 etcd.faults.fail(ServerError.PERMISSION_DENIED, times = 1, method = "etcdserverpb.KV/Range")
                 shouldThrow<IllegalStateException> {
-                    withTestService(configure = { install(Etcd) { memory(etcd) } }) { }
+                    withTestService(configure = { kaddon { install(Etcd) { memory(etcd) } } }) { }
                 }
             }
         }
@@ -255,10 +259,12 @@ class EtcdTest : FunSpec({
             withMemoryEtcd { etcd ->
                 shouldThrow<IllegalStateException> {
                     withTestService(configure = {
-                        install(Etcd) {
-                            tls = etcd.tls
-                            connector = etcd.connector
-                            client { insecureTransport() }
+                        kaddon {
+                            install(Etcd) {
+                                tls = etcd.tls
+                                connector = etcd.connector
+                                client { insecureTransport() }
+                            }
                         }
                     }) { }
                 }

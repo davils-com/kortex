@@ -44,8 +44,8 @@ private val BUDGET: Duration = 30.seconds
 private val SHORT: Duration = 1.seconds
 
 private suspend fun callsSent(context: CoroutineContext, limit: Duration? = null): List<Call> =
-    withTestService(configure = { install(Clients) { discovery = Discovery { emptyList() } } }) { tested ->
-        val clients = checkNotNull(tested.plugin(Clients))
+    withTestService(configure = { kaddon { install(Clients) { discovery = Discovery { emptyList() } } } }) { tested ->
+        val clients = checkNotNull(tested.addon(Clients))
         val sent = mutableListOf<Call>()
         val client = clients.api(PAYMENTS) {
             isDefaultResilience = false

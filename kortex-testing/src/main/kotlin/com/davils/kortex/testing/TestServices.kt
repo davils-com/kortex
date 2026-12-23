@@ -18,9 +18,10 @@ package com.davils.kortex.testing
 
 import com.davils.kore.core.identity.UuidV7
 import com.davils.kore.core.outcome.failureOrNull
+import com.davils.kore.core.version.SemanticVersion
 import com.davils.kortex.core.Service
 import com.davils.kortex.core.ServiceBuilder
-import com.davils.kortex.core.service
+import com.davils.kortex.core.kortex
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,7 +32,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 
 /**
- * Describes and starts a service for one test, runs [block] with it and stops it afterwards, also when [block]
+ * Describes and starts a service with [kortex] for one test, runs [block] with it and stops it afterwards, also when [block]
  * fails, in the manner of `testApplication` of Ktor.
  *
  * The service lives in a child of the calling coroutine and has the identity [name], [version] and [instance], so
@@ -42,8 +43,8 @@ import kotlinx.coroutines.withContext
  * @param version the version of the service.
  * @param instance the instance of the service.
  * @param dispatcher the dispatcher of the service; `Dispatchers.IO` by default, because IPC and TLS block threads of
- *   it, as [service] describes.
- * @param configure installs the plugins under test.
+ *   it, as [kortex] describes.
+ * @param configure describes everything but the identity, such as the addons under test in `kaddon { }`.
  * @param block the test.
  * @return what [block] returns.
  * @throws com.davils.kore.core.validation.report.ValidationException when the description is invalid.
@@ -52,7 +53,7 @@ import kotlinx.coroutines.withContext
  */
 public suspend fun <R> withTestService(
     name: String = TestServiceDefaults.NAME,
-    version: String = TestServiceDefaults.VERSION,
+    version: SemanticVersion = TestServiceDefaults.VERSION,
     instance: UuidV7 = TestServiceDefaults.INSTANCE,
     dispatcher: CoroutineDispatcher = Dispatchers.IO,
     configure: ServiceBuilder.() -> Unit,
@@ -61,7 +62,7 @@ public suspend fun <R> withTestService(
     val job = SupervisorJob(currentCoroutineContext()[Job])
     val scope = CoroutineScope(job + dispatcher)
     try {
-        val tested = service(scope = scope, dispatcher = dispatcher, instances = { instance }) {
+        val tested = kortex(scope = scope, dispatcher = dispatcher, instances = { instance }) {
             identity {
                 this.name = name
                 this.version = version
