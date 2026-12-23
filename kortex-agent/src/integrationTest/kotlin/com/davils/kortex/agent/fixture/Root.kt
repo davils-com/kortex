@@ -67,7 +67,9 @@ internal const val TRUST_DOMAIN: String = "kortex.test"
 internal const val CONTROL_PLANE: String = "control-plane"
 internal const val AUTHORITY: String = "authority"
 internal const val LOOPBACK: String = "127.0.0.1"
+internal const val OPERATOR: String = "operator"
 
+private const val OPERATOR_ID: String = "spiffe://$TRUST_DOMAIN/service/$OPERATOR"
 private const val ROOT_DAYS: Int = 30
 private const val SERVICE_SEGMENT: String = "service"
 private val protocols: List<String> = listOf("h2", "http/1.1")
@@ -237,10 +239,12 @@ internal class Root private constructor(val crypto: Crypto, val certificate: Cer
             this.validity = validity
             this.anchors = anchors
             bundleSequence = rotation?.sequence ?: 0L
+            admin(OPERATOR_ID)
             recorded.forEach { found -> record(found.certificate) }
         }
         install(ControlPlane) {
             trustDomain = TRUST_DOMAIN
+            admin(OPERATOR_ID)
             leadership = 2.seconds
         }
     }

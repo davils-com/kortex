@@ -306,6 +306,7 @@ complexity:
     allowedConstructorParameters: 10
     excludes:
       - '**/authority/AuthorityConfiguration.kt'
+      - '**/authority/AuthorityModel.kt'
       - '**/agent/AgentConfiguration.kt'
   LabeledExpression:
     active: true

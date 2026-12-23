@@ -17,6 +17,7 @@
 package com.davils.kortex.controlplane.internal.federation
 
 import com.davils.kortex.controlplane.internal.api.Parts
+import com.davils.kortex.controlplane.internal.fleet.FleetController
 import com.davils.kortex.controlplane.internal.registry.Fence
 import com.davils.kortex.controlplane.internal.rollout.RolloutJudge
 import com.davils.kortex.controlplane.internal.staged.StagedController
@@ -33,9 +34,11 @@ internal fun federationOf(parts: Parts, clients: ServiceClients?, clock: Clock):
 internal fun leaderWork(
     judge: RolloutJudge,
     staged: StagedController,
+    fleets: FleetController,
     federation: FederationController?,
 ): suspend (Fence) -> Unit = { fence ->
     judge.tick(fence)
     staged.tick(fence)
+    fleets.tick(fence)
     federation?.tick(fence)
 }

@@ -60,6 +60,13 @@ internal fun Logger.log(event: AgentEvent) {
             }
         }
 
+        is AgentEvent.DrainOrdered -> {
+            info {
+                field(name = INSTANCE, value = event.instance)
+                "The control plane ordered the instance to stop in an orderly way"
+            }
+        }
+
         is AgentEvent.CertificateExpired -> {
             error {
                 field(name = NOT_AFTER, value = event.notAfter.toString())

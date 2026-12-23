@@ -35,6 +35,7 @@ import com.davils.kortex.controlplane.internal.federation.fixture.bundleOf
 import com.davils.kortex.controlplane.internal.federation.fixture.peeringOf
 import com.davils.kortex.controlplane.internal.federation.fixture.sliceOf
 import com.davils.kortex.controlplane.internal.federation.fixture.withFederatedParts
+import com.davils.kortex.controlplane.internal.fleet.FleetController
 import com.davils.kortex.controlplane.internal.rollout.RolloutJudge
 import com.davils.kortex.controlplane.internal.staged.StagedController
 import com.davils.kortex.fixture.pki.TestFederation
@@ -262,6 +263,7 @@ class FederationControllerTest : FunSpec({
                 leaderWork(
                     judge = judge,
                     staged = StagedController(parts = parts, clock = clock),
+                    fleets = FleetController(parts = parts, clock = clock),
                     federation = null,
                 )(fenceOf(parts))
             }

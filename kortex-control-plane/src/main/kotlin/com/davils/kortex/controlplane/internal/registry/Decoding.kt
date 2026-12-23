@@ -20,6 +20,8 @@ import com.davils.kore.core.failure.isolated
 import com.davils.kvant.core.kv.KeyValue
 import com.davils.kvant.core.watch.WatchEvent
 import com.davils.kvant.core.watch.WatchEventType
+import kotlinx.io.bytestring.ByteString
+import kotlinx.io.bytestring.encodeToByteString
 import kotlinx.serialization.json.Json
 
 internal val registryJson: Json = Json { ignoreUnknownKeys = true }
@@ -40,3 +42,6 @@ internal fun <T> Kind<T>.changeOf(event: WatchEvent): Change.Mutation<T>? = when
         Change.Deleted(revision = event.kv.modRevision, name = resourceOf(event.kv.key))
     }
 }
+
+internal fun <T> Kind<T>.encoded(resource: T): ByteString =
+    registryJson.encodeToString(serializer, versioned(resource, null)).encodeToByteString()

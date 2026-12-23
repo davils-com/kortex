@@ -20,8 +20,11 @@ import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.map
 import com.davils.kortex.controlplane.internal.api.Parts
 import com.davils.kortex.controlplane.internal.controller.Leadership
+import com.davils.kortex.controlplane.internal.fleet.governed
+import com.davils.kortex.controlplane.internal.fleet.isConsistent
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneAccessPolicy
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneFleet
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstance
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneRole
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneRoleBinding
@@ -78,6 +81,29 @@ public class Registry internal constructor(
      */
     public suspend fun put(policy: ControlPlaneAccessPolicy): Outcome<ControlPlaneAccessPolicy, ControlPlaneFailure> =
         parts.accessPolicies.put(policy)
+
+    /**
+     * Writes a fleet, created without a resource version or replacing exactly the one it names. Its status stays
+     * that of the control plane, whatever [fleet] carries.
+     *
+     * @param fleet the fleet, named after its service.
+     * @return the fleet as written, or why it was refused, such as [ControlPlaneFailure.Invalid] when it needs more
+     *   ready instances than it wants.
+     * @since 1.0.0
+     */
+    public suspend fun put(fleet: ControlPlaneFleet): Outcome<ControlPlaneFleet, ControlPlaneFailure> {
+        if (!isConsistent(fleet)) return Outcome.Failure(ControlPlaneFailure.Invalid)
+        return parts.fleets.put(governed(parts, fleet))
+    }
+
+    /**
+     * Returns every fleet with what the control plane sees of it.
+     *
+     * @return the fleets, or why they could not be read.
+     * @since 1.0.0
+     */
+    public suspend fun fleets(): Outcome<List<ControlPlaneFleet>, ControlPlaneFailure> =
+        parts.fleets.list().map { listed -> listed.items }
 
     /**
      * Returns the endpoint slices of [service], of this cell and of the cells it imports from, in the order of their

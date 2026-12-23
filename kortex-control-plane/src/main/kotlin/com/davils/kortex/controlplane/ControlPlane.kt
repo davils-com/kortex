@@ -34,6 +34,7 @@ import com.davils.kortex.controlplane.internal.api.CoordinationApi
 import com.davils.kortex.controlplane.internal.api.EndpointsApi
 import com.davils.kortex.controlplane.internal.api.FederationApi
 import com.davils.kortex.controlplane.internal.api.FlagsApi
+import com.davils.kortex.controlplane.internal.api.FleetsApi
 import com.davils.kortex.controlplane.internal.api.InstancesApi
 import com.davils.kortex.controlplane.internal.api.Parts
 import com.davils.kortex.controlplane.internal.api.Placing
@@ -49,6 +50,8 @@ import com.davils.kortex.controlplane.internal.federation.BundleCheck
 import com.davils.kortex.controlplane.internal.federation.FederationController
 import com.davils.kortex.controlplane.internal.federation.federationOf
 import com.davils.kortex.controlplane.internal.federation.leaderWork
+import com.davils.kortex.controlplane.internal.fleet.FleetController
+import com.davils.kortex.controlplane.internal.fleet.observeFleets
 import com.davils.kortex.controlplane.internal.log
 import com.davils.kortex.controlplane.internal.rollout.RolloutJudge
 import com.davils.kortex.controlplane.internal.rollout.observeRollouts
@@ -67,6 +70,7 @@ import com.davils.kortex.network.api.controlplane.server.ControlPlaneCoordinatio
 import com.davils.kortex.network.api.controlplane.server.ControlPlaneEndpointsRoutes
 import com.davils.kortex.network.api.controlplane.server.ControlPlaneFederationRoutes
 import com.davils.kortex.network.api.controlplane.server.ControlPlaneFlagsRoutes
+import com.davils.kortex.network.api.controlplane.server.ControlPlaneFleetsRoutes
 import com.davils.kortex.network.api.controlplane.server.ControlPlaneInstancesRoutes
 import com.davils.kortex.network.api.controlplane.server.ControlPlaneRolloutsRoutes
 import com.davils.kortex.network.client.Clients
@@ -92,6 +96,13 @@ private const val FEDERATION_INDICATOR: String = "federation"
  * as it sends heartbeats. One instance of the control plane holds a mutex of etcd under the lease of its session to
  * run the endpoint controller, which keeps one endpoint slice of the ready instances per service, fences every write
  * by the revision of that mutex, acts on every change of the instances and stops the moment its session ends.
+ *
+ * The control plane watches over the instances and starts none: a fleet says how many instances of a service are
+ * wanted and how many it needs at least, and the leading instance writes what it sees and the condition that follows
+ * into its status, publishes [ControlPlaneEvent.FleetTransitioned] and shows it in the meters
+ * `kortex.controlplane.fleet.instances` and `kortex.controlplane.fleet.condition`, for the platform to act on. An
+ * instance ordered to drain learns of it with its next heartbeat and stops in an orderly way; an order that would
+ * leave fewer ready instances than the fleet needs is refused, also when two are given at once.
  *
  * @since 1.0.0
  */
@@ -122,6 +133,7 @@ public val ControlPlane: Addon<ControlPlaneBuilder, ControlPlaneConfiguration, R
                 mount(ControlPlaneEndpointsRoutes(EndpointsApi(parts)))
                 mount(ControlPlaneAccessRoutes(AccessApi(parts)))
                 mount(ControlPlaneCoordinationRoutes(CoordinationApi(parts)))
+                mount(ControlPlaneFleetsRoutes(FleetsApi(parts)))
                 mount(ControlPlaneRolloutsRoutes(RolloutsApi(parts)))
                 mount(ControlPlaneConfigsRoutes(ConfigsApi(parts)))
                 mount(ControlPlaneFlagsRoutes(FlagsApi(parts)))
@@ -143,6 +155,7 @@ public val ControlPlane: Addon<ControlPlaneBuilder, ControlPlaneConfiguration, R
             )
             built.caches.forEach { cache -> scope.launch(dispatcher) { cache.run() } }
             meters.observe(built.caches)
+            meters.observeFleets(built.fleetCache)
             meters.observeRollouts(built.rolloutCache)
             started.complete(built)
             val service = host.name
@@ -178,6 +191,7 @@ public val ControlPlane: Addon<ControlPlaneBuilder, ControlPlaneConfiguration, R
                             report = report,
                         ),
                         staged = StagedController(parts = built, clock = clock),
+                        fleets = FleetController(parts = built, clock = clock),
                         federation = federation,
                     ),
                     report = report,

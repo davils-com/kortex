@@ -90,6 +90,11 @@ public final class com/davils/kortex/agent/AgentEvent$Companion {
 	public final fun getTOPIC ()Lcom/davils/konfetti/core/TopicKey;
 }
 
+public final class com/davils/kortex/agent/AgentEvent$DrainOrdered : com/davils/kortex/agent/AgentEvent {
+	public final fun getInstance ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/davils/kortex/agent/AgentEvent$RegistrationLost : com/davils/kortex/agent/AgentEvent {
 	public final fun getInstance ()Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;

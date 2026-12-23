@@ -17,6 +17,7 @@
 package com.davils.kortex.agent.internal
 
 import com.davils.kaddon.core.addon.AddonContext
+import com.davils.knot.shutdown.ShutdownReason
 import com.davils.kollect.core.health.HealthStatus
 import com.davils.konfetti.core.publish.Emitter
 import com.davils.kortex.agent.AgentConfiguration
@@ -42,6 +43,9 @@ import com.davils.kortex.network.enrollment.renew
 import com.davils.kortex.network.enrollment.trustBundle
 import com.davils.kortex.network.server.Listeners
 import com.davils.kortex.network.server.standard.HealthReports
+import kotlinx.coroutines.launch
+
+private const val DRAIN: String = "control-plane.drain"
 
 internal class Assembly(
     val settings: AgentConfiguration,
@@ -198,6 +202,9 @@ private fun AddonContext.registrationOf(
         timeSource = timeSource,
         report = { event -> registrationEvents.emit { event } },
         signals = { signalsOf(meters).copy(applied = tuning.acknowledgements()) },
-        placed = placed,
+        orders = Orders(
+            placed = placed,
+            drained = { val _ = scope.launch(dispatcher) { shutdown.initiate(ShutdownReason.Requested(DRAIN)) } },
+        ),
     )
 }

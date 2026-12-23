@@ -31,6 +31,7 @@ kreate {
                 excludes {
                     annotatedBy.add("$annotationPackage.DavilsPlatformBinding")
                     annotatedBy.add("$annotationPackage.DavilsGenerated")
+                    packages.add("com.davils.kortex.network.api")
                 }
             }
 

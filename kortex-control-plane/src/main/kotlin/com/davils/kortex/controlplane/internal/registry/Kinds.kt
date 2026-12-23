@@ -20,6 +20,7 @@ import com.davils.kortex.network.api.controlplane.model.ControlPlaneAccessPolicy
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneConfig
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneFlag
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneFleet
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstance
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneKind
 import com.davils.kortex.network.api.controlplane.model.ControlPlanePeering
@@ -80,6 +81,18 @@ internal object Kinds {
     val accessPolicies: Kind<ControlPlaneAccessPolicy> = Kind(
         name = ControlPlaneKind.ACCESSPOLICIES,
         serializer = ControlPlaneAccessPolicy.serializer(),
+        nameOf = { resource -> resource.metadata.name },
+        versionOf = { resource -> resource.metadata.resourceVersion },
+        versioned = { resource, version ->
+            resource.copy(
+                metadata = resource.metadata.copy(resourceVersion = version),
+            )
+        },
+    )
+
+    val fleets: Kind<ControlPlaneFleet> = Kind(
+        name = ControlPlaneKind.FLEETS,
+        serializer = ControlPlaneFleet.serializer(),
         nameOf = { resource -> resource.metadata.name },
         versionOf = { resource -> resource.metadata.resourceVersion },
         versioned = { resource, version ->

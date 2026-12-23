@@ -142,7 +142,7 @@ class ControlPlaneIntegrationTest : FunSpec({
                         .heartbeatInstance(
                             FIRST,
                         )
-                    checked3.shouldBeInstanceOf<ControlPlaneHeartbeatInstanceResult.NoContent>()
+                    checked3.shouldBeInstanceOf<ControlPlaneHeartbeatInstanceResult.Ok>()
                     val checked2 = instances
                         .putInstance(
                             PAYMENTS,

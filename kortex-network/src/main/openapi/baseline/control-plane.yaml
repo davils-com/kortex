@@ -39,6 +39,11 @@ tags:
   - name: access
     summary: Access
     description: Who may do what in the control plane and on the mesh.
+  - name: fleets
+    summary: Fleets
+    description: >-
+      How many instances of a service are wanted and how many it needs at least, against how many the control plane
+      sees. The control plane reports the difference and starts nothing itself; the platform does.
   - name: rollouts
     summary: Rollouts
     description: >-
@@ -205,12 +210,40 @@ paths:
             schema:
               $ref: '#/components/schemas/Signals'
       responses:
-        '204':
-          description: The instance is kept.
+        '200':
+          description: The instance is kept; the answer says what the control plane asks of it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Heartbeat'
         '403':
           $ref: '#/components/responses/Denied'
         '404':
           $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /control-plane/instances/{name}/drain:
+    parameters:
+      - $ref: '#/components/parameters/Name'
+    post:
+      operationId: drainInstance
+      x-kapi-criticality: critical
+      tags: [instances]
+      summary: Orders the instance to stop in an orderly way.
+      description: >-
+        Needs the verb drain on instances; the service of the instance may not order it. The instance learns of the
+        order with the answer to its next heartbeat, leaves the endpoints, ends the calls it serves and stops. Answers
+        with a conflict when fewer instances than the fleet of its service needs would stay ready; an instance that is
+        drained already answers as the first time.
+      responses:
+        '204':
+          description: The order stands.
+        '403':
+          $ref: '#/components/responses/Denied'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '503':
           $ref: '#/components/responses/Unavailable'
   /control-plane/endpointslices:
@@ -791,6 +824,128 @@ paths:
           $ref: '#/components/responses/Denied'
         '412':
           $ref: '#/components/responses/Fenced'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /control-plane/fleets:
+    get:
+      operationId: listFleets
+      x-kapi-criticality: critical
+      tags: [fleets]
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Continue'
+        - $ref: '#/components/parameters/MinResourceVersion'
+      summary: Lists every Fleet with the revision it was read at.
+      responses:
+        '200':
+          description: The Fleets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FleetList'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '410':
+          $ref: '#/components/responses/Expired'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /control-plane/fleets/watch:
+    get:
+      operationId: watchFleets
+      x-kapi-criticality: critical
+      tags: [fleets]
+      summary: Sends every change of the Fleets after a revision.
+      description: >-
+        Sends every change after the revision as server-sent events, from the next change without one. A list followed
+        by a watch from its revision sees every change. The stream ends with an event of the type cancelled when the
+        control plane refuses or ends the watch, such as for a compacted revision; the caller lists again then.
+      parameters:
+        - name: resourceVersion
+          in: query
+          schema:
+            $ref: '#/components/schemas/ResourceVersion'
+      responses:
+        '200':
+          description: The changes.
+          content:
+            text/event-stream:
+              itemSchema:
+                $ref: '#/components/schemas/FleetEvent'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '429':
+          $ref: '#/components/responses/TooMany'
+  /control-plane/fleets/{name}:
+    parameters:
+      - $ref: '#/components/parameters/Name'
+    get:
+      operationId: getFleet
+      x-kapi-criticality: critical
+      tags: [fleets]
+      parameters:
+        - $ref: '#/components/parameters/MinResourceVersion'
+      summary: Returns one Fleet.
+      responses:
+        '200':
+          description: The Fleet.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Fleet'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    put:
+      operationId: putFleet
+      x-kapi-criticality: critical
+      tags: [fleets]
+      summary: Creates the Fleet, or replaces it when its resource version is the current one.
+      description: >-
+        Without a resource version the Fleet is created and the call fails with a conflict when it exists; with one it
+        replaces the Fleet of exactly that version.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Fleet'
+      responses:
+        '200':
+          description: The Fleet as it was written, with its new resource version.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Fleet'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '403':
+          $ref: '#/components/responses/Denied'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    delete:
+      operationId: deleteFleet
+      x-kapi-criticality: critical
+      tags: [fleets]
+      summary: Deletes the Fleet, only of the given resource version when one is named.
+      parameters:
+        - name: resourceVersion
+          in: query
+          schema:
+            $ref: '#/components/schemas/ResourceVersion'
+      responses:
+        '204':
+          description: The Fleet was deleted.
+        '403':
+          $ref: '#/components/responses/Denied'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '503':
           $ref: '#/components/responses/Unavailable'
   /control-plane/rollouts:
@@ -1813,6 +1968,9 @@ components:
         terminating:
           type: boolean
           description: The instance stops; it is removed from the endpoint slices at once.
+        draining:
+          type: boolean
+          description: The instance was ordered to stop; set by the control plane only, whatever the instance sends.
         locality:
           $ref: '#/components/schemas/Locality'
     Instance:
@@ -1834,6 +1992,15 @@ components:
           format: int32
           minimum: 2
           maximum: 300
+    Heartbeat:
+      type: object
+      required: [draining]
+      additionalProperties: false
+      description: The answer to a heartbeat.
+      properties:
+        draining:
+          type: boolean
+          description: The instance was ordered to stop in an orderly way.
     Conditions:
       type: object
       required: [serving, stale]
@@ -1988,6 +2155,69 @@ components:
         applied:
           type: boolean
           description: True when the instance applied the patch, false when its section refused it.
+    Fleet:
+      type: object
+      required: [metadata, replicas, minReady]
+      additionalProperties: false
+      description: >-
+        How many instances of the service it is named after are wanted. A service has at most one fleet.
+      properties:
+        metadata:
+          $ref: '#/components/schemas/Metadata'
+        replicas:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 10000
+          description: How many instances are wanted.
+        minReady:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 10000
+          description: >-
+            How many ready instances the service needs at least, no more than are wanted. No drain brings it below.
+        status:
+          $ref: '#/components/schemas/FleetStatus'
+    FleetStatus:
+      type: object
+      required: [condition, registered, ready, draining, stale, since]
+      additionalProperties: false
+      description: What the control plane sees; written by the control plane only.
+      properties:
+        condition:
+          $ref: '#/components/schemas/FleetCondition'
+        registered:
+          type: integer
+          format: int32
+          minimum: 0
+          description: The instances that are registered and stay.
+        ready:
+          type: integer
+          format: int32
+          minimum: 0
+          description: The instances that are registered, stay and take calls.
+        draining:
+          type: integer
+          format: int32
+          minimum: 0
+          description: The instances that stop or were ordered to.
+        stale:
+          type: integer
+          format: int32
+          minimum: 0
+          description: The instances the control plane lost and keeps in the endpoints for a while.
+        since:
+          type: integer
+          format: int64
+          minimum: 0
+          description: When the fleet entered its condition, in milliseconds since the epoch.
+    FleetCondition:
+      type: string
+      description: >-
+        Whether the fleet is as wanted: unavailable with fewer ready instances than it needs, degraded with fewer than
+        are wanted, surplus with more registered than are wanted, met otherwise.
+      enum: [met, degraded, unavailable, surplus]
     Rollout:
       type: object
       required: [metadata, service, canary, steps]
@@ -2169,10 +2399,10 @@ components:
       enum: [progressing, paused, promoted, rolledback]
     Kind:
       type: string
-      enum: [instances, endpointslices, roles, rolebindings, accesspolicies, rollouts, configs, flags, trustbundles, peerings]
+      enum: [instances, endpointslices, roles, rolebindings, accesspolicies, fleets, rollouts, configs, flags, trustbundles, peerings]
     Verb:
       type: string
-      enum: [get, list, watch, put, delete, pause, resume, abort, promote]
+      enum: [get, list, watch, put, delete, drain, pause, resume, abort, promote]
     Rule:
       type: object
       required: [kinds, verbs]
@@ -2446,6 +2676,40 @@ components:
       properties:
         code:
           $ref: '#/components/schemas/ErrorCode'
+    FleetList:
+      type: object
+      required: [items, resourceVersion]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          maxItems: 10000
+          items:
+            $ref: '#/components/schemas/Fleet'
+        continue:
+          type: string
+          maxLength: 512
+          description: The token of the next page, absent on the last page.
+        resourceVersion:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The revision of etcd the list was read at; a watch from it sees every later change.
+    FleetEvent:
+      type: object
+      required: [type, resourceVersion]
+      additionalProperties: false
+      properties:
+        type:
+          $ref: '#/components/schemas/EventType'
+        resourceVersion:
+          type: integer
+          format: int64
+          minimum: 0
+        name:
+          $ref: '#/components/schemas/Name'
+        resource:
+          $ref: '#/components/schemas/Fleet'
     RolloutList:
       type: object
       required: [items, resourceVersion]

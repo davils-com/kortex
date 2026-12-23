@@ -23,8 +23,8 @@ import kotlin.time.Duration
 import kotlin.time.Instant
 
 /**
- * What happens to the certificate of a service on the mesh, published by the [Agent] on [TOPIC] of the event bus of
- * the service. An event names times and failures only, never a key or a certificate.
+ * What happens to the certificate and the registration of a service on the mesh, published by the [Agent] on [TOPIC]
+ * of the event bus of the service. An event names times and failures only, never a key or a certificate.
  *
  * @since 1.0.0
  */
@@ -85,6 +85,17 @@ public sealed interface AgentEvent : Event {
      */
     public class RegistrationRestored internal constructor(public val instance: String) : AgentEvent {
         override fun toString(): String = "RegistrationRestored($instance)"
+    }
+
+    /**
+     * The control plane ordered the instance of this service to stop in an orderly way; the agent starts the shutdown
+     * of the service, which takes the instance off the mesh first and then ends the calls it serves.
+     *
+     * @property instance the name of the instance.
+     * @since 1.0.0
+     */
+    public class DrainOrdered internal constructor(public val instance: String) : AgentEvent {
+        override fun toString(): String = "DrainOrdered($instance)"
     }
 
     /**

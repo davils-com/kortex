@@ -72,7 +72,7 @@ class RegistrationTest : FunSpec({
                         readiness.value
                     },
                     interval = 50.milliseconds,
-                    placed = { locality -> placings += locality },
+                    orders = Orders(placed = { locality -> placings += locality }),
                 )
                 registration.isRegistered shouldBe false
                 registration.step()
@@ -117,6 +117,32 @@ class RegistrationTest : FunSpec({
                     while (!registration.isRegistered) delay(20.milliseconds)
                 }
                 running.cancel()
+            }
+        }
+
+        test("follows an order to drain exactly once, whether a heartbeat or a write answers with it") {
+            listOf(true, false).forEach { isReady ->
+                val fake = FakeInstances()
+                withFakes(instances = fake) { api ->
+                    val seen = mutableListOf<String>()
+                    val readiness = MutableStateFlow(true)
+                    val registration = Registration(
+                        client = ControlPlaneInstancesClient(api),
+                        name = NAME,
+                        describe = ::describedAs,
+                        readiness = { readiness.value },
+                        interval = INTERVAL,
+                        report = { event -> seen += event.toString() },
+                        orders = Orders(drained = { seen += "drained" }),
+                    )
+                    registration.step()
+                    registration.step()
+                    seen shouldBe emptyList()
+                    fake.isDraining = true
+                    readiness.value = isReady
+                    repeat(2) { registration.step() }
+                    seen shouldBe listOf("DrainOrdered($NAME)", "drained")
+                }
             }
         }
 

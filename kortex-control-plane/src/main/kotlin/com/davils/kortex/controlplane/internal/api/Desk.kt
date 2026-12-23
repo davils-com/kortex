@@ -99,9 +99,13 @@ internal class Desk<T>(
         return found?.let { resource -> Outcome.Success(resource) } ?: Outcome.Failure(ControlPlaneFailure.Missing)
     }
 
-    suspend fun put(name: String, resource: T): Outcome<T, ControlPlaneFailure> = guarded(ControlPlaneVerb.PUT) {
-        val isNamed = kind.nameOf(resource) == name
-        Outcome.Failure(ControlPlaneFailure.Invalid).takeUnless { isNamed } ?: resources.put(resource)
+    suspend fun put(
+        name: String,
+        resource: T,
+        isConsistent: (T) -> Boolean = { _ -> true },
+    ): Outcome<T, ControlPlaneFailure> = guarded(ControlPlaneVerb.PUT) {
+        val isValid = kind.nameOf(resource) == name && isConsistent(resource)
+        Outcome.Failure(ControlPlaneFailure.Invalid).takeUnless { isValid } ?: resources.put(resource)
     }
 
     suspend fun changed(name: String, verb: ControlPlaneVerb, change: (T) -> T?): Outcome<T, ControlPlaneFailure> =

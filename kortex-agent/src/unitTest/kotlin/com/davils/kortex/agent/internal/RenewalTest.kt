@@ -38,6 +38,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
+private const val INSTANCE: String = "instance"
 private const val RENEWED: String = "renewed"
 private const val RECOVERED: String = "recovered"
 private const val ATTEMPTS: Int = 3
@@ -191,10 +192,16 @@ class RenewalTest : FunSpec({
             logs.entries.map { entry -> entry.first } shouldBe listOf(LogLevel.Info, LogLevel.Warn, LogLevel.Error)
         }
 
+        test("writes an order to drain as information that names the instance alone") {
+            val logs = Logs()
+            logs.log(AgentEvent.DrainOrdered(INSTANCE))
+            logs.entries.map { entry -> entry.first } shouldBe listOf(LogLevel.Info)
+        }
+
         test("writes a lost registration as a warning and its return as information") {
             val logs = Logs()
-            logs.log(AgentEvent.RegistrationLost("instance"))
-            logs.log(AgentEvent.RegistrationRestored("instance"))
+            logs.log(AgentEvent.RegistrationLost(INSTANCE))
+            logs.log(AgentEvent.RegistrationRestored(INSTANCE))
             logs.entries.map { entry -> entry.first } shouldBe listOf(LogLevel.Warn, LogLevel.Info)
         }
     }

@@ -22,6 +22,7 @@ import com.davils.kortex.controlplane.internal.cache.Cache
 import com.davils.kortex.controlplane.internal.coordination.Coordinator
 import com.davils.kortex.controlplane.internal.federation.BundleCheck
 import com.davils.kortex.controlplane.internal.federation.Exports
+import com.davils.kortex.controlplane.internal.fleet.Drains
 import com.davils.kortex.controlplane.internal.registry.Kinds
 import com.davils.kortex.controlplane.internal.registry.Resources
 import com.davils.kortex.controlplane.internal.rollout.Sampling
@@ -30,6 +31,7 @@ import com.davils.kortex.network.api.controlplane.model.ControlPlaneAccessPolicy
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneConfig
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneFlag
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneFleet
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstance
 import com.davils.kortex.network.api.controlplane.model.ControlPlanePeering
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneRole
@@ -60,12 +62,14 @@ internal class Parts(
     val roles: Resources<ControlPlaneRole> = Resources(client, Kinds.roles)
     val roleBindings: Resources<ControlPlaneRoleBinding> = Resources(client, Kinds.roleBindings)
     val accessPolicies: Resources<ControlPlaneAccessPolicy> = Resources(client, Kinds.accessPolicies)
+    val fleets: Resources<ControlPlaneFleet> = Resources(client, Kinds.fleets)
     val rollouts: Resources<ControlPlaneRollout> = Resources(client, Kinds.rollouts)
     val configs: Resources<ControlPlaneConfig> = Resources(client, Kinds.configs)
     val flags: Resources<ControlPlaneFlag> = Resources(client, Kinds.flags)
     val trustBundles: Resources<ControlPlaneTrustBundle> = Resources(client, Kinds.trustBundles)
     val peerings: Resources<ControlPlanePeering> = Resources(client, Kinds.peerings)
     val signals: SignalStore = SignalStore(client)
+    val drains: Drains = Drains(client = client, instances = instances, fleets = fleets, report = report)
     val coordinator: Coordinator = Coordinator(client)
     val instanceCache: Cache<ControlPlaneInstance> = Cache(client, Kinds.instances, report = report)
     val sampling: Sampling = Sampling(instanceCache)
@@ -73,6 +77,7 @@ internal class Parts(
     val roleCache: Cache<ControlPlaneRole> = Cache(client, Kinds.roles, report = report)
     val bindingCache: Cache<ControlPlaneRoleBinding> = Cache(client, Kinds.roleBindings, report = report)
     val policyCache: Cache<ControlPlaneAccessPolicy> = Cache(client, Kinds.accessPolicies, report = report)
+    val fleetCache: Cache<ControlPlaneFleet> = Cache(client, Kinds.fleets, report = report)
     val rolloutCache: Cache<ControlPlaneRollout> = Cache(client, Kinds.rollouts, report = report)
     val configCache: Cache<ControlPlaneConfig> = Cache(client, Kinds.configs, report = report)
     val flagCache: Cache<ControlPlaneFlag> = Cache(client, Kinds.flags, report = report)
@@ -84,6 +89,7 @@ internal class Parts(
         roleCache,
         bindingCache,
         policyCache,
+        fleetCache,
         rolloutCache,
         configCache,
         flagCache,
@@ -145,6 +151,15 @@ internal class Parts(
         kind = Kinds.accessPolicies,
         authorizer = authorizer,
         cache = policyCache,
+        watchers = watchers,
+        timeSource = timeSource,
+        fallbacks = fallbacks,
+    )
+    val fleetDesk: Desk<ControlPlaneFleet> = Desk(
+        resources = fleets,
+        kind = Kinds.fleets,
+        authorizer = authorizer,
+        cache = fleetCache,
         watchers = watchers,
         timeSource = timeSource,
         fallbacks = fallbacks,

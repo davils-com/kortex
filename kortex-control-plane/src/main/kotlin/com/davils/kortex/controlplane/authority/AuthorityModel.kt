@@ -20,11 +20,13 @@ package com.davils.kortex.controlplane.authority
 
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.collection.immutableList
+import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.text.SafeText
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
 import com.davils.kortex.core.configuration.DurationText
 import com.davils.kortex.core.configuration.isTrustDomain
+import com.davils.krypt.spiffe.SpiffeId
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -43,6 +45,7 @@ private const val RANGE: String = "must lie within the range of the authority"
  *   certificate: authority/ca.pem
  *   anchors: [authority/root.pem]
  *   validity: 12h
+ *   admins: [spiffe://prod.example/service/operator]
  * ```
  *
  * Immutable and thread-safe.
@@ -57,6 +60,7 @@ private const val RANGE: String = "must lie within the range of the authority"
  * @property crlValidity how long a revocation list is valid.
  * @property leadership the term of the lead that publishes revocation lists.
  * @property bundleSequence the version of the anchors, raised with every change of them.
+ * @param adminIds the SPIFFE ids that may ask for join tokens over the mesh, written as `admins`; none by default.
  * @since 1.0.0
  */
 @Serializable
@@ -78,7 +82,17 @@ public class AuthorityModel(
     @Serializable(with = DurationText::class)
     public val leadership: Duration = AuthorityBuilder.DEFAULT_LEADERSHIP,
     public val bundleSequence: Long = 0L,
+    @SerialName("admins")
+    private val adminIds: List<String> = emptyList(),
 ) : Validatable {
+    /**
+     * The SPIFFE ids that may ask for join tokens over the mesh.
+     *
+     * @since 1.0.0
+     */
+    @Transient
+    public val admins: List<String> = adminIds.immutableList()
+
     /**
      * The names of the certificates of the anchors of the mesh.
      *
@@ -107,6 +121,7 @@ public class AuthorityModel(
             crlValidity,
             leadership,
             bundleSequence,
+            adminIds,
         )
 
     /**
@@ -125,6 +140,8 @@ public class AuthorityModel(
         if (!isPublished) fail(::crlInterval, RANGE, ViolationCodes.OUT_OF_RANGE)
         val isLeading = leadership in AuthorityBuilder.MIN_LEADERSHIP..AuthorityBuilder.MAX_LEADERSHIP
         if (!isLeading) fail(::leadership, RANGE, ViolationCodes.OUT_OF_RANGE)
+        val isIdentified = admins.all { id -> SpiffeId.parse(id) is Outcome.Success }
+        if (!isIdentified) fail(::admins, "must be SPIFFE ids", ViolationCodes.MISMATCH)
         if (bundleSequence < 0L) fail(::bundleSequence, "must not be negative", ViolationCodes.OUT_OF_RANGE)
     }
 

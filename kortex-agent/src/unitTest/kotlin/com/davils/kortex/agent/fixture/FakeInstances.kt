@@ -18,9 +18,11 @@ package com.davils.kortex.agent.fixture
 
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneError
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneErrorCode
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneHeartbeat
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstance
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneSignals
 import com.davils.kortex.network.api.controlplane.operation.ControlPlaneDeleteInstanceResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneDrainInstanceResponse
 import com.davils.kortex.network.api.controlplane.operation.ControlPlaneGetInstanceResponse
 import com.davils.kortex.network.api.controlplane.operation.ControlPlaneHeartbeatInstanceResponse
 import com.davils.kortex.network.api.controlplane.operation.ControlPlaneListInstancesResponse
@@ -45,6 +47,9 @@ internal class FakeInstances : ControlPlaneInstancesService {
     var signals: ControlPlaneSignals? = null
 
     @Volatile
+    var isDraining: Boolean = false
+
+    @Volatile
     var deletes: Int = 0
 
     private var next: Long = 0L
@@ -61,7 +66,8 @@ internal class FakeInstances : ControlPlaneInstancesService {
         val isFitting = known?.resourceVersion == body.metadata.resourceVersion
         if (!isFitting) return ControlPlanePutInstanceResponse.Conflict(conflict)
         next += 1
-        val written = body.copy(metadata = body.metadata.copy(resourceVersion = next))
+        val ordered = body.status.copy(draining = isDraining)
+        val written = body.copy(metadata = body.metadata.copy(resourceVersion = next), status = ordered)
         stored = written
         return ControlPlanePutInstanceResponse.Ok(written)
     }
@@ -73,8 +79,11 @@ internal class FakeInstances : ControlPlaneInstancesService {
         heartbeats += 1
         signals = body
         if (stored == null) return ControlPlaneHeartbeatInstanceResponse.NotFound(missing)
-        return ControlPlaneHeartbeatInstanceResponse.NoContent
+        return ControlPlaneHeartbeatInstanceResponse.Ok(ControlPlaneHeartbeat(draining = isDraining))
     }
+
+    override suspend fun drainInstance(name: String): ControlPlaneDrainInstanceResponse =
+        ControlPlaneDrainInstanceResponse.Forbidden(denied)
 
     override suspend fun getInstance(name: String, minResourceVersion: Long?): ControlPlaneGetInstanceResponse {
         val found = stored ?: return ControlPlaneGetInstanceResponse.NotFound(missing)

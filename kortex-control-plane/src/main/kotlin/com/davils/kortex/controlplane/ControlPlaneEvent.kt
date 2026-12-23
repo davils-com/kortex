@@ -17,6 +17,7 @@ package com.davils.kortex.controlplane
 
 import com.davils.konfetti.core.Event
 import com.davils.konfetti.core.TopicKey
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneFleetCondition
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutPhase
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneStagingStatusPhase
 
@@ -84,6 +85,36 @@ public sealed interface ControlPlaneEvent : Event {
      */
     public object PanicExited : ControlPlaneEvent {
         override fun toString(): String = "PanicExited"
+    }
+
+    /**
+     * A fleet entered another condition, such as degraded once an instance was lost.
+     *
+     * @property fleet the name of the fleet, which is that of its service.
+     * @property condition the condition it entered.
+     * @since 1.0.0
+     */
+    public class FleetTransitioned internal constructor(
+        public val fleet: String,
+        public val condition: ControlPlaneFleetCondition,
+    ) : ControlPlaneEvent {
+        override fun toString(): String = "FleetTransitioned($fleet, $condition)"
+    }
+
+    /**
+     * An instance was ordered to stop in an orderly way; it learns of it with its next heartbeat.
+     *
+     * @property instance the name of the instance.
+     * @property service the name of its service.
+     * @property by the SPIFFE id that gave the order.
+     * @since 1.0.0
+     */
+    public class DrainOrdered internal constructor(
+        public val instance: String,
+        public val service: String,
+        public val by: String,
+    ) : ControlPlaneEvent {
+        override fun toString(): String = "DrainOrdered($instance, $service, by=$by)"
     }
 
     /**

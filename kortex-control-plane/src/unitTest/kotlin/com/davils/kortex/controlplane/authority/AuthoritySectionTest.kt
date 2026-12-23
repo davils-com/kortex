@@ -20,6 +20,7 @@ import com.davils.konfig.core.resolve.Resolution
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kortex.controlplane.authority.fixture.TRUST_DOMAIN
 import com.davils.kortex.controlplane.authority.fixture.rootOf
+import com.davils.kortex.controlplane.fixture.OPERATOR
 import com.davils.kortex.core.configuration.Configured
 import com.davils.kortex.core.configuration.SectionFailure
 import com.davils.kortex.core.configuration.SectionProblem
@@ -60,6 +61,7 @@ class AuthoritySectionTest : FunSpec({
                 "crlInterval: 15m",
                 "crlValidity: 2h",
                 "leadership: 5s",
+                "admins: [$OPERATOR]",
             )
             val model = AuthoritySection.definition.valueOf(text)
             val prepared = AuthoritySection.prepare(model, source.materials())
@@ -76,6 +78,7 @@ class AuthoritySectionTest : FunSpec({
             configuration.crlInterval shouldBe 15.minutes
             configuration.crlValidity shouldBe 2.hours
             configuration.leadership shouldBe 5.seconds
+            configuration.admins shouldBe setOf(OPERATOR)
         }
 
         test("reports every certificate it cannot load at its place") {
@@ -94,10 +97,12 @@ class AuthoritySectionTest : FunSpec({
                 "crlInterval: 2d",
                 "leadership: 2m",
                 "bundleSequence: -1",
+                "admins: [operator]",
             )
             val rejected = AuthoritySection.definition.resolutionOf(text).shouldBeInstanceOf<Resolution.Rejected>()
             val errors = rejected.diagnostics.filter { diagnostic -> diagnostic.isError }
             errors.map { diagnostic -> diagnostic.code } shouldContainExactlyInAnyOrder listOf(
+                ViolationCodes.MISMATCH,
                 ViolationCodes.MISMATCH,
                 ViolationCodes.MISSING,
                 ViolationCodes.OUT_OF_RANGE,
@@ -131,6 +136,7 @@ class AuthoritySectionTest : FunSpec({
                 crlInterval = 15.minutes,
                 crlValidity = 2.hours,
                 leadership = 5.seconds,
+                adminIds = listOf(OPERATOR),
             )
             checkRoundTrips(AuthorityModel.serializer(), empty = AuthorityModel(), full = model)
             model.anchors shouldBe listOf(ANCHOR)

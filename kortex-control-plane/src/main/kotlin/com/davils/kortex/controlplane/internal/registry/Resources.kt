@@ -27,7 +27,6 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.flow.transform
-import kotlinx.io.bytestring.encodeToByteString
 
 internal class Resources<T>(
     private val client: EtcdClient,
@@ -58,7 +57,7 @@ internal class Resources<T>(
 
     suspend fun put(resource: T, lease: Long = NO_LEASE, fence: Fence? = null): Outcome<T, ControlPlaneFailure> {
         val key = kind.keyOf(kind.nameOf(resource))
-        val encoded = registryJson.encodeToString(kind.serializer, kind.versioned(resource, null)).encodeToByteString()
+        val encoded = kind.encoded(resource)
         if (encoded.size > RegistryLimits.MAX_VALUE_BYTES) return Outcome.Failure(ControlPlaneFailure.Invalid)
         val version = kind.versionOf(resource)
         val written = attempt {

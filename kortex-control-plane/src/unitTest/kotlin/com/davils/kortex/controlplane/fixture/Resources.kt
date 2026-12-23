@@ -18,6 +18,7 @@ package com.davils.kortex.controlplane.fixture
 
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneAccessPolicy
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpoint
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneFleet
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstance
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstanceSpec
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstanceStatus
@@ -64,3 +65,6 @@ internal fun bindingOf(name: String, role: String, subject: String): ControlPlan
 
 internal fun policyOf(name: String): ControlPlaneAccessPolicy =
     ControlPlaneAccessPolicy(metadata = ControlPlaneMetadata(name = name), target = PAYMENTS, sources = listOf(ORDERS))
+
+internal fun fleetOf(replicas: Int, minReady: Int, service: String = ORDERS): ControlPlaneFleet =
+    ControlPlaneFleet(metadata = ControlPlaneMetadata(name = service), replicas = replicas, minReady = minReady)

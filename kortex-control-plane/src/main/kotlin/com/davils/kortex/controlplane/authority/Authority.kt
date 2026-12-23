@@ -19,19 +19,25 @@ package com.davils.kortex.controlplane.authority
 import com.davils.kaddon.core.addon.Addon
 import com.davils.kaddon.core.addon.createAddon
 import com.davils.kapi.runtime.server.mount
+import com.davils.konfetti.core.publish.Emitter
 import com.davils.kortex.controlplane.authority.internal.api.CertificatesApi
 import com.davils.kortex.controlplane.authority.internal.api.EnrollmentApi
+import com.davils.kortex.controlplane.authority.internal.api.TokensApi
 import com.davils.kortex.controlplane.authority.internal.api.TrustApi
 import com.davils.kortex.controlplane.authority.internal.isRootedIn
 import com.davils.kortex.controlplane.authority.internal.issuance.Issuer
 import com.davils.kortex.controlplane.authority.internal.issuance.Publisher
+import com.davils.kortex.controlplane.authority.internal.log
 import com.davils.kortex.controlplane.authority.internal.state.EtcdRepository
 import com.davils.kortex.controlplane.authority.internal.state.JournaledRepository
 import com.davils.kortex.controlplane.authority.internal.state.Recording
 import com.davils.kortex.controlplane.authority.internal.state.Tokens
 import com.davils.kortex.controlplane.etcd.Etcd
+import com.davils.kortex.core.logging.EventLog
+import com.davils.kortex.core.logging.EventLogs
 import com.davils.kortex.network.api.authority.server.AuthorityCertificatesRoutes
 import com.davils.kortex.network.api.authority.server.AuthorityEnrollmentRoutes
+import com.davils.kortex.network.api.authority.server.AuthorityTokensRoutes
 import com.davils.kortex.network.api.authority.server.AuthorityTrustRoutes
 import com.davils.kortex.network.server.Exposure
 import com.davils.kortex.network.server.RouteContribution
@@ -47,9 +53,11 @@ import kotlinx.coroutines.launch
  * of krypt, whose key stays behind the signer of the application, and keeps what it issued, revoked and handed out in
  * etcd through the addon [Etcd], so that every instance of the authority, each with the signer, issues alike.
  *
- * The instance is [IssuingAuthority]. The API of `authority.yaml` is served in three parts: enrollment only on the
+ * The instance is [IssuingAuthority]. The API of `authority.yaml` is served in four parts: enrollment only on the
  * bootstrap listener, where a service without a certificate trades a single-use join token and a certification request
- * for its first certificate; renewal only on the mesh, for the SPIFFE id the caller calls as; the trust bundle on the
+ * for its first certificate; renewal only on the mesh, for the SPIFFE id the caller calls as; join tokens
+ * only on the mesh and only for the admins of its configuration, of which there are none by default, each published
+ * as an [AuthorityEvent] without the token; the trust bundle on the
  * mesh and the bootstrap listener, the latest revocation list on the mesh. A certificate is issued only to the holder
  * of the key of a certification request whose signature verifies, for a SPIFFE id of the trust domain; the names of
  * the request are ignored. Join tokens are kept only as a digest under a lease of etcd and consumed in the same
@@ -79,7 +87,10 @@ public val Authority: Addon<AuthorityBuilder, AuthorityConfiguration, IssuingAut
                 mount(AuthorityTrustRoutes(TrustApi(authority = issuing, etcd = { etcd.get() })))
             },
         )
+        extend(Routes, RouteContribution(setOf(Exposure.Mesh)) { mount(AuthorityTokensRoutes(TokensApi(issuing))) })
+        extend(EventLogs, EventLog(AuthorityEvent.TOPIC) { event -> log(event) })
         start {
+            val emitter = Emitter(events, AuthorityEvent.TOPIC)
             val material = settings.material()
             val crypto = material.crypto
             val certificate = material.certificate
@@ -118,6 +129,7 @@ public val Authority: Addon<AuthorityBuilder, AuthorityConfiguration, IssuingAut
                 authority = authority,
                 issuer = issuer,
                 tokens = Tokens(client = client, crypto = crypto, entropy = entropy),
+                report = { event -> emitter.send(event) },
             )
             val publisher = Publisher(
                 client = client,

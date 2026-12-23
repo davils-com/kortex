@@ -17,6 +17,8 @@
 package com.davils.kortex.controlplane.authority
 
 import com.davils.kore.core.outcome.Outcome
+import com.davils.kore.core.outcome.getOrNull
+import com.davils.kore.core.principal.currentPrincipal
 import com.davils.kortex.controlplane.authority.internal.issuance.Issuer
 import com.davils.kortex.controlplane.authority.internal.state.Tokens
 import com.davils.krypt.asn1.DerInteger
@@ -46,6 +48,7 @@ public class IssuingAuthority internal constructor(
     private val authority: CertificateAuthority,
     private val issuer: Issuer,
     private val tokens: Tokens,
+    private val report: (AuthorityEvent) -> Unit = {},
 ) {
     /**
      * The authorities the mesh trusts.
@@ -77,7 +80,8 @@ public class IssuingAuthority internal constructor(
     ): Outcome<JoinToken, AuthorityFailure> = token(subject = trustDomain.idOf(SERVICE_SEGMENT, service), ttl = ttl)
 
     /**
-     * Hands out a join token with which a service enrolls once as [subject].
+     * Hands out a join token with which a service enrolls once as [subject], and publishes that it did as
+     * [AuthorityEvent.JoinTokenCreated].
      *
      * @param subject the identity, of the trust domain of the authority.
      * @param ttl how long the token lives, between [AuthorityBuilder.MIN_TOKEN_TTL] and [AuthorityBuilder.MAX_TOKEN_TTL].
@@ -90,7 +94,7 @@ public class IssuingAuthority internal constructor(
         val isMember = subject.memberOf(trustDomain) && !subject.isTrustDomainId
         val refusal = AuthorityFailure.Denied.takeUnless { isMember }
             ?: AuthorityFailure.InvalidTtl.takeUnless { isFitting }
-        return refusal?.let { found -> Outcome.Failure(found) } ?: tokens.create(subject = subject, ttl = ttl)
+        return refusal?.let { found -> Outcome.Failure(found) } ?: created(subject, ttl)
     }
 
     /**
@@ -139,6 +143,14 @@ public class IssuingAuthority internal constructor(
     internal suspend fun renewed(request: ByteString, subject: SpiffeId): Outcome<List<Certificate>, AuthorityFailure> {
         val read = issuer.requestOf(request) ?: return Outcome.Failure(AuthorityFailure.InvalidRequest)
         return issue(request = read, subject = subject)
+    }
+
+    private suspend fun created(subject: SpiffeId, ttl: Duration): Outcome<JoinToken, AuthorityFailure> {
+        val by = currentPrincipal()?.id
+        val created = tokens.create(subject = subject, ttl = ttl)
+        val token = created.getOrNull()
+        if (token != null) report(AuthorityEvent.JoinTokenCreated(id = token.id, subject = subject, by = by))
+        return created
     }
 
     override fun toString(): String = "IssuingAuthority($trustDomain)"

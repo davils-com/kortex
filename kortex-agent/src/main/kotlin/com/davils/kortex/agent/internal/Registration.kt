@@ -27,7 +27,6 @@ import com.davils.kore.core.random.nextFraction
 import com.davils.kortex.agent.AgentEvent
 import com.davils.kortex.network.api.controlplane.client.ControlPlaneInstancesClient
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstance
-import com.davils.kortex.network.api.controlplane.model.ControlPlaneLocality
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneSignals
 import com.davils.kortex.network.api.controlplane.operation.ControlPlaneGetInstanceResult
 import com.davils.kortex.network.api.controlplane.operation.ControlPlaneHeartbeatInstanceResult
@@ -50,12 +49,13 @@ internal class Registration(
     private val timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
     private val report: (AgentEvent) -> Unit = {},
     private val signals: () -> ControlPlaneSignals? = { null },
-    private val placed: (ControlPlaneLocality?) -> Unit = {},
+    private val orders: Orders = Orders(),
 ) {
     private val version: AtomicReference<Long?> = AtomicReference(null)
     private val reported: AtomicReference<Boolean?> = AtomicReference(null)
     private val confirmed: AtomicReference<ComparableTimeMark?> = AtomicReference(null)
     private val lost: AtomicBoolean = AtomicBoolean(false)
+    private val leaving: AtomicBoolean = AtomicBoolean(false)
 
     val isConfirmed: Boolean get() = confirmed.load()?.let { mark -> mark.elapsedNow() < interval * LOST_AFTER } == true
 
@@ -111,7 +111,8 @@ internal class Registration(
         written?.let { found ->
             record(version = found.metadata.resourceVersion, isReady = isReady)
             confirmed.store(timeSource.markNow())
-            placed(found.status.locality)
+            orders.placed(found.status.locality)
+            if (found.status.draining == true) ordered()
         }
         if (result is ControlPlanePutInstanceResult.Conflict) refresh()
     }
@@ -125,8 +126,16 @@ internal class Registration(
 
     private suspend fun beat() {
         val result = client.heartbeatInstance(name, signals())
-        if (result is ControlPlaneHeartbeatInstanceResult.NoContent) confirmed.store(timeSource.markNow())
+        val answer = (result as? ControlPlaneHeartbeatInstanceResult.Ok)?.body
+        if (answer != null) confirmed.store(timeSource.markNow())
+        if (answer?.draining == true) ordered()
         if (result is ControlPlaneHeartbeatInstanceResult.NotFound) record(version = null, isReady = null)
+    }
+
+    private fun ordered() {
+        if (!leaving.compareAndSet(expectedValue = false, newValue = true)) return
+        report(AgentEvent.DrainOrdered(name))
+        orders.drained()
     }
 
     private fun record(version: Long?, isReady: Boolean?) {

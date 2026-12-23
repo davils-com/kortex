@@ -92,7 +92,7 @@ class ApiTest : FunSpec({
                 val counted = parts.client as BrokenEtcd
                 counted.forgetCalls()
                 asOrders { api.heartbeatInstance(FIRST, null) }
-                    .shouldBeInstanceOf<ControlPlaneHeartbeatInstanceResponse.NoContent>()
+                    .shouldBeInstanceOf<ControlPlaneHeartbeatInstanceResponse.Ok>()
                 counted.calls shouldBe mapOf("keepAlive" to 1)
             }
         }
@@ -157,7 +157,7 @@ class ApiTest : FunSpec({
                         FIRST,
                         null,
                     )
-                }.shouldBeInstanceOf<ControlPlaneHeartbeatInstanceResponse.NoContent>()
+                }.shouldBeInstanceOf<ControlPlaneHeartbeatInstanceResponse.Ok>()
                 asPayments {
                     api.heartbeatInstance(
                         FIRST,
@@ -192,7 +192,7 @@ class ApiTest : FunSpec({
                     )
                 }.shouldBeInstanceOf<ControlPlanePutInstanceResponse.Ok>()
                 asOperator { api.heartbeatInstance(LEASELESS, null) }
-                    .shouldBeInstanceOf<ControlPlaneHeartbeatInstanceResponse.NoContent>()
+                    .shouldBeInstanceOf<ControlPlaneHeartbeatInstanceResponse.Ok>()
                 broken.failing = setOf("grant")
                 asOrders {
                     api.putInstance(

@@ -49,6 +49,7 @@ import kotlin.time.Duration.Companion.seconds
 @DavilsDsl
 public class AuthorityBuilder internal constructor() : ValidatingBuilder<AuthorityConfiguration>() {
     private val recorded: MutableList<Certificate> = mutableListOf()
+    private val admins: MutableSet<String> = linkedSetOf()
 
     override val subject: String get() = "authority"
 
@@ -236,6 +237,20 @@ public class AuthorityBuilder internal constructor() : ValidatingBuilder<Authori
         recorded += certificates
     }
 
+    /**
+     * Names SPIFFE ids of the trust domain that may ask the authority for join tokens over the mesh, such as an
+     * operator. Whoever holds such an identity can bring an instance of any service into the mesh; without a call
+     * nobody may, and tokens come only from [IssuingAuthority.token].
+     *
+     * @param ids the SPIFFE ids.
+     * @throws IllegalStateException when the builder was already evaluated.
+     * @since 1.0.0
+     */
+    public fun admin(vararg ids: String) {
+        checkOpen()
+        admins += ids
+    }
+
     override fun assemble(): AuthorityConfiguration = AuthorityConfiguration(
         crypto = crypto,
         certificate = certificate,
@@ -251,6 +266,7 @@ public class AuthorityBuilder internal constructor() : ValidatingBuilder<Authori
         bundleSequence = bundleSequence,
         federationRoot = federationRoot,
         recorded = recorded.toList(),
+        admins = admins.toSet(),
     )
 
     /**

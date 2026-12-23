@@ -16,6 +16,7 @@
 
 package com.davils.kortex.controlplane.authority
 
+import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
 import com.davils.kortex.controlplane.authority.ViolationCodes.FEDERATION_CONSTRAINT
@@ -23,6 +24,7 @@ import com.davils.kortex.controlplane.authority.internal.Material
 import com.davils.kortex.controlplane.authority.internal.isFederatedBy
 import com.davils.krypt.primitive.Crypto
 import com.davils.krypt.primitive.signature.Signer
+import com.davils.krypt.spiffe.SpiffeId
 import com.davils.krypt.spiffe.TrustDomain
 import com.davils.krypt.x509.Certificate
 import kotlin.time.Duration
@@ -46,6 +48,7 @@ import kotlin.time.Duration
  * @property bundleSequence the version of the anchors.
  * @property federationRoot the offline root of the federation of cells, or `null` for a cell alone.
  * @property recorded the certificates issued before the store existed, recorded as soon as the store takes writes.
+ * @property admins the SPIFFE ids that may ask for join tokens over the mesh.
  * @since 1.0.0
  */
 public class AuthorityConfiguration internal constructor(
@@ -63,6 +66,7 @@ public class AuthorityConfiguration internal constructor(
     public val bundleSequence: Long,
     public val federationRoot: Certificate? = null,
     public val recorded: List<Certificate>,
+    public val admins: Set<String> = emptySet(),
 ) : Validatable {
     /**
      * The authorities the mesh trusts.
@@ -73,7 +77,7 @@ public class AuthorityConfiguration internal constructor(
 
     override fun ValidationScope.validate() {
         if (crypto == null) fail(::crypto, "must name the primitives of krypt", ViolationCodes.MISSING)
-        if (trustDomain == null) fail(::trustDomain, "must name a valid trust domain", ViolationCodes.MISSING)
+        identified()
         val issuing = certificate ?: return fail(
             ::certificate,
             "must name the certificate of the authority",
@@ -101,6 +105,13 @@ public class AuthorityConfiguration internal constructor(
         federated(issuing)
     }
 
+    private fun ValidationScope.identified() {
+        val domain = trustDomain
+            ?: return fail(::trustDomain, "must name a valid trust domain", ViolationCodes.MISSING)
+        val areMembers = admins.all { admin -> isMember(admin, domain) }
+        if (!areMembers) fail(::admins, "must be SPIFFE ids of the trust domain", ViolationCodes.MISMATCH)
+    }
+
     private fun ValidationScope.federated(issuing: Certificate) {
         val root = federationRoot ?: return
         if (!isFederatedBy(issuing, root, trustDomain)) {
@@ -116,6 +127,11 @@ public class AuthorityConfiguration internal constructor(
         signer = checkNotNull(signer) { UNVALIDATED },
         trustDomain = checkNotNull(trustDomain) { UNVALIDATED },
     )
+
+    private fun isMember(admin: String, domain: TrustDomain): Boolean {
+        val parsed = SpiffeId.parse(admin)
+        return parsed.getOrNull()?.memberOf(domain) == true
+    }
 
     private companion object {
         private const val RANGE: String = "is out of its range"

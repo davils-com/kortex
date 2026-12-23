@@ -27,6 +27,7 @@ import com.davils.kortex.controlplane.fixture.OPERATOR
 import com.davils.kortex.controlplane.fixture.ORDERS
 import com.davils.kortex.controlplane.fixture.TRUST_DOMAIN
 import com.davils.kortex.controlplane.fixture.bindingOf
+import com.davils.kortex.controlplane.fixture.fleetOf
 import com.davils.kortex.controlplane.fixture.policyOf
 import com.davils.kortex.controlplane.fixture.roleOf
 import com.davils.kortex.core.Service
@@ -239,6 +240,10 @@ private suspend fun registered(tested: Service) {
         )
     checked1.failureOrNull() shouldBe null
     registry.put(policyOf("policy")).failureOrNull() shouldBe null
+    val fleet = checkNotNull(registry.put(fleetOf(replicas = 3, minReady = 2)).getOrNull())
+    registry.put(fleet.copy(replicas = 1)).failureOrNull() shouldBe ControlPlaneFailure.Invalid
+    val counted = checkNotNull(registry.fleets().getOrNull()).single()
+    counted.metadata.name shouldBe ORDERS
     registry.endpoints(ORDERS).getOrNull() shouldBe emptyList()
     registry.instances().getOrNull() shouldBe emptyList()
     registry.configuration.trustDomain?.name shouldBe TRUST_DOMAIN

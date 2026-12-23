@@ -76,6 +76,25 @@ class ConfigurationTest : FunSpec({
             )
         }
 
+        test("names as admins only SPIFFE ids of its trust domain, and none by default") {
+            val root = rootOf()
+            val builderOf = { admins: List<String> ->
+                val builder = AuthorityBuilder()
+                builder.crypto = root.crypto
+                builder.certificate = root.certificate
+                builder.signer = root.signer
+                builder.trustDomain = TRUST_DOMAIN
+                admins.forEach { admin -> builder.admin(admin) }
+                builder
+            }
+            val operator = "spiffe://$TRUST_DOMAIN/service/operator"
+            builderOf(emptyList()).build().admins shouldBe emptySet()
+            builderOf(listOf(operator)).build().admins shouldBe setOf(operator)
+            val refusal = listOf("admins" to ViolationCodes.MISMATCH)
+            builderOf(listOf("spiffe://$OTHER_DOMAIN/service/operator")).refusals() shouldBe refusal
+            builderOf(listOf(operator, "operator")).refusals() shouldBe refusal
+        }
+
         test("takes in a federation only the intermediate its root signed for its trust domain alone") {
             val root = rootOf(name = "federation")
             val builderOf = { cell: Root ->

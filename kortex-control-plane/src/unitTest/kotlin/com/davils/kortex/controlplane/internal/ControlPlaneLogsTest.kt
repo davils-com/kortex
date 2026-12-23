@@ -18,6 +18,8 @@ package com.davils.kortex.controlplane.internal
 import com.davils.kore.kheck.LogLevel
 import com.davils.kortex.controlplane.ControlPlaneEvent
 import com.davils.kortex.controlplane.fixture.Logs
+import com.davils.kortex.controlplane.fixture.ORDERS
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneFleetCondition
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutPhase
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneStagingStatusPhase
 import io.kotest.core.spec.style.FunSpec
@@ -43,6 +45,11 @@ class ControlPlaneLogsTest : FunSpec({
                     config = "orders-clients",
                     phase = ControlPlaneStagingStatusPhase.ROLLED_BACK,
                 ),
+                ControlPlaneEvent.FleetTransitioned(fleet = ORDERS, condition = ControlPlaneFleetCondition.MET),
+                ControlPlaneEvent.FleetTransitioned(fleet = ORDERS, condition = ControlPlaneFleetCondition.DEGRADED),
+                ControlPlaneEvent.FleetTransitioned(fleet = ORDERS, condition = ControlPlaneFleetCondition.SURPLUS),
+                ControlPlaneEvent.FleetTransitioned(fleet = ORDERS, condition = ControlPlaneFleetCondition.UNAVAILABLE),
+                ControlPlaneEvent.DrainOrdered(instance = "first", service = ORDERS, by = "operator"),
                 ControlPlaneEvent.PeerConnected(cell = "cell-b"),
                 ControlPlaneEvent.PeerLost(cell = "cell-b"),
             )
@@ -58,6 +65,11 @@ class ControlPlaneLogsTest : FunSpec({
                 LogLevel.Info,
                 LogLevel.Info,
                 LogLevel.Warn,
+                LogLevel.Warn,
+                LogLevel.Error,
+                LogLevel.Info,
+                LogLevel.Info,
+                LogLevel.Warn,
             )
             events.map { event -> event.toString() } shouldBe listOf(
                 "CacheSynced(roles@7)",
@@ -67,6 +79,11 @@ class ControlPlaneLogsTest : FunSpec({
                 "PanicExited",
                 "RolloutTransitioned(orders-2, ${ControlPlaneRolloutPhase.ROLLEDBACK})",
                 "StagingTransitioned(orders-clients, ${ControlPlaneStagingStatusPhase.ROLLED_BACK})",
+                "FleetTransitioned(orders, met)",
+                "FleetTransitioned(orders, degraded)",
+                "FleetTransitioned(orders, surplus)",
+                "FleetTransitioned(orders, unavailable)",
+                "DrainOrdered(first, orders, by=operator)",
                 "PeerConnected(cell-b)",
                 "PeerLost(cell-b)",
             )

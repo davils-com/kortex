@@ -18,6 +18,7 @@ package com.davils.kortex.controlplane.internal.api
 
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.getOrNull
+import com.davils.kore.core.outcome.map
 import com.davils.kore.core.principal.currentPrincipal
 import com.davils.kortex.controlplane.ControlPlaneFailure
 import com.davils.kortex.controlplane.internal.access.Caller
@@ -25,6 +26,7 @@ import com.davils.kortex.controlplane.internal.registry.Kinds
 import com.davils.kortex.controlplane.internal.registry.Stored
 import com.davils.kortex.controlplane.internal.registry.then
 import com.davils.kortex.controlplane.internal.rollout.isProgressing
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneHeartbeat
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstance
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstanceEvent
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstanceList
@@ -32,6 +34,7 @@ import com.davils.kortex.network.api.controlplane.model.ControlPlaneKind
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneSignals
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneVerb
 import com.davils.kortex.network.api.controlplane.operation.ControlPlaneDeleteInstanceResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneDrainInstanceResponse
 import com.davils.kortex.network.api.controlplane.operation.ControlPlaneGetInstanceResponse
 import com.davils.kortex.network.api.controlplane.operation.ControlPlaneHeartbeatInstanceResponse
 import com.davils.kortex.network.api.controlplane.operation.ControlPlaneListInstancesResponse
@@ -117,13 +120,32 @@ internal class InstancesApi(private val parts: suspend () -> Parts) : ControlPla
         outcome = owned(name = name, verb = ControlPlaneVerb.PUT, isMissingShown = true, isCached = true) { stored ->
             val kept = renewed(stored)
             body?.let { signals -> sampled(stored, signals) }
-            kept
+            kept.map { _ -> ControlPlaneHeartbeat(draining = stored.resource.status.draining == true) }
         },
-        ok = { _ -> ControlPlaneHeartbeatInstanceResponse.NoContent },
+        ok = ControlPlaneHeartbeatInstanceResponse::Ok,
         forbidden = ControlPlaneHeartbeatInstanceResponse::Forbidden,
         notFound = ControlPlaneHeartbeatInstanceResponse::NotFound,
         unavailable = ControlPlaneHeartbeatInstanceResponse::ServiceUnavailable,
     )
+
+    override suspend fun drainInstance(name: String): ControlPlaneDrainInstanceResponse = deleted(
+        outcome = drained(name),
+        done = ControlPlaneDrainInstanceResponse.NoContent,
+        deletes = Deletes(
+            forbidden = ControlPlaneDrainInstanceResponse::Forbidden,
+            notFound = ControlPlaneDrainInstanceResponse::NotFound,
+            conflict = ControlPlaneDrainInstanceResponse::Conflict,
+            unavailable = ControlPlaneDrainInstanceResponse::ServiceUnavailable,
+        ),
+    )
+
+    private suspend fun drained(name: String): Outcome<Unit, ControlPlaneFailure> {
+        val found = parts()
+        val caller = found.authorizer.callerOf(currentPrincipal()?.id)
+        val isGranted = found.authorizer.allows(caller, ControlPlaneKind.INSTANCES, ControlPlaneVerb.DRAIN)
+        val allowed = caller?.takeIf { isGranted } ?: return Outcome.Failure(ControlPlaneFailure.Denied)
+        return found.drains.order(name = name, by = allowed.id.text)
+    }
 
     private suspend fun sampled(stored: Stored<ControlPlaneInstance>, signals: ControlPlaneSignals) {
         val found = parts()
@@ -168,7 +190,8 @@ internal class InstancesApi(private val parts: suspend () -> Parts) : ControlPla
             ControlPlaneFailure.Invalid.takeUnless { isNamed }
                 ?: ControlPlaneFailure.Denied.takeUnless { isAdmitted && isKept }
         if (refusal != null) return Outcome.Failure(refusal)
-        val placed = found.locality.placed(instance)
+        val isDraining = existing?.run { resource.status.draining }
+        val placed = found.locality.placed(instance.copy(status = instance.status.copy(draining = isDraining)))
         return existing?.lease?.let { lease -> found.instances.put(resource = placed, lease = lease) }
             ?: leased(placed)
     }

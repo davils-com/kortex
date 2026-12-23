@@ -74,6 +74,8 @@ private val unsynced: Health = Health.down(ReasonCode.Reported)
  *   drawn from the entropy of the service so that a fleet does not renew at once, and hands the new one with the
  *   anchors that came with it to the [MeshCredentials], without a restart; a failed attempt is tried again after a
  *   pause that grows to at most five minutes and an eighth of the remaining life, and a refusal waits the longest;
+ * - when the control plane orders the instance to drain, with the answer to a heartbeat, it starts the shutdown of the
+ *   service once, as if the platform had stopped it; starting another instance is up to the platform;
  * - on shutdown it deregisters the instance while the service announces it, before the listeners drain.
  *
  * It reaches the control plane and the authority through the targets [AgentConfiguration.controlPlane] and

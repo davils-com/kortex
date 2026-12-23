@@ -32,6 +32,9 @@ tags:
   - name: enrollment
     summary: Enrollment
     description: The first certificate of a service, on the bootstrap listener.
+  - name: tokens
+    summary: Tokens
+    description: The join tokens with which new instances enroll, on the mesh, for admins.
   - name: certificates
     summary: Certificates
     description: The renewal of a certificate, on the mesh.
@@ -62,6 +65,34 @@ paths:
           $ref: '#/components/responses/Invalid'
         '401':
           $ref: '#/components/responses/Refused'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /authority/jointokens:
+    post:
+      operationId: createJoinToken
+      x-kapi-criticality: critical
+      tags: [tokens]
+      summary: Hands out a join token with which one instance of a service enrolls once.
+      description: >-
+        Only an admin of the authority may call it. The answer is the only place the token ever shows; the authority
+        keeps a digest of it, and publishes who asked for which service, never the token.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JoinTokenRequest'
+      responses:
+        '200':
+          description: The token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinToken'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '403':
+          $ref: '#/components/responses/Denied'
         '503':
           $ref: '#/components/responses/Unavailable'
   /authority/renewals:
@@ -123,7 +154,9 @@ paths:
 components:
   responses:
     Invalid:
-      description: The certification request cannot be read, its signature does not verify or its key is not permitted.
+      description: >-
+        The certification request cannot be read, its signature does not verify or its key is not permitted, or the
+        time to live of a join token is out of its range.
       content:
         application/json:
           schema:
@@ -135,7 +168,7 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
     Denied:
-      description: The caller is no service of the trust domain of the authority.
+      description: The caller is no service of the trust domain of the authority, or may not do this.
       content:
         application/json:
           schema:
@@ -164,6 +197,41 @@ components:
       description: A join token as the authority handed it out.
       minLength: 1
       maxLength: 256
+    JoinTokenRequest:
+      type: object
+      required: [service]
+      additionalProperties: false
+      properties:
+        service:
+          type: string
+          description: The name of the service that enrolls, a label of the domain name system.
+          pattern: '^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$'
+          minLength: 1
+          maxLength: 63
+        ttlSeconds:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 86400
+          description: How long the token lives; as the authority is configured when it is not given.
+    JoinToken:
+      type: object
+      required: [id, subject, token]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: The public part of the token, under which the events of the authority name it.
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 2048
+          description: The SPIFFE id the instance enrolls as.
+        token:
+          $ref: '#/components/schemas/Token'
+          x-kapi-sensitive: true
     EnrollmentRequest:
       type: object
       required: [token, request]
@@ -171,6 +239,7 @@ components:
       properties:
         token:
           $ref: '#/components/schemas/Token'
+          x-kapi-sensitive: true
         request:
           $ref: '#/components/schemas/Der'
     RenewalRequest:
