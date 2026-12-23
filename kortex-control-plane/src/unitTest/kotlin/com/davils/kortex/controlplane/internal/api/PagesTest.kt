@@ -37,7 +37,6 @@ import kotlin.time.TestTimeSource
 
 private const val REVISION: Long = 7L
 private const val PAGE: Int = 2
-private const val ORDERS: String = "orders"
 private const val NAME_LENGTH: Int = 12
 private const val MOST_NAMES: Int = 60
 private const val TOKEN_LENGTH: Int = 600
@@ -101,24 +100,6 @@ class PagesTest : FunSpec({
             pages.next("not base64!", PAGE) shouldBe Outcome.Failure(ControlPlaneFailure.Expired)
             val nameless = Base64.UrlSafe.encode("seven:a".encodeToByteArray())
             pages.next(nameless, PAGE) shouldBe Outcome.Failure(ControlPlaneFailure.Expired)
-        }
-    }
-
-    context("the watches of a caller") {
-        test("are admitted up to the limit and again once one ends") {
-            val watchers = Watchers(maxPerCaller = PAGE)
-            watchers.enter(ORDERS) shouldBe true
-            watchers.enter(ORDERS) shouldBe true
-            watchers.enter(ORDERS) shouldBe false
-            watchers.enter("payments") shouldBe true
-            watchers.heldBy(ORDERS) shouldBe PAGE
-            watchers.leave(ORDERS)
-            watchers.enter(ORDERS) shouldBe true
-            watchers.leave(ORDERS)
-            watchers.leave(ORDERS)
-            watchers.heldBy(ORDERS) shouldBe 0
-            watchers.leave("unknown")
-            Watchers(maxPerCaller = 0).enter(ORDERS) shouldBe false
         }
     }
 

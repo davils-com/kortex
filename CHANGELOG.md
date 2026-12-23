@@ -217,9 +217,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   refusals and keeps a breaker open for five seconds instead of a minute.
 - **Pages and limits of the control plane.** Every list takes `limit` (1 to 10 000) and `continue`: the first page
   holds a snapshot of the list for a minute (at most 16 per kind), the next pages read it at the same revision, and a
-  token the control plane no longer holds answers 410 with `expired`, so that the caller lists again. A caller holds
-  at most 16 watches on one instance of the control plane; the next one answers 429 with `exhausted` and `Retry-After:
-  5`. The authorizer answers from an index of the rights of every subject, rebuilt only when the roles or bindings
+  token the control plane no longer holds answers 410 with `expired`, so that the caller lists again. An instance of
+  a service, told by its certificate, holds at most 16 watches on one instance of the control plane and its whole
+  service at most 512, so that a service grows without losing watches; the next one answers 429 with `exhausted` and
+  `Retry-After: 5`. A watch whose caller left before it began frees its place after thirty seconds. The authorizer answers from an index of the rights of every subject, rebuilt only when the roles or bindings
   change, and the endpoint controller groups the instances and slices by service once per pass.
 - **Handshakes under load.** A listener with TLS runs at most 256 handshakes at once and closes every further
   connection before its handshake starts, so that a storm of reconnects cannot exhaust it.

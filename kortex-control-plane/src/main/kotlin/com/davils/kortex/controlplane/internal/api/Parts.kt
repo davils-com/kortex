@@ -54,7 +54,7 @@ internal class Parts(
     timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
     val report: (ControlPlaneEvent) -> Unit = {},
 ) {
-    val watchers: Watchers = Watchers()
+    val watchers: Watchers = Watchers(timeSource = timeSource)
     private val fallbacks: Semaphore = Semaphore(FALLBACKS)
 
     val instances: Resources<ControlPlaneInstance> = Resources(client, Kinds.instances)

@@ -14,8 +14,11 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kortex.controlplane.internal.api
 
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.principal.principal
@@ -61,6 +64,7 @@ import com.davils.kortex.network.api.controlplane.operation.ControlPlaneWatchEnd
 import com.davils.kortex.network.api.controlplane.operation.ControlPlaneWatchInstancesResponse
 import com.davils.kortex.network.api.controlplane.operation.ControlPlaneWatchRoleBindingsResponse
 import com.davils.kortex.network.api.controlplane.operation.ControlPlaneWatchRolesResponse
+import com.davils.kortex.network.server.PeerCertificate
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -490,7 +494,7 @@ class ApiTest : FunSpec({
             }
         }
 
-        test("page their lists and refuse a caller more watches than it may hold") {
+        test("page their lists and refuse an instance more watches than it may hold, but not another one") {
             withCaches { parts ->
                 val api = InstancesApi { parts }
                 asOrders {
@@ -510,12 +514,15 @@ class ApiTest : FunSpec({
                         null,
                     )
                 }.shouldBeInstanceOf<ControlPlaneListInstancesResponse.Gone>()
-                repeat(Watchers.MAX_PER_CALLER) { _ ->
+                repeat(Watchers.MAX_PER_INSTANCE) { _ ->
                     asOperator { api.watchInstances(null) }.shouldBeInstanceOf<ControlPlaneWatchInstancesResponse.Ok>()
                 }
                 val refused = asOperator { api.watchInstances(null) }
                 refused.shouldBeInstanceOf<ControlPlaneWatchInstancesResponse.TooManyRequests>().retryAfter shouldBe
                     RETRY_SECONDS
+                val other = principal(OPERATOR) { attribute(name = PeerCertificate.SERIAL, value = "2") }
+                val admitted = withPrincipal(other) { api.watchInstances(null) }
+                admitted.shouldBeInstanceOf<ControlPlaneWatchInstancesResponse.Ok>()
             }
         }
     }

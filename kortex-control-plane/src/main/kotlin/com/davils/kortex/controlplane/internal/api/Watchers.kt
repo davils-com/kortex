@@ -16,29 +16,47 @@
 
 package com.davils.kortex.controlplane.internal.api
 
+import kotlinx.collections.immutable.PersistentSet
+import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toPersistentSet
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
-internal class Watchers(private val maxPerCaller: Int = MAX_PER_CALLER) {
-    private val held: ConcurrentHashMap<String, Int> = ConcurrentHashMap()
+internal class Watchers(
+    private val maxPerInstance: Int = MAX_PER_INSTANCE,
+    private val maxPerService: Int = MAX_PER_SERVICE,
+    private val patience: Duration = PATIENCE,
+    private val timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
+) {
+    private val held: ConcurrentHashMap<String, PersistentSet<WatchSlot>> = ConcurrentHashMap()
 
-    fun enter(caller: String): Boolean {
+    fun enter(service: String, instance: String): WatchSlot? {
+        val slot = WatchSlot(service = service, instance = instance, entered = timeSource.markNow())
         var isAdmitted = false
-        held.compute(caller) { _, count ->
-            val current = count ?: 0
-            isAdmitted = current < maxPerCaller
-            val added = 1.takeIf { isAdmitted } ?: 0
-            current + added
+        held.compute(service) { _, found ->
+            val slots = found ?: persistentSetOf()
+            val alive = slots.filterNot { other -> other.isAbandoned(patience) }.toPersistentSet()
+            isAdmitted =
+                alive.size < maxPerService && alive.count { other -> other.instance == instance } < maxPerInstance
+            val next = alive.adding(slot).takeIf { isAdmitted } ?: alive
+            next.takeUnless { left -> left.isEmpty() }
         }
-        return isAdmitted
+        return slot.takeIf { isAdmitted }
     }
 
-    fun leave(caller: String) {
-        held.computeIfPresent(caller) { _, count -> (count - 1).takeIf { left -> left > 0 } }
+    fun leave(slot: WatchSlot) {
+        held.computeIfPresent(slot.service) { _, slots ->
+            slots.removing(slot).takeUnless { left -> left.isEmpty() }
+        }
     }
 
-    fun heldBy(caller: String): Int = held[caller] ?: 0
+    fun heldBy(service: String): Int = held[service]?.size ?: 0
 
     companion object {
-        const val MAX_PER_CALLER: Int = 16
+        const val MAX_PER_INSTANCE: Int = 16
+        const val MAX_PER_SERVICE: Int = 512
+        val PATIENCE: Duration = 30.seconds
     }
 }

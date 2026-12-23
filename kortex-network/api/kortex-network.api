@@ -13166,6 +13166,11 @@ public abstract interface class com/davils/kortex/network/server/OperationGuard 
 	public abstract fun allows (Ljava/lang/String;Lcom/davils/kore/core/principal/Principal;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
+public final class com/davils/kortex/network/server/PeerCertificate {
+	public static final field INSTANCE Lcom/davils/kortex/network/server/PeerCertificate;
+	public static final field SERIAL Ljava/lang/String;
+}
+
 public final class com/davils/kortex/network/server/RouteContribution {
 	public fun <init> (Ljava/util/Set;Lkotlin/jvm/functions/Function1;)V
 	public final fun getExposures ()Ljava/util/Set;

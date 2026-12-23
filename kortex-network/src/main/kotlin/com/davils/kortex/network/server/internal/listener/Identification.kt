@@ -14,16 +14,20 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kortex.network.server.internal.listener
 
 import com.davils.kapi.runtime.server.PeerAttributes
 import com.davils.kapi.runtime.server.request.PeerIdentity
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.failure.isolated
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.principal.Principal
 import com.davils.kore.core.principal.PrincipalKind
 import com.davils.kore.core.principal.principal
 import com.davils.kore.core.principal.withPrincipal
+import com.davils.kortex.network.server.PeerCertificate
 import com.davils.krypt.spiffe.x509.X509SvidRules
 import com.davils.krypt.x509.Certificate
 import io.ktor.server.application.Application
@@ -52,11 +56,16 @@ private suspend fun proceedAs(context: PipelineContext<Unit, PipelineCall>, call
 
 private fun serviceOf(certificate: Certificate): Principal? {
     val id = X509SvidRules.leaf(certificate).getOrNull() ?: return null
-    return principalOf(id = id.text, kind = PrincipalKind.Service)
+    val serial = certificate.serialNumber.toString()
+    return principalOf(id = id.text, kind = PrincipalKind.Service, serial = serial)
 }
 
 private fun userOf(identity: PeerIdentity): Principal? =
     principalOf(id = IPC_PRINCIPAL_PREFIX + identity.user, kind = PrincipalKind.User)
 
-private fun principalOf(id: String, kind: PrincipalKind): Principal? =
-    isolated { principal(id) { this.kind = kind } }.getOrNull()
+private fun principalOf(id: String, kind: PrincipalKind, serial: String? = null): Principal? = isolated {
+    principal(id) {
+        this.kind = kind
+        serial?.let { number -> attribute(name = PeerCertificate.SERIAL, value = number, sensitive = false) }
+    }
+}.getOrNull()

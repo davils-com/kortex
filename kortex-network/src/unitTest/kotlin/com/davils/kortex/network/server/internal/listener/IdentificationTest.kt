@@ -14,14 +14,19 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kortex.network.server.internal.listener
 
 import com.davils.kapi.runtime.server.PeerAttributes
 import com.davils.kapi.runtime.server.request.PeerIdentity
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.principal.PrincipalKind
 import com.davils.kore.core.principal.currentPrincipal
 import com.davils.kortex.fixture.pki.TestPki
+import com.davils.kortex.network.server.PeerCertificate
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
@@ -55,6 +60,21 @@ class IdentificationTest : FunSpec({
             val local = checkNotNull(callerOf(attributesOf { put(PeerAttributes.identity, PeerIdentity(user = USER)) }))
             local.id shouldBe IPC_PRINCIPAL_PREFIX + USER
             local.kind shouldBe PrincipalKind.User
+        }
+
+        test("tells the instances of a service apart by their certificates") {
+            val pki = TestPki.create()
+            val serials = List(2) {
+                val certificate = pki.svid(USER).certificate
+                val caller = checkNotNull(
+                    callerOf(attributesOf { put(PeerAttributes.certificates, listOf(certificate)) }),
+                )
+                caller.id shouldBe pki.idOf(USER).text
+                checkNotNull(caller.attributes[PeerCertificate.SERIAL])
+            }
+            serials.toSet() shouldHaveSize 2
+            val local = checkNotNull(callerOf(attributesOf { put(PeerAttributes.identity, PeerIdentity(user = USER)) }))
+            local.attributes[PeerCertificate.SERIAL] shouldBe null
         }
 
         test("is nobody without a peer, for a certificate without a SPIFFE id and for a name Kore refuses") {

@@ -14,8 +14,11 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kortex.controlplane.internal.api
 
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.outcome.map
@@ -31,8 +34,10 @@ import com.davils.kortex.controlplane.internal.registry.Listed
 import com.davils.kortex.controlplane.internal.registry.RegistryLimits
 import com.davils.kortex.controlplane.internal.registry.Resources
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneVerb
+import com.davils.kortex.network.server.PeerCertificate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.sync.Semaphore
 import kotlin.time.TimeSource
 
@@ -58,12 +63,16 @@ internal class Desk<T>(
 
     suspend fun watch(after: Long?): Outcome<Flow<Change<T>>, ControlPlaneFailure> =
         guarded(ControlPlaneVerb.WATCH) { known ->
-            val caller = known.id.text
-            val isAdmitted = watchers.enter(caller)
-            val changes = cache.watch(after).takeIf { cache.isSynced } ?: resources.watch(after)
-            val held = changes.onCompletion { _ -> watchers.leave(caller) }
-            Outcome.Success(held).takeIf { isAdmitted } ?: Outcome.Failure(ControlPlaneFailure.Exhausted)
+            val certificate = currentPrincipal()?.run { attributes[PeerCertificate.SERIAL] }
+            val slot = watchers.enter(service = known.id.text, instance = certificate.orEmpty())
+            val changes = slot?.let { entered -> changesIn(entered, after) }
+            changes?.let { found -> Outcome.Success(found) } ?: Outcome.Failure(ControlPlaneFailure.Exhausted)
         }
+
+    private fun changesIn(slot: WatchSlot, after: Long?): Flow<Change<T>> {
+        val changes = cache.watch(after).takeIf { cache.isSynced } ?: resources.watch(after)
+        return changes.onStart { slot.start() }.onCompletion { _ -> watchers.leave(slot) }
+    }
 
     private suspend fun pagedOf(
         limit: Int?,

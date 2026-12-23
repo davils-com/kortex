@@ -62,7 +62,8 @@ import kotlin.time.TimeSource
 private const val SPEC_TIMEOUT: Long = 600_000L
 private const val SERVICES: Int = 20
 private const val PER_SERVICE: Int = 200
-private const val WATCHES_PER_CALLER: Int = 16
+private const val WATCHING_PER_SERVICE: Int = 4
+private const val WATCHES_PER_INSTANCE: Int = 4
 private const val PARALLEL_PUTS: Int = 4
 private const val MOST_ATTEMPTS: Int = 20
 private const val TTL_SECONDS: Int = 300
@@ -125,19 +126,26 @@ private suspend fun TestPki.registered(port: Int, service: String, count: Int) {
     }
 }
 
-private suspend fun ControlPlaneEndpointsClient.awaitMarker(since: Long, marker: String, opened: () -> Unit) {
+private suspend fun ControlPlaneEndpointsClient.awaitBoth(
+    since: Long,
+    first: String,
+    second: String,
+    seen: () -> Unit,
+) {
     var after = since
-    var isOpen = false
+    var isSeen = false
     do {
         val events = watchEndpointSlicesStream(resourceVersion = after)
         val hit = events.firstOrNull { event ->
             val item = event as? StreamEvent.Item<ControlPlaneEndpointSliceEvent>
             val change = item?.value
             change?.let { found -> after = found.resourceVersion }
-            if (!isOpen) opened()
-            isOpen = true
             val held = change?.resource?.endpoints.orEmpty()
-            held.any { found -> found.instance == marker }
+            if (!isSeen && held.any { found -> found.instance == first }) {
+                isSeen = true
+                seen()
+            }
+            held.any { found -> found.instance == second }
         }
     } while (hit == null)
 }
@@ -168,19 +176,19 @@ class SoakIntegrationTest : FunSpec({
                     revision
                 }
                 val seen = AtomicInt(0)
-                val watchers = SERVICES * WATCHES_PER_CALLER
+                val watchers = SERVICES * WATCHING_PER_SERVICE * WATCHES_PER_INSTANCE
                 val everyone = CompletableDeferred<Unit>()
                 val opened = AtomicInt(0)
                 val allOpen = CompletableDeferred<Unit>()
                 coroutineScope {
-                    val watching = List(SERVICES) { index ->
+                    val watching = List(SERVICES * WATCHING_PER_SERVICE) { index ->
                         launch {
-                            pki.withCaller(serviceOf(index), port) { clients ->
+                            pki.withCaller(serviceOf(index % SERVICES), port) { clients ->
                                 val endpoints = ControlPlaneEndpointsClient(clients.api(CONTROL_PLANE))
                                 coroutineScope {
-                                    repeat(WATCHES_PER_CALLER) {
+                                    repeat(WATCHES_PER_INSTANCE) {
                                         launch {
-                                            endpoints.awaitMarker(since = since, marker = marker) {
+                                            endpoints.awaitBoth(since = since, first = warm, second = marker) {
                                                 if (opened.incrementAndFetch() == watchers) allOpen.complete(Unit)
                                             }
                                             if (seen.incrementAndFetch() == watchers) everyone.complete(Unit)
