@@ -25,6 +25,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -94,6 +95,21 @@ class AgentConfigurationTest : FunSpec({
             }.count { code -> code == ViolationCodes.OUT_OF_RANGE } shouldBe 1
         }
 
+        test("keeps serving for at most a minute after it left the endpoints") {
+            listOf(Duration.ZERO, AgentBuilder.DEFAULT_SETTLE, AgentBuilder.MAX_SETTLE).forEach { fitting ->
+                codesOf {
+                    host = HOST
+                    settle = fitting
+                }.count { code -> code == ViolationCodes.OUT_OF_RANGE } shouldBe 0
+            }
+            listOf((-1).milliseconds, AgentBuilder.MAX_SETTLE + 1.milliseconds).forEach { outside ->
+                codesOf {
+                    host = HOST
+                    settle = outside
+                }.count { code -> code == ViolationCodes.OUT_OF_RANGE } shouldBe 1
+            }
+        }
+
         test("names each range it leaves") {
             codesOf { host = " " }.count { code -> code == ViolationCodes.MISSING } shouldBe MISSING_WITHOUT_MATERIAL
             codesOf {
@@ -125,6 +141,7 @@ class AgentConfigurationTest : FunSpec({
                 heartbeat = AgentBuilder.DEFAULT_HEARTBEAT,
                 instanceTtl = AgentBuilder.DEFAULT_INSTANCE_TTL,
                 bundleRefresh = AgentBuilder.DEFAULT_BUNDLE_REFRESH,
+                settle = AgentBuilder.DEFAULT_SETTLE,
                 isAccessEnforced = true,
                 keyType = KeyType.P256,
             )
@@ -141,6 +158,7 @@ class AgentConfigurationTest : FunSpec({
                 heartbeat = AgentBuilder.DEFAULT_HEARTBEAT,
                 instanceTtl = AgentBuilder.DEFAULT_INSTANCE_TTL,
                 bundleRefresh = AgentBuilder.DEFAULT_BUNDLE_REFRESH,
+                settle = AgentBuilder.DEFAULT_SETTLE,
                 isAccessEnforced = true,
                 keyType = KeyType.P256,
             )

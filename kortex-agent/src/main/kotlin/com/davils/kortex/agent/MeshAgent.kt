@@ -25,6 +25,7 @@ import com.davils.kortex.core.tuning.RemotePatch
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlin.time.Duration
 
 /**
  * The running [Agent] of a service.
@@ -77,8 +78,8 @@ public class MeshAgent internal constructor(
         tasks.begin(scope, dispatcher)
     }
 
-    internal suspend fun withdraw() {
-        tasks.withdraw()
+    internal suspend fun withdraw(limit: Duration, settle: Duration) {
+        tasks.withdraw(limit = limit, settle = settle)
     }
 
     internal fun stop() {

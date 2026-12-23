@@ -58,6 +58,8 @@ private suspend fun awaitThat(condition: suspend () -> Boolean) {
     }
 }
 
+private val settling: AgentBuilder.() -> Unit = { settle = AgentBuilder.DEFAULT_SETTLE }
+
 private val payable: HostBuilder.() -> Unit = {
     install(Health)
     install(paying())
@@ -92,7 +94,7 @@ class DrainIntegrationTest : FunSpec({
                     val fleet = fleets.value().single()
                     return fleet.status?.condition == condition
                 }
-                root.withMember(PAYMENTS, node, Member(extra = payable)) { first ->
+                root.withMember(PAYMENTS, node, Member(agent = settling, extra = payable)) { first ->
                     root.withMember(PAYMENTS, node, Member(extra = payable)) { second ->
                         root.withMember(OPERATOR, node) { operator ->
                             val clients = checkNotNull(operator.addon(Clients))
@@ -108,9 +110,8 @@ class DrainIntegrationTest : FunSpec({
                             instances
                                 .drainInstance(first.instanceName())
                                 .shouldBeInstanceOf<ControlPlaneDrainInstanceResult.NoContent>()
-                            awaitThat {
-                                pay() shouldBe HttpStatusCode.OK
-                                first.host.state.value == HostState.Stopped
+                            withTimeout(patience) {
+                                while (first.host.state.value != HostState.Stopped) pay() shouldBe HttpStatusCode.OK
                             }
                             awaitThat { conditionIs(ControlPlaneFleetCondition.DEGRADED) }
                             discovery.endpoints(PAYMENTS) shouldHaveSize 1

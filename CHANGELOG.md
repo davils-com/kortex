@@ -98,6 +98,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   travels with the answer to its next heartbeat; the agent marks the instance as terminating, reports
   `AgentEvent.DrainOrdered` and ends the service in an orderly way. An order that would leave a fleet fewer ready
   instances than it needs is refused with a conflict, even against a second order at the same time.
+- **No call lost on a shutdown.** An instance keeps serving for `AgentBuilder.settle`, two seconds by default and at
+  most a minute, after it left the endpoints and before its listeners drain. A caller that has not read the change yet
+  still reaches it instead of a refusal or a closed connection. The grace period of the shutdown must grant that time.
 - **Coordination.** `Coordination` and `Coordinations` in `kortex-core`: leases with fences, claims taken at most once
   and fenced records, scoped to the service of the caller, served by the control plane on etcd through the
   `coordination` API of `control-plane.yaml` and contributed by the agent and, for its own service, by the control

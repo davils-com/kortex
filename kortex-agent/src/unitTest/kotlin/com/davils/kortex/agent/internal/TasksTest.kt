@@ -34,6 +34,8 @@ import com.davils.kortex.network.enrollment.EnrollmentFailure
 import com.davils.kortex.network.enrollment.renewal.Renewal
 import com.davils.kortex.network.enrollment.renewal.Validity
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
+import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -46,9 +48,12 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 private const val NAME: String = "0193f0a0-0000-7000-8000-000000000002"
 private const val SPEC_TIMEOUT: Long = 60_000L
+
+private val settle = 300.milliseconds
 
 private fun testDispatcher(dispatcher: CoroutineDispatcher = Dispatchers.Default): CoroutineDispatcher = dispatcher
 
@@ -100,14 +105,19 @@ class TasksTest : FunSpec({
                     refresh = refresh,
                 )
                 tasks.isSynced shouldBe true
-                tasks.withdraw()
+                val unbegun = TimeSource.Monotonic.markNow()
+                tasks.withdraw(limit = 10.seconds, settle = 1.hours)
+                unbegun.elapsedNow() shouldBeLessThan 10.seconds
                 fake.deletes shouldBe 0
                 val scope = CoroutineScope(SupervisorJob() + dispatcher)
                 tasks.begin(scope, dispatcher)
                 withTimeout(10.seconds) {
                     while (!registration.isRegistered) delay(20.milliseconds)
                 }
-                tasks.withdraw()
+                val leaving = TimeSource.Monotonic.markNow()
+                tasks.withdraw(limit = 10.seconds, settle = settle)
+                leaving.elapsedNow() shouldBeGreaterThanOrEqualTo settle
+                fake.stored?.run { status.terminating } shouldBe true
                 registration.isRegistered shouldBe false
                 tasks.stop()
                 scope.cancel()

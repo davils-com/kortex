@@ -298,6 +298,7 @@ internal class Root private constructor(val crypto: Crypto, val certificate: Cer
                     heartbeat = 200.milliseconds
                     instanceTtl = 2.seconds
                     bundleRefresh = 1.seconds
+                    settle = Duration.ZERO
                     member.agent(this)
                 }
                 member.extra(this)

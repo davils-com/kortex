@@ -44,6 +44,7 @@ private const val MAX_NAME_LENGTH: Int = 253
  * @property heartbeat the interval of the heartbeats and the pause before a list after a watch ended.
  * @property instanceTtl how long the control plane keeps the instance after its last heartbeat.
  * @property bundleRefresh how often the agent reads the authorities the mesh trusts.
+ * @property settle how long the instance keeps serving after it left the endpoints on shutdown.
  * @property isAccessEnforced whether the mesh listener lets only the callers through the access policies allow.
  * @property keyType the type of the key of every renewed certificate.
  * @property recovery how the service enrolls again once renewing is no longer possible, or `null`.
@@ -61,6 +62,7 @@ public class AgentConfiguration internal constructor(
     public val heartbeat: Duration,
     public val instanceTtl: Duration,
     public val bundleRefresh: Duration,
+    public val settle: Duration,
     public val isAccessEnforced: Boolean,
     public val keyType: KeyType,
     public val recovery: (suspend () -> Outcome<Enrolled, EnrollmentFailure>)? = null,
@@ -91,6 +93,8 @@ public class AgentConfiguration internal constructor(
                 ViolationCodes.OUT_OF_RANGE,
             )
         }
+        val isSettleFitting = settle in Duration.ZERO..AgentBuilder.MAX_SETTLE
+        if (!isSettleFitting) fail(::settle, "must be between zero and one minute", ViolationCodes.OUT_OF_RANGE)
         val isTtlFitting = instanceTtl in AgentBuilder.MIN_INSTANCE_TTL..AgentBuilder.MAX_INSTANCE_TTL
         if (isTtlFitting && instanceTtl.inWholeMilliseconds % MILLIS_PER_SECOND == 0L) return
         fail(::instanceTtl, "must be whole seconds between one second and five minutes", ViolationCodes.OUT_OF_RANGE)

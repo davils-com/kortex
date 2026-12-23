@@ -248,9 +248,10 @@ status of the fleet: `met`, `degraded` with fewer ready ones than wanted, `unava
 `kortex.controlplane.fleet.condition` show it to an autoscaler or an alert.
 
 An operator drains an instance with `drainInstance`. The order travels with the answer to its next heartbeat; the
-instance leaves the endpoints, finishes the calls that arrived and ends its process with exit code 0. An order that
-would leave a fleet fewer ready instances than it needs is refused, also when two are given at once. A platform must
-not restart a process that ended with 0, or a drained instance returns; a restart on failure is right.
+instance leaves the endpoints, serves for the `settle` of its agent, finishes the calls that arrived and ends its
+process with exit code 0. An order that would leave a fleet fewer ready instances than it needs is refused, also when
+two are given at once. A platform must not restart a process that ended with 0, or a drained instance returns; a
+restart on failure is right.
 
 Cells federate under one offline root that signs an intermediate per cell, constrained to the trust domain of that
 cell. With `federationRoots` and `crypto`, a control plane accepts the `trustbundles` of other cells only when they
@@ -350,7 +351,9 @@ answered with 403. It renews the certificate of the service at half of its lifet
 with growing pauses, and hands the new one with its anchors to the TLS contexts of `MeshCredentials` without a restart;
 it reads the anchors of the mesh every five minutes, so that the authority can rotate its certificate, and reports
 `mesh_certificate`. It marks the instance as terminating while the service announces its shutdown, and it starts that
-shutdown itself when the control plane orders the instance to drain.
+shutdown itself when the control plane orders the instance to drain. The instance then keeps serving for `settle`, two
+seconds by default, before its listeners drain, so that a caller that has not read the change yet loses no call; the
+grace period of the shutdown must grant that time.
 
 The control plane runs no agent; the other services reach it and the authority through static targets of their
 clients. Any number of kinds of services share one mesh: each enrolls with tokens for its own SPIFFE id and is

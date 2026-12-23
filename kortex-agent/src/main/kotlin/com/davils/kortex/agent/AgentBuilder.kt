@@ -176,6 +176,20 @@ public class AgentBuilder internal constructor() : ValidatingBuilder<AgentConfig
         }
 
     /**
+     * How long the instance keeps serving after it left the endpoints on shutdown, so that a caller that has not read
+     * the change yet still reaches it; from zero to [MAX_SETTLE], [DEFAULT_SETTLE] by default. The grace period of the
+     * shutdown must grant it on top of the drain of the listeners.
+     *
+     * @throws IllegalStateException when the builder was already evaluated.
+     * @since 1.0.0
+     */
+    public var settle: Duration = DEFAULT_SETTLE
+        set(value) {
+            checkOpen()
+            field = value
+        }
+
+    /**
      * Whether the mesh listener lets only the callers through that the access policies allow; true by default.
      *
      * @throws IllegalStateException when the builder was already evaluated.
@@ -228,6 +242,7 @@ public class AgentBuilder internal constructor() : ValidatingBuilder<AgentConfig
         heartbeat = heartbeat,
         instanceTtl = instanceTtl,
         bundleRefresh = bundleRefresh,
+        settle = settle,
         isAccessEnforced = isAccessEnforced,
         keyType = keyType,
         recovery = recovery,
@@ -294,6 +309,20 @@ public class AgentBuilder internal constructor() : ValidatingBuilder<AgentConfig
          * @since 1.0.0
          */
         public val MAX_BUNDLE_REFRESH: Duration = 1.hours
+
+        /**
+         * How long the instance keeps serving after it left the endpoints, unless another duration is set.
+         *
+         * @since 1.0.0
+         */
+        public val DEFAULT_SETTLE: Duration = 2.seconds
+
+        /**
+         * The longest time the instance may keep serving after it left the endpoints.
+         *
+         * @since 1.0.0
+         */
+        public val MAX_SETTLE: Duration = 1.minutes
 
         /**
          * How long the control plane keeps an instance without heartbeat, unless another duration is set.

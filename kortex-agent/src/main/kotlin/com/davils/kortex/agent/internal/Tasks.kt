@@ -24,9 +24,12 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.time.Duration
 
 internal class Tasks(
     val registration: Registration,
@@ -47,9 +50,11 @@ internal class Tasks(
         registering.store(scope.launch(dispatcher) { registration.run() })
     }
 
-    suspend fun withdraw() {
-        registering.load()?.cancelAndJoin()
-        registration.deregister()
+    suspend fun withdraw(limit: Duration, settle: Duration) {
+        val running = registering.load()
+        running?.cancelAndJoin()
+        withTimeoutOrNull(limit) { registration.deregister() }
+        if (running != null) delay(settle)
     }
 
     fun stop() {

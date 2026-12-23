@@ -49,12 +49,14 @@ import com.davils.kortex.network.server.Server
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlin.time.Duration.Companion.seconds
 import com.davils.kortex.network.server.standard.Health as HealthAddon
 
 private const val INDICATOR: String = "mesh_agent"
 private const val CERTIFICATE_INDICATOR: String = "mesh_certificate"
 private const val CONTROL_PLANE_INDICATOR: String = "mesh_control_plane"
 private const val WITHDRAW_TASK: String = "agent.withdraw"
+private const val WITHDRAW_MARGIN_SECONDS: Int = 1
 
 private val unsynced: Health = Health.down(ReasonCode.Reported)
 
@@ -76,7 +78,9 @@ private val unsynced: Health = Health.down(ReasonCode.Reported)
  *   pause that grows to at most five minutes and an eighth of the remaining life, and a refusal waits the longest;
  * - when the control plane orders the instance to drain, with the answer to a heartbeat, it starts the shutdown of the
  *   service once, as if the platform had stopped it; starting another instance is up to the platform;
- * - on shutdown it deregisters the instance while the service announces it, before the listeners drain.
+ * - on shutdown it deregisters the instance while the service announces it and keeps serving for
+ *   [AgentConfiguration.settle], before the listeners drain, so that callers that have not read the change yet lose no
+ *   call.
  *
  * It reaches the control plane and the authority through the targets [AgentConfiguration.controlPlane] and
  * [AgentConfiguration.authority] of [Clients], whose TLS context is [MeshCredentials.client]; the mesh listener of
@@ -154,8 +158,8 @@ public val Agent: Addon<AgentBuilder, AgentConfiguration, MeshAgent> =
         shutdown { agent ->
             announce {
                 task(WITHDRAW_TASK) {
-                    timeout = settings.heartbeat
-                    action { agent.withdraw() }
+                    timeout = settings.heartbeat + settings.settle + WITHDRAW_MARGIN_SECONDS.seconds
+                    action { agent.withdraw(limit = settings.heartbeat, settle = settings.settle) }
                 }
             }
         }

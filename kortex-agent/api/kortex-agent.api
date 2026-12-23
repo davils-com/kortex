@@ -16,6 +16,7 @@ public final class com/davils/kortex/agent/AgentBuilder : com/davils/kore/core/d
 	public final fun getInstanceTtl-UwyO8pc ()J
 	public final fun getKeyType ()Lcom/davils/krypt/core/algorithm/KeyType;
 	public final fun getRecovery ()Lkotlin/jvm/functions/Function1;
+	public final fun getSettle-UwyO8pc ()J
 	protected fun getSubject ()Ljava/lang/String;
 	public final fun getZone ()Ljava/lang/String;
 	public final fun isAccessEnforced ()Z
@@ -32,6 +33,7 @@ public final class com/davils/kortex/agent/AgentBuilder : com/davils/kore/core/d
 	public final fun setInstanceTtl-LRDsOJo (J)V
 	public final fun setKeyType (Lcom/davils/krypt/core/algorithm/KeyType;)V
 	public final fun setRecovery (Lkotlin/jvm/functions/Function1;)V
+	public final fun setSettle-LRDsOJo (J)V
 	public final fun setZone (Ljava/lang/String;)V
 }
 
@@ -39,16 +41,18 @@ public final class com/davils/kortex/agent/AgentBuilder$Companion {
 	public final fun getDEFAULT_BUNDLE_REFRESH-UwyO8pc ()J
 	public final fun getDEFAULT_HEARTBEAT-UwyO8pc ()J
 	public final fun getDEFAULT_INSTANCE_TTL-UwyO8pc ()J
+	public final fun getDEFAULT_SETTLE-UwyO8pc ()J
 	public final fun getMAX_BUNDLE_REFRESH-UwyO8pc ()J
 	public final fun getMAX_HEARTBEAT-UwyO8pc ()J
 	public final fun getMAX_INSTANCE_TTL-UwyO8pc ()J
+	public final fun getMAX_SETTLE-UwyO8pc ()J
 	public final fun getMIN_BUNDLE_REFRESH-UwyO8pc ()J
 	public final fun getMIN_HEARTBEAT-UwyO8pc ()J
 	public final fun getMIN_INSTANCE_TTL-UwyO8pc ()J
 }
 
 public final class com/davils/kortex/agent/AgentConfiguration : com/davils/kore/core/validation/Validatable {
-	public synthetic fun <init> (Lcom/davils/krypt/primitive/Crypto;Lcom/davils/kortex/agent/MeshCredentials;Lcom/davils/kortex/agent/MeshDiscovery;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJJZLcom/davils/krypt/core/algorithm/KeyType;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lcom/davils/krypt/primitive/Crypto;Lcom/davils/kortex/agent/MeshCredentials;Lcom/davils/kortex/agent/MeshDiscovery;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJJJZLcom/davils/krypt/core/algorithm/KeyType;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAuthority ()Ljava/lang/String;
 	public final fun getBundleRefresh-UwyO8pc ()J
 	public final fun getControlPlane ()Ljava/lang/String;
@@ -59,6 +63,7 @@ public final class com/davils/kortex/agent/AgentConfiguration : com/davils/kore/
 	public final fun getInstanceTtl-UwyO8pc ()J
 	public final fun getKeyType ()Lcom/davils/krypt/core/algorithm/KeyType;
 	public final fun getRecovery ()Lkotlin/jvm/functions/Function1;
+	public final fun getSettle-UwyO8pc ()J
 	public final fun getZone ()Ljava/lang/String;
 	public final fun isAccessEnforced ()Z
 	public fun toString ()Ljava/lang/String;

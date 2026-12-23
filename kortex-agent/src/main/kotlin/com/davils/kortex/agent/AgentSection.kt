@@ -34,7 +34,7 @@ private const val SECTION: String = "agent"
  * ```
  *
  * The section sets the primitives of the materials; the credentials of the mesh and its discovery are objects of the
- * code, set after the section.
+ * code, set after the section, as are [AgentBuilder.settle] and [AgentBuilder.recovery].
  *
  * @since 1.0.0
  */
