@@ -29,9 +29,8 @@ import com.davils.kortex.core.configuration.Section
  * section, prepared with its key material, the active profiles and the fingerprint of the effective configuration.
  *
  * ```kotlin
- * service { settings ->
- *     identity { name = "orders"; version = "1.0.0" }
- *     install(Etcd, settings[EtcdSection])
+ * kortex { settings ->
+ *     kaddon { install(Etcd, settings[EtcdSection]) }
  * }
  * ```
  *

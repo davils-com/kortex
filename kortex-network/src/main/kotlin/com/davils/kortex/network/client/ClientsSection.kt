@@ -33,12 +33,9 @@ private const val TLS: String = "/tls"
  * The section `clients` of the configuration of a service, which configures [Clients] from a [ClientsModel].
  *
  * ```kotlin
- * val calls = ClientsSection.prepare(model, materials).getOrNull() ?: return
- * service(scope, dispatcher) {
- *     install(Clients, calls) {
- *         tls = credentials.client
- *         discovery = found
- *     }
+ * install(Clients, settings[ClientsSection]) {
+ *     tls = credentials.client
+ *     discovery = found
  * }
  * ```
  *

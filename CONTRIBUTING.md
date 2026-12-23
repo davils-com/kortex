@@ -80,6 +80,6 @@ maintainers can push them. Before the tag, the version gets its section in [CHAN
 
 ## Commit Messages
 
-Conventional Commits in English with the module as scope, such as `feat(core): add the pipeline` or
+Conventional Commits in English with the module as scope, such as `feat(core): add an addon` or
 `fix(cluster): follow an ASK redirect once`. A breaking change is marked with `!` and a `BREAKING CHANGE:`
 footer.

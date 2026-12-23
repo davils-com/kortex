@@ -27,12 +27,9 @@ private const val SECTION: String = "agent"
  * The section `agent` of the configuration of a service, which configures [Agent] from an [AgentModel].
  *
  * ```kotlin
- * val agent = AgentSection.prepare(model, materials).getOrNull() ?: return
- * service(scope, dispatcher) {
- *     install(Agent, agent) {
- *         credentials = meshCredentials
- *         discovery = found
- *     }
+ * install(Agent, settings[AgentSection]) {
+ *     credentials = meshCredentials
+ *     discovery = found
  * }
  * ```
  *

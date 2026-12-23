@@ -31,10 +31,7 @@ private const val H2: String = "h2"
  * The section `etcd` of the configuration of a service, which configures [Etcd] from an [EtcdModel].
  *
  * ```kotlin
- * val etcd = EtcdSection.prepare(model, materials).getOrNull() ?: return
- * service(scope, dispatcher) {
- *     install(Etcd, etcd)
- * }
+ * install(Etcd, settings[EtcdSection])
  * ```
  *
  * The preparation builds the TLS context of a client from the key material of the section, with h2 and without the

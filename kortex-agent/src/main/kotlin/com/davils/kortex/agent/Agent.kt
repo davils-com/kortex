@@ -89,12 +89,13 @@ private val unsynced: Health = Health.down(ReasonCode.Reported)
  *
  * ```kotlin
  * val enrolled = enroll(crypto) {
- *     host = "authority.prod.example"
+ *     hosts = listOf("control-plane-1.prod.example", "control-plane-2.prod.example")
+ *     service = "control-plane"
  *     trustDomain = "prod.example"
  *     anchors = listOf(root)
  *     token = joinToken
  * }
- * val credentials = MeshCredentials.of(crypto, enrolled.getOrThrow())
+ * val credentials = MeshCredentials.of(crypto, checkNotNull(enrolled.getOrNull()))
  * val found = MeshDiscovery()
  * kortex {
  *     identity { name = "payments"; version = SemanticVersion.parse("1.0.0") }
@@ -103,13 +104,16 @@ private val unsynced: Health = Health.down(ReasonCode.Reported)
  *         install(Clients) {
  *             tls = credentials.client
  *             discovery = found
- *             target("control-plane") { mesh(host = "control-plane.prod.example", port = Port(8444)) }
- *             target("authority") { mesh(host = "control-plane.prod.example", port = Port(8444)) }
+ *             target("control-plane") {
+ *                 mesh(host = "control-plane-1.prod.example", port = Port(8444))
+ *                 mesh(host = "control-plane-2.prod.example", port = Port(8444))
+ *             }
  *         }
  *         install(Agent) {
  *             this.crypto = crypto
  *             this.credentials = credentials
  *             discovery = found
+ *             authority = "control-plane"
  *             host = "10.0.0.7"
  *         }
  *     }

@@ -54,17 +54,17 @@ tooling-lz4 = "1.16.0"
 [libraries]
 # kore: the foundation of every module
 kore-core = { module = "com.davils:kore-core", version.ref = "kore" }
-# kore-kheck: the logging API through which a service and its plugins log
+# kore-kheck: the logging API through which a service and its addons log
 kore-kheck = { module = "com.davils:kore-kheck", version.ref = "kore" }
 # the test support of Kore, read by kortex.testing through findLibrary for every unit test suite
 #noinspection UnusedVersionCatalogEntry
 kore-testing = { module = "com.davils:kore-testing", version.ref = "kore" }
 
-# konfetti: the event bus of the pipeline
+# konfetti: the event bus of a service
 konfetti-core = { module = "com.davils:konfetti-core", version.ref = "konfetti" }
 konfetti-testing = { module = "com.davils:konfetti-testing", version.ref = "konfetti" }
 
-# kollect: the meters of the pipeline, and the text format the plugin Metrics serves them in
+# kollect: the meters of a service, and the text format the addon Metrics serves them in
 kollect-core = { module = "com.davils:kollect-core", version.ref = "kollect" }
 kollect-exposition = { module = "com.davils:kollect-exposition", version.ref = "kollect" }
 

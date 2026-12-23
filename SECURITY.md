@@ -42,11 +42,12 @@ Kortex guarantees:
   cannot carry other requests past a proxy in front of it.
 - **Every peer of the mesh is authenticated and authorized.** A connection without a certificate of the trust domain
   is refused during the handshake, and every operation is checked against the role bindings of the control plane.
-- **A client of the mesh authorizes the server it reaches.** The clients of `kortex-client` speak TLS 1.3 with a client
+- **A client of the mesh authorizes the server it reaches.** The addon `Clients` speaks TLS 1.3 with a client
   context of krypt that must authorize the server, such as by its SPIFFE id; a context without an authorizer or with
   the trust store of the JDK is refused. A call leaves the process only for an instance of the service it names: the
   destinations of its kapi client allow that service alone, and its host is replaced by an endpoint of the
-  configuration or the discovery.
+  configuration or the discovery. An endpoint that never answers is given up after the timeouts of the clients and
+  left out, so that a lost host cannot hold the calls of a service.
 - **A public caller cannot stretch or shorten the work of a service.** A trace a caller sends is kept; a
   `kortex-deadline` is honoured only on the mesh, IPC and bootstrap listeners: a call still running when its deadline
   passes is cancelled and answered with 504, and one whose deadline passed before it arrived does no work.
@@ -65,10 +66,10 @@ Kortex guarantees:
 - **Enrollment trusts only the authority it is handed.** A service enrolls over TLS verified against the certificates
   that come with its join token, to the SPIFFE id of the authority only. The authority keeps a join token only as a
   digest under a lease of etcd, compares it in constant time, consumes it in the same transaction that checks it and
-  never tells which part of a token failed; a token whose consumption etcd may or may not have applied counts as used. It issues only for a certification request whose signature verifies,
-  for a SPIFFE id of its trust domain that the token or the caller names, never one the request names; renewals are
-  served only on the mesh and enrollment only on the bootstrap listener. One instance publishes the revocation lists,
-  fenced by the revision of its mutex of etcd.
+  never tells which part of a token failed; a token whose consumption etcd may or may not have applied counts as used.
+  It issues only for a certification request whose signature verifies, for a SPIFFE id of its trust domain that the
+  token or the caller names, never one the request names; renewals are served only on the mesh and enrollment only on
+  the bootstrap listener. One instance publishes the revocation lists, fenced by the revision of its mutex of etcd.
 - **The control plane denies by default.** Every call is authorized for the SPIFFE id of its caller: an instance is
   written, renewed and removed only by the service it names, every service of the trust domain may read the endpoints
   and the access policies, and every other operation needs an admin of the configuration or a role binding. A write
@@ -77,14 +78,26 @@ Kortex guarantees:
 - **A service is called only by the services its access policies name.** With the agent, the mesh listener lets a
   call through only when its caller is an instance of the same service or an access policy for this service names
   the service of the caller; until the policies are listed, every other caller is denied, and an authorizer that fails
-  denies. A policy that names operations grants nothing yet. Certificates are renewed at half of their remaining life,
+  denies. A policy that names operations lets its sources call exactly those, checked before the body of the call is
+  read. Certificates are renewed at half of their remaining life,
   so that a service keeps working through an outage of the authority for about half of its validity.
+- **Only a named operator acts on the life of a mesh.** Writing a fleet, ordering an instance to drain and drawing a
+  join token need an admin of the configuration or, on the control plane, a role with that very verb; no service has
+  them by default, and an event names who gave an order. A drain that would leave a fleet fewer ready instances than
+  it needs is refused, also when two are ordered at once, so that a mistaken order cannot take a service down. An
+  agent follows an order only from the control plane it authenticated.
+- **A join token is worth one instance.** It is drawn for one service, expires after an hour by default and a day at
+  most, enrolls once and appears in no event, log or `toString`. Whoever holds one before it is used can enroll as
+  that service: hand it over a channel only the instance can read, such as a file its platform mounts for it alone.
+- **The control plane holds no credentials of the agents and starts nothing.** It issues certificates for keys it never
+  sees and only says what is missing; a control plane that is taken over can empty endpoints and issue identities, but
+  it cannot run code on the hosts of the services.
 - **Internal APIs are never public.** The APIs of the control plane and the authority can only be served on the mesh
   and bootstrap listeners they declare.
-- **Nothing is read from the file system and nothing is written to it.** Kortex reads no file, no key store, no
-  system property and no environment variable. The only path it touches is the socket of a named IPC address in the
-  directory Konnect manages. The exception is `kortex-application`, the optional entry point: it reads the command line
-  and the environment, mounts the directories of `--config` and `--secrets` read-only through the file system of Knot,
+- **Nothing is read from the file system and nothing is written to it.** Kortex reads no file, no key store, no system
+  property and no environment variable. The only path it touches is the socket of a named IPC address in the directory
+  Konnect manages. The exception is `launch`, the optional entry point of `kortex-core`: it reads the command line and
+  the environment, mounts the directories of `--config` and `--secrets` read-only through the file system of katalog,
   follows no link out of them, bounds every read, refuses a secret file or a private key that others may read and
   writes only below the directory of `--schema`. A secret is a reference that is resolved in memory; the profile
   `production` refuses one written as plain text.
@@ -117,8 +130,10 @@ The following are **not** vulnerabilities in Kortex:
   project,
 - the operation of etcd: its members, peer TLS, backups, defragmentation, quota, users and roles are run by the
   operator,
-- the code of the plugins and services an application writes itself, and the role bindings it grants,
-- `kortex-fixture` and `kortex-benchmark`, which are never published.
+- the code of the addons and services an application writes itself, and the role bindings it grants,
+- `kortex-fixture` and `kortex-benchmark`, which are never published,
+- `kortex-example`, a demonstration whose operator keeps the key of its root in a volume. Do not run it in production;
+  keep the key of an authority in an HSM behind a `Signer`.
 
 ## Known Limitations
 
@@ -128,18 +143,21 @@ The following are **not** vulnerabilities in Kortex:
   instances.
 - **A paused leader of etcd revokes leases.** A leader that comes back from a pause revokes the leases that expired in
   its own view, even when a new leader kept them alive, and costs the instances behind them their registration and a
-  scheduler its lead. Give the instances a time to live well above the longest pause a member of etcd may suffer.
+  leader of the coordination its lead. Give the instances a time to live well above the longest pause a member of etcd
+  may suffer.
 - **The signer of the authority stays with the application.** Kortex never holds the private key of the certificate
   authority; keeping it safe is up to the signer the application hands in.
-- **The configuration is read once.** `kortex-application` reads and validates the configuration when it starts; a
-  changed file takes effect with the next start, and rotated key material reaches a plugin only where the plugin
+- **The configuration is read once.** `launch` reads and validates the configuration when it starts; a
+  changed file takes effect with the next start, and rotated key material reaches an addon only where the addon
   itself reloads it.
-- **A private key is recognised by its PEM label.** `kortex-application` refuses key material that others may read
+- **A private key is recognised by its PEM label.** `launch` refuses key material that others may read
   when it is a PEM text with a `PRIVATE KEY` block; a key in another encoding is not recognised as one.
-- **Access policies grant whole services.** The agent cannot tell the operations of a call apart yet, so a policy
-  that names operations grants nothing; a policy without operations grants every operation of the target.
-- **The agent trusts the anchors of its enrollment.** It rotates the certificate of the service, but not the anchors of
-  the mesh; a new root needs new credentials.
+- **A policy without operations grants every operation.** Name the operations wherever a caller needs only some.
+- **The authority decides which anchors the mesh trusts.** The agent starts with the anchors of its enrollment and
+  follows the bundle of the authority from then on, never back to an older one, so that a root can be rotated without
+  a restart; whoever holds the signer of the authority can therefore move the trust of the mesh.
+- **A service without a fleet has no floor.** Any of its instances may be drained; describe a fleet for every service
+  that matters.
 - **The mesh does not check revocation.** X.509-SVIDs are short-lived, an hour by default, and the mesh relies on
   their expiry; the authority publishes revocation lists, but the TLS of the mesh does not consult them yet.
 - **Netty reads one setting of the operating system.** When it loads, Netty reads the limit of the backlog of
@@ -150,8 +168,8 @@ The following are **not** vulnerabilities in Kortex:
   starts when it binds and stops when it stops, and Ktor registers a hook of the process while a listener runs that
   stops the listener when the process ends. Kortex starts no thread of its own.
 - **The client of the JDK owns a few threads.** The clients reach the mesh through the HTTP client of the JDK, one
-  per service called, which runs a selector thread of its own while the clients are open; they are closed in the
-  release phase of the shutdown.
+  per service called, which runs a selector thread of its own while the clients are open; they are closed when
+  the addon `Clients` stops.
 - **IPC authenticates the operating system user.** A local peer is identified by the user of its process, which
   Konnect reads from the socket. Services that must be told apart on one host run as different users or present a
   JWT-SVID.

@@ -29,10 +29,7 @@ private const val ROOTS: String = "/federationRoots"
  * [ControlPlaneModel].
  *
  * ```kotlin
- * val registry = ControlPlaneSection.prepare(model, materials).getOrNull() ?: return
- * service(scope, dispatcher) {
- *     install(ControlPlane, registry)
- * }
+ * install(ControlPlane, settings[ControlPlaneSection])
  * ```
  *
  * The section holds no key material: the control plane serves on the mesh listener of the section `server` and

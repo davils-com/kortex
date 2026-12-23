@@ -30,9 +30,9 @@ private const val INTERMEDIATES: String = "/intermediates"
  * The section `authority` of the configuration of a service, which configures [Authority] from an [AuthorityModel].
  *
  * ```kotlin
- * val issuing = AuthoritySection.prepare(model, materials).getOrNull() ?: return
- * service(scope, dispatcher) {
- *     install(Authority, issuing) { signer = hsm }
+ * install(Authority, settings[AuthoritySection]) {
+ *     signer = hsm
+ *     own = credentials
  * }
  * ```
  *

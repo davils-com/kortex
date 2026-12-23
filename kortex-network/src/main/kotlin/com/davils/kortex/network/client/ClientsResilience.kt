@@ -34,7 +34,7 @@ private const val DEFAULT: String = "default"
  *     maxAttempts: 2
  *   targets:
  *     payments:
- *       host: payments.internal
+ *       hosts: [payments-1.internal, payments-2.internal]
  *       resilience:
  *         retryRatio: 0.05
  * ```
