@@ -27,12 +27,14 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 private val interval: Duration = 30.seconds
+private val hurry: Duration = 1.seconds
 private val lifetime: Duration = 5.minutes
 
 internal suspend fun tokens(options: List<String>, report: (RoleExit) -> Unit): Nothing {
     while (true) {
-        report(onMesh(options, work = ::issue))
-        delay(interval)
+        val exit = onMesh(options, work = ::issue)
+        report(exit)
+        delay(interval.takeIf { exit.code == 0 } ?: hurry)
     }
 }
 
