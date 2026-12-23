@@ -50,6 +50,7 @@ configurations.matching { configuration -> configuration.name in testConfigurati
 
 val precedingSuites: List<String> = listOf("core", "network", "agent", "example")
 
-tasks.matching { task -> task.name == "integrationTest" }.configureEach {
+tasks.withType<Test>().matching { suite -> suite.name == "integrationTest" }.configureEach {
+    maxHeapSize = "3g"
     mustRunAfter(precedingSuites.map { suite -> ":kortex-$suite:integrationTest" })
 }
