@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+import com.davils.kapi.codegen.gradle.Visibility
+
 plugins {
     id("kortex.example")
     id("kortex.serialization")
@@ -37,6 +39,7 @@ kapi {
     openApi("ai") {
         packageName = "com.davils.kortex.example.ai.api"
         apiName = "Ai"
+        visibility = Visibility.Internal
         artifacts {
             client = true
             server = true
@@ -45,6 +48,7 @@ kapi {
     openApi("payment") {
         packageName = "com.davils.kortex.example.payment.api"
         apiName = "Payment"
+        visibility = Visibility.Internal
         artifacts {
             client = true
             server = true

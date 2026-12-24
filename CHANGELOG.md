@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Redis and scheduled jobs have no addon yet; an application builds their clients in an addon of its own.
 - **The platform.** Kotlin 2.5 at language and API version 2.5 on JDK 25, so an application needs Kotlin 2.5 or newer;
   Kaddon 1.1.0, Kore 3.4.1, konfetti 2.1.1, kollect 3.0.0, kontinuity 3.0.0, Konnect 2.1.0, Knot 4.0.0, katalog 2.0.1,
-  konfig 2.1.0, kheck 3.0.0, kontext 2.0.0, krypt 2.0.0, kapi 2.0.2, kvant 2.0.0, Ktor 3.6.3 and Netty 4.2.22.
+  konfig 2.1.0, kheck 3.0.0, kontext 2.0.0, krypt 2.0.0, kapi 2.0.3, kvant 2.0.0, Ktor 3.6.3 and Netty 4.2.22.
 - **`kortex-network`, TLS of krypt in Netty.** A listener terminates TLS 1.3 with a `TlsContext` of krypt in front of
   the HTTP/2 and HTTP/1.1 pipeline of Ktor on Netty, negotiates h2 or http/1.1 by ALPN, refuses plain text, runs the
   delegated work of the handshake on the dispatcher of the caller, and hands the verified session of every call to the
