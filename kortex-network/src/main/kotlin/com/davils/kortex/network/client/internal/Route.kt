@@ -24,7 +24,23 @@ internal class Route(
     val isMeshReachable: Boolean,
     val candidates: List<EndpointState>,
     val tiers: List<List<EndpointState>>,
+    val reserve: List<EndpointState> = emptyList(),
 ) {
     fun isFor(offered: List<Endpoint>, where: Place, isReachable: Boolean): Boolean =
         (offered === endpoints || offered == endpoints) && where == place && isReachable == isMeshReachable
+
+    fun without(tried: Set<Endpoint>): Route {
+        if (tried.isEmpty()) return this
+        return Route(
+            endpoints = endpoints,
+            place = place,
+            isMeshReachable = isMeshReachable,
+            candidates = untried(candidates, tried),
+            tiers = tiers.map { tier -> untried(tier, tried) },
+            reserve = untried(reserve, tried),
+        )
+    }
+
+    private fun untried(states: List<EndpointState>, tried: Set<Endpoint>): List<EndpointState> =
+        states.filter { state -> state.endpoint !in tried }
 }

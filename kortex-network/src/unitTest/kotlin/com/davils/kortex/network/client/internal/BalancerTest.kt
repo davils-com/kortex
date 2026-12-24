@@ -65,6 +65,8 @@ private val farB: Endpoint = Endpoint.Mesh(host = "10.0.2.2", port = Port(PORT),
 
 private val nearby: Place = Place(zone = NEAR, cell = null, region = null)
 
+private val nowhere: Place = Place(zone = null, cell = null, region = null)
+
 private val first: Endpoint = Endpoint.Mesh("10.0.0.7", Port(PORT))
 private val second: Endpoint = Endpoint.Mesh("10.0.0.8", Port(PORT))
 private val local: Endpoint = Endpoint.Ipc(IpcAddress.Named(IpcName("payments")))
@@ -91,10 +93,60 @@ private fun balancerOf(
 private fun Balancer.at(endpoints: List<Endpoint>, place: Place): Endpoint? =
     choose(endpoints = endpoints, isMeshOnly = false, isMeshReachable = true, place = place)?.endpoint
 
+private fun Balancer.after(endpoints: List<Endpoint>, tried: Set<Endpoint>, place: Place = nowhere): Endpoint? = choose(
+    endpoints = endpoints,
+    isMeshOnly = false,
+    isMeshReachable = true,
+    place = place,
+    tried = tried,
+)?.endpoint
+
 private fun Balancer.next(endpoints: List<Endpoint>): Endpoint? =
     choose(endpoints, isMeshOnly = false, isMeshReachable = true)?.endpoint
 
 class BalancerTest : FunSpec({
+    context("the choice for a call that was tried before") {
+        test("leaves out the endpoints it tried, whatever is drawn, and starts over once it tried all") {
+            Balancing.entries.forEach { balancing ->
+                val balancer = balancerOf(balancing)
+                repeat(DRAWS) {
+                    balancer.after(listOf(first, second), tried = setOf(first)) shouldBe second
+                    balancer.after(listOf(first), tried = setOf(first)) shouldBe first
+                }
+            }
+        }
+
+        test("leaves the zone of the caller once every endpoint in it was tried") {
+            val balancer = balancerOf()
+            val tried = setOf(nearA, nearB)
+            repeat(DRAWS) {
+                balancer.after(listOf(nearA, nearB, farA), tried = tried, place = nearby) shouldBe farA
+            }
+        }
+
+        test("leaves the host once every endpoint on it was tried") {
+            val balancer = balancerOf()
+            balancer.after(listOf(local, first), tried = emptySet()) shouldBe local
+            balancer.after(listOf(local, first), tried = setOf(local)) shouldBe first
+            balancer.after(listOf(local, first), tried = setOf(local, first)) shouldBe local
+        }
+
+        test("takes an ejected endpoint it did not try while most endpoints are ejected") {
+            val balancer = balancerOf()
+            val trio = listOf(first, second, farA)
+            listOf(first, second).forEach { endpoint ->
+                val state = balancer.choose(
+                    endpoints = trio,
+                    isMeshOnly = false,
+                    isMeshReachable = true,
+                    tried = trio.toSet() - endpoint,
+                )
+                checkNotNull(state).failed(limit = 1, ejection = ejection)
+            }
+            balancer.after(trio, tried = setOf(first, farA)) shouldBe second
+        }
+    }
+
     context("the choice of an endpoint") {
         test("prefers IPC on the same host unless told otherwise") {
             balancerOf().next(listOf(first, local, second)) shouldBe local

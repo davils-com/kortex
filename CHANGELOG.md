@@ -173,7 +173,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   refused for overload or drain reached no handler and is retried even when it is not idempotent (`unserved` of kapi
   1.4.0). `resilience { }` of the clients and of each target, and in the section `clients`, sets the attempts, the
   budget and the throttle. An instance that answers `kortex-rejection: overload` is left out for the `Retry-After` it
-  asked for, at least a second and at most a minute, without counting as a failure of its ejection.
+  asked for, at least a second and at most a minute, without counting as a failure of its ejection. A retry goes to an
+  instance the call did not try yet, over the mesh when the instance on the same host was tried, and returns to a tried
+  one only when no other may take it.
 - **Watch cache of the control plane.** Every kind of the registry is mirrored into a cache of the control plane
   through an isolated mirror of kvant: lists are answered from the cache once it saw the revision etcd answers for the
   kind (waiting at most three seconds, else read from etcd), watches resume from a bounded history and are fanned out

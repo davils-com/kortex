@@ -37,6 +37,7 @@ import com.davils.kortex.network.client.internal.ServiceEngine
 import com.davils.kortex.network.client.internal.ServiceResilience
 import com.davils.kortex.network.client.internal.isServiceName
 import com.davils.kortex.network.client.internal.isUnserved
+import com.davils.kortex.network.client.internal.triedPlugin
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
 import java.util.concurrent.ConcurrentHashMap
@@ -55,7 +56,8 @@ import kotlin.time.Duration.Companion.minutes
  * [ClientsConfiguration.ejection], unless it is the last one.
  *
  * The API clients of one service share one retry budget and one adaptive throttle, set as the resilience and the
- * protection of every [api] client before its own configuration runs; see [Resilience]. A call refused with
+ * protection of every [api] client before its own configuration runs; see [Resilience]. A retry goes to an instance
+ * the call did not try yet, as long as there is one that may take it. A call refused with
  * `kortex-rejection: overload` or `drain` reached no handler and is retried on another instance even when it is not
  * idempotent, as long as its body can be sent again; a call refused for its deadline is never retried. Only the
  * listeners of Kortex write `kortex-rejection`; a route must never set it itself.
@@ -164,6 +166,7 @@ public class ServiceClients internal constructor(
             followRedirects = false
             expectSuccess = false
             install(HttpTimeout)
+            install(triedPlugin)
         }
     }
 

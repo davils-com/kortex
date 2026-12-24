@@ -49,6 +49,7 @@ internal class Balancer(
         isMeshOnly: Boolean,
         isMeshReachable: Boolean,
         place: Place = Place(zone = null, cell = null, region = null),
+        tried: Set<Endpoint> = emptySet(),
     ): EndpointState? {
         val route = routeOf(
             endpoints = endpoints,
@@ -56,10 +57,21 @@ internal class Balancer(
             isMeshReachable = isMeshReachable,
             place = place,
         )
+        val isPanicking = isPanicking(route)
+        val untried = route.without(tried)
+        return chosenOf(untried, isPanicking)
+            ?: broadly(candidates = untried.reserve, isPanicking = false)
+            ?: chosenOf(route, isPanicking)
+    }
+
+    private fun isPanicking(route: Route): Boolean {
         val candidates = route.candidates
         val healthy = candidates.count { state -> !state.isEjected }
-        val isPanicking = healthy < candidates.size * locality.panicThreshold
-        if (isPanicking || !isRouted) return broadly(candidates = candidates, isPanicking = isPanicking)
+        return healthy < candidates.size * locality.panicThreshold
+    }
+
+    private fun chosenOf(route: Route, isPanicking: Boolean): EndpointState? {
+        if (isPanicking || !isRouted) return broadly(candidates = route.candidates, isPanicking = isPanicking)
         val tier = tierOf(route.tiers)
         return tier?.let { found -> zoned(group = route.tiers[found], tier = found) }
     }
@@ -94,14 +106,16 @@ internal class Balancer(
         val onHost = reachable.filterIsInstance<Endpoint.Ipc>()
         val local = onHost.takeIf { isIpcPreferred }.orEmpty()
         val preferred = local.ifEmpty { reachable }
-        val allowed = preferred.filter { endpoint -> isAllowed(endpoint, place) }
-        val candidates = statesOf(allowed)
+        val allowed = reachable.filter { endpoint -> isAllowed(endpoint, place) }
+        val [chosen, others] = allowed.partition { endpoint -> endpoint in preferred }
+        val candidates = statesOf(chosen)
         return Route(
             endpoints = endpoints,
             place = place,
             isMeshReachable = isMeshReachable,
             candidates = candidates,
             tiers = tiersOf(candidates, place),
+            reserve = statesOf(others),
         )
     }
 

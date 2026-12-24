@@ -383,9 +383,10 @@ The mesh listener requires the client certificate of every peer and authorizes i
 server it reaches the same way. `Clients` sends a call to one instance of the service it names: over IPC when an
 instance runs on the same host, otherwise on the mesh, and streams of server-sent events and upgrades over the mesh
 only. It balances by the power of two choices or round robin, prefers the own zone, cell and region, leaves out an
-instance whose calls failed several times in a row for a while, unless it is the last one, and sends the trace, the
-criticality and the deadline of the calling coroutine along, which the listeners put into the coroutine context of the
-call; the mesh and IPC listeners cancel a call when its deadline passes and answer it with 504.
+instance whose calls failed several times in a row for a while, unless it is the last one, and repeats a call on an
+instance it did not try yet. It sends the trace, the criticality and the deadline of the calling coroutine along, which
+the listeners put into the coroutine context of the call; the mesh and IPC listeners cancel a call when its deadline
+passes and answer it with 504.
 
 A host that is gone refuses nothing, it only never answers. `timeouts { connect = 3.seconds; answer = 10.seconds }`,
 the defaults, bound how long an attempt waits for a connection and for an answer to begin; a silent instance counts as

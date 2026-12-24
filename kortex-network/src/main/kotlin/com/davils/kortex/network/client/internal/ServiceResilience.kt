@@ -72,7 +72,9 @@ internal class ServiceResilience(service: String, settings: Resilience, context:
         interval = CallRetry.interval(maximum = MAX_SERVER_DELAY, clock = context.clock)
     }
 
-    val resilience: Policy = resilience(name = "kortex-client-$service", environment = environment) { retry(retry) }
+    val resilience: Policy = resilience(name = "kortex-client-$service", environment = environment) {
+        stage(RoamingRetry(retry))
+    }
 
     val protection: Policy = resilience(name = "kortex-client-protection-$service", environment = environment) {
         stage(throttle)

@@ -47,6 +47,9 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import java.io.IOException
@@ -57,6 +60,8 @@ import kotlin.time.Duration.Companion.seconds
 private const val PAYMENTS: String = "payments"
 private const val ORDERS: String = "orders"
 private const val CALLS: Int = 4
+private const val DEAD: Int = 2
+private const val DRAWN: Int = 40
 private const val ECHO_URL: String = "https://$PAYMENTS$ECHO_PATH"
 
 private suspend fun <R> withPayments(tls: TlsContext, block: suspend (meshPort: Port, address: IpcAddress) -> R): R {
@@ -154,6 +159,29 @@ class ClientsIntegrationTest : FunSpec({
                         repeat(CALLS) { api.execute(echoCall()).shouldBeInstanceOf<Exchange.Answered>() }
                         repeat(CALLS) { clients.echoed().first() shouldBe PAYMENTS }
                     }
+                }
+            }
+        }
+
+        test("is repeated on an endpoint it did not try yet, however the dead ones are drawn") {
+            val pki = TestPki.create()
+            withPayments(pki.meshServer(PAYMENTS)) { meshPort, _ ->
+                val dead = List(DEAD) { SilentHost().use(SilentHost::port) }
+                val credentials = pki.meshClient(service = ORDERS, peer = PAYMENTS)
+                withOrders({
+                    tls = credentials
+                    ejectionFailures = ClientsBuilder.MAX_FAILURES
+                    resilience { minRetriesPerSecond = ResilienceBuilder.MAX_RETRIES_PER_SECOND }
+                    target(PAYMENTS) {
+                        dead.forEach { port -> mesh(host = LOOPBACK, port = port) }
+                        mesh(host = LOOPBACK, port = meshPort)
+                    }
+                }) { clients ->
+                    val api = clients.api(PAYMENTS)
+                    val exchanges = coroutineScope {
+                        List(DRAWN) { async { api.execute(echoCall()) } }.awaitAll()
+                    }
+                    exchanges.count { exchange -> exchange is Exchange.Answered } shouldBe DRAWN
                 }
             }
         }

@@ -66,14 +66,17 @@ internal class ServiceEngine(
 
     override suspend fun execute(data: HttpRequestData): HttpResponseData {
         val endpoints = discovery.endpoints(service)
+        val tried = data.attributes.getOrNull(triedKey)
         val isMeshOnly = data.isSseRequest() || data.isUpgradeRequest()
         val chosen = balancer.choose(
             endpoints = endpoints,
             isMeshOnly = isMeshOnly,
             isMeshReachable = mesh != null,
             place = Place(zone = discovery.zone, cell = discovery.cell, region = discovery.region),
+            tried = tried?.endpoints.orEmpty(),
         )
             ?: throw UnreachableServiceException(service)
+        tried?.add(chosen.endpoint)
         return sent(chosen, data)
     }
 
