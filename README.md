@@ -239,23 +239,23 @@ val controlPlane = kortex {
 
 `ControlPlane` keeps the registry of a mesh in the manner of Kubernetes in etcd: the instances of the services, which
 live under a lease of etcd as long as they send heartbeats, the endpoint slice of every service with its ready
-instances, the fleets, and the roles, role bindings and access policies. Every resource carries a resource version,
-the revision of etcd it was last written at; a write names it to replace exactly that version, and a list, read page
-by page at one revision, followed by a watch from that revision sees every change. When an instance of the control
-plane stops, it ends its watches as its drain begins, and their callers go on at another one. Any number of instances
-of the control plane share one etcd and serve alike. The API of `control-plane.yaml` is served on the mesh only and
-authorized for the SPIFFE id of every caller: an instance is written only by the service it names, every service of
-the trust domain reads the endpoints, the access policies and the trust bundles of other cells, and the configs and
-flags that name it; everything else needs an admin or a role binding. A watch ends as soon as the right to it is
-withdrawn. The instance that holds a mutex of etcd runs the controllers, which act on every change of the instances, write
-fenced by the revision of that mutex and stop the moment the session of the mutex ends; `Registry.isLeading` tells
-whether an instance leads.
+instances, the fleets, and the roles, role bindings and access policies. Every resource carries a resource version, the
+revision of etcd it was last written at; a write names it to replace exactly that version, and a list, read page by page
+at one revision, followed by a watch from that revision sees every change. When an instance of the control plane stops,
+it ends its watches as its drain begins, and their callers go on at another one. Any number of instances of the control
+plane share one etcd and serve alike. The API of `control-plane.yaml` is served on the mesh only and authorized for the
+SPIFFE id of every caller: an instance is written only by the service it names, every service of the trust domain reads
+the endpoints, the access policies and the trust bundles of other cells, and the configs and flags that name it;
+everything else needs an admin or a role binding. A watch ends as soon as the right to it is withdrawn. The instance
+that holds a mutex of etcd runs the controllers, which act on every change of the instances, write fenced by the
+revision of that mutex and stop the moment the session of the mutex ends; `Registry.isLeading` tells whether an instance
+leads.
 
-An agent that discovers its peers holds five watches. An instance of the control plane serves `maxWatches` of them, 1,000
-by default, which is enough for 200 agents; one service holds at most half of them, and at most a quarter once half are
-taken. A watch past that is refused with 429, its agent reads whole lists instead, and the control plane reports
-`ControlPlaneEvent.WatchLimitReached`. For more agents run more control planes, or raise `maxWatches` together with the
-`streams` of the admission of the mesh listener, 1,024 by default.
+An agent that discovers its peers holds five watches. An instance of the control plane serves `maxWatches` of them,
+1,000 by default, which is enough for 200 agents; one service holds at most half of them, and at most a quarter once
+half are taken. A watch past that is refused with 429, its agent reads whole lists instead, and the control plane
+reports `ControlPlaneEvent.WatchLimitReached`. For more agents run more control planes, or raise `maxWatches` together
+with the `streams` of the admission of the mesh listener, 1,024 by default.
 
 To give a running mesh another `cell` or `region`, restart its control planes with it one after the other. The leader
 writes the endpoint slices under the new name and keeps the former ones for two minutes, and every agent learns its new
@@ -311,28 +311,29 @@ own that alone reaches the signer. `ownCredentials` issues the certificate of th
 nobody to enroll with; handed to the addon as `own`, it is recorded, revocable and renewed in place like every other.
 
 A service without a certificate enrolls on the bootstrap listener with a single-use join token and the certificate of
-the authority, which come together, so that the TLS of its first call is verified, and to the SPIFFE id of the
-authority only. An admin of the authority draws a token for a service with `createJoinToken` on the mesh, or the
-process of the authority with `token("payment")`; nobody else can. The authority keeps a token only as a digest with
-the time it expires at, which its clock decides, and consumes it in the transaction that checks it; a token whose consumption etcd may or may not have
-applied counts as used. A certificate is issued only for a certification request whose signature proves its key, and
-only for a SPIFFE id that comes from the token or the caller, never from the request. Short validities, twelve hours by
-default, take the place of revocation checks on the mesh. The certificates, the revocations and the tokens live in
-etcd, so that every instance with the signer issues alike; the one that holds a mutex of etcd publishes the revocation
-lists, each fenced by the revision of that mutex. A list names a revoked certificate until the first list after its
-expiry and holds more than 20,000 of them; above about 1,200 it is larger than krypt reads by default, so a reader sets
-`X509Limits.maximumBytes`. An instance that cannot publish hands the mutex on, tells it as an `AuthorityEvent` and
-counts it, and the health indicator `authority_revocations` is degraded once the published list expired. The list is
-served on the mesh only.
+the authority, which come together, so that the TLS of its first call is verified, and to the SPIFFE id of the authority
+only. An admin of the authority draws a token for a service with `createJoinToken` on the mesh, or the process of the
+authority with `token("payment")`; nobody else can. The authority keeps a token only as a digest with the time it
+expires at, which its clock decides, and consumes it in the transaction that checks it; a token whose consumption etcd
+may or may not have applied counts as used. A certificate is issued only for a certification request whose signature
+proves its key, and only for a SPIFFE id that comes from the token or the caller, never from the request. Short
+validities, twelve hours by default, take the place of revocation checks on the mesh. The certificates, the revocations
+and the tokens live in etcd, so that every instance with the signer issues alike; the one that holds a mutex of etcd
+publishes the revocation lists, each fenced by the revision of that mutex. A list names a revoked certificate until the
+first list after its expiry and holds more than 20,000 of them; above about 1,200 it is larger than krypt reads by
+default, so a reader sets `X509Limits.maximumBytes`. An instance that cannot publish hands the mutex on, tells it as an
+`AuthorityEvent` and counts it, and the health indicator `authority_revocations` is degraded once the published list
+expired. The list is served on the mesh only.
 
 The start fails when the certificate of the authority leads to none of its `anchors`, of which there are at most eight,
 through its `intermediates`. No certificate outlives the one it was issued with: `kortex.authority.issuer.remaining`
 tells how long that is still valid, and the health indicator `authority_issuer` is degraded once less than `validity` is
-left. It is degraded too while the signer fails or takes longer than six seconds; the authority then answers 503, so that
-a service asks the next instance, and a join token stays usable until a certificate was issued for it.
+left. It is degraded too while the signer fails or takes longer than six seconds; the authority then answers 503, so
+that a service asks the next instance, and a join token stays usable until a certificate was issued for it.
 
 An authority that etcd takes no write from within three seconds goes on issuing and records those certificates once etcd
-is back. When it ends before that, `revoke` no longer knows them by their serial number; hand it the certificate itself instead.
+is back. When it ends before that, `revoke` no longer knows them by their serial number; hand it the certificate itself
+instead.
 
 The key of an authority changes in three steps, each on every instance before the next one: hand out the old and the new
 anchor with a higher `bundleSequence`, switch to the new `certificate` and `signer`, and take the old anchor away with a
@@ -352,13 +353,13 @@ the first call. Every call returns its failures as values; a write that reached 
 reported as unknown and never sent again, and the control plane answers it with the code `indeterminate`.
 
 etcd itself is run by the operator: three or five members, peer and client TLS, `--client-cert-auth`, authentication
-enabled and a role for the users of Kortex that grants read and write on the prefix `/kortex/` only. A member that
-hangs instead of failing costs a read no more than the `attempt` timeout, 2 seconds by default, before the
-read goes to another member, and the keepalives and watches of the service move away from it once it stops answering;
-a write that reached it fails as unknown after the call deadline, 5 seconds by default. In the DSL the defaults are those of
-kvant, 5 and 15 seconds: set `call = 5.seconds` there, since a caller on the mesh waits 10 seconds for its answer. Set
-`attempt` and the call deadline well below the time to live of the instances, and give that time to live room for the longest pause of a
-member: a leader of etcd that comes back from a pause revokes the leases that expired in its own view.
+enabled and a role for the users of Kortex that grants read and write on the prefix `/kortex/` only. A member that hangs
+instead of failing costs a read no more than the `attempt` timeout, 2 seconds by default, before the read goes to
+another member, and the keepalives and watches of the service move away from it once it stops answering; a write that
+reached it fails as unknown after the call deadline, 5 seconds by default. In the DSL the defaults are those of kvant, 5
+and 15 seconds: set `call = 5.seconds` there, since a caller on the mesh waits 10 seconds for its answer. Set `attempt`
+and the call deadline well below the time to live of the instances, and give that time to live room for the longest
+pause of a member: a leader of etcd that comes back from a pause revokes the leases that expired in its own view.
 
 #### Restoring etcd from a backup
 
@@ -430,20 +431,20 @@ instance id, with its mesh listener and, when it names its host, its IPC listene
 seconds, registers again when the control plane lost the instance and reports it ready once its watches are synced and
 the readiness of `Health` is not down. It lists and watches the endpoint slices and fills the `MeshDiscovery` of the
 clients. It lists and watches the access policies and lets a caller through the mesh listener only when it is an
-instance of the same service or a policy for this service names its service as a source; every other call is
-answered with 403. A policy that names operations opens exactly those: the operations and WebSocket channels of the
-generated routes a `RouteContribution` carries by their names, and routes an addon writes itself by the `operation` of
-their contribution. A route without a name stays closed to the sources of such a policy. It renews the certificate of
-the service at half of its lifetime, give or take a tenth, tries again with pauses that grow up to five minutes, also
-after the certificate expired, and hands the new one with its anchors to the TLS contexts of `MeshCredentials` without a restart; it reads the anchors of the mesh every five
-minutes, so that the authority can rotate its certificate, and reports `mesh_certificate`. When the control plane
-refuses the instance, such as for a zone it does not know, the agent publishes `AgentEvent.RegistrationRefused` with the
-status and the code, and an instance that was never confirmed does not get ready, so that a rollout stops before it
-replaces the instances that work; an instance that was confirmed once, and every instance while the control plane does
-not answer, stays ready. It marks the instance as terminating while the service announces its shutdown, and it starts
-that shutdown itself when the control plane orders the instance to drain. The instance then keeps serving for `settle`,
-two seconds by default, before its listeners drain, so that a caller that has not read the change yet loses no call; the
-grace period of the shutdown must grant that time.
+instance of the same service or a policy for this service names its service as a source; every other call is answered
+with 403. A policy that names operations opens exactly those: the operations and WebSocket channels of the generated
+routes a `RouteContribution` carries by their names, and routes an addon writes itself by the `operation` of their
+contribution. A route without a name stays closed to the sources of such a policy. It renews the certificate of the
+service at half of its lifetime, give or take a tenth, tries again with pauses that grow up to five minutes, also after
+the certificate expired, and hands the new one with its anchors to the TLS contexts of `MeshCredentials` without a
+restart; it reads the anchors of the mesh every five minutes, so that the authority can rotate its certificate, and
+reports `mesh_certificate`. When the control plane refuses the instance, such as for a zone it does not know, the agent
+publishes `AgentEvent.RegistrationRefused` with the status and the code, and an instance that was never confirmed does
+not get ready, so that a rollout stops before it replaces the instances that work; an instance that was confirmed once,
+and every instance while the control plane does not answer, stays ready. It marks the instance as terminating while the
+service announces its shutdown, and it starts that shutdown itself when the control plane orders the instance to drain.
+The instance then keeps serving for `settle`, two seconds by default, before its listeners drain, so that a caller that
+has not read the change yet loses no call; the grace period of the shutdown must grant that time.
 
 The control plane runs no agent; the other services reach it and the authority through static targets of their
 clients. Any number of kinds of services share one mesh: each enrolls with tokens for its own SPIFFE id and is
@@ -570,11 +571,12 @@ another name or set `enableServiceLinks: false` in the pod.
 While a service runs, the control plane can change a section through a `config`, a JSON merge patch that `tunable`
 applies over the configuration the service started with and refuses when the result is invalid, sets or removes a
 secret, names a key the section does not have or changes a field that is only read at the start; the instance then logs
-the places it refused, and `kortex.tuning.refusals` counts it.
-A config with `staged` reaches one canary instance first and then the shares of its steps; it moves on only when
-every instance it covers is ready and applied the patch. It falls back to the patch before as soon as one refuses it,
-and when an instance it reached fails or vanishes without having said that it stops, after the interval of the steps
-and at least twice the time to live of an instance.
+the places it refused, `kortex.tuning.refusals` counts it, and the control plane publishes `ConfigRefused` with the
+first instance that refused it. A config for a section the service does not have is neither applied nor refused. A
+config with `staged` reaches one canary instance first and then the shares of its steps; it moves on only when every
+instance it covers is ready and applied the patch. It falls back to the patch before as soon as one refuses it, and when
+an instance it reached fails or vanishes without having said that it stops, after the interval of the steps and at least
+twice the time to live of an instance.
 
 Feature flags come from the `flags` of the control plane, read through the addon `Flags`:
 
@@ -609,7 +611,7 @@ docker compose -f kortex-example/deploy/compose.yaml run --rm operator fleets
 ```
 
 `fleets` and `instances` show what the control plane sees, `ask how are you` streams an answer of an ai agent,
-`book order-1 12000` books a payment, once however often it is repeated, and `drain payment-1` lets an instance go
+`book order-0001 12000` books a payment, once however often it is repeated, and `drain payment-1` lets an instance go
 unless the fleet needs it. `up -d ai-4` starts a fourth agent, which takes calls at once and turns the fleet into
 `surplus`. `docker compose kill` shows how the mesh goes on without an agent, a member of etcd or every control plane.
 

@@ -20,6 +20,9 @@ package com.davils.kortex.agent
 
 import com.davils.kortex.agent.internal.Destinations
 import com.davils.kortex.agent.internal.Located
+import com.davils.kortex.agent.internal.isLeftBy
+import com.davils.kortex.agent.internal.movedTo
+import com.davils.kortex.agent.internal.seen
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneLocality
 import com.davils.kortex.network.client.Discovery
 import com.davils.kortex.network.client.Endpoint
@@ -27,6 +30,7 @@ import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.fetchAndIncrement
+import kotlin.concurrent.atomics.update
 
 /**
  * The endpoints of the ready instances of the services of the mesh, as the [Agent] sees them in the endpoint slices of
@@ -77,7 +81,7 @@ public class MeshDiscovery : Discovery {
     override suspend fun endpoints(service: String): List<Endpoint> {
         val found = known.load()[service] ?: return emptyList()
         val draw = draws.fetchAndIncrement() * GOLDEN_RATIO
-        return found.chosen(draw % 1.0)
+        return located.load().seen(found.chosen(draw % 1.0))
     }
 
     internal fun locate(zone: String?) {
@@ -85,15 +89,17 @@ public class MeshDiscovery : Discovery {
     }
 
     internal fun place(locality: ControlPlaneLocality?) {
-        val current = located.load()
-        val placed = locality?.let { found ->
-            Located(zone = found.zone ?: current.zone, cell = found.cell, region = found.region)
+        val found = locality ?: return
+        located.update { current ->
+            current.movedTo(Located(zone = found.zone ?: current.zone, cell = found.cell, region = found.region))
         }
-        located.store(placed ?: current)
     }
 
     internal fun replace(endpoints: Map<String, Destinations>) {
-        known.store(endpoints.filterValues { found -> found.all.isNotEmpty() })
+        val reachable = endpoints.filterValues { found -> found.all.isNotEmpty() }
+        known.store(reachable)
+        val all = reachable.values.flatMap { found -> found.all }
+        located.update { current -> current.takeUnless { place -> place.isLeftBy(all) } ?: current.copy(former = null) }
     }
 
     override fun toString(): String = "MeshDiscovery($services)"

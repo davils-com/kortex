@@ -16,11 +16,19 @@
 
 package com.davils.kortex.controlplane.internal.federation
 
+import com.davils.kore.core.outcome.getOrNull
+import com.davils.kortex.controlplane.TrustBundleRefusal
 import com.davils.kortex.controlplane.fixture.TRUST_DOMAIN
+import com.davils.kortex.controlplane.internal.federation.fixture.PEER_CELL
 import com.davils.kortex.controlplane.internal.federation.fixture.PEER_DOMAIN
 import com.davils.kortex.controlplane.internal.federation.fixture.bundleOf
 import com.davils.kortex.fixture.pki.TestFederation
+import com.davils.kortex.fixture.pki.UnusableAuthority
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneTrustBundle
+import com.davils.krypt.primitive.Crypto
 import com.davils.krypt.spiffe.TrustDomain
+import com.davils.krypt.x509.Certificates
 import com.davils.krypt.x509.name.GeneralName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -58,6 +66,22 @@ class BundleCheckTest : FunSpec({
             check.isAccepted(bundle = first, stored = null) shouldBe true
             check.isAccepted(bundle = federation.bundleOf(peer, sequence = 2L), stored = first) shouldBe true
             check.isAccepted(bundle = first, stored = first) shouldBe false
+        }
+
+        test("is refused when its authority has a key that anchors nothing") {
+            val crypto = Crypto()
+            val decoded = Certificates(crypto).decodePem(UnusableAuthority.root)
+            val roots = checkNotNull(decoded.getOrNull())
+            val check = BundleCheck(crypto = crypto, roots = roots, own = TrustDomain.of(TRUST_DOMAIN))
+            val bundle = ControlPlaneTrustBundle(
+                metadata = ControlPlaneMetadata(name = PEER_CELL),
+                cell = PEER_CELL,
+                trustDomain = UnusableAuthority.TRUST_DOMAIN,
+                certificates = listOf(UnusableAuthority.brainpool),
+                sequence = 1L,
+            )
+            checkNotNull(check.authoritiesOf(bundle)).size shouldBe 1
+            check.refusalOf(bundle) shouldBe TrustBundleRefusal.Unreadable
         }
 
         test("is refused for the own trust domain, a changed trust domain or a cell without a federation") {

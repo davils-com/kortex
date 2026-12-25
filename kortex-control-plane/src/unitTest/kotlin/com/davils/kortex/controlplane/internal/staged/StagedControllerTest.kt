@@ -16,6 +16,7 @@
 
 package com.davils.kortex.controlplane.internal.staged
 
+import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.principal.principal
 import com.davils.kore.core.principal.withPrincipal
@@ -34,6 +35,9 @@ import com.davils.kortex.controlplane.fixture.withParts
 import com.davils.kortex.controlplane.internal.api.ConfigsApi
 import com.davils.kortex.controlplane.internal.api.InstancesApi
 import com.davils.kortex.controlplane.internal.api.Parts
+import com.davils.kortex.controlplane.internal.registry.Kinds
+import com.davils.kortex.controlplane.internal.registry.RegistryLimits
+import com.davils.kortex.controlplane.internal.registry.encoded
 import com.davils.kortex.fixture.etcd.BrokenEtcd
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneAcknowledgement
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneConfig
@@ -51,6 +55,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 private const val NAME: String = "orders-clients"
+private const val PADDING_BYTES: Int = 14
 private const val INTERVAL_SECONDS: Int = 10
 
 private val staged: ControlPlaneConfig = ControlPlaneConfig(
@@ -161,6 +166,25 @@ class StagedControllerTest : FunSpec({
             val moved = events.filterIsInstance<ControlPlaneEvent.StagingTransitioned>()
             moved.map { event -> event.phase } shouldBe
                 listOf(ControlPlaneStagingStatusPhase.PROMOTED, ControlPlaneStagingStatusPhase.ROLLED_BACK)
+        }
+
+        test("tells once that its status cannot be written because the config is as large as an entry may be") {
+            val events = mutableListOf<ControlPlaneEvent>()
+            withCaches(report = { event -> events += event }) { parts ->
+                parts.instances.put(instanceOf(FIRST))
+                val started = stagedOf(body = staged, stored = null, revision = 0L)
+                val room = RegistryLimits.MAX_VALUE_BYTES - Kinds.configs.encoded(started).size
+                val padding = "padding" to JsonPrimitive("x".repeat(room - PADDING_BYTES))
+                parts.configs.put(started.copy(patch = staged.patch + padding)).shouldBeInstanceOf<Outcome.Success<*>>()
+                awaitThat {
+                    NAME in parts.configCache.snapshot.items && FIRST in parts.instanceCache.snapshot.items
+                }
+                val controller = StagedController(parts = parts, clock = Clock.System)
+                repeat(2) { controller.tick(fenceOf(parts)) }
+                val failed = events.filterIsInstance<ControlPlaneEvent.LeaderWorkFailed>()
+                failed.map(Any::toString) shouldBe
+                    listOf("LeaderWorkFailed(configs, $NAME)")
+            }
         }
 
         test("reports no transition that etcd did not take") {

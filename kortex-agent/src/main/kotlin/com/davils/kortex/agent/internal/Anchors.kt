@@ -17,7 +17,6 @@
 package com.davils.kortex.agent.internal
 
 import com.davils.kortex.agent.AgentBuilder
-import com.davils.krypt.spiffe.TrustDomain
 import com.davils.krypt.x509.Certificate
 
 internal const val MAX_ANCHORS: Int = 8
@@ -39,7 +38,6 @@ internal fun isAccepted(
 
 internal fun anchoredAfter(
     current: Anchored,
-    trustDomain: TrustDomain,
     offered: List<Certificate>,
     sequence: Long,
     isOverlapRequired: Boolean,
@@ -50,8 +48,7 @@ internal fun anchoredAfter(
         sequence = sequence,
         isOverlapRequired = isOverlapRequired,
     )
-    val next = Anchored(trustDomain = trustDomain, anchors = offered, sequence = sequence, peers = current.peers)
-    return next.takeIf { isTaken } ?: current
+    return current.with(anchors = offered, sequence = sequence).takeIf { isTaken } ?: current
 }
 
 internal fun anchoredAfter(current: Anchored, fresh: Fresh): Anchored {
@@ -59,7 +56,6 @@ internal fun anchoredAfter(current: Anchored, fresh: Fresh): Anchored {
     val isReset = fresh.isRecovered && isBounded(enrolled.anchors)
     return anchoredAfter(
         current = current.takeUnless { isReset } ?: current.at(enrolled.sequence),
-        trustDomain = current.trustDomain,
         offered = enrolled.anchors,
         sequence = enrolled.sequence,
         isOverlapRequired = false,

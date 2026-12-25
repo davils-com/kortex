@@ -24,6 +24,8 @@ internal class Scope(val service: String, val lease: String) {
 
     val serviceRecords: ByteString = (root + "records/").encodeToByteString()
 
+    val serviceClaims: ByteString = (root + "claims/").encodeToByteString()
+
     val leaseKey: ByteString = (root + "leases/" + lease).encodeToByteString()
 
     fun claimKey(key: String): ByteString = (root + "claims/" + lease + "/" + key).encodeToByteString()

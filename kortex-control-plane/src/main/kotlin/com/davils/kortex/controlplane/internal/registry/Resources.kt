@@ -18,6 +18,7 @@ package com.davils.kortex.controlplane.internal.registry
 
 import com.davils.kore.core.failure.isolated
 import com.davils.kore.core.outcome.Outcome
+import com.davils.kore.core.outcome.failureOrNull
 import com.davils.kortex.controlplane.ControlPlaneFailure
 import com.davils.kvant.core.EtcdClient
 import com.davils.kvant.core.failure.EtcdException
@@ -36,9 +37,12 @@ internal class Resources<T>(
     private val kind: Kind<T>,
     private val maxListed: Int = RegistryLimits.MAX_LISTED,
 ) {
-    suspend fun list(): Outcome<Listed<T>, ControlPlaneFailure> = attempt { listed() }.then { found ->
-        val isBounded = found.items.size <= maxListed
-        Outcome.Success(found).takeIf { isBounded } ?: Outcome.Failure(ControlPlaneFailure.Unavailable)
+    suspend fun list(): Outcome<Listed<T>, ControlPlaneFailure> = attempt { listed(revisionNow()) }.then(::bounded)
+
+    suspend fun listAt(revision: Long): Outcome<Listed<T>, ControlPlaneFailure> {
+        val read = attempt { listed(revision) }
+        val isGone = read.failureOrNull()?.let(::isGone) == true
+        return Outcome.Failure(ControlPlaneFailure.Expired).takeIf { isGone } ?: read.then(::bounded)
     }
 
     fun all(): Flow<T> {
@@ -46,13 +50,8 @@ internal class Resources<T>(
         return values.mapNotNull(::resourceOf)
     }
 
-    suspend fun revision(): Outcome<Long, ControlPlaneFailure> = attempt {
-        val counted = client.kv.get(kind.prefix) {
-            prefix()
-            isCountOnly = true
-        }
-        counted.header.revision
-    }.then { revision -> Outcome.Success(revision) }
+    suspend fun revision(): Outcome<Long, ControlPlaneFailure> =
+        attempt { revisionNow() }.then { revision -> Outcome.Success(revision) }
 
     suspend fun get(name: String): Outcome<Stored<T>, ControlPlaneFailure> = attempt {
         client.kv
@@ -135,12 +134,20 @@ internal class Resources<T>(
         }
     }
 
-    private suspend fun listed(): Listed<T> {
+    private suspend fun revisionNow(): Long {
         val counted = client.kv.get(kind.prefix) {
             prefix()
             isCountOnly = true
         }
-        val revision = counted.header.revision
+        return counted.header.revision
+    }
+
+    private fun bounded(found: Listed<T>): Outcome<Listed<T>, ControlPlaneFailure> {
+        val isBounded = found.items.size <= maxListed
+        return Outcome.Success(found).takeIf { isBounded } ?: Outcome.Failure(ControlPlaneFailure.Unavailable)
+    }
+
+    private suspend fun listed(revision: Long): Listed<T> {
         val values = client.kv.list(kind.prefix) {
             this.revision = revision
             pageSize = kind.pageSize

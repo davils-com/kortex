@@ -16,16 +16,25 @@
 
 package com.davils.kortex.example.operator
 
+import com.davils.kortex.example.payment.api.model.PaymentError
 import com.davils.kortex.example.payment.api.operation.PaymentBookResult
 
 private const val UNDECIDED: String = "may be booked, repeat it under the same key"
 private const val REFUSED: String = "not booked"
 
+private const val UNRESOLVED: String = "may be booked, do not repeat it under another key"
+private const val UNRESOLVED_CODE: String = "unresolved"
+
+private fun conflictOf(error: PaymentError): String {
+    val verdict = UNRESOLVED.takeIf { error.code == UNRESOLVED_CODE } ?: REFUSED
+    return "$verdict, ${error.message}"
+}
+
 internal fun Notes.booking(key: String, result: PaymentBookResult) {
     val verdict = when (result) {
         is PaymentBookResult.Ok -> return note("$key booked as ${result.body.entry} at ${result.body.bookedAt}")
         is PaymentBookResult.UnprocessableContent -> "$REFUSED, ${result.body.message}"
-        is PaymentBookResult.Conflict -> "$REFUSED, ${result.body.message}"
+        is PaymentBookResult.Conflict -> conflictOf(result.body)
         is PaymentBookResult.ServiceUnavailable -> result.body.message
         is PaymentBookResult.Failed, is PaymentBookResult.Malformed, is PaymentBookResult.Unexpected -> UNDECIDED
     }

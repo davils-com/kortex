@@ -20,6 +20,8 @@ import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
 import com.davils.kortex.controlplane.authority.ViolationCodes.FEDERATION_CONSTRAINT
 import com.davils.kortex.controlplane.authority.internal.Material
+import com.davils.kortex.controlplane.authority.internal.checkAnchors
+import com.davils.kortex.controlplane.authority.internal.checkList
 import com.davils.kortex.controlplane.authority.internal.isFederatedBy
 import com.davils.kortex.controlplane.internal.areMembers
 import com.davils.krypt.primitive.Crypto
@@ -102,25 +104,13 @@ public class AuthorityConfiguration internal constructor(
         if (!isTokenFitting) fail(::tokenTtl, RANGE, ViolationCodes.OUT_OF_RANGE)
         val isIntervalFitting = crlInterval in AuthorityBuilder.MIN_CRL_INTERVAL..AuthorityBuilder.MAX_CRL_INTERVAL
         if (!isIntervalFitting) fail(::crlInterval, RANGE, ViolationCodes.OUT_OF_RANGE)
-        val isListFitting = crlValidity > crlInterval && crlValidity <= AuthorityBuilder.MAX_CRL_VALIDITY
-        if (!isListFitting) {
-            fail(
-                ::crlValidity,
-                "must be longer than the interval and within its range",
-                ViolationCodes.OUT_OF_RANGE,
-            )
-        }
+        checkList(validity = ::crlValidity, interval = crlInterval)
         val isLeadershipFitting = leadership in AuthorityBuilder.MIN_LEADERSHIP..AuthorityBuilder.MAX_LEADERSHIP
         if (!isLeadershipFitting) fail(::leadership, RANGE, ViolationCodes.OUT_OF_RANGE)
         if (bundleSequence < 0L) fail(::bundleSequence, "must not be negative", ViolationCodes.OUT_OF_RANGE)
         if (maxCertificates < 1) fail(::maxCertificates, "must be positive", ViolationCodes.OUT_OF_RANGE)
-        anchored()
+        checkAnchors(::anchors)
         federated(issuing)
-    }
-
-    private fun ValidationScope.anchored() {
-        val isBounded = anchors.size <= AuthorityBuilder.MAX_ANCHORS
-        if (!isBounded) fail(::anchors, "must be at most ${AuthorityBuilder.MAX_ANCHORS}", ViolationCodes.OUT_OF_RANGE)
     }
 
     private fun ValidationScope.identified() {

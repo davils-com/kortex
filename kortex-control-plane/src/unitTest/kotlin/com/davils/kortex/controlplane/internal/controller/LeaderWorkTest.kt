@@ -100,6 +100,17 @@ class LeaderWorkTest : FunSpec({
             }
         }
 
+        test("opens a watch of the instances again that etcd ended") {
+            withParts { parts, broken ->
+                coroutineScope {
+                    broken.failing = setOf("watch")
+                    val running = launch { parts.controllerOf(Leadership(), ControllerHooks()).run() }
+                    awaitThat { broken.calls.getOrDefault("watch", 0) >= 2 }
+                    running.cancelAndJoin()
+                }
+            }
+        }
+
         test("tells why etcd refuses it the leadership and leads as soon as it may") {
             withParts { parts, broken ->
                 val events = CopyOnWriteArrayList<ControlPlaneEvent>()

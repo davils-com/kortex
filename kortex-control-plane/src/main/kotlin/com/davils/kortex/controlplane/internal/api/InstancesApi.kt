@@ -159,8 +159,9 @@ internal class InstancesApi(private val parts: suspend () -> Parts) : ControlPla
         val service = stored.resource.spec.service
         val rolling = runningOf(rollouts = found.rolloutCache.snapshot.items.values, service = service)
         val isReporting = rolling?.let { rollout -> found.sampling.isSampled(stored.resource, rollout.metadata.name) }
-        val configs = found.configCache.snapshot.items.values
-        val isStaging = configs.any { config -> config.service == service && isStaging(config) }
+        val configs = found.configCache.snapshot.items
+        found.refusals.heard(configs = configs, instance = stored.resource, signals = signals)
+        val isStaging = configs.values.any { config -> config.service == service && isStaging(config) }
         if (isReporting == true || isStaging) {
             found.signals.put(
                 instance = stored.resource.metadata.name,

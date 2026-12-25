@@ -17,8 +17,10 @@
 package com.davils.kortex.agent.internal
 
 import com.davils.kortex.fixture.pki.TestFederation
+import com.davils.kortex.fixture.pki.UnusableAuthority
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneTrustBundle
+import com.davils.krypt.primitive.Crypto
 import com.davils.krypt.spiffe.TrustDomain
 import com.davils.krypt.x509.Certificates
 import io.kotest.core.spec.style.FunSpec
@@ -50,6 +52,11 @@ class FederationTest : FunSpec({
             val domain = TrustDomain.of(PEER_DOMAIN)
             peersOf(federation.crypto, bundles) shouldBe mapOf(domain to listOf(peer.certificate))
             cellsOf(bundles) shouldBe mapOf(domain to PEER_CELL, TrustDomain.of("cell-c.test") to PEER_CELL)
+        }
+
+        test("leave out one whose authority has a key that anchors nothing") {
+            val unusable = bundleOf(PEER_DOMAIN, listOf(UnusableAuthority.brainpool))
+            peersOf(Crypto(), listOf(unusable)) shouldBe emptyMap()
         }
     }
 })

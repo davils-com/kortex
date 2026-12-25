@@ -109,7 +109,6 @@ public class MeshCredentials private constructor(
             val current = trust.load()
             val next = anchoredAfter(
                 current = current,
-                trustDomain = trustDomain,
                 offered = offered.anchors,
                 sequence = offered.sequence,
                 isOverlapRequired = true,
@@ -117,6 +116,10 @@ public class MeshCredentials private constructor(
             if (next !== current) rotated(next)
             return next !== current
         }
+    }
+
+    internal fun decideBy(services: Set<String>) {
+        lock.withLock { trust.store(trust.load().decidedBy(services)) }
     }
 
     internal fun federate(peers: Map<TrustDomain, List<Certificate>>) {

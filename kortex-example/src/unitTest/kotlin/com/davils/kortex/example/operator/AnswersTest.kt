@@ -69,9 +69,13 @@ class AnswersTest : FunSpec({
     context("the result of a booking") {
         test("says that a payment may be booked when nobody knows") {
             val undecided = PaymentError(code = "undecided", message = "Whether the payment was booked is not known")
+            val unresolved = PaymentError(code = "unresolved", message = "An earlier attempt ended without an answer")
+            val foreign = PaymentError(code = "conflict", message = "The key belongs to another payment")
             val results = listOf(
                 PaymentBookResult.ServiceUnavailable(body = undecided, headers = Headers.Empty) to "is not known",
                 PaymentBookResult.Failed(CallFailure.TimedOut) to "may be booked",
+                PaymentBookResult.Conflict(body = unresolved, headers = Headers.Empty) to "do not repeat it",
+                PaymentBookResult.Conflict(body = foreign, headers = Headers.Empty) to "not booked, The key",
             )
             results.forEach { (result, text) ->
                 val notes = Notes()

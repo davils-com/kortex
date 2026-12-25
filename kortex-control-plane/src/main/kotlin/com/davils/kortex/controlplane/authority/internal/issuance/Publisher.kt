@@ -76,16 +76,14 @@ internal class Publisher(
         (beat * (1 shl failed.coerceAtMost(MAX_DOUBLINGS))).coerceAtMost(maxOf(a = beat, b = longestPause))
 
     private suspend fun campaign() {
-        coordinated {
-            coroutineScope {
-                val session = client.session(this) { ttl = configuration.leadership }
-                try {
-                    val mutex = session.mutex(Paths.LEADER)
-                    mutex.lock()
-                    lead(session = session, key = mutex.key, revision = mutex.revision)
-                } finally {
-                    withContext(NonCancellable) { coordinated { session.close() } }
-                }
+        coroutineScope {
+            val session = client.session(this) { ttl = configuration.leadership }
+            try {
+                val mutex = session.mutex(Paths.LEADER)
+                mutex.lock()
+                lead(session = session, key = mutex.key, revision = mutex.revision)
+            } finally {
+                withContext(NonCancellable) { coordinated { session.close() } }
             }
         }
     }

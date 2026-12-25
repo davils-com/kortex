@@ -18,9 +18,9 @@ package com.davils.kortex.network.server
 
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
+import com.davils.kortex.network.server.internal.checkArrival
 import com.davils.kortex.network.server.internal.checkDraining
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * The listeners of a service, as [ServerBuilder] describes them.
@@ -53,19 +53,7 @@ public class ServerConfiguration internal constructor(
     override fun ValidationScope.validate() {
         if (!isListenerDeclared) fail("declares no listener", ViolationCodes.NO_LISTENER)
         checkDraining(drain = ::drainTimeout, minimumDeadline = ::minimumDeadline)
-        validateArrival()
-    }
-
-    private fun ValidationScope.validateArrival() {
-        if (maxHandshakes !in ServerBuilder.MIN_HANDSHAKES..ServerBuilder.MAX_HANDSHAKES) {
-            fail(::maxHandshakes, "must be from 2 to 65536", ViolationCodes.INVALID_HANDSHAKES)
-        }
-        if (headersTimeout !in SHORTEST_TIMEOUT..ServerBuilder.MAX_HEADERS_TIMEOUT) {
-            fail(::headersTimeout, "must be from 1 ms to five minutes", ViolationCodes.INVALID_DURATION)
-        }
-        if (bodyTimeout !in SHORTEST_TIMEOUT..ServerBuilder.MAX_BODY_TIMEOUT) {
-            fail(::bodyTimeout, "must be from 1 ms to one hour", ViolationCodes.INVALID_DURATION)
-        }
+        checkArrival(handshakes = ::maxHandshakes, headers = ::headersTimeout, body = ::bodyTimeout)
     }
 
     override fun toString(): String {
@@ -76,6 +64,5 @@ public class ServerConfiguration internal constructor(
 
     private companion object {
         private const val NONE: String = "none"
-        private val SHORTEST_TIMEOUT: Duration = 1.milliseconds
     }
 }

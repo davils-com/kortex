@@ -24,6 +24,8 @@ import io.kotest.core.spec.style.FunSpec
 private const val CERTIFICATE: String = "authority/ca.pem"
 private const val DESCRIPTION: String = "trustDomain: prod.example\ncertificate: $CERTIFICATE"
 
+private fun anchorsOf(count: Int): String = List(count) { CERTIFICATE }.joinToString()
+
 class AuthorityLimitsTest : FunSpec({
     context("the limits of the section authority") {
         test("are the same for the check and for the start") {
@@ -40,12 +42,16 @@ class AuthorityLimitsTest : FunSpec({
                 "admins: ['spiffe://prod.example/service/operator']",
                 "crlInterval: 30m\ncrlValidity: 31m",
                 "bundleSequence: 0",
+                "crlValidity: 30d",
+                "anchors: [${anchorsOf(AuthorityBuilder.MAX_ANCHORS)}]",
             )
             accepted.forEach { line -> limits.accepts("$DESCRIPTION\n$line") }
             val refused = listOf(
                 "admins: ['spiffe://other.example/service/operator']",
                 "crlInterval: 30m\ncrlValidity: 30m",
                 "bundleSequence: -1",
+                "crlValidity: 31d",
+                "anchors: [${anchorsOf(AuthorityBuilder.MAX_ANCHORS + 1)}]",
                 "validity: 0s",
                 "leadership: 61s",
             )

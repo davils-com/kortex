@@ -44,6 +44,13 @@ public enum class TrustBundleRefusal {
     Unreachable,
 
     /**
+     * The authority of the peer answered and refused to hand out its bundle.
+     *
+     * @since 1.0.0
+     */
+    Refused,
+
+    /**
      * The bundle is for the trust domain of this cell, or its certificates are not constrained to the trust domain
      * the peering names.
      *

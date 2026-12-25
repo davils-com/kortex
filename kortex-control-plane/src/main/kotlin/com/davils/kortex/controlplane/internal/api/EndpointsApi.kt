@@ -82,6 +82,6 @@ internal class EndpointsApi(private val parts: suspend () -> Parts) : ControlPla
     ): Outcome<Listed<ControlPlaneEndpointSlice>, ControlPlaneFailure> {
         val desk = found.sliceDesk
         val foreign = found.exports.foreignOf(currentPrincipal()?.id) ?: return desk.list(limit, token, minVersion)
-        return found.exports.exported(foreign)
+        return found.exports.exported(id = foreign, limit = limit, token = token)
     }
 }

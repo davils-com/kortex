@@ -16,12 +16,14 @@
 
 package com.davils.kortex.controlplane.internal.federation
 
+import com.davils.kore.core.outcome.Outcome
+import com.davils.kortex.controlplane.TrustBundleRefusal
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
 import com.davils.kortex.network.api.controlplane.model.ControlPlanePeering
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneTrustBundle
 
 internal interface Peers {
-    suspend fun bundleOf(peering: ControlPlanePeering): ControlPlaneTrustBundle?
+    suspend fun bundleOf(peering: ControlPlanePeering): Outcome<ControlPlaneTrustBundle, TrustBundleRefusal>
 
     suspend fun slicesOf(peering: ControlPlanePeering): List<ControlPlaneEndpointSlice>?
 }

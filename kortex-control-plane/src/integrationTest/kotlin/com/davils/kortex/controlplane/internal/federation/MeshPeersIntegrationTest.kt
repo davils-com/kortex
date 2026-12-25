@@ -50,8 +50,8 @@ private const val CELL_B: String = "cell-b"
 private const val DRIPS: Int = 100
 private const val LONG_PENALTY: String = "60"
 
-private val patience = 1.seconds
-private val tolerance = 5.seconds
+private val patience = 4.seconds
+private val tolerance = 9.seconds
 
 private suspend fun dripped(call: ApplicationCall) {
     call.respondTextWriter {

@@ -34,12 +34,13 @@ internal class TrustExchange(private val parts: Parts, private val peers: Peers?
 
     suspend fun exchanged(peering: ControlPlanePeering, status: PeerStatus, fence: Fence) {
         val asked = peers?.takeIf { check?.isFederated == true }
-        val offered = asked?.let { found -> offeredWithin(patience) { found.bundleOf(peering) } }
+        val answer = asked?.let { found -> offeredWithin(patience) { found.bundleOf(peering) } }
+        val offered = answer?.getOrNull()
         val read = parts.trustBundles.get(peering.cell)
         val isRead = read is Outcome.Success || read.failureOrNull() == ControlPlaneFailure.Missing
         check(isRead) { "The trust bundle of a peer could not be read" }
         val stored = read.getOrNull()?.run { trusted(resource, peering, fence) }
-        val refusal = refusalOf(offered, stored)
+        val refusal = refusalOf(offered = offered, stored = stored, told = answer?.failureOrNull())
         told(peering, status, refusal)
         val next = offered.takeIf { refusal == null } ?: stored
         next?.let { bundle -> stamped(bundle = bundle, stored = stored, peering = peering, fence = fence) }
@@ -82,9 +83,11 @@ internal class TrustExchange(private val parts: Parts, private val peers: Peers?
     private suspend fun refusalOf(
         offered: ControlPlaneTrustBundle?,
         stored: ControlPlaneTrustBundle?,
+        told: TrustBundleRefusal?,
     ): TrustBundleRefusal? {
         val missing = TrustBundleRefusal.MissingRoots.takeIf { check?.isFederated != true }
             ?: TrustBundleRefusal.MissingClients.takeIf { peers == null }
+            ?: told
             ?: TrustBundleRefusal.Unreachable.takeIf { offered == null }
         if (missing != null || offered == null) return missing
         return check?.refusalOf(offered) ?: TrustBundleRefusal.Outdated.takeIf { isOutdated(offered, stored) }

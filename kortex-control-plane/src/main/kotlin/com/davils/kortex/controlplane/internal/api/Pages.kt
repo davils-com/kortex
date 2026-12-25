@@ -20,6 +20,7 @@ package com.davils.kortex.controlplane.internal.api
 
 import com.davils.kore.core.failure.attempted
 import com.davils.kore.core.outcome.Outcome
+import com.davils.kore.core.outcome.map
 import com.davils.kortex.controlplane.ControlPlaneFailure
 import com.davils.kortex.controlplane.internal.registry.Listed
 import com.davils.kortex.controlplane.internal.registry.RegistryLimits
@@ -48,19 +49,32 @@ internal class Pages<T>(
         val sorted = listed.items.sortedBy(nameOf)
         val isWhole = limit == null || fittingOf(sorted, limit).size == sorted.size
         if (isWhole) return Listed(items = sorted, revision = listed.revision)
-        val kept = Held(revision = listed.revision, items = sorted, since = timeSource.markNow(), scope = scope)
-        held.update { current ->
-            val others = fresh(current).filterNot { found -> found.isOf(kept.revision, scope) }
-            (others + kept).takeLast(maxHeld)
-        }
+        val kept = keptOf(Listed(items = sorted, revision = listed.revision), scope)
         return pageOf(kept = kept, after = null, limit = limit)
     }
 
-    suspend fun next(token: String, limit: Int?, scope: String? = null): Outcome<Listed<T>, ControlPlaneFailure> {
-        val place = attempted { placeOf(token) }.getOrNull()
-        val kept = place?.let { (revision, _) -> heldOf(revision, scope) }
-        val page = kept?.let { found -> pageOf(kept = found, after = place.second, limit = limit) }
-        return page?.let { found -> Outcome.Success(found) } ?: Outcome.Failure(ControlPlaneFailure.Expired)
+    suspend fun next(
+        token: String,
+        limit: Int?,
+        scope: String? = null,
+        relisted: suspend (Long) -> Outcome<Listed<T>, ControlPlaneFailure> = { _ -> expired },
+    ): Outcome<Listed<T>, ControlPlaneFailure> {
+        val (revision, after) = attempted { placeOf(token) }.getOrNull() ?: return expired
+        val held = heldOf(revision, scope)?.let { found -> Outcome.Success(found) }
+        val kept = held ?: relisted(revision).map { listed ->
+            keptOf(Listed(items = listed.items.sortedBy(nameOf), revision = revision), scope)
+        }
+        return kept.map { found -> pageOf(kept = found, after = after, limit = limit) }
+    }
+
+    private fun keptOf(sorted: Listed<T>, scope: String?): Held<T> {
+        val revision = sorted.revision
+        val kept = Held(revision = revision, items = sorted.items, since = timeSource.markNow(), scope = scope)
+        held.update { current ->
+            val others = fresh(current).filterNot { found -> found.isOf(revision, scope) }
+            (others + kept).takeLast(maxHeld)
+        }
+        return kept
     }
 
     private fun heldOf(revision: Long, scope: String?): Held<T>? {
@@ -93,8 +107,8 @@ internal class Pages<T>(
 
     private fun placeOf(token: String): Pair<Long, String>? {
         val text = Base64.UrlSafe.decode(token).decodeToString()
-        val revision = text.substringBefore(SEPARATOR).toLongOrNull()
-        return revision?.let { found -> found to text.substringAfter(SEPARATOR) }
+        val revision = text.substringBefore(SEPARATOR).toLongOrNull() ?: 0L
+        return revision.takeIf { number -> number > 0L }?.let { found -> found to text.substringAfter(SEPARATOR) }
     }
 
     private class Held<T>(
@@ -108,6 +122,8 @@ internal class Pages<T>(
 
     companion object {
         const val MAX_HELD: Int = 64
+
+        private val expired: Outcome.Failure<ControlPlaneFailure> = Outcome.Failure(ControlPlaneFailure.Expired)
 
         val RETENTION: Duration = 60.seconds
     }

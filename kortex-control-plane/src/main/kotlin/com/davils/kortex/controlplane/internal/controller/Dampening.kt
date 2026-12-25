@@ -33,8 +33,7 @@ internal object Dampening {
         isPanicking: Boolean,
     ): List<ControlPlaneSliceEndpoint> {
         val known = instances.map { instance -> instance.metadata.name }.toSet()
-        val taking = instances.filter { instance -> instance.status.ready && instance.status.terminating != true }
-        val current = taking.map(::servingOf)
+        val current = instances.filter(::isTaking).map(::servingOf)
         val vanished = previous.filter { endpoint -> endpoint.instance !in known }
         val lost = vanished.map { endpoint -> lostOf(endpoint, now) }
         val expired = lost.filter { found -> isExpired(found, now, policy) }
@@ -45,6 +44,11 @@ internal object Dampening {
         val removed = removable.map { found -> found.endpoint.instance }.toSet()
         val kept = lost.filter { found -> found.endpoint.instance !in removed }.map { found -> found.endpoint }
         return (current + kept).sortedBy { endpoint -> endpoint.instance }
+    }
+
+    fun isTaking(instance: ControlPlaneInstance): Boolean {
+        val status = instance.status
+        return status.ready && status.terminating != true
     }
 
     fun isPanic(previousReady: Int, ready: Int, policy: DampeningPolicy): Boolean =

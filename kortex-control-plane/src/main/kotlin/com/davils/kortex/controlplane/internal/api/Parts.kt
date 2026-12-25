@@ -74,6 +74,7 @@ internal class Parts(
     val trustBundles: Resources<ControlPlaneTrustBundle> = Resources(client, Kinds.trustBundles)
     val peerings: Resources<ControlPlanePeering> = Resources(client, Kinds.peerings)
     val signals: SignalStore = SignalStore(client)
+    val refusals: ConfigRefusals = ConfigRefusals(report)
     val drains: Drains = Drains(client = client, instances = instances, fleets = fleets, report = report)
     val coordinator: Coordinator = Coordinator(client)
     val instanceCache: Cache<ControlPlaneInstance> = Cache(client, Kinds.instances, report = report)
@@ -132,7 +133,8 @@ internal class Parts(
         own = trustDomain,
         cell = locality.cell,
         peerings = peeringCache,
-        slices = sliceDesk::whole,
+        slices = sliceDesk,
+        timeSource = timeSource,
     )
     val roleDesk: Desk<ControlPlaneRole> = Desk(
         resources = roles,

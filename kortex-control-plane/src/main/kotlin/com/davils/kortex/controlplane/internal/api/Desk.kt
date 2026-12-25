@@ -111,7 +111,10 @@ internal class Desk<T>(
         minVersion: Long?,
     ): Outcome<Listed<T>, ControlPlaneFailure> {
         if (token == null) return firstPage(access, limit, minVersion)
-        return pages.next(token = token, limit = limit, scope = access.scope)
+        val scoped = scopedTo(access)
+        return pages.next(token = token, limit = limit, scope = access.scope) { revision ->
+            wholeAt(revision).map(scoped::listed)
+        }
     }
 
     private suspend fun firstPage(
@@ -119,19 +122,28 @@ internal class Desk<T>(
         limit: Int?,
         minVersion: Long?,
     ): Outcome<Listed<T>, ControlPlaneFailure> {
-        val whole = cached(limit, minVersion) ?: fallback()
+        val whole = cached(limit, minVersion) ?: fallback { resources.list() }
         val scoped = scopedTo(access)
         return whole.map { listed ->
             pages.first(listed = scoped.listed(listed), limit = limit, scope = access.scope)
         }
     }
 
-    suspend fun whole(): Outcome<Listed<T>, ControlPlaneFailure> = cached(limit = maxListed) ?: fallback()
+    suspend fun whole(): Outcome<Listed<T>, ControlPlaneFailure> =
+        cached(limit = maxListed) ?: fallback { resources.list() }
 
-    private suspend fun fallback(): Outcome<Listed<T>, ControlPlaneFailure> {
+    suspend fun wholeAt(revision: Long): Outcome<Listed<T>, ControlPlaneFailure> {
+        val current = cache.snapshot.takeIf { found -> found.isSynced && found.revision == revision }
+        return current?.let { snapshot -> listedOf(snapshot, limit = maxListed) }
+            ?: fallback { resources.listAt(revision) }
+    }
+
+    private suspend fun fallback(
+        read: suspend () -> Outcome<Listed<T>, ControlPlaneFailure>,
+    ): Outcome<Listed<T>, ControlPlaneFailure> {
         if (!fallbacks.tryAcquire()) return Outcome.Failure(ControlPlaneFailure.Unavailable)
         return try {
-            resources.list()
+            read()
         } finally {
             fallbacks.release()
         }

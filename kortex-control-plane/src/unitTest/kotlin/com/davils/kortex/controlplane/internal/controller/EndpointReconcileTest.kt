@@ -18,6 +18,7 @@ package com.davils.kortex.controlplane.internal.controller
 
 import com.davils.kollect.core.meterRegistry
 import com.davils.kollect.core.snapshot.GaugePoint
+import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kortex.controlplane.ControlPlaneEvent
 import com.davils.kortex.controlplane.fixture.ORDERS
@@ -43,6 +44,7 @@ import com.davils.kortex.network.api.controlplane.model.ControlPlaneSliceEndpoin
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneSplit
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
@@ -307,7 +309,7 @@ class EndpointReconcileTest : FunSpec({
             }
         }
 
-        test("moves the slices of a renamed cell and keeps the former ones for a while, without what is gone") {
+        test("moves the slices of a renamed cell and keeps the former ones for a while, without what takes no calls") {
             withParts { parts, _ ->
                 coroutineScope {
                     val running = launch { parts.peeringCache.run() }
@@ -325,20 +327,25 @@ class EndpointReconcileTest : FunSpec({
                         caches = ControllerCaches(peerings = parts.peeringCache),
                     )
                     val renamed = ControlPlaneOrigin(cell = OTHER_CELL, region = OTHER_CELL)
-                    parts.instances.put(instanceOf("a"))
-                    parts.instances.put(instanceOf("b"))
+                    listOf("a", "b", "c", "d").forEach { name -> parts.instances.put(instanceOf(name)) }
                     controllerOf(origin).reconcile(fence)
                     val moved = controllerOf(renamed)
                     moved.reconcile(fence)
-                    parts.listedIn(CELL) shouldBe listOf("a", "b")
-                    parts.listedIn(OTHER_CELL) shouldBe listOf("a", "b")
+                    parts.listedIn(CELL) shouldBe listOf("a", "b", "c", "d")
+                    parts.listedIn(OTHER_CELL) shouldBe listOf("a", "b", "c", "d")
+                    val known = checkNotNull(parts.instances.get("c").getOrNull()).resource
+                    val stopping = instanceOf(name = "c", isReady = false, version = known.metadata.resourceVersion)
+                    parts.instances.put(stopping).shouldBeInstanceOf<Outcome.Success<*>>()
+                    moved.reconcile(fence)
+                    parts.listedIn(CELL) shouldBe listOf("a", "b", "d")
+                    parts.listedIn(OTHER_CELL) shouldBe listOf("a", "b", "d")
                     parts.instances.delete(name = "b", version = null)
                     moved.reconcile(fence)
-                    parts.listedIn(CELL) shouldBe listOf("a")
+                    parts.listedIn(CELL) shouldBe listOf("a", "d")
                     clock.now += 3.minutes
                     moved.reconcile(fence)
                     parts.listedIn(CELL) shouldBe emptyList()
-                    parts.listedIn(OTHER_CELL) shouldBe listOf("a")
+                    parts.listedIn(OTHER_CELL) shouldBe listOf("a", "d")
                     controllerOf(renamed.copy(region = "elsewhere")).reconcile(fence)
                     val slices = checkNotNull(parts.endpointSlices.list().getOrNull()).items
                     slices.map { slice -> slice.origin.region } shouldBe listOf("elsewhere")

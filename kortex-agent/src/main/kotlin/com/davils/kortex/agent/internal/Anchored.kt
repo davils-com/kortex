@@ -28,6 +28,7 @@ internal class Anchored(
     val anchors: List<Certificate>,
     val sequence: Long,
     val peers: Map<TrustDomain, List<Certificate>> = emptyMap(),
+    private val deciding: Set<String> = DECIDING,
 ) {
     val trusted: List<Certificate> get() = anchors + peers.values.flatten()
 
@@ -46,27 +47,41 @@ internal class Anchored(
     fun trusts(id: SpiffeId): Boolean = id.trustDomain == trustDomain || id.trustDomain in peers
 
     fun reaches(id: SpiffeId): Boolean {
-        val deciding = DECIDING.map { service -> id.trustDomain.idOf(SERVICE_SEGMENT, service) }
+        val isDeciding = deciding.any { service -> id == id.trustDomain.idOf(SERVICE_SEGMENT, service) }
         val isForeign = id.trustDomain != trustDomain
-        return trusts(id) && !(isForeign && id in deciding)
+        return trusts(id) && !(isForeign && isDeciding)
     }
 
-    fun at(sequence: Long): Anchored =
-        Anchored(trustDomain = trustDomain, anchors = anchors, sequence = sequence, peers = peers)
+    fun at(sequence: Long): Anchored = with(sequence = sequence)
+
+    fun with(
+        anchors: List<Certificate> = this.anchors,
+        sequence: Long = this.sequence,
+        peers: Map<TrustDomain, List<Certificate>> = this.peers,
+        deciding: Set<String> = this.deciding,
+    ): Anchored = Anchored(
+        trustDomain = trustDomain,
+        anchors = anchors,
+        sequence = sequence,
+        peers = peers,
+        deciding = deciding,
+    )
+
+    fun decidedBy(services: Set<String>): Anchored = with(deciding = deciding + services)
 
     fun federated(offered: Map<TrustDomain, List<Certificate>>): Anchored {
         val foreign = offered.filter { (domain, authorities) ->
             domain != trustDomain && authorities.isNotEmpty() && authorities.size <= MAX_ANCHORS
         }
         val kept = foreign.entries.take(MAX_PEERS).associate { (domain, authorities) -> domain to authorities }
-        return Anchored(trustDomain = trustDomain, anchors = anchors, sequence = sequence, peers = kept)
+        return with(peers = kept)
     }
 
     companion object {
         const val MAX_PEERS: Int = 64
         private const val SERVICE_SEGMENT: String = "service"
-        private val DECIDING: List<String> =
-            listOf(AgentBuilder.DEFAULT_CONTROL_PLANE, AgentBuilder.DEFAULT_AUTHORITY)
+        private val DECIDING: Set<String> =
+            setOf(AgentBuilder.DEFAULT_CONTROL_PLANE, AgentBuilder.DEFAULT_AUTHORITY)
 
         fun of(trustDomain: TrustDomain, anchors: List<Certificate>, sequence: Long): Anchored =
             Anchored(trustDomain = trustDomain, anchors = anchors, sequence = sequence)

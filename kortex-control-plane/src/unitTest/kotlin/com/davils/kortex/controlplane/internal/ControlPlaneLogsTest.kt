@@ -65,6 +65,7 @@ class ControlPlaneLogsTest : FunSpec({
                 ControlPlaneEvent.LeaderWorkFailed(work = "federation", subject = null),
                 ControlPlaneEvent.InstanceLimitReached(service = ORDERS, limit = 1),
                 ControlPlaneEvent.WatchLimitReached(service = ORDERS, limit = 1),
+                ControlPlaneEvent.ConfigRefused(config = "orders-clients", service = ORDERS, instance = "first"),
             )
             val logs = Logs()
             events.forEach { event -> logs.log(event) }
@@ -94,6 +95,7 @@ class ControlPlaneLogsTest : FunSpec({
                 LogLevel.Error,
                 LogLevel.Warn,
                 LogLevel.Warn,
+                LogLevel.Warn,
             )
             events.map { event -> event.toString() } shouldBe listOf(
                 "CacheSynced(roles@7)",
@@ -121,6 +123,7 @@ class ControlPlaneLogsTest : FunSpec({
                 "LeaderWorkFailed(federation)",
                 "InstanceLimitReached(orders, limit=1)",
                 "WatchLimitReached(orders, limit=1)",
+                "ConfigRefused(orders-clients, orders/first)",
             )
         }
     }

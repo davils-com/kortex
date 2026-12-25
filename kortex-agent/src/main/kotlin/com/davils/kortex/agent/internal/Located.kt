@@ -16,4 +16,37 @@
 
 package com.davils.kortex.agent.internal
 
-internal data class Located(val zone: String?, val cell: String? = null, val region: String? = null)
+import com.davils.kortex.network.client.Endpoint
+
+internal data class Located(
+    val zone: String?,
+    val cell: String? = null,
+    val region: String? = null,
+    val former: String? = null,
+)
+
+internal fun Located.movedTo(next: Located): Located {
+    val left = cell?.takeIf { known -> known != next.cell } ?: former
+    return next.copy(former = left?.takeIf { known -> known != next.cell })
+}
+
+internal fun Located.seen(endpoints: List<Endpoint>): List<Endpoint> {
+    if (former == null) return endpoints
+    return endpoints.map { endpoint -> renamed(endpoint) }.distinct()
+}
+
+internal fun Located.isLeftBy(endpoints: Collection<Endpoint>): Boolean =
+    endpoints.none { endpoint -> endpoint is Endpoint.Mesh && endpoint.cell == former }
+
+private fun Located.renamed(endpoint: Endpoint): Endpoint {
+    val mesh = (endpoint as? Endpoint.Mesh)?.takeIf { found -> found.cell == former } ?: return endpoint
+    return Endpoint.Mesh(
+        host = mesh.host,
+        port = mesh.port,
+        zone = mesh.zone,
+        cell = cell,
+        region = region,
+        weight = mesh.weight,
+        isStale = mesh.isStale,
+    )
+}

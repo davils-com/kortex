@@ -140,8 +140,9 @@ internal class EndpointController(
             }
         }
         if (!isPanicking) {
-            val alive = listed.map { instance -> instance.metadata.name }.toSet()
-            val planned = strangers.planOf(slices = strangersIn(current), alive = alive, now = now)
+            val taking = listed.filter(Dampening::isTaking)
+            val names = taking.map { instance -> instance.metadata.name }.toSet()
+            val planned = strangers.planOf(slices = strangersIn(current), taking = names, now = now)
             failures += applied(planned, fence)
         }
         return failures.isEmpty()

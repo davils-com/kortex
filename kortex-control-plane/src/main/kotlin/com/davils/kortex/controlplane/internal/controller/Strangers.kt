@@ -24,10 +24,10 @@ import kotlin.time.Instant
 internal class Strangers(private val hold: Duration = HOLD) {
     private val since: MutableMap<String, Instant> = mutableMapOf()
 
-    fun planOf(slices: List<ControlPlaneEndpointSlice>, alive: Set<String>, now: Instant): Planned {
+    fun planOf(slices: List<ControlPlaneEndpointSlice>, taking: Set<String>, now: Instant): Planned {
         since.keys.retainAll(slices.map { slice -> slice.origin.cell }.toSet())
         val (expired, held) = slices.partition { slice -> now - since.getOrPut(slice.origin.cell) { now } >= hold }
-        val pruned = held.map { slice -> slice to slice.endpoints.filter { endpoint -> endpoint.instance in alive } }
+        val pruned = held.map { slice -> slice to slice.endpoints.filter { endpoint -> endpoint.instance in taking } }
         val (emptied, filled) = pruned.partition { (_, endpoints) -> endpoints.isEmpty() }
         val changed = filled.filter { (slice, endpoints) -> endpoints != slice.endpoints }
         return Planned(
