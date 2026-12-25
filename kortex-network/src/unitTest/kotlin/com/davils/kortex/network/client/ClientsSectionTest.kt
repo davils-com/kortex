@@ -17,6 +17,7 @@
 package com.davils.kortex.network.client
 
 import com.davils.konfig.core.resolve.Resolution
+import com.davils.konnect.core.port.Port
 import com.davils.konnect.ipc.core.address.IpcAddress
 import com.davils.konnect.ipc.core.address.IpcScope
 import com.davils.kore.core.outcome.Outcome
@@ -78,6 +79,18 @@ private fun configurationOf(
 }
 
 class ClientsSectionTest : FunSpec({
+    context("the targets in the section clients") {
+        test("reach an IPv6 address written in brackets") {
+            val text = yamlOf(TARGETS_LINE, "  $PEER: {hosts: ['[fd00::7]:$PORT']}")
+            val model = ClientsSection.definition.valueOf(text)
+            val configured = ClientsSection.prepare(model, MemoryMaterials().materials()).configured()
+            val credentials = TestPki.create().meshClient(NAME, peer = PEER)
+            val configuration = configurationOf(configured) { tls = credentials }
+            val target = configuration.targets.getValue(PEER)
+            target.endpoints shouldBe listOf(Endpoint.Mesh("fd00::7", Port(PORT)))
+        }
+    }
+
     context("the resilience in the section clients") {
         test("sets the resilience of the clients and of a target and keeps the defaults of the rest") {
             val text = yamlOf(
@@ -241,10 +254,17 @@ class ClientsSectionTest : FunSpec({
                 ViolationCodes.INVALID_PORT,
                 ViolationCodes.INVALID_IPC_NAME,
             )
-            val untrusted = ClientsSection.definition.resolutionOf("trustDomains: [Bad Domain]")
+            val untrusted = ClientsSection.definition.resolutionOf(yamlOf("tls: {}", "trustDomains: [Bad Domain]"))
             val diagnostics = untrusted.shouldBeInstanceOf<Resolution.Rejected>().diagnostics
             diagnostics.filter { found -> found.isError }.map { found -> found.code } shouldBe
                 listOf(ViolationCodes.INVALID_TRUST_DOMAIN)
+        }
+
+        test("refuses trust domains without key material, because the context of the code decides whom it trusts") {
+            val rejected = ClientsSection.definition.resolutionOf(DOMAINS_LINE)
+            val diagnostics = rejected.shouldBeInstanceOf<Resolution.Rejected>().diagnostics
+            diagnostics.filter { found -> found.isError }.map { found -> found.code } shouldBe
+                listOf(ViolationCodes.WITHOUT_EFFECT)
         }
     }
 
@@ -264,6 +284,7 @@ class ClientsSectionTest : FunSpec({
                 ipc = PEER,
                 ipcScope = IpcScope.System,
                 resilience = retrying,
+                identity = NAME,
             )
             val identity = IdentityMaterial(certificates = CHAIN)
             val material = TlsMaterial(identity = identity, anchorNames = listOf(ANCHOR))
@@ -288,8 +309,8 @@ class ClientsSectionTest : FunSpec({
             }
             target.toString() shouldContain
                 """ClientsTarget(hosts=["$HOST"], port=$PORT, ipc="$PEER", ipcScope=System, """
-            ClientsTarget().toString() shouldBe
-                "ClientsTarget(hosts=[], port=9443, ipc=none, ipcScope=User, resilience=default, locality=default)"
+            ClientsTarget().toString() shouldContain "ClientsTarget(hosts=[], port=9443, ipc=none, ipcScope=User, "
+            ClientsTarget().toString() shouldContain "resilience=default, locality=default, identity=own)"
             retrying.toString() shouldContain "maxAttempts=2"
             ClientsResilience().toString() shouldContain "maxAttempts=default"
             model.toString() shouldContain "resilience=ClientsResilience("

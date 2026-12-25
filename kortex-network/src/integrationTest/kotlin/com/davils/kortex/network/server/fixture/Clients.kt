@@ -21,6 +21,7 @@ import com.davils.konnect.ipc.client.ipcClient
 import com.davils.konnect.ipc.core.address.IpcAddress
 import com.davils.konnect.ipc.core.address.IpcName
 import com.davils.kortex.fixture.pki.TestPki
+import com.davils.krypt.keystore.Identity
 import com.davils.krypt.tls.TlsContext
 import com.davils.krypt.tls.TlsRole
 import io.ktor.client.HttpClient
@@ -39,8 +40,10 @@ internal suspend fun publicContext(pki: TestPki): TlsContext = pki.context(
     identity = pki.server(LOOPBACK),
 ) { applicationProtocols = listOf(H2, HTTP_1_1) }
 
-internal fun trustingClient(pki: TestPki): HttpClient {
-    val context = pki.context(role = TlsRole.Client) { applicationProtocols = listOf(H2, HTTP_1_1) }
+internal fun trustingClient(pki: TestPki, identity: Identity? = null): HttpClient {
+    val context = pki.context(role = TlsRole.Client, identity = identity) {
+        applicationProtocols = listOf(H2, HTTP_1_1)
+    }
     return HttpClient(Java) {
         engine {
             protocolVersion = JdkHttpClient.Version.HTTP_2

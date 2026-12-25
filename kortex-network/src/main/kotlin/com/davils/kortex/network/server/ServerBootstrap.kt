@@ -29,6 +29,7 @@ import kotlin.time.Duration
 
 private const val BOOTSTRAP_PORT: Int = 9444
 private const val MAX_PORT: Int = 65_535
+private const val UNUSED_MESSAGE: String = "must be empty, the listener asks for no client certificate"
 
 /**
  * The bootstrap listener of the section `server`, over which services without a certificate enroll with the authority.
@@ -47,7 +48,7 @@ private const val MAX_PORT: Int = 65_535
  * @property host the address to listen on.
  * @property port the port to listen on, 9444 by default.
  * @property tls the key material of the listener, or `null` for the context of the code; callers present no
- *   certificate.
+ *   certificate, so it names no anchors.
  * @property handshakeTimeout how long a caller may take for the TLS handshake.
  * @since 1.0.0
  */
@@ -62,13 +63,20 @@ public class ServerBootstrap(
     private val facts: List<Any?> get() = listOf(host, port, tls, handshakeTimeout)
 
     /**
-     * Requires an address and a port.
+     * Requires an address and a port, and no anchors, because callers present no certificate.
      *
      * @since 1.0.0
      */
     override fun ValidationScope.validate() {
         if (host.isBlank()) fail(::host, "must name an address", ViolationCodes.INVALID_ADDRESS)
         if (port !in 1..MAX_PORT) fail(::port, "must be a port from 1 to $MAX_PORT", ViolationCodes.INVALID_PORT)
+        val material = tls
+        if (material != null) within(::tls) { checkAnchors(material) }
+    }
+
+    private fun ValidationScope.checkAnchors(material: TlsMaterial) {
+        val isUnused = material.anchors.isNotEmpty()
+        if (isUnused) fail(material::anchors, UNUSED_MESSAGE, ViolationCodes.WITHOUT_EFFECT)
     }
 
     /**

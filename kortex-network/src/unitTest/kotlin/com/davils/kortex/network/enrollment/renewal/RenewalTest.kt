@@ -24,6 +24,7 @@ import com.davils.kollect.core.snapshot.GaugePoint
 import com.davils.kollect.core.snapshot.SumPoint
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
+import com.davils.kore.core.random.Entropy
 import com.davils.kortex.network.enrollment.EnrollmentFailure
 import com.davils.kortex.network.enrollment.renewal.fixture.Attempts
 import com.davils.kortex.network.enrollment.renewal.fixture.RENEWED
@@ -38,6 +39,7 @@ import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -47,6 +49,8 @@ private const val PREFIX: String = "kortex.test"
 private val young: Validity = Validity(notBefore = now, notAfter = now + 10.hours)
 private val expired: Validity = Validity(notBefore = now - 2.hours, notAfter = now - 1.hours)
 private val brief: Validity = Validity(notBefore = now - 5.minutes, notAfter = now + 2.minutes)
+
+private val highest: Entropy = Entropy { -1L }
 
 private fun failing(failure: EnrollmentFailure): () -> Outcome<String, EnrollmentFailure> = { Outcome.Failure(failure) }
 
@@ -110,6 +114,36 @@ class RenewalTest : FunSpec({
                 renewal.untilPlanned() shouldBe Duration.ZERO
                 renewal.renewUntilDone()
                 attempts.report.told.count { told -> told == "expired $expired" } shouldBe 1
+            }
+        }
+
+        test("goes on after a certificate that could not be put into use") {
+            runTest {
+                val attempts = Attempts(young, renewing, renewing)
+                val renewal = attempts.renewal(
+                    rotate = { renewed ->
+                        attempts.rotated += renewed
+                        check(attempts.rotated.size > 1) { "The key of the anchor is not usable" }
+                    },
+                )
+                renewal.renewUntilDone()
+                attempts.rotated shouldBe listOf(RENEWED, RENEWED)
+                attempts.report.told shouldBe listOf("failed Malformed 1 10h", RENEWED)
+            }
+        }
+
+        test("tries again with growing pauses once the certificate expired, and rests the longest after a refusal") {
+            val unreachable = failing(EnrollmentFailure.Unreachable)
+            runTest {
+                val attempts = Attempts(expired, unreachable, unreachable, unreachable, renewing)
+                attempts.renewal(entropy = highest).renewUntilDone()
+                currentTime.milliseconds shouldBe 14.seconds
+            }
+            runTest {
+                val refused = failing(EnrollmentFailure.Refused)
+                val attempts = Attempts(expired, refused, renewing)
+                attempts.renewal(entropy = highest).renewUntilDone()
+                currentTime.milliseconds shouldBe 5.minutes
             }
         }
 

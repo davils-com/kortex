@@ -29,26 +29,29 @@ import kotlin.time.TestTimeSource
 
 private const val MESH_PORT: Int = 9443
 
+private val orders: Endpoint = Endpoint.Mesh("orders.internal", Port(MESH_PORT))
 private val overloaded: Pair<String, List<String>> = Rejection.HEADER to listOf(Rejection.Overload.token)
 
 class PenaltiesTest : FunSpec({
     context("the penalty of an endpoint") {
-        test("is the wait an overloaded instance asked for, at least a second and at most a minute") {
+        test("is the wait an instance asked for that is overloaded or drains, at least a second and at most a minute") {
             penaltyOf(headersOf(overloaded)) shouldBe 1.seconds
             penaltyOf(headersOf(overloaded, HttpHeaders.RetryAfter to listOf("3"))) shouldBe 3.seconds
             penaltyOf(headersOf(overloaded, HttpHeaders.RetryAfter to listOf("0"))) shouldBe 1.seconds
             penaltyOf(headersOf(overloaded, HttpHeaders.RetryAfter to listOf("3600"))) shouldBe 60.seconds
             penaltyOf(headersOf(overloaded, HttpHeaders.RetryAfter to listOf("soon"))) shouldBe 1.seconds
+            val draining = Rejection.HEADER to listOf(Rejection.Drain.token)
+            penaltyOf(headersOf(draining, HttpHeaders.RetryAfter to listOf("2"))) shouldBe 2.seconds
         }
 
         test("is none for an answer that names another reason or none") {
-            penaltyOf(headersOf(name = Rejection.HEADER, value = Rejection.Drain.token)).shouldBeNull()
+            penaltyOf(headersOf(name = Rejection.HEADER, value = Rejection.Deadline.token)).shouldBeNull()
             penaltyOf(headersOf()).shouldBeNull()
         }
 
         test("leaves the endpoint out for its length without counting a failure") {
             val time = TestTimeSource()
-            val state = EndpointState(Endpoint.Mesh("orders.internal", Port(MESH_PORT)), time)
+            val state = EndpointState(orders, time)
             state.penalized(2.seconds)
             state.isEjected shouldBe true
             time += 3.seconds
@@ -56,10 +59,24 @@ class PenaltiesTest : FunSpec({
         }
     }
 
+    context("the pause an instance asked for") {
+        test("ends only with time, not with the answer to a call it took before or a shorter pause") {
+            val time = TestTimeSource()
+            val state = EndpointState(orders, time)
+            state.penalized(3.seconds)
+            state.succeeded()
+            state.penalized(1.seconds)
+            time += 2.seconds
+            state.isEjected shouldBe true
+            time += 1.seconds
+            state.isEjected shouldBe false
+        }
+    }
+
     context("an endpoint that fails again after it was left out") {
         test("is left out at once, and only after a success takes the failures in a row again") {
             val time = TestTimeSource()
-            val state = EndpointState(Endpoint.Mesh("orders.internal", Port(MESH_PORT)), time)
+            val state = EndpointState(orders, time)
             repeat(2) { state.failed(limit = 3, ejection = 10.seconds) }
             state.isEjected shouldBe false
             state.failed(limit = 3, ejection = 10.seconds)

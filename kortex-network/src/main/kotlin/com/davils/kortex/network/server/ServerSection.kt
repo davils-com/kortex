@@ -23,6 +23,7 @@ import com.davils.konnect.ipc.core.address.IpcAddress
 import com.davils.konnect.ipc.core.address.IpcName
 import com.davils.kortex.core.configuration.Section
 import com.davils.kortex.core.configuration.section
+import com.davils.krypt.tls.ClientAuthentication
 import com.davils.krypt.tls.TlsRole
 
 private const val SECTION: String = "server"
@@ -43,10 +44,11 @@ private val PROTOCOLS: List<String> = listOf("h2", "http/1.1")
  *
  * The preparation builds the TLS context of every listener the section declares from its key material, with h2 and
  * http/1.1 and without the trust store of the JDK: the public listener with the identity of its material unless it is
- * plaintext, the bootstrap listener without client certificates, and the mesh listener with the certificate of every
- * peer required and authorized by its trust domains. A mesh or bootstrap listener without key material takes
- * [ServerBuilder.meshTls] or [ServerBuilder.bootstrapTls], such as the contexts of the credentials of the agent or of
- * the authority, whose certificate is renewed in place. Every missing or broken piece of material is reported at once.
+ * plaintext, and with a client certificate required when it asks for one, the bootstrap listener without client
+ * certificates, and the mesh listener with the certificate of every peer required and authorized by its trust domains.
+ * A mesh or bootstrap listener without key material takes [ServerBuilder.meshTls] or [ServerBuilder.bootstrapTls], such
+ * as the contexts of the credentials of the agent or of the authority, whose certificate is renewed in place. Every
+ * missing or broken piece of material is reported at once.
  *
  * @since 1.0.0
  */
@@ -58,6 +60,7 @@ public val ServerSection: Section<ServerModel, ServerBuilder> =
         val publicTls = http?.takeUnless { listener -> listener.isPlaintext }?.let { listener ->
             context(role = TlsRole.Server, material = listener.tls, at = HTTP_TLS) {
                 applicationProtocols = PROTOCOLS
+                if (listener.isClientCertificateRequired) clientAuthentication = ClientAuthentication.Required
             }
         }
         val meshMaterial = mesh?.tls
@@ -72,6 +75,9 @@ public val ServerSection: Section<ServerModel, ServerBuilder> =
         configure {
             drainTimeout = model.drainTimeout
             minimumDeadline = model.minimumDeadline
+            maxHandshakes = model.maxHandshakes
+            headersTimeout = model.headersTimeout
+            bodyTimeout = model.bodyTimeout
             http?.let { listener ->
                 http {
                     host = listener.host

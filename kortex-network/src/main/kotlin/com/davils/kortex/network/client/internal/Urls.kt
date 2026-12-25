@@ -27,7 +27,7 @@ internal fun Url.toward(endpoint: Endpoint): Url {
     when (endpoint) {
         is Endpoint.Mesh -> {
             builder.protocol = URLProtocol.WSS.takeIf { protocol.isWebsocket() } ?: URLProtocol.HTTPS
-            builder.host = endpoint.host
+            builder.host = endpoint.authority
             builder.port = endpoint.port.value
         }
 

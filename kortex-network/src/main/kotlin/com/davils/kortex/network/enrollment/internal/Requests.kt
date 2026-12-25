@@ -34,6 +34,7 @@ import com.davils.krypt.spiffe.SpiffeId
 import com.davils.krypt.x509.Certificate
 import com.davils.krypt.x509.Certificates
 import com.davils.krypt.x509.name.GeneralName
+import com.davils.krypt.x509.path.TrustAnchor
 import com.davils.krypt.x509.request.CertificationRequests
 import kotlinx.io.bytestring.ByteString
 import kotlin.io.encoding.Base64
@@ -106,7 +107,7 @@ internal class Requests(private val crypto: Crypto, private val keyType: KeyType
 
     private suspend fun issuedOf(prepared: Prepared, issued: AuthorityIssued): Outcome<Enrolled, EnrollmentFailure> {
         val chain = issued.certificates.map(::certificateOf)
-        val anchors = issued.authorities.map(::certificateOf)
+        val anchors = issued.authorities.map(::anchorOf)
         val isRead = chain.none { found -> found == null } && anchors.none { found -> found == null }
         val made = Identities(crypto).of(prepared.pair.privateKey, chain.filterNotNull())
         val identity = made.getOrNull()?.takeIf { isRead }
@@ -139,7 +140,7 @@ internal class Requests(private val crypto: Crypto, private val keyType: KeyType
     }
 
     private fun anchorsOf(bundle: AuthorityBundle): Outcome<TrustAnchors, EnrollmentFailure> {
-        val read = bundle.authorities.map(::certificateOf)
+        val read = bundle.authorities.map(::anchorOf)
         val anchors = read.filterNotNull().takeIf { found -> found.size == read.size }
         val trusted = anchors?.let { found -> TrustAnchors(anchors = found, sequence = bundle.sequence) }
         return trusted?.let { found -> Outcome.Success(found) } ?: Outcome.Failure(EnrollmentFailure.Malformed)
@@ -148,6 +149,11 @@ internal class Requests(private val crypto: Crypto, private val keyType: KeyType
     private fun certificateOf(text: String): Certificate? {
         val der = isolated { Base64.decode(text) }.getOrNull() ?: return null
         return certificates.decode(ByteString(der)).getOrNull()
+    }
+
+    private fun anchorOf(text: String): Certificate? {
+        val certificate = certificateOf(text) ?: return null
+        return certificate.takeIf { isolated { TrustAnchor.of(certificate) }.isSuccess }
     }
 
     private fun subjectOf(certificate: Certificate): SpiffeId? {

@@ -122,11 +122,23 @@ orders.start()
 
 `server { }` installs the listeners together with `Health`, `Info` and `Metrics`. The public listener speaks TLS 1.3
 through the `TlsContext` of krypt the application hands in and negotiates h2 or http/1.1; the IPC listener lets in
-only the users of the operating system it names. `GET /health/live`, `/health/ready`, `/health/startup` and `/info`
-are served on every listener, `/metrics` only on IPC and the mesh unless configured otherwise. Readiness fails until
-every addon started and from the moment the shutdown begins; the listeners then refuse new calls with 503 and
-`kortex-rejection: drain` and let the calls that already arrived finish within the drain timeout. A call whose
-deadline leaves less than `minimumDeadline` is refused with 504 and `kortex-rejection: deadline` before any work.
+only the users of the operating system it names. The section `server` lets only clients with a certificate of
+`tls.anchors` through the public listener when it sets `requireClientCertificate`. `GET /health/live`,
+`/health/ready`, `/health/startup` and `/info` are served on every listener, `/metrics` only on IPC and the mesh
+unless configured otherwise. Readiness fails until every addon started and from the moment the shutdown begins; the
+listeners then refuse new calls with 503 and `kortex-rejection: drain` and let the calls that already arrived finish
+within the drain timeout. A call whose deadline leaves less than `minimumDeadline` is refused with 504 and
+`kortex-rejection: deadline` before any work.
+
+A caller cannot hold a listener by being slow. A connection has three seconds to send its ClientHello and only then
+takes one of the `maxHandshakes` a listener runs at once, 256 by default, of which one address gets at most half;
+`kortex.server.handshakes.refused` counts the connections that are closed and the handshakes that fail. A connection
+that has not sent the headers of its first call within `headersTimeout` of its handshake, 10 seconds by default, is
+closed. A call that waits longer than `bodyTimeout` for
+more of its body, 30 seconds by default and counted anew with every kibibyte that arrives, is cancelled and answered
+with 408; a listener whose callers stream a body with longer pauses sets a longer one. A call is also cancelled when
+its connection ends, so work that must outlive its caller belongs into a scope of the addon. Both timeouts hold for
+every listener; over IPC `bodyTimeout` bounds the whole body, and the headers of a call have the 45 seconds of Konnect.
 
 Every listener admits calls before their body is read. An adaptive limit per listener finds how many calls it serves
 at once from the time its handlers take; past it, calls are refused with 503, `kortex-rejection: overload` and a
@@ -346,14 +358,14 @@ instance id, with its mesh listener and, when it names its host, its IPC listene
 seconds, registers again when the control plane lost the instance and reports it ready once its watches are synced and
 the readiness of `Health` is not down. It lists and watches the endpoint slices and fills the `MeshDiscovery` of the
 clients. It lists and watches the access policies and lets a caller through the mesh listener only when it is an
-instance of the same service or a policy for this service names its service as a source; every other call is
-answered with 403. It renews the certificate of the service at half of its lifetime, give or take a tenth, tries again
-with growing pauses, and hands the new one with its anchors to the TLS contexts of `MeshCredentials` without a restart;
-it reads the anchors of the mesh every five minutes, so that the authority can rotate its certificate, and reports
-`mesh_certificate`. It marks the instance as terminating while the service announces its shutdown, and it starts that
-shutdown itself when the control plane orders the instance to drain. The instance then keeps serving for `settle`, two
-seconds by default, before its listeners drain, so that a caller that has not read the change yet loses no call; the
-grace period of the shutdown must grant that time.
+instance of the same service or a policy for this service names its service as a source; every other call is answered
+with 403. It renews the certificate of the service at half of its lifetime, give or take a tenth, tries again with
+pauses that grow up to five minutes, also after the certificate expired, and hands the new one with its anchors to the
+TLS contexts of `MeshCredentials` without a restart; it reads the anchors of the mesh every five minutes, so that the
+authority can rotate its certificate, and reports `mesh_certificate`. It marks the instance as terminating while the
+service announces its shutdown, and it starts that shutdown itself when the control plane orders the instance to
+drain. The instance then keeps serving for `settle`, two seconds by default, before its listeners drain, so that a
+caller that has not read the change yet loses no call; the grace period of the shutdown must grant that time.
 
 The control plane runs no agent; the other services reach it and the authority through static targets of their
 clients. Any number of kinds of services share one mesh: each enrolls with tokens for its own SPIFFE id and is
@@ -380,17 +392,25 @@ when (val result = risks.assess(request)) {
 `AiAssessmentsClient` stands for a client that kapi generated from the OpenAPI document of `ai`.
 
 The mesh listener requires the client certificate of every peer and authorizes it, and the client authorizes the
-server it reaches the same way. `Clients` sends a call to one instance of the service it names: over IPC when an
-instance runs on the same host, otherwise on the mesh, and streams of server-sent events and upgrades over the mesh
-only. It balances by the power of two choices or round robin, prefers the own zone, cell and region, leaves out an
-instance whose calls failed several times in a row for a while, unless it is the last one, and repeats a call on an
-instance it did not try yet. It sends the trace, the criticality and the deadline of the calling coroutine along, which
-the listeners put into the coroutine context of the call; the mesh and IPC listeners cancel a call when its deadline
-passes and answer it with 504.
+server it reaches the same way: an instance must carry the SPIFFE id of the service that was called, so a target that
+reaches a service under another name, such as an authority within the control plane, sets `identity`. `Clients` sends
+a call to one instance of the service it names: over IPC when an instance runs on the same host, otherwise on the
+mesh, and streams of server-sent events and upgrades over the mesh only. It balances by the power of two choices or
+round robin, prefers the own zone, cell and region, leaves out an instance whose calls failed several times in a row
+for a while, unless it is the last one, leaves out one that is overloaded or drains for the `Retry-After` it asked
+for, and repeats a call on an instance it did not try yet: at once when another healthy one is left, and after the
+`Retry-After` of the instance that refused it otherwise. It sends the trace, the criticality and the deadline of the
+calling coroutine along, which the listeners put into the coroutine context of the call; the mesh and IPC listeners
+cancel a call when its deadline passes and answer it with 504.
 
 A host that is gone refuses nothing, it only never answers. `timeouts { connect = 3.seconds; answer = 10.seconds }`,
 the defaults, bound how long an attempt waits for a connection and for an answer to begin; a silent instance counts as
-failed, and a call that may be repeated goes to the next one.
+failed, and a call that may be repeated goes to the next one. The limit of the answer starts anew with every part of
+the body that is sent, so a steady upload may take longer; a body whose source stops ends the call and does not count
+against the instance. An instance also counts as failed when the deadline or the timeout of a call passes before that,
+as long as it had at least 250 ms to begin its answer. A connection that went silent, such as after a failover of a
+firewall, is left once no call over it was answered for the length of `answer`: the next call opens a new one, and
+running calls finish where they are.
 
 ## Coordination
 

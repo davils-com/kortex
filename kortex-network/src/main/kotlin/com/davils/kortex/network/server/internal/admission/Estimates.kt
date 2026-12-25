@@ -14,21 +14,27 @@
  * limitations under the License.
  */
 
-@file:OptIn(ExperimentalAtomicApi::class)
-
 package com.davils.kortex.network.server.internal.admission
 
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.AtomicLong
+import kotlin.concurrent.atomics.AtomicLongArray
+import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.fetchAndIncrement
 import kotlin.concurrent.atomics.plusAssign
-import kotlin.concurrent.atomics.update
-import kotlin.math.roundToLong
+import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.nanoseconds
+import kotlin.time.TimeSource
 
-internal class Estimates(private val minimumSamples: Int = MINIMUM_SAMPLES) {
+@OptIn(ExperimentalAtomicApi::class)
+internal class Estimates(
+    private val timeSource: TimeSource.WithComparableMarks,
+    private val minimumSamples: Int = MINIMUM_SAMPLES,
+) {
     private val operations: ConcurrentHashMap<String, Estimate> = ConcurrentHashMap()
 
     val size: Int get() = operations.size
@@ -40,9 +46,12 @@ internal class Estimates(private val minimumSamples: Int = MINIMUM_SAMPLES) {
         estimate.add(handlerTime.inWholeNanoseconds)
     }
 
-    fun of(operation: String): Duration? {
-        val estimate = operations[operation] ?: return null
-        return estimate.average().takeIf { estimate.samples >= minimumSamples }
+    fun of(operation: String): Duration? = operations[operation]?.median()
+
+    fun isLate(operation: String, remaining: Duration): Boolean {
+        val estimate = operations[operation] ?: return false
+        val usual = estimate.median()
+        return usual != null && remaining < usual && !estimate.tryProbe()
     }
 
     private fun track(operation: String): Estimate? {
@@ -51,22 +60,31 @@ internal class Estimates(private val minimumSamples: Int = MINIMUM_SAMPLES) {
     }
 
     private inner class Estimate {
-        private val nanos: AtomicLong = AtomicLong(0L)
+        private val recent: AtomicLongArray = AtomicLongArray(WINDOW)
+        private val added: AtomicLong = AtomicLong(0L)
+        private val middle: AtomicLong = AtomicLong(0L)
         private val counted: AtomicInt = AtomicInt(0)
+        private val probed: AtomicReference<ComparableTimeMark> = AtomicReference(timeSource.markNow())
 
-        val samples: Int get() = counted.load()
-
-        fun average(): Duration = nanos.load().nanoseconds
+        fun median(): Duration? = middle.load().nanoseconds.takeIf { counted.load() >= minimumSamples }
 
         fun add(sample: Long) {
-            val count = counted.load()
-            if (count < minimumSamples) counted += 1
-            nanos.update { current -> smoothed(current = current, sample = sample, isFirst = count == 0) }
+            val index = added.fetchAndIncrement()
+            recent.storeAt((index % WINDOW).toInt(), sample)
+            middle.store(medianOf((index + 1).coerceAtMost(WINDOW.toLong()).toInt()))
+            if (counted.load() < minimumSamples) counted += 1
         }
 
-        private fun smoothed(current: Long, sample: Long, isFirst: Boolean): Long {
-            if (isFirst) return sample
-            return (current + (sample - current) * WEIGHT).roundToLong()
+        fun tryProbe(): Boolean {
+            val last = probed.load()
+            val isDue = last.elapsedNow() >= PROBE_INTERVAL
+            return isDue && probed.compareAndSet(expectedValue = last, newValue = timeSource.markNow())
+        }
+
+        private fun medianOf(size: Int): Long {
+            val samples = LongArray(size) { index -> recent.loadAt(index) }
+            samples.sort()
+            return samples[size / 2]
         }
     }
 
@@ -75,6 +93,8 @@ internal class Estimates(private val minimumSamples: Int = MINIMUM_SAMPLES) {
 
         const val MINIMUM_SAMPLES: Int = 100
 
-        private const val WEIGHT: Double = 0.1
+        const val WINDOW: Int = 31
+
+        val PROBE_INTERVAL: Duration = 500.milliseconds
     }
 }

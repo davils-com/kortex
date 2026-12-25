@@ -37,7 +37,10 @@ import com.davils.krypt.x509.Certificate
 import com.davils.krypt.x509.path.TrustAnchor
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 
+private val SESSION_TIMEOUT: Duration = 10.minutes
 private val protocols: List<String> = listOf("h2", "http/1.1")
 
 /**
@@ -177,6 +180,7 @@ public class MeshCredentials private constructor(
                 }
                 identities = listOf(enrolled.identity)
                 applicationProtocols = protocols
+                sessionTimeout = SESSION_TIMEOUT
                 configure()
             }
             return TlsContext(configuration)

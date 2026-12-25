@@ -50,8 +50,8 @@ public class BootstrapListener internal constructor(
 
     override fun ValidationScope.validate() {
         if (host.isBlank()) fail(::host, "must name an address", ViolationCodes.INVALID_ADDRESS)
-        val isTimeoutValid = handshakeTimeout.isPositive() &&
-            handshakeTimeout <= HttpListenerBuilder.MAX_HANDSHAKE_TIMEOUT
+        val limits = HttpListenerBuilder.MIN_HANDSHAKE_TIMEOUT..HttpListenerBuilder.MAX_HANDSHAKE_TIMEOUT
+        val isTimeoutValid = handshakeTimeout in limits
         if (!isTimeoutValid) fail(::handshakeTimeout, TIMEOUT_MESSAGE, ViolationCodes.INVALID_DURATION)
         val context = tls ?: return fail(::tls, "is required on the bootstrap listener", ViolationCodes.TLS_REQUIRED)
         checkAnonymous(context)
@@ -69,7 +69,7 @@ public class BootstrapListener internal constructor(
     }
 
     private companion object {
-        private const val TIMEOUT_MESSAGE: String = "must be positive and at most a minute"
+        private const val TIMEOUT_MESSAGE: String = "must be at least a millisecond and at most a minute"
         private const val ANONYMOUS_MESSAGE: String =
             "must not ask for the certificate of a peer, which a service that enrolls does not have yet"
         private const val SYSTEM_TRUST_MESSAGE: String =

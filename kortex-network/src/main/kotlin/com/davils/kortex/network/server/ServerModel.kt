@@ -43,6 +43,9 @@ import kotlin.time.Duration
  * @property bootstrap the bootstrap listener, or `null` for none.
  * @property drainTimeout how long the shutdown lets calls in flight finish.
  * @property minimumDeadline the least of its deadline a call must have left when it arrives.
+ * @property maxHandshakes how many TLS handshakes a listener runs at once.
+ * @property headersTimeout how long a connection may take to the complete headers of its first call.
+ * @property bodyTimeout how long a call waits for more of its body.
  * @since 1.0.0
  */
 @Serializable
@@ -55,8 +58,14 @@ public class ServerModel(
     public val drainTimeout: Duration = ServerBuilder.DEFAULT_DRAIN_TIMEOUT,
     @Serializable(with = DurationText::class)
     public val minimumDeadline: Duration = ServerBuilder.DEFAULT_MINIMUM_DEADLINE,
+    public val maxHandshakes: Int = ServerBuilder.DEFAULT_MAX_HANDSHAKES,
+    @Serializable(with = DurationText::class)
+    public val headersTimeout: Duration = ServerBuilder.DEFAULT_HEADERS_TIMEOUT,
+    @Serializable(with = DurationText::class)
+    public val bodyTimeout: Duration = ServerBuilder.DEFAULT_BODY_TIMEOUT,
 ) : Validatable {
-    private val facts: List<Any?> get() = listOf(http, mesh, ipc, bootstrap, drainTimeout, minimumDeadline)
+    private val limits: List<Duration> get() = listOf(drainTimeout, minimumDeadline, headersTimeout, bodyTimeout)
+    private val facts: List<Any?> get() = listOf(http, mesh, ipc, bootstrap, limits, maxHandshakes)
 
     /**
      * Checks every listener the section declares.
@@ -99,5 +108,6 @@ public class ServerModel(
      */
     override fun toString(): String =
         "ServerModel(http=${http ?: "none"}, mesh=${mesh ?: "none"}, ipc=${ipc ?: "none"}, " +
-            "bootstrap=${bootstrap ?: "none"}, drainTimeout=$drainTimeout, minimumDeadline=$minimumDeadline)"
+            "bootstrap=${bootstrap ?: "none"}, drainTimeout=$drainTimeout, minimumDeadline=$minimumDeadline, " +
+            "maxHandshakes=$maxHandshakes, headersTimeout=$headersTimeout, bodyTimeout=$bodyTimeout)"
 }

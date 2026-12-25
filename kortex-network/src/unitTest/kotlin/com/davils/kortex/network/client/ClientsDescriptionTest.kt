@@ -35,6 +35,9 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
 private const val PAYMENTS: String = "payments"
+private const val AUTHORITY: String = "authority"
+private const val CONTROL_PLANE: String = "control-plane"
+private const val LEDGER: String = "ledger"
 private const val MESH_HOST: String = "10.0.0.7"
 private const val TARGET_PATH: String = "targets[\"payments\"]"
 private const val MESH_PORT: Int = 9443
@@ -80,7 +83,7 @@ class ClientsDescriptionTest : FunSpec({
             target.endpoints shouldBe listOf(Endpoint.Mesh(MESH_HOST, meshPort), Endpoint.Ipc(local))
             target.tls shouldBe own
             configuration.tlsOf(PAYMENTS) shouldBe own
-            configuration.tlsOf("ledger") shouldBe null
+            configuration.tlsOf(LEDGER) shouldBe null
             target.toString() shouldContain PAYMENTS
         }
 
@@ -90,6 +93,26 @@ class ClientsDescriptionTest : FunSpec({
             val tooLong = "p".repeat(Limits.MAX_NAME_LENGTH + 1)
             refusalsOf { target(tooLong) { ipc(local) } } shouldBe
                 listOf("targets[\"$tooLong\"].service" to ViolationCodes.INVALID_SERVICE)
+        }
+
+        test("carries its own name as its identity unless it names another service") {
+            val builder = ClientsBuilder()
+            builder.target(AUTHORITY) {
+                identity = CONTROL_PLANE
+                ipc(local)
+            }
+            builder.target(PAYMENTS) { ipc(local) }
+            val configuration = builder.build()
+            configuration.identityOf(AUTHORITY) shouldBe CONTROL_PLANE
+            configuration.identityOf(PAYMENTS) shouldBe PAYMENTS
+            configuration.identityOf(LEDGER) shouldBe LEDGER
+            val refused = refusalsOf {
+                target(PAYMENTS) {
+                    identity = "Control/Plane"
+                    ipc(local)
+                }
+            }
+            refused shouldBe listOf("$TARGET_PATH.identity" to ViolationCodes.INVALID_SERVICE)
         }
 
         test("needs an endpoint unless there is a discovery") {

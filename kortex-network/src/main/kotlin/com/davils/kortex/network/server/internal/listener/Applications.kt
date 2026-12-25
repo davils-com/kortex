@@ -26,6 +26,10 @@ import com.davils.kapi.runtime.server.tls.TlsPeers
 import com.davils.kollect.core.meter.ExplicitBounds
 import com.davils.kore.core.annotation.DavilsExperimental
 import com.davils.kortex.network.server.Exposure
+import com.davils.kortex.network.server.internal.failure.EngineLog
+import com.davils.kortex.network.server.internal.failure.FailureSignals
+import com.davils.kortex.network.server.internal.failure.FailureTracer
+import com.davils.kortex.network.server.internal.failure.contain
 import com.davils.kortex.network.server.internal.tls.TlsSessionKey
 import com.davils.kortex.network.server.internal.tls.TlsSessions
 import io.ktor.server.application.Application
@@ -34,7 +38,6 @@ import io.ktor.server.application.install
 import io.ktor.server.application.serverConfig
 import io.ktor.server.engine.applicationEnvironment
 import io.ktor.server.routing.routing
-import org.slf4j.helpers.NOPLogger
 
 private const val EXPOSURE: String = "exposure"
 
@@ -42,22 +45,29 @@ private val LATENCY_BOUNDS: ExplicitBounds =
     ExplicitBounds.of(0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 30.0)
 
 internal fun configOf(context: AddonContext, serving: Serving): ServerConfig {
-    val environment = applicationEnvironment { log = NOPLogger.NOP_LOGGER }
+    val signals = FailureSignals(exposure = serving.exposure, events = context.events, meters = context.meters)
+    val environment = applicationEnvironment { log = EngineLog(signals) }
     return serverConfig(environment) {
         parentCoroutineContext = context.scope.coroutineContext
         developmentMode = false
         watchPaths = emptyList()
-        module { serve(serving, context) }
+        module {
+            contain(signals)
+            serve(serving, context)
+        }
     }
 }
 
 private fun Application.serve(serving: Serving, context: AddonContext) {
+    if (serving.exposure != Exposure.Ipc) follow()
     admit(serving.gate)
+    limitBody(serving.bodyTimeout, context.timeSource)
     propagate(
         isDeadlineHonored = serving.exposure != Exposure.Public,
         minimumDeadline = serving.minimumDeadline,
         timeSource = context.timeSource,
     )
+    if (serving.exposure == Exposure.Ipc) addressed(context.host.name)
     if (serving.isSecure) secure()
     if (serving.exposure == Exposure.Ipc) install(IpcPeers)
     install(Kapi) {
@@ -65,6 +75,7 @@ private fun Application.serve(serving: Serving, context: AddonContext) {
         admission(serving.admission)
         entropy = context.entropy
     }
+    if (serving.isSecure) expire(context.clock)
     if (serving.exposure == Exposure.Mesh || serving.exposure == Exposure.Ipc) identify()
     if (serving.authorizers.isNotEmpty()) authorize(serving.authorizers)
     val exposed = serving.routes.filter { route -> serving.exposure in route.exposures }
@@ -74,7 +85,8 @@ private fun Application.serve(serving: Serving, context: AddonContext) {
 private fun ServerSettingsBuilder.observe(context: AddonContext, exposure: Exposure) {
     telemetry {
         meters(context.meters)
-        tracer = context.tracer
+        events(context.events)
+        tracer = FailureTracer(context.tracer)
         attribute(name = EXPOSURE, value = exposure.name.lowercase())
         durationBounds(LATENCY_BOUNDS)
     }

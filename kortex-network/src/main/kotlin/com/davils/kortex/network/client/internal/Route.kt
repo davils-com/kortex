@@ -27,7 +27,18 @@ internal class Route(
     val reserve: List<EndpointState> = emptyList(),
 ) {
     fun isFor(offered: List<Endpoint>, where: Place, isReachable: Boolean): Boolean =
-        (offered === endpoints || offered == endpoints) && where == place && isReachable == isMeshReachable
+        isOffered(offered) && where == place && isReachable == isMeshReachable
+
+    private fun isOffered(offered: List<Endpoint>): Boolean {
+        if (offered === endpoints) return true
+        val pairs = offered.zip(endpoints)
+        return offered == endpoints && pairs.all { (theirs, held) -> isSteeredAlike(one = theirs, other = held) }
+    }
+
+    fun hasHealthyBesides(tried: Set<Endpoint>): Boolean {
+        val untried = without(tried)
+        return (untried.candidates + untried.reserve).any { state -> !state.isEjected }
+    }
 
     fun without(tried: Set<Endpoint>): Route {
         if (tried.isEmpty()) return this

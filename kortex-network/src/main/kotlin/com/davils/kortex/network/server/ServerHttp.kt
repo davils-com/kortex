@@ -30,6 +30,9 @@ import kotlin.time.Duration
 
 private const val HTTP_PORT: Int = 8443
 private const val MAX_PORT: Int = 65_535
+private const val PLAINTEXT_MESSAGE: String = "must not be set while TLS is off"
+private const val UNUSED_MESSAGE: String = "keep nobody out unless requireClientCertificate is set"
+private const val MISSING_MESSAGE: String = "must name who vouches for the client certificates"
 
 /**
  * The public listener of the section `server`, for callers outside the mesh.
@@ -43,7 +46,9 @@ private const val MAX_PORT: Int = 65_535
  *       key: server/public.key
  * ```
  *
- * TLS is on with the identity of [tls]; [isPlaintext] turns it off and is meant for local development only.
+ * TLS is on with the identity of [tls]; [isPlaintext] turns it off and is meant for local development only. Anyone who
+ * reaches the port may call unless [isClientCertificateRequired] demands a certificate that leads to one of the anchors
+ * of [tls]; anchors without it are refused, because they would keep nobody out.
  *
  * Immutable and thread-safe.
  *
@@ -53,6 +58,8 @@ private const val MAX_PORT: Int = 65_535
  * @property isPlaintext whether TLS is off, written as `plaintext`; `false` by default.
  * @property handshakeTimeout how long a client may take for the TLS handshake.
  * @property admission the admission of the listener, or `null` for the defaults of its kind.
+ * @property isClientCertificateRequired whether a client must present a certificate the anchors of [tls] vouch for,
+ *   written as `requireClientCertificate`; `false` by default.
  * @since 1.0.0
  */
 @Serializable
@@ -65,11 +72,14 @@ public class ServerHttp(
     @Serializable(with = DurationText::class)
     public val handshakeTimeout: Duration = HttpListenerBuilder.DEFAULT_HANDSHAKE_TIMEOUT,
     public val admission: ServerAdmission? = null,
+    @SerialName("requireClientCertificate")
+    public val isClientCertificateRequired: Boolean = false,
 ) : Validatable {
-    private val facts: List<Any?> get() = listOf(host, port, tls, isPlaintext, handshakeTimeout, admission)
+    private val facts: List<Any?>
+        get() = listOf(host, port, tls, isPlaintext, handshakeTimeout, admission, isClientCertificateRequired)
 
     /**
-     * Requires an address and a port.
+     * Requires an address and a port, and anchors with a required client certificate and only with it.
      *
      * @since 1.0.0
      */
@@ -78,6 +88,17 @@ public class ServerHttp(
         if (admitting != null) within(::admission) { with(admitting) { validate() } }
         if (host.isBlank()) fail(::host, "must name an address", ViolationCodes.INVALID_ADDRESS)
         if (port !in 1..MAX_PORT) fail(::port, "must be a port from 1 to $MAX_PORT", ViolationCodes.INVALID_PORT)
+        val isContradicting = isPlaintext && isClientCertificateRequired
+        if (isContradicting) fail(::isClientCertificateRequired, PLAINTEXT_MESSAGE, ViolationCodes.TLS_MISMATCH)
+        within(::tls) { checkAnchors(tls) }
+    }
+
+    private fun ValidationScope.checkAnchors(material: TlsMaterial) {
+        val isTrusting = material.anchors.isNotEmpty()
+        val isUnused = isTrusting && !isClientCertificateRequired
+        val isMissing = !isTrusting && isClientCertificateRequired
+        if (isUnused) fail(material::anchors, UNUSED_MESSAGE, ViolationCodes.WITHOUT_EFFECT)
+        if (isMissing) fail(material::anchors, MISSING_MESSAGE, ViolationCodes.TLS_MISMATCH)
     }
 
     /**
@@ -105,5 +126,6 @@ public class ServerHttp(
      */
     override fun toString(): String =
         "ServerHttp(host=${SafeText.quoted(host)}, port=$port, tls=$tls, isPlaintext=$isPlaintext, " +
-            "handshakeTimeout=$handshakeTimeout, admission=${admission ?: "default"})"
+            "handshakeTimeout=$handshakeTimeout, admission=${admission ?: "default"}, " +
+            "isClientCertificateRequired=$isClientCertificateRequired)"
 }

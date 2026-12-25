@@ -25,9 +25,13 @@ import kotlin.time.Duration.Companion.seconds
 private const val LEAST_SECONDS: Long = 1L
 private const val MOST_SECONDS: Long = 60L
 
+internal fun isRefused(headers: Headers): Boolean {
+    val rejection = headers[Rejection.HEADER]
+    return rejection == Rejection.Overload.token || rejection == Rejection.Drain.token
+}
+
 internal fun penaltyOf(headers: Headers): Duration? {
-    val isOverloaded = headers[Rejection.HEADER] == Rejection.Overload.token
-    if (!isOverloaded) return null
+    if (!isRefused(headers)) return null
     val asked = headers[HttpHeaders.RetryAfter]?.toLongOrNull() ?: LEAST_SECONDS
     return asked.coerceIn(minimumValue = LEAST_SECONDS, maximumValue = MOST_SECONDS).seconds
 }

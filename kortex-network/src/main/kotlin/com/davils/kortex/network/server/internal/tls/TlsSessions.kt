@@ -40,14 +40,14 @@ internal val TlsSessions: ApplicationPlugin<Unit> = createApplicationPlugin(PLUG
 }
 
 internal fun sessionOf(call: ApplicationCall): SSLSession? {
-    val engineCall = call as? NettyApplicationCall ?: return null
-    val channel = engineCall.context.channel()
-    return sessionIn(connectionOf(channel).pipeline())
+    val connection = connectionOf(call) ?: return null
+    return sessionIn(connection.pipeline())
 }
 
-private fun connectionOf(channel: Channel): Channel {
-    if (channel !is Http2StreamChannel) return channel
-    return channel.parent()
+internal fun connectionOf(call: ApplicationCall): Channel? {
+    val engineCall = call as? NettyApplicationCall ?: return null
+    val channel = engineCall.context.channel()
+    return channel.takeUnless { found -> found is Http2StreamChannel } ?: channel.parent()
 }
 
 private fun sessionIn(pipeline: ChannelPipeline): SSLSession? {

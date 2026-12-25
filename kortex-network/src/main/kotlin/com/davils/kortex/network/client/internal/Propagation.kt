@@ -19,6 +19,7 @@ package com.davils.kortex.network.client.internal
 import com.davils.kapi.runtime.client.call.Call
 import com.davils.kapi.runtime.client.call.CallFailure
 import com.davils.kapi.runtime.client.call.Exchange
+import com.davils.kapi.runtime.client.call.Timeout
 import com.davils.kapi.runtime.client.pipeline.Interceptor
 import com.davils.kapi.runtime.client.pipeline.RoundTrip
 import com.davils.kortex.core.criticality.CallCriticality
@@ -28,9 +29,7 @@ import com.davils.kortex.core.deadline.currentDeadline
 import com.davils.kortex.core.trace.TraceContext
 import com.davils.kortex.core.trace.currentTrace
 
-internal object Propagation : Interceptor {
-    const val NAME: String = "kortex-propagation"
-
+internal class Propagation(private val timeout: () -> Timeout) : Interceptor {
     override suspend fun intercept(trip: RoundTrip): RoundTrip {
         val deadline = currentDeadline()
         if (deadline?.isExpired == true) return trip.withExchange(Exchange.Failed(CallFailure.TimedOut))
@@ -40,6 +39,7 @@ internal object Propagation : Interceptor {
     private suspend fun propagated(call: Call, deadline: CallDeadline?): Call {
         val trace = currentTrace()?.child()
         val criticality = currentCriticality()
+        val limit = call.timeout ?: timeout()
         return call.change {
             trace?.let { context ->
                 header(name = TraceContext.TRACEPARENT, value = context.traceparent)
@@ -47,11 +47,14 @@ internal object Propagation : Interceptor {
             }
             deadline?.let { found ->
                 header(name = CallDeadline.HEADER, value = found.header)
-                val limit = call.timeout
-                val request = listOfNotNull(limit?.request, found.remaining).min()
-                timeout(request = request, connect = limit?.connect, socket = limit?.socket)
+                val request = listOfNotNull(limit.request, found.remaining).min()
+                timeout(request = request, connect = limit.connect, socket = limit.socket)
             }
             criticality?.let { found -> header(name = CallCriticality.HEADER, value = found.header) }
         }
+    }
+
+    companion object {
+        const val NAME: String = "kortex-propagation"
     }
 }

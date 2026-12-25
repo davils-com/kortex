@@ -34,9 +34,11 @@ import com.davils.kortex.network.server.fixture.LINGERING_PATH
 import com.davils.kortex.network.server.fixture.LOOPBACK
 import com.davils.kortex.network.server.fixture.NOBODY
 import com.davils.kortex.network.server.fixture.SLOW_PATH
+import com.davils.kortex.network.server.fixture.SOCKET_PATH
 import com.davils.kortex.network.server.fixture.TRACED_PATH
 import com.davils.kortex.network.server.fixture.UNBOUNDED
 import com.davils.kortex.network.server.fixture.UNTRACED
+import com.davils.kortex.network.server.fixture.WEBSOCKET
 import com.davils.kortex.network.server.fixture.WHOAMI_PATH
 import com.davils.kortex.network.server.fixture.blocked
 import com.davils.kortex.network.server.fixture.bootstrapped
@@ -51,6 +53,7 @@ import com.davils.kortex.network.server.fixture.publicContext
 import com.davils.kortex.network.server.fixture.slow
 import com.davils.kortex.network.server.fixture.traced
 import com.davils.kortex.network.server.fixture.trustingClient
+import com.davils.kortex.network.server.fixture.upgrading
 import com.davils.kortex.network.server.fixture.whoami
 import com.davils.kortex.network.server.standard.Health
 import com.davils.kortex.network.server.standard.Info
@@ -101,11 +104,11 @@ private const val POLL_MILLIS: Int = 20
 private const val MAX_POLLS: Int = 250
 private const val CRLF: String = "\r\n"
 
-private val h2cUpgrade: String = listOf(
-    "GET $LIVE HTTP/1.1",
+private fun upgradeTo(protocol: String, path: String = LIVE): String = listOf(
+    "GET $path HTTP/1.1",
     "Host: $LOOPBACK",
     "Connection: Upgrade, HTTP2-Settings",
-    "Upgrade: h2c",
+    "Upgrade: $protocol",
     "HTTP2-Settings: AAMAAABkAAQAAP__",
     "",
     "",
@@ -171,7 +174,7 @@ class ServerIntegrationTest : FunSpec({
             }
         }
 
-        test("answers a request for an upgrade to h2c over TLS in HTTP/1.1 instead of switching protocols") {
+        test("switches no connection to HTTP/2 over TLS whatever a request asks for, but still to a route's protocol") {
             val pki = TestPki.create()
             val tls = publicContext(pki)
             withTestService(configure = {
@@ -183,10 +186,16 @@ class ServerIntegrationTest : FunSpec({
                             this.tls = tls
                         }
                     }
+                    install(upgrading())
                 }
             }) { tested ->
                 val port = checkNotNull(checkNotNull(tested.addon(Server)).httpPort)
-                statusLineOf(pki = pki, port = port, request = h2cUpgrade) shouldStartWith "HTTP/1.1 200"
+                listOf("h2c", "foo, H2C", WEBSOCKET, "x").forEach { protocol ->
+                    val answer = statusLineOf(pki = pki, port = port, request = upgradeTo(protocol))
+                    answer shouldStartWith "HTTP/1.1 200"
+                }
+                val socket = upgradeTo(protocol = WEBSOCKET, path = SOCKET_PATH)
+                statusLineOf(pki = pki, port = port, request = socket) shouldStartWith "HTTP/1.1 101"
             }
         }
 

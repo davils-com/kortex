@@ -68,6 +68,7 @@ public val ClientsSection: Section<ClientsModel, ClientsBuilder> =
                         mesh(host = address.host, port = address.port(Port(target.port)))
                     }
                     target.ipc?.let { name -> ipc(IpcAddress.Named(name = IpcName(name), scope = target.ipcScope)) }
+                    target.identity?.let { name -> identity = name }
                     val own = target.resilience
                     if (own != null) resilience { own.applyTo(this) }
                     val near = target.locality

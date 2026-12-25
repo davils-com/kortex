@@ -16,6 +16,9 @@
 
 package com.davils.kortex.network.client
 
+import com.davils.kaddon.core.addon.Addon
+import com.davils.kaddon.core.addon.Unconfigured
+import com.davils.kaddon.core.addon.UnconfiguredBuilder
 import com.davils.kapi.runtime.client.call.Call
 import com.davils.kapi.runtime.client.call.CallFailure
 import com.davils.kapi.runtime.client.call.Exchange
@@ -23,8 +26,11 @@ import com.davils.kapi.runtime.client.call.Timeout
 import com.davils.kapi.runtime.client.call.apiCall
 import com.davils.konnect.core.port.Port
 import com.davils.konnect.ipc.core.address.IpcAddress
+import com.davils.kore.core.outcome.getOrNull
+import com.davils.kortex.core.Rejection
 import com.davils.kortex.core.deadline.CallDeadline
 import com.davils.kortex.core.trace.TraceContext
+import com.davils.kortex.fixture.configuration.MemoryMaterials
 import com.davils.kortex.fixture.pki.TestPki
 import com.davils.kortex.fixture.pki.meshClient
 import com.davils.kortex.fixture.pki.meshServer
@@ -33,50 +39,78 @@ import com.davils.kortex.network.client.fixture.ECHO_PATH
 import com.davils.kortex.network.client.fixture.LOOPBACK
 import com.davils.kortex.network.client.fixture.NO_DEADLINE
 import com.davils.kortex.network.client.fixture.NO_TRACE
+import com.davils.kortex.network.client.fixture.Relay
 import com.davils.kortex.network.client.fixture.SEPARATOR
+import com.davils.kortex.network.client.fixture.SERIAL_PATH
 import com.davils.kortex.network.client.fixture.SilentHost
+import com.davils.kortex.network.client.fixture.TAKEN_PATH
 import com.davils.kortex.network.client.fixture.echo
 import com.davils.kortex.network.client.fixture.ipcAddress
+import com.davils.kortex.network.client.fixture.refusing
+import com.davils.kortex.network.client.fixture.withProxyOfTheProcess
 import com.davils.kortex.network.server.Exposure
 import com.davils.kortex.network.server.Server
 import com.davils.kortex.testing.withTestService
 import com.davils.krypt.tls.TlsContext
+import com.davils.krypt.tls.TlsRole
+import com.davils.krypt.tls.peer.SpiffeAuthorizer
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.ktor.client.request.get
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.content.ChannelWriterContent
+import io.ktor.http.content.OutgoingContent
+import io.ktor.utils.io.writeFully
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import java.io.IOException
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 private const val PAYMENTS: String = "payments"
 private const val ORDERS: String = "orders"
+private const val REPORTS: String = "reports"
+private const val ALIAS: String = "bookings"
 private const val CALLS: Int = 4
 private const val DEAD: Int = 2
 private const val DRAWN: Int = 40
+private const val OK: Int = 200
+private const val PARTS: Int = 6
+private const val PART: Int = 1_024
+private const val TAKEN_URL: String = "https://$PAYMENTS$TAKEN_PATH"
 private const val ECHO_URL: String = "https://$PAYMENTS$ECHO_PATH"
 
-private suspend fun <R> withPayments(tls: TlsContext, block: suspend (meshPort: Port, address: IpcAddress) -> R): R {
+private suspend fun <R> withPayments(
+    tls: TlsContext,
+    host: String = LOOPBACK,
+    routes: Addon<UnconfiguredBuilder, Unconfigured, *> = echo(PAYMENTS),
+    block: suspend (meshPort: Port, address: IpcAddress) -> R,
+): R {
     val address = ipcAddress()
     return withTestService(name = PAYMENTS, configure = {
         kaddon {
             install(Server) {
                 mesh {
-                    host = LOOPBACK
+                    this.host = host
                     port = Port(0)
                     this.tls = tls
                 }
                 ipc { this.address = address }
             }
-            install(echo(PAYMENTS))
+            install(routes)
         }
     }) { tested ->
         val port = checkNotNull(checkNotNull(tested.addon(Server)).meshPort)
@@ -89,6 +123,13 @@ private suspend fun <R> withOrders(configure: ClientsBuilder.() -> Unit, block: 
         block(checkNotNull(tested.addon(Clients)))
     }
 
+private suspend fun TestPki.trustingClient(service: String): TlsContext =
+    context(role = TlsRole.Client, identity = svid(service)) {
+        isHostnameVerified = false
+        authorizer = SpiffeAuthorizer.trustDomains(bundles, trustDomain)
+        applicationProtocols = listOf("h2", "http/1.1")
+    }
+
 private fun fieldsOf(text: String): List<String> = text.split(SEPARATOR)
 
 private suspend fun ServiceClients.echoed(): List<String> {
@@ -96,13 +137,36 @@ private suspend fun ServiceClients.echoed(): List<String> {
     return fieldsOf(response.bodyAsText())
 }
 
+private suspend fun ServiceClients.serial(): String {
+    val response = http(PAYMENTS).get("https://$PAYMENTS$SERIAL_PATH")
+    return response.bodyAsText()
+}
+
+private fun serialOf(tls: TlsContext): String {
+    val identity = tls.keyManager.identities.first()
+    return identity.certificate.serialNumber.toString()
+}
+
 private suspend fun ServiceClients.refusedOverHttp() {
     val client = http(PAYMENTS)
     shouldThrow<IOException> { client.get(ECHO_URL) }
 }
 
+private fun uploadOf(parts: Int, isEnding: Boolean = true): OutgoingContent = ChannelWriterContent(
+    body = {
+        repeat(parts) {
+            writeFully(ByteArray(PART))
+            flush()
+            delay(200.milliseconds)
+        }
+        if (!isEnding) awaitCancellation()
+    },
+    contentType = ContentType.Application.OctetStream,
+)
+
 private fun echoCall(): Call = apiCall(operation = "echo", method = "GET") { path(ECHO_PATH) }
 
+@OptIn(ExperimentalAtomicApi::class)
 class ClientsIntegrationTest : FunSpec({
     context("a call on the mesh") {
         test("reaches the other service with mutual TLS") {
@@ -114,6 +178,40 @@ class ClientsIntegrationTest : FunSpec({
                     target(PAYMENTS) { mesh(host = LOOPBACK, port = meshPort) }
                 }) { clients ->
                     clients.echoed() shouldBe listOf(PAYMENTS, Exposure.Mesh.name, NO_TRACE, NO_DEADLINE)
+                }
+            }
+        }
+
+        test("reaches an instance over IPv6, from the section clients and from code") {
+            val pki = TestPki.create()
+            withPayments(pki.meshServer(PAYMENTS), host = "::1") { meshPort, _ ->
+                val credentials = pki.meshClient(service = ORDERS, peer = PAYMENTS)
+                val target = ClientsTarget(listOf("[::1]:${meshPort.value}"))
+                val model = ClientsModel(targetsByService = mapOf(PAYMENTS to target))
+                val prepared = ClientsSection.prepare(model, MemoryMaterials().materials())
+                val section = checkNotNull(prepared.getOrNull())
+                withOrders({
+                    section.applyTo(this)
+                    tls = credentials
+                }) { clients -> clients.echoed().first() shouldBe PAYMENTS }
+                withOrders({
+                    tls = credentials
+                    target(PAYMENTS) { mesh(host = "::1", port = meshPort) }
+                }) { clients -> clients.echoed().first() shouldBe PAYMENTS }
+            }
+        }
+
+        test("uses a new certificate for its next call instead of the connection of the old one") {
+            val pki = TestPki.create()
+            withPayments(pki.meshServer(PAYMENTS)) { meshPort, _ ->
+                val tls = pki.trustingClient(ORDERS)
+                withOrders({
+                    this.tls = tls
+                    target(PAYMENTS) { mesh(host = LOOPBACK, port = meshPort) }
+                }) { clients ->
+                    clients.serial() shouldBe serialOf(tls)
+                    tls.rotate(identities = listOf(pki.svid(ORDERS)))
+                    clients.serial() shouldBe serialOf(tls)
                 }
             }
         }
@@ -158,6 +256,132 @@ class ClientsIntegrationTest : FunSpec({
                         val api = clients.api(PAYMENTS)
                         repeat(CALLS) { api.execute(echoCall()).shouldBeInstanceOf<Exchange.Answered>() }
                         repeat(CALLS) { clients.echoed().first() shouldBe PAYMENTS }
+                    }
+                }
+            }
+        }
+
+        test("leaves an endpoint that never answers when the deadlines of all calls are shorter than its time limit") {
+            val pki = TestPki.create()
+            withPayments(pki.meshServer(PAYMENTS)) { meshPort, _ ->
+                SilentHost().use { silent ->
+                    val credentials = pki.meshClient(service = ORDERS, peer = PAYMENTS)
+                    withOrders({
+                        tls = credentials
+                        ejectionFailures = 1
+                        balancing = Balancing.RoundRobin
+                        target(PAYMENTS) {
+                            mesh(host = LOOPBACK, port = meshPort)
+                            mesh(host = LOOPBACK, port = silent.port)
+                        }
+                    }) { clients ->
+                        val api = clients.api(PAYMENTS) { isDefaultResilience = false }
+                        api.execute(echoCall()).shouldBeInstanceOf<Exchange.Answered>()
+                        withContext(CallDeadline.after(1.seconds)) {
+                            api.execute(echoCall()).shouldBeInstanceOf<Exchange.Failed>()
+                        }
+                        repeat(CALLS) { api.execute(echoCall()).shouldBeInstanceOf<Exchange.Answered>() }
+                    }
+                }
+            }
+        }
+
+        test("sends a body for longer than its time limit for the answer, as long as the body moves") {
+            val pki = TestPki.create()
+            withPayments(pki.meshServer(PAYMENTS)) { meshPort, _ ->
+                SilentHost().use { silent ->
+                    val credentials = pki.meshClient(service = ORDERS, peer = PAYMENTS)
+                    withOrders({
+                        tls = credentials
+                        timeouts { answer = 600.milliseconds }
+                        ejectionFailures = 1
+                        balancing = Balancing.RoundRobin
+                        target(PAYMENTS) { mesh(host = LOOPBACK, port = meshPort) }
+                    }) { clients ->
+                        val steady = clients.http(PAYMENTS).post(TAKEN_URL) { setBody(uploadOf(PARTS)) }
+                        steady.bodyAsText() shouldBe (PARTS * PART).toString()
+                    }
+                    withOrders({
+                        tls = credentials
+                        timeouts { answer = 600.milliseconds }
+                        ejectionFailures = 1
+                        balancing = Balancing.RoundRobin
+                        target(PAYMENTS) {
+                            mesh(host = LOOPBACK, port = meshPort)
+                            mesh(host = LOOPBACK, port = silent.port)
+                        }
+                    }) { clients ->
+                        val client = clients.http(PAYMENTS)
+                        val stalled = shouldThrow<IOException> {
+                            client.post(TAKEN_URL) { setBody(uploadOf(parts = 1, isEnding = false)) }
+                        }
+                        stalled.message shouldBe "The body of a call to the service $PAYMENTS stopped before its end"
+                        shouldThrow<IOException> { client.get(ECHO_URL) }
+                        repeat(CALLS) { clients.echoed().first() shouldBe PAYMENTS }
+                    }
+                }
+            }
+        }
+
+        test("goes on at once at an instance with room when another refuses it and asks to wait") {
+            val pki = TestPki.create()
+            listOf(Rejection.Overload, Rejection.Drain).forEach { rejection ->
+                val refused = AtomicInt(0)
+                withPayments(pki.meshServer(PAYMENTS), routes = refusing(rejection, refused)) { busyPort, _ ->
+                    withPayments(pki.meshServer(PAYMENTS)) { meshPort, _ ->
+                        val credentials = pki.meshClient(service = ORDERS, peer = PAYMENTS)
+                        withOrders({
+                            tls = credentials
+                            balancing = Balancing.RoundRobin
+                            target(PAYMENTS) {
+                                mesh(host = LOOPBACK, port = meshPort)
+                                mesh(host = LOOPBACK, port = busyPort)
+                            }
+                        }) { clients ->
+                            val api = clients.api(PAYMENTS)
+                            val exchanges = withTimeout(10.seconds) { List(CALLS) { api.execute(echoCall()) } }
+                            exchanges.forEach { exchange ->
+                                exchange.shouldBeInstanceOf<Exchange.Answered>().status shouldBe OK
+                            }
+                            refused.load() shouldBe 1
+                        }
+                    }
+                }
+            }
+        }
+
+        test("goes to the instance itself, whatever proxy the process has") {
+            val pki = TestPki.create()
+            withPayments(pki.meshServer(PAYMENTS)) { meshPort, _ ->
+                val credentials = pki.meshClient(service = ORDERS, peer = PAYMENTS)
+                SilentHost().use { proxy ->
+                    withOrders({
+                        tls = credentials
+                        timeouts { answer = 2.seconds }
+                        target(PAYMENTS) { mesh(host = LOOPBACK, port = meshPort) }
+                    }) { clients ->
+                        withProxyOfTheProcess(proxy.port) { clients.echoed().first() shouldBe PAYMENTS }
+                    }
+                }
+            }
+        }
+
+        test("opens a new connection once the open one went silent without being closed") {
+            val pki = TestPki.create()
+            withPayments(pki.meshServer(PAYMENTS)) { meshPort, _ ->
+                Relay(meshPort).use { relay ->
+                    val credentials = pki.meshClient(service = ORDERS, peer = PAYMENTS)
+                    withOrders({
+                        tls = credentials
+                        timeouts { answer = 2.seconds }
+                        target(PAYMENTS) { mesh(host = LOOPBACK, port = relay.port) }
+                    }) { clients ->
+                        val api = clients.api(PAYMENTS)
+                        api.execute(echoCall()).shouldBeInstanceOf<Exchange.Answered>()
+                        val opened = relay.connections
+                        relay.silence()
+                        repeat(CALLS) { api.execute(echoCall()).shouldBeInstanceOf<Exchange.Answered>() }
+                        relay.connections shouldBe opened + 1
                     }
                 }
             }
@@ -224,6 +448,27 @@ class ClientsIntegrationTest : FunSpec({
             }
         }
 
+        test("never reaches another service that an instance names as its address, within the same trust") {
+            val pki = TestPki.create()
+            withPayments(pki.meshServer(PAYMENTS)) { meshPort, _ ->
+                val credentials = pki.trustingClient(ORDERS)
+                withOrders({
+                    tls = credentials
+                    target(REPORTS) { mesh(host = LOOPBACK, port = meshPort) }
+                    target(PAYMENTS) { mesh(host = LOOPBACK, port = meshPort) }
+                    target(ALIAS) {
+                        identity = PAYMENTS
+                        mesh(host = LOOPBACK, port = meshPort)
+                    }
+                }) { clients ->
+                    shouldThrow<IOException> { clients.http(REPORTS).get("https://$REPORTS$ECHO_PATH") }
+                    clients.echoed().first() shouldBe PAYMENTS
+                    val aliased = clients.http(ALIAS).get("https://$ALIAS$ECHO_PATH")
+                    fieldsOf(aliased.bodyAsText()).first() shouldBe PAYMENTS
+                }
+            }
+        }
+
         test("is refused by a server when the client has no certificate of the mesh") {
             val pki = TestPki.create()
             val stranger = TestPki.create()
@@ -252,6 +497,23 @@ class ClientsIntegrationTest : FunSpec({
                     }
                 }) { clients ->
                     clients.echoed().take(2) shouldBe listOf(PAYMENTS, Exposure.Ipc.name)
+                }
+            }
+        }
+
+        test("never reaches another service whose address an instance names") {
+            val pki = TestPki.create()
+            withPayments(pki.meshServer(PAYMENTS)) { _, address ->
+                withOrders({
+                    target(REPORTS) { ipc(address) }
+                    target(ALIAS) {
+                        identity = PAYMENTS
+                        ipc(address)
+                    }
+                }) { clients ->
+                    shouldThrow<IOException> { clients.http(REPORTS).get("https://$REPORTS$ECHO_PATH") }
+                    val aliased = clients.http(ALIAS).get("https://$ALIAS$ECHO_PATH")
+                    fieldsOf(aliased.bodyAsText()).first() shouldBe PAYMENTS
                 }
             }
         }

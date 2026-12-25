@@ -26,6 +26,9 @@ internal class Tried : AbstractCoroutineContextElement(Tried) {
 
     val endpoints: Set<Endpoint> get() = held
 
+    @Volatile
+    var isRoomElsewhere: Boolean = false
+
     fun add(endpoint: Endpoint) {
         held += endpoint
     }

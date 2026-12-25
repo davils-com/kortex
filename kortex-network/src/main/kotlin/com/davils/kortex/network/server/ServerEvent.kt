@@ -19,6 +19,8 @@ package com.davils.kortex.network.server
 import com.davils.konfetti.core.Event
 import com.davils.konfetti.core.TopicKey
 
+private const val UNNAMED: String = "unnamed"
+
 /**
  * What the listeners of a service report on the topic [TOPIC]: only changes of state, never single calls, and never
  * a header, a body or the identity of a caller.
@@ -44,6 +46,42 @@ public sealed interface ServerEvent : Event {
      */
     public class SheddingStopped internal constructor(public val exposure: Exposure) : ServerEvent {
         override fun toString(): String = "SheddingStopped($exposure)"
+    }
+
+    /**
+     * A listener began to close connections before or during their TLS handshake, after it had closed none that way for
+     * ten seconds. The counter `kortex.server.handshakes.refused` tells how many and why.
+     *
+     * @property exposure the kind of listener.
+     * @since 1.0.0
+     */
+    public class HandshakesRefused internal constructor(public val exposure: Exposure) : ServerEvent {
+        override fun toString(): String = "HandshakesRefused($exposure)"
+    }
+
+    /**
+     * A route outside of the operations of kapi threw an exception. The caller got a 500 without its text, or an answer
+     * that broke off when it had already begun. The topic `kapi.server` reports the failed operations.
+     *
+     * @property exposure the kind of listener.
+     * @property failureType the simple name of the class of the exception, empty for one without a name.
+     * @since 1.0.0
+     */
+    public class CallFailed internal constructor(public val exposure: Exposure, public val failureType: String) :
+        ServerEvent {
+        override fun toString(): String = "CallFailed($exposure, $failureType)"
+    }
+
+    /**
+     * The engine of a listener reported a warning or an error, such as a failure during its stop.
+     *
+     * @property exposure the kind of listener.
+     * @property failureType the simple name of the class of the exception, or `null` when the engine named none.
+     * @since 1.0.0
+     */
+    public class EngineTroubled internal constructor(public val exposure: Exposure, public val failureType: String?) :
+        ServerEvent {
+        override fun toString(): String = "EngineTroubled($exposure, ${failureType ?: UNNAMED})"
     }
 
     /**

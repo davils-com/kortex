@@ -32,13 +32,17 @@ internal class Attempts(private val validity: Validity, vararg answers: () -> Ou
     val rotated: MutableList<String> = mutableListOf()
     val report: RecordedReport = RecordedReport()
 
-    fun renewal(recovering: (suspend () -> Outcome<String, EnrollmentFailure>)? = null): Renewal<String> = Renewal(
+    fun renewal(
+        recovering: (suspend () -> Outcome<String, EnrollmentFailure>)? = null,
+        entropy: Entropy = lowest,
+        rotate: (String) -> Unit = { renewed -> rotated += renewed },
+    ): Renewal<String> = Renewal(
         renewing = { queue.removeFirst().invoke() },
         validity = { validity },
-        rotate = { renewed -> rotated += renewed },
+        rotate = rotate,
         recovering = recovering,
         clock = fixed,
-        entropy = lowest,
+        entropy = entropy,
         report = report,
     )
 }

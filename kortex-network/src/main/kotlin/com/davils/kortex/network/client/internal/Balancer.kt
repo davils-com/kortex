@@ -57,23 +57,46 @@ internal class Balancer(
             isMeshReachable = isMeshReachable,
             place = place,
         )
+        return choose(route, tried)
+    }
+
+    fun choose(route: Route, tried: Set<Endpoint>): EndpointState? {
         val isPanicking = isPanicking(route)
         val untried = route.without(tried)
         return chosenOf(untried, isPanicking)
             ?: broadly(candidates = untried.reserve, isPanicking = false)
             ?: chosenOf(route, isPanicking)
+            ?: broadly(candidates = route.reserve, isPanicking = false)
+    }
+
+    fun routeOf(endpoints: List<Endpoint>, isMeshOnly: Boolean, isMeshReachable: Boolean, place: Place): Route {
+        val held = meshRoutes.takeIf { isMeshOnly } ?: anyRoutes
+        val current = held.load()?.takeIf { route -> route.isFor(endpoints, place, isMeshReachable) }
+        return current ?: built(
+            endpoints = endpoints,
+            isMeshOnly = isMeshOnly,
+            isMeshReachable = isMeshReachable,
+            place = place,
+        ).also { route -> held.store(route) }
     }
 
     private fun isPanicking(route: Route): Boolean {
-        val candidates = route.candidates
-        val healthy = candidates.count { state -> !state.isEjected }
-        return healthy < candidates.size * locality.panicThreshold
+        val allowed = route.candidates + route.reserve
+        val healthy = allowed.count { state -> !state.isEjected }
+        return healthy < allowed.size * locality.panicThreshold
     }
 
     private fun chosenOf(route: Route, isPanicking: Boolean): EndpointState? {
-        if (isPanicking || !isRouted) return broadly(candidates = route.candidates, isPanicking = isPanicking)
+        val broad = route.candidates.takeIf { !isPanicking } ?: panickingOf(route)
+        if (isPanicking || !isRouted) return broadly(candidates = broad, isPanicking = isPanicking)
         val tier = tierOf(route.tiers)
         return tier?.let { found -> zoned(group = route.tiers[found], tier = found) }
+    }
+
+    private fun panickingOf(route: Route): List<EndpointState> {
+        val isPreferredHealthy = route.candidates.any { state -> !state.isEjected }
+        val all = route.candidates + route.reserve
+        return route.candidates.takeIf { isPreferredHealthy } ?: all
     }
 
     private fun zoned(group: List<EndpointState>, tier: Int): EndpointState? {
@@ -89,19 +112,8 @@ internal class Balancer(
         return chosen
     }
 
-    private fun routeOf(endpoints: List<Endpoint>, isMeshOnly: Boolean, isMeshReachable: Boolean, place: Place): Route {
-        val held = meshRoutes.takeIf { isMeshOnly } ?: anyRoutes
-        val current = held.load()?.takeIf { route -> route.isFor(endpoints, place, isMeshReachable) }
-        return current ?: built(
-            endpoints = endpoints,
-            isMeshOnly = isMeshOnly,
-            isMeshReachable = isMeshReachable,
-            place = place,
-        ).also { route -> held.store(route) }
-    }
-
     private fun built(endpoints: List<Endpoint>, isMeshOnly: Boolean, isMeshReachable: Boolean, place: Place): Route {
-        states.keys.retainAll(endpoints.toSet())
+        forgetUnused(endpoints.toSet())
         val reachable = endpoints.filter { endpoint -> isEligible(endpoint, isMeshOnly, isMeshReachable) }
         val onHost = reachable.filterIsInstance<Endpoint.Ipc>()
         val local = onHost.takeIf { isIpcPreferred }.orEmpty()
@@ -117,6 +129,10 @@ internal class Balancer(
             tiers = tiersOf(candidates, place),
             reserve = statesOf(others),
         )
+    }
+
+    private fun forgetUnused(offered: Set<Endpoint>) {
+        states.values.removeIf { state -> state.isUnused && state.endpoint !in offered }
     }
 
     private fun isAllowed(endpoint: Endpoint, place: Place): Boolean =
@@ -150,15 +166,18 @@ internal class Balancer(
         }
 
     private fun statesOf(endpoints: List<Endpoint>): List<EndpointState> = endpoints.map { endpoint ->
-        states.computeIfAbsent(endpoint) { added -> EndpointState(added, timeSource) }
+        val state = states.computeIfAbsent(endpoint) { added -> EndpointState(added, timeSource) }
+        state.offered(endpoint)
+        state
     }
 
     private fun pick(group: List<EndpointState>, isHealthyOnly: Boolean): EndpointState? {
-        val total = group.sumOf { state -> weightIn(state, isHealthyOnly) }
+        val weights = IntArray(group.size) { index -> weightIn(group[index], isHealthyOnly) }
+        val total = weights.sum()
         if (total == 0) return null
         return when (balancing) {
-            Balancing.RoundRobin -> weightedAt(group, (turn.fetchAndIncrement() % total).toInt(), isHealthyOnly)
-            Balancing.PowerOfTwo -> lessLoaded(group, total, isHealthyOnly)
+            Balancing.RoundRobin -> group[weightedAt(weights, (turn.fetchAndIncrement() % total).toInt())]
+            Balancing.PowerOfTwo -> lessLoaded(group, weights, total)
         }
     }
 
@@ -167,22 +186,21 @@ internal class Balancer(
         return weightOf(state.endpoint).takeIf { isTaking } ?: 0
     }
 
-    private fun weightedAt(group: List<EndpointState>, point: Int, isHealthyOnly: Boolean): EndpointState {
+    private fun weightedAt(weights: IntArray, point: Int): Int {
         var remaining = point
-        return group.first { state ->
-            val weight = weightIn(state, isHealthyOnly)
-            val isHit = remaining < weight
-            remaining -= weight
+        return weights.indices.first { index ->
+            val isHit = remaining < weights[index]
+            remaining -= weights[index]
             isHit
         }
     }
 
-    private fun lessLoaded(group: List<EndpointState>, total: Int, isHealthyOnly: Boolean): EndpointState {
+    private fun lessLoaded(group: List<EndpointState>, weights: IntArray, total: Int): EndpointState {
         val bits = entropy.nextLong()
-        val first = weightedAt(group, ((bits ushr HALF_BITS) % total).toInt(), isHealthyOnly)
-        val second = weightedAt(group, ((bits and LOW_BITS) % total).toInt(), isHealthyOnly)
-        val isFirstLighter = first.inFlight * weightOf(second.endpoint) <= second.inFlight * weightOf(first.endpoint)
-        return first.takeIf { isFirstLighter } ?: second
+        val first = weightedAt(weights, ((bits ushr HALF_BITS) % total).toInt())
+        val second = weightedAt(weights, ((bits and LOW_BITS) % total).toInt())
+        val isFirstLighter = group[first].inFlight * weights[second] <= group[second].inFlight * weights[first]
+        return group[first.takeIf { isFirstLighter } ?: second]
     }
 
     private companion object {

@@ -1894,6 +1894,9 @@ components:
       properties:
         host:
           type: string
+          description: >-
+            A host name or an IP address, an IPv6 address without brackets; never with a port, a path or a user.
+          pattern: '^([A-Za-z0-9._-]+|[0-9A-Fa-f.]*:[0-9A-Fa-f.]*:[0-9A-Fa-f:.]*)$'
           minLength: 1
           maxLength: 253
         port:

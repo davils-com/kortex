@@ -25,6 +25,7 @@ import com.davils.kore.core.collection.immutableList
 import com.davils.kore.core.text.SafeText
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
+import com.davils.kortex.network.client.internal.isServiceName
 import com.davils.kortex.network.internal.HostAddress
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -45,6 +46,9 @@ private const val MAX_HOSTS: Int = 64
  *     ipc: payments
  * ```
  *
+ * A target whose endpoints belong to a service of another name, such as an authority within the control plane, names
+ * that service as its `identity`; every other endpoint is refused.
+ *
  * Immutable and thread-safe.
  *
  * @param hostNames the hosts of the instances of the service on the mesh, at most 64, written as `hosts`; one that
@@ -54,6 +58,7 @@ private const val MAX_HOSTS: Int = 64
  * @property ipcScope whether the IPC name lies with the user or the system.
  * @property resilience how the calls to the service are retried and throttled, or `null` for that of the clients.
  * @property locality how the calls to the service prefer near endpoints, or `null` for that of the clients.
+ * @property identity the name the instances identify themselves with, or `null` for the name of the target.
  * @since 1.0.0
  */
 @Serializable
@@ -65,6 +70,7 @@ public class ClientsTarget(
     public val ipcScope: IpcScope = IpcScope.User,
     public val resilience: ClientsResilience? = null,
     public val locality: ClientsLocality? = null,
+    public val identity: String? = null,
 ) : Validatable {
     /**
      * The hosts of the instances of the service on the mesh.
@@ -74,7 +80,7 @@ public class ClientsTarget(
     @Transient
     public val hosts: List<String> = hostNames.immutableList()
 
-    private val facts: List<Any?> get() = listOf(hostNames, port, ipc, ipcScope, resilience, locality)
+    private val facts: List<Any?> get() = listOf(hostNames, port, ipc, ipcScope, resilience, locality, identity)
 
     /**
      * Requires at most 64 hosts that name something, a port and an IPC name Konnect accepts.
@@ -87,6 +93,8 @@ public class ClientsTarget(
         if (port !in 1..MAX_PORT) fail(::port, "must be a port from 1 to $MAX_PORT", ViolationCodes.INVALID_PORT)
         val isNamed = ipc?.let(IpcName::parseOrNull) != null || ipc == null
         if (!isNamed) fail(::ipc, "must be an IPC name such as payments", ViolationCodes.INVALID_IPC_NAME)
+        val isIdentified = identity?.let(::isServiceName) != false
+        if (!isIdentified) fail(::identity, "must be the name of a service", ViolationCodes.INVALID_SERVICE)
         val retrying = resilience
         if (retrying != null) within(::resilience) { with(retrying) { validate() } }
         val placing = locality
@@ -119,7 +127,9 @@ public class ClientsTarget(
     override fun toString(): String {
         val shownHosts = hosts.joinToString(prefix = "[", postfix = "]") { name -> SafeText.quoted(name) }
         val shownIpc = listOfNotNull(ipc).joinToString { name -> SafeText.quoted(name) }
+        val shownIdentity = listOfNotNull(identity).joinToString { name -> SafeText.quoted(name) }
         return "ClientsTarget(hosts=$shownHosts, port=$port, ipc=${shownIpc.ifEmpty { "none" }}, " +
-            "ipcScope=$ipcScope, resilience=${resilience ?: "default"}, locality=${locality ?: "default"})"
+            "ipcScope=$ipcScope, resilience=${resilience ?: "default"}, locality=${locality ?: "default"}, " +
+            "identity=${shownIdentity.ifEmpty { "own" }})"
     }
 }

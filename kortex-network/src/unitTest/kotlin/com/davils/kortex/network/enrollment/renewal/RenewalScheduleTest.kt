@@ -54,7 +54,13 @@ class RenewalScheduleTest : FunSpec({
             RenewalSchedule.backoff(attempt = 3, remaining = 10.hours, draw = 1.0) shouldBe 8.seconds
             RenewalSchedule.backoff(attempt = 40, remaining = 10.hours, draw = 1.0) shouldBe 5.minutes
             RenewalSchedule.backoff(attempt = 40, remaining = 16.seconds, draw = 1.0) shouldBe 2.seconds
-            RenewalSchedule.backoff(attempt = 40, remaining = 0.seconds, draw = 1.0) shouldBe 1.seconds
+            RenewalSchedule.backoff(attempt = 40, remaining = 1.seconds, draw = 1.0) shouldBe 1.seconds
+        }
+
+        test("grows up to five minutes once the certificate expired") {
+            RenewalSchedule.backoff(attempt = 1, remaining = 0.seconds, draw = 1.0) shouldBe 2.seconds
+            RenewalSchedule.backoff(attempt = 40, remaining = 0.seconds, draw = 1.0) shouldBe 5.minutes
+            RenewalSchedule.backoff(attempt = 40, remaining = -1.hours, draw = 1.0) shouldBe 5.minutes
         }
 
         test("is drawn below its cap and never shorter than a tenth of a second") {

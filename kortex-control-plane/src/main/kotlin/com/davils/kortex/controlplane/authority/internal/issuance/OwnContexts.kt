@@ -30,7 +30,10 @@ import com.davils.krypt.tls.tls
 import com.davils.krypt.tls.trust.RevocationMode
 import com.davils.krypt.x509.Certificate
 import com.davils.krypt.x509.path.TrustAnchor
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 
+private val SESSION_TIMEOUT: Duration = 10.minutes
 private val protocols: List<String> = listOf("h2", "http/1.1")
 
 internal class OwnContexts(
@@ -77,6 +80,7 @@ internal class OwnContexts(
             }
             identities = listOf(identity)
             applicationProtocols = protocols
+            sessionTimeout = SESSION_TIMEOUT
             configure()
         }
         return TlsContext(configuration)

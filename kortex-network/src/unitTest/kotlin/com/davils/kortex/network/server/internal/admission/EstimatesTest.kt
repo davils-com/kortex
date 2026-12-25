@@ -21,13 +21,15 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TestTimeSource
 
 private const val OPERATION: String = "work"
 
 class EstimatesTest : FunSpec({
     context("an estimate") {
         test("is unknown until the operation was measured often enough") {
-            val estimates = Estimates(minimumSamples = 2)
+            val estimates = Estimates(TestTimeSource(), minimumSamples = 2)
             estimates.of(OPERATION).shouldBeNull()
             estimates.record(OPERATION, 10.milliseconds)
             estimates.of(OPERATION).shouldBeNull()
@@ -35,15 +37,35 @@ class EstimatesTest : FunSpec({
             estimates.of(OPERATION) shouldBe 10.milliseconds
         }
 
-        test("starts at the first sample and moves a tenth of the way to each later one") {
-            val estimates = Estimates(minimumSamples = 1)
-            estimates.record(OPERATION, 100.milliseconds)
-            estimates.record(OPERATION, 200.milliseconds)
-            estimates.of(OPERATION) shouldBe 110.milliseconds
+        test("is the median, which no single slow call moves") {
+            val estimates = Estimates(TestTimeSource(), minimumSamples = 1)
+            repeat(times = 5) { estimates.record(OPERATION, 10.milliseconds) }
+            estimates.record(OPERATION, 8.seconds)
+            estimates.of(OPERATION) shouldBe 10.milliseconds
+        }
+
+        test("follows an operation that stays slower") {
+            val estimates = Estimates(TestTimeSource(), minimumSamples = 1)
+            repeat(Estimates.WINDOW) { estimates.record(OPERATION, 10.milliseconds) }
+            repeat(Estimates.WINDOW / 2) { estimates.record(OPERATION, 1.seconds) }
+            estimates.of(OPERATION) shouldBe 10.milliseconds
+            estimates.record(OPERATION, 1.seconds)
+            estimates.of(OPERATION) shouldBe 1.seconds
+        }
+
+        test("lets one late call through every interval to learn from it") {
+            val time = TestTimeSource()
+            val estimates = Estimates(time, minimumSamples = 1)
+            estimates.record(OPERATION, 1.seconds)
+            estimates.isLate(OPERATION, 2.seconds) shouldBe false
+            estimates.isLate(OPERATION, 10.milliseconds) shouldBe true
+            time += Estimates.PROBE_INTERVAL
+            estimates.isLate(OPERATION, 10.milliseconds) shouldBe false
+            estimates.isLate(OPERATION, 10.milliseconds) shouldBe true
         }
 
         test("ignores a handler that never ran or took no measurable time") {
-            val estimates = Estimates(minimumSamples = 1)
+            val estimates = Estimates(TestTimeSource(), minimumSamples = 1)
             estimates.record(OPERATION, Duration.ZERO)
             estimates.record(OPERATION, Duration.INFINITE)
             estimates.record(OPERATION, (-1).milliseconds)
@@ -52,7 +74,7 @@ class EstimatesTest : FunSpec({
         }
 
         test("tracks at most the bound of operations and measures no further one") {
-            val estimates = Estimates(minimumSamples = 1)
+            val estimates = Estimates(TestTimeSource(), minimumSamples = 1)
             repeat(Estimates.MAX_OPERATIONS) { index -> estimates.record("operation-$index", 1.milliseconds) }
             estimates.record("one-too-many", 1.milliseconds)
             estimates.size shouldBe Estimates.MAX_OPERATIONS

@@ -24,16 +24,22 @@ internal class LimitedPermit(
     private val permit: LimiterPermit,
     private val operation: String,
     private val estimates: Estimates,
+    private val waiting: BodyWaiting? = null,
 ) : AdmissionPermit {
     override fun complete(handlerDuration: Duration, status: Int) {
         if (!handlerDuration.isPositive()) return permit.ignored()
         if (status in dropping) return permit.dropped()
-        permit.succeeded(handlerDuration)
-        estimates.record(operation, handlerDuration)
+        succeeded(handlerDuration - (waiting?.total ?: Duration.ZERO))
     }
 
     override fun release() {
         permit.ignored()
+    }
+
+    private fun succeeded(worked: Duration) {
+        if (!worked.isPositive()) return permit.ignored()
+        permit.succeeded(worked)
+        estimates.record(operation, worked)
     }
 
     private companion object {

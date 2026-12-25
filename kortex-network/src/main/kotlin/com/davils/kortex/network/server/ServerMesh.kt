@@ -33,6 +33,7 @@ import kotlin.time.Duration
 
 private const val MESH_PORT: Int = 9443
 private const val MAX_PORT: Int = 65_535
+private const val UNUSED_MESSAGE: String = "apply only to the key material of the section, which names none"
 
 /**
  * The mesh listener of the section `server`, for the other services of the mesh over mutual TLS.
@@ -50,7 +51,8 @@ private const val MAX_PORT: Int = 65_535
  *
  * Every peer must present a certificate whose SPIFFE id lies in one of [trustDomains], anchored in the anchors of
  * [tls].
- * Without [tls] the context comes from the code, such as the credentials of the agent, through [ServerBuilder.meshTls].
+ * Without [tls] the context comes from the code, such as the credentials of the agent, through [ServerBuilder.meshTls];
+ * that context decides whom it trusts, so [trustDomains] are refused then.
  *
  * Immutable and thread-safe.
  *
@@ -84,7 +86,7 @@ public class ServerMesh(
     private val facts: List<Any?> get() = listOf(host, port, tls, trustDomainNames, handshakeTimeout, admission)
 
     /**
-     * Requires an address, a port and, with key material, trust domains.
+     * Requires an address, a port and trust domains with key material and only with it.
      *
      * @since 1.0.0
      */
@@ -95,6 +97,8 @@ public class ServerMesh(
         if (port !in 1..MAX_PORT) fail(::port, "must be a port from 1 to $MAX_PORT", ViolationCodes.INVALID_PORT)
         val isTrusting = tls == null || trustDomains.isNotEmpty()
         if (!isTrusting) fail(::trustDomains, "must name a trust domain", ViolationCodes.MISSING_TRUST_DOMAIN)
+        val isEffective = tls != null || trustDomains.isEmpty()
+        if (!isEffective) fail(::trustDomains, UNUSED_MESSAGE, ViolationCodes.WITHOUT_EFFECT)
         val isNamed = trustDomains.all(::isTrustDomain)
         if (!isNamed) fail(::trustDomains, "must name trust domains", ViolationCodes.INVALID_TRUST_DOMAIN)
     }

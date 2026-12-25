@@ -16,7 +16,9 @@
 
 package com.davils.kortex.network.server.internal.tls
 
+import com.davils.kollect.core.meterRegistry
 import com.davils.kortex.fixture.pki.TestPki
+import com.davils.kortex.network.server.Exposure
 import com.davils.krypt.tls.TlsRole
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -29,6 +31,7 @@ import io.netty.handler.codec.http.HttpServerCodec
 import io.netty.handler.codec.http.HttpVersion
 import java.util.concurrent.Executor
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TestTimeSource
 
 private const val SETTINGS: String = "AAMAAABkAAQAAP__"
 private const val SETTINGS_HEADER: String = "http2-settings"
@@ -50,7 +53,7 @@ private fun passed(message: Any): Any {
 
 class NoCleartextUpgradeTest : FunSpec({
     context("a request on a listener with TLS") {
-        test("loses an upgrade to h2c, keeps every other upgrade and passes everything else on") {
+        test("loses the settings of HTTP/2 and an upgrade to h2c, and keeps every other upgrade") {
             val cleartext = passed(requestOf("h2c")) as HttpRequest
             cleartext.headers().contains(HttpHeaderNames.UPGRADE) shouldBe false
             cleartext.headers().contains(SETTINGS_HEADER) shouldBe false
@@ -58,6 +61,7 @@ class NoCleartextUpgradeTest : FunSpec({
             listed.headers().contains(HttpHeaderNames.UPGRADE) shouldBe false
             val socket = passed(requestOf("websocket")) as HttpRequest
             socket.headers().get(HttpHeaderNames.UPGRADE) shouldBe "websocket"
+            socket.headers().contains(SETTINGS_HEADER) shouldBe false
             val plain = DefaultHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.GET, "/")
             (passed(plain) as HttpRequest).headers().contains(HttpHeaderNames.UPGRADE) shouldBe false
             passed("bytes") shouldBe "bytes"
@@ -66,7 +70,17 @@ class NoCleartextUpgradeTest : FunSpec({
         test("is guarded right behind the codec of HTTP/1.1, and not at all without one") {
             val pki = TestPki.create()
             val context = pki.context(role = TlsRole.Server, identity = pki.server())
-            val channel = SecureChannel(context = context, executor = direct, handshakeTimeout = 1.seconds)
+            val channel = SecureChannel(
+                context = context,
+                executor = direct,
+                handshakeTimeout = 1.seconds,
+                signals = HandshakeSignals(
+                    exposure = Exposure.Public,
+                    events = null,
+                    meters = meterRegistry(),
+                    timeSource = TestTimeSource(),
+                ),
+            )
             val coded = EmbeddedChannel().pipeline()
             coded.addLast("codec", HttpServerCodec())
             channel.install(coded)

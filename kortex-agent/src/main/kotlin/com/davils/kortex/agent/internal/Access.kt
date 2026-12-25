@@ -25,8 +25,10 @@ import com.davils.kortex.network.server.MeshAuthorizer
 import com.davils.kortex.network.server.OperationGuard
 import com.davils.krypt.spiffe.SpiffeId
 import com.davils.krypt.spiffe.TrustDomain
+import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.withLock
 
 private const val SERVICE_SEGMENT: String = "service"
 
@@ -39,6 +41,7 @@ internal class Access(
     private val service: String,
     private val trustDomain: TrustDomain,
 ) : MeshAuthorizer, OperationGuard {
+    private val lock: ReentrantLock = ReentrantLock()
     private val permitted: AtomicReference<Set<AccessSource>> = AtomicReference(emptySet())
     private val scoped: AtomicReference<Map<AccessSource, Set<String>>> = AtomicReference(emptyMap())
     private val cells: AtomicReference<Map<TrustDomain, String>> = AtomicReference(emptyMap())
@@ -46,8 +49,10 @@ internal class Access(
     private val held: AtomicReference<Map<String, ControlPlaneAccessPolicy>> = AtomicReference(emptyMap())
 
     fun update(policies: Map<String, ControlPlaneAccessPolicy>) {
-        held.store(policies)
-        granted(policies)
+        lock.withLock {
+            held.store(policies)
+            granted(policies)
+        }
     }
 
     private fun granted(policies: Map<String, ControlPlaneAccessPolicy>) {
@@ -61,9 +66,11 @@ internal class Access(
     }
 
     fun federate(domains: Map<TrustDomain, String>, regions: Map<String, Set<String>> = emptyMap()) {
-        cells.store(domains)
-        this.regions.store(regions)
-        granted(held.load())
+        lock.withLock {
+            cells.store(domains)
+            this.regions.store(regions)
+            granted(held.load())
+        }
     }
 
     override suspend fun allows(caller: Principal): Boolean {

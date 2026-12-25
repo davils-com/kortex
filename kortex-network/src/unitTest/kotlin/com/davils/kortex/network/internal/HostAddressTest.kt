@@ -47,6 +47,11 @@ class HostAddressTest : FunSpec({
             HostAddress.parseOrNull("[$LITERAL]:9444")?.host shouldBe LITERAL
         }
 
+        test("writes a literal of the sixth version in its short form") {
+            shown("[fd00:0:0:0:0:0:0:7]:9444") shouldBe "[fd00::7] 9444"
+            shown("FE80:0::1%eth0") shouldBe "[fe80::1%eth0] $SHARED"
+        }
+
         test("refuses what names no host or no port") {
             val refused = listOf(
                 "",
@@ -66,8 +71,30 @@ class HostAddressTest : FunSpec({
                 "[$LITERAL]9443",
                 "[$LITERAL]:0",
                 "[host/]",
+                "[host]",
+                "[]:9443",
+                "1:2:3",
+                "fd00::7%",
+                "h".repeat(254),
             )
             refused.filter { text -> HostAddress.parseOrNull(text) != null } shouldBe emptyList()
+        }
+
+        test("is a host only without a port") {
+            val hosts = listOf("control-plane-1", "10.0.0.7", LITERAL, "[$LITERAL]", "fe80::1%eth0")
+            hosts.filterNot(HostAddress::isHost) shouldBe emptyList()
+            val refused = listOf(
+                "",
+                "127.0.0.1:46185",
+                "127.0.0.1:46185/ledger/entries/7#",
+                "ledger/entries",
+                "ledger?page=1",
+                "ledger#",
+                "user@ledger",
+                "ledger ",
+                "[$LITERAL]:9443",
+            )
+            refused.filter(HostAddress::isHost) shouldBe emptyList()
         }
 
         test("never hands out a host that leaves its place in an address") {

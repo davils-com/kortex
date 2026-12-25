@@ -18,11 +18,14 @@ package com.davils.kortex.agent.internal
 
 import com.davils.kore.core.principal.principal
 import com.davils.kortex.agent.fixture.policyOf
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneAccessPolicy
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneTrustBundle
 import com.davils.krypt.spiffe.TrustDomain
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.thread
 
 private const val DOMAIN: String = "kortex.test"
 private const val PAYMENTS: String = "payments"
@@ -36,6 +39,7 @@ private const val PEER_DOMAIN: String = "cell-b.test"
 private const val FAR_DOMAIN: String = "cell-c.test"
 private const val FAR_CELL: String = "cell-c"
 private const val REGION: String = "eu"
+private const val COLLISION_MILLIS: Long = 300L
 
 private fun idOf(service: String, domain: String = DOMAIN): String = "spiffe://$domain/service/$service"
 
@@ -60,6 +64,28 @@ class AccessTest : FunSpec({
             access.allows(principal("spiffe://$DOMAIN/node/orders")) shouldBe false
             access.allows(principal("spiffe://$DOMAIN/service/orders/extra")) shouldBe false
             access.allows(principal("ipc:orders")) shouldBe false
+        }
+
+        test("stays withdrawn when a policy goes while the federated cells change") {
+            val access = Access(service = PAYMENTS, trustDomain = TrustDomain.of(DOMAIN))
+            val policy = policyOf(target = PAYMENTS, source = ORDERS)
+            val withdrawal = thread(start = false) { access.update(emptyMap()) }
+            val held = mapOf(policy.metadata.name to policy)
+            val reads = AtomicInteger()
+            val watched = object : Map<String, ControlPlaneAccessPolicy> by held {
+                override val values: Collection<ControlPlaneAccessPolicy>
+                    get() {
+                        val isColliding = reads.incrementAndGet() == 2
+                        if (isColliding) withdrawal.start()
+                        if (isColliding) withdrawal.join(COLLISION_MILLIS)
+                        return held.values
+                    }
+            }
+            access.update(watched)
+            access.allows(principal(idOf(ORDERS))) shouldBe true
+            access.federate(emptyMap())
+            withdrawal.join()
+            access.allows(principal(idOf(ORDERS))) shouldBe false
         }
 
         test("lets the source of a policy with operations call exactly those operations") {

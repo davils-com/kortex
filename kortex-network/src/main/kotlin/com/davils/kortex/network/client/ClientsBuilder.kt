@@ -103,6 +103,9 @@ public class ClientsBuilder internal constructor() : ValidatingBuilder<ClientsCo
     /**
      * How many calls in a row may fail on an endpoint before it is left out; between 1 and [MAX_FAILURES].
      *
+     * A call whose deadline or timeout passed counts as failed when the endpoint had at least 250 ms to begin its
+     * answer. A call the caller cancelled for another reason does not count.
+     *
      * @throws IllegalStateException when the builder was already evaluated.
      * @since 1.0.0
      */

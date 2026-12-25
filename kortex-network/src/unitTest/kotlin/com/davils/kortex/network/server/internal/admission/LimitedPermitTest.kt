@@ -36,7 +36,7 @@ class LimitedPermitTest : FunSpec({
         test("teaches the limit and the estimate the time of a handler that answered") {
             admitting {
                 val limiter = limiterOf(limitOf(limit = 4))
-                val estimates = Estimates(minimumSamples = 1)
+                val estimates = Estimates(time, minimumSamples = 1)
                 val permit = LimitedPermit(
                     limiter.tryAcquire(Criticality.Critical).shouldNotBeNull(),
                     OPERATION,
@@ -51,7 +51,7 @@ class LimitedPermitTest : FunSpec({
         test("counts an answer of an overloaded or late dependency as a drop") {
             admitting {
                 val limiter = limiterOf(limitOf(limit = 4))
-                val estimates = Estimates(minimumSamples = 1)
+                val estimates = Estimates(time, minimumSamples = 1)
                 listOf(UNAVAILABLE, GATEWAY_TIMEOUT).forEach { status ->
                     val acquired = limiter.tryAcquire(Criticality.Critical).shouldNotBeNull()
                     LimitedPermit(
@@ -68,7 +68,7 @@ class LimitedPermitTest : FunSpec({
         test("ignores a call whose handler never ran or that was cancelled") {
             admitting {
                 val limiter = limiterOf(limitOf(limit = 4))
-                val estimates = Estimates(minimumSamples = 1)
+                val estimates = Estimates(time, minimumSamples = 1)
                 val unrun = LimitedPermit(
                     limiter.tryAcquire(Criticality.Critical).shouldNotBeNull(),
                     OPERATION,

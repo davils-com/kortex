@@ -98,6 +98,8 @@ class EndpointsTest : FunSpec({
             endpointOf(endpoint(host = null, ipc = null, mesh = null), NODE) shouldBe null
             val blank = endpoint(host = null, ipc = null, mesh = ControlPlaneMeshEndpoint(" ", PORT))
             endpointOf(blank, NODE) shouldBe null
+            val elsewhere = ControlPlaneMeshEndpoint("$ADDRESS:46185/entries/7#", PORT)
+            endpointOf(endpoint(host = null, ipc = null, mesh = elsewhere), NODE) shouldBe null
         }
 
         test("fill the discovery, which forgets the services without endpoints") {

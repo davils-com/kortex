@@ -35,6 +35,7 @@ import com.davils.kortex.network.server.AdmissionMode
 import com.davils.kortex.network.server.Exposure
 import com.davils.kortex.network.server.OperationGuard
 import kotlinx.coroutines.currentCoroutineContext
+import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration
 
 private const val FORBIDDEN: Int = 403
@@ -50,7 +51,7 @@ internal class ListenerAdmission(
     private val limiter: ConcurrencyLimiter,
     private val signals: AdmissionSignals,
     private val entropy: Entropy,
-    private val estimates: Estimates = Estimates(),
+    private val estimates: Estimates,
     private val guards: List<OperationGuard> = emptyList(),
 ) : OperationAdmission {
     private val probes: Slots = Slots(settings.probes)
@@ -77,8 +78,7 @@ internal class ListenerAdmission(
             requested = requested,
             exposure = exposure,
         )
-        val remaining = currentCoroutineContext()[CallDeadline]?.remaining
-        return decided(attempt(operation, criticality, remaining), criticality)
+        return decided(attempt(operation, criticality, currentCoroutineContext()), criticality)
     }
 
     private suspend fun decided(attempt: Attempt, criticality: Criticality): AdmissionDecision = when (attempt) {
@@ -104,9 +104,9 @@ internal class ListenerAdmission(
         )
     }
 
-    private fun attempt(operation: Operation, criticality: Criticality, remaining: Duration?): Attempt {
+    private fun attempt(operation: Operation, criticality: Criticality, context: CoroutineContext): Attempt {
         if (operation.isStreaming) return takenFrom(streams)
-        val limited = limited(operation.name, criticality, remaining)
+        val limited = limited(operation.name, criticality, context)
         val isOverloaded = limited is Attempt.Refused && limited.rejection == Rejection.Overload
         val isReserved = isOverloaded && criticality == Criticality.CriticalPlus
         return limited.takeUnless { isReserved } ?: takenFrom(probes)
@@ -117,11 +117,18 @@ internal class ListenerAdmission(
         return permit?.let(Attempt::Permitted) ?: Attempt.Refused(Rejection.Overload)
     }
 
-    private fun limited(operation: String, criticality: Criticality, remaining: Duration?): Attempt {
-        val estimate = estimates.of(operation)
-        val isLate = remaining != null && estimate != null && remaining < estimate
+    private fun limited(operation: String, criticality: Criticality, context: CoroutineContext): Attempt {
+        val remaining = context[CallDeadline]?.remaining
+        val isLate = remaining != null && estimates.isLate(operation, remaining)
         if (isLate) return Attempt.Refused(Rejection.Deadline)
-        val permit = limiter.tryAcquire(criticality)?.let { acquired -> LimitedPermit(acquired, operation, estimates) }
+        val permit = limiter.tryAcquire(criticality)?.let { acquired ->
+            LimitedPermit(
+                permit = acquired,
+                operation = operation,
+                estimates = estimates,
+                waiting = context[BodyWaiting],
+            )
+        }
         return permit?.let(Attempt::Permitted) ?: Attempt.Refused(Rejection.Overload)
     }
 

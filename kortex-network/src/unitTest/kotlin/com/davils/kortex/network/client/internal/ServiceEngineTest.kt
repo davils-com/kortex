@@ -50,6 +50,7 @@ private fun engineOf(discovery: Discovery, dispatcher: CoroutineDispatcher = Dis
     )
     return ServiceEngine(
         service = PAYMENTS,
+        identity = PAYMENTS,
         discovery = discovery,
         balancer = balancer,
         ejection = { Ejection(failures = 1, duration = 1.seconds) },

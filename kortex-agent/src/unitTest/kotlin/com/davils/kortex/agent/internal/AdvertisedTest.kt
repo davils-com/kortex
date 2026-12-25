@@ -27,11 +27,11 @@ private const val NODE: String = "node-a"
 private const val TTL_SECONDS: Int = 10
 private const val IPC: String = "user:orders"
 
-private fun advertisedOn(hostId: String?): Advertised = Advertised(
+private fun advertisedOn(hostId: String?, address: String = "10.0.0.7"): Advertised = Advertised(
     name = NAME,
     service = "orders",
     version = "1.2.0",
-    host = "10.0.0.7",
+    host = address,
     hostId = hostId,
     zone = null,
     ttl = TTL_SECONDS.seconds,
@@ -54,6 +54,15 @@ class AdvertisedTest : FunSpec({
             remote.spec.endpoint.ipc shouldBe null
             val silent = instanceOf(advertised = advertisedOn(NODE), meshPort = PORT, ipc = null, isReady = false)
             silent.spec.endpoint.ipc shouldBe null
+        }
+
+        test("names an IPv6 address without the brackets of a URL") {
+            listOf("fd00::7", "[fd00::7]").forEach { address ->
+                val advertised = advertisedOn(NODE, address)
+                val instance = instanceOf(advertised = advertised, meshPort = PORT, ipc = IPC, isReady = true)
+                val mesh = instance.spec.endpoint.mesh
+                mesh?.host shouldBe "fd00::7"
+            }
         }
 
         test("is ready once synced, unless the readiness of the service is down") {
