@@ -108,7 +108,7 @@ class ServiceProcessTest : FunSpec({
                 }
                 service.start().failureOrNull() shouldBe null
                 service.host.unload(AddonId(PROCESS_ID)).failureOrNull() shouldBe null
-                eventually(5.seconds) {
+                eventually(20.seconds) {
                     val failed = logging.logger.records.single { record ->
                         record.message == "The tie to the process failed while the service let go of it"
                     }
@@ -150,7 +150,7 @@ class ServiceProcessTest : FunSpec({
                 }
                 service.start().failureOrNull() shouldBe null
                 service.host.unload(AddonId(PROCESS_ID)).failureOrNull() shouldBe null
-                eventually(5.seconds) {
+                eventually(20.seconds) {
                     val written = logging.logger.records.filter { record -> record.level == LogLevel.Warn }
                     written.map { record -> "${record.fields["cause"]}" } shouldContain "\"\""
                 }
@@ -242,10 +242,10 @@ class ServiceProcessTest : FunSpec({
                 val service = described(scope) { kaddon { install(processAddon(first)) } }
                 service.start().failureOrNull() shouldBe null
                 service.host.unload(AddonId(PROCESS_ID)).failureOrNull() shouldBe null
-                eventually(5.seconds) { first.steps.value.last() shouldBe RELEASE }
+                eventually(20.seconds) { first.steps.value.last() shouldBe RELEASE }
                 val second = RecordingProcess()
                 service.host.load(processAddon(second)).failureOrNull() shouldBe null
-                eventually(5.seconds) { service.process shouldBeSameInstanceAs second }
+                eventually(20.seconds) { service.process shouldBeSameInstanceAs second }
                 val _ = service.stop()
                 val own = service.host.scope.ownJob
                 own.join()

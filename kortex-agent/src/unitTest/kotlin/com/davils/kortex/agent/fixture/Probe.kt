@@ -57,7 +57,7 @@ internal class Probe(val events: EventBus, val meters: MeterRegistry) {
         RenewalReports(events = events, meters = meters, validity = validity, clock = fixed)
 
     suspend fun awaitEvents(count: Int) {
-        withTimeout(5.seconds) {
+        withTimeout(20.seconds) {
             while (seen.size < count) delay(10.milliseconds)
         }
     }

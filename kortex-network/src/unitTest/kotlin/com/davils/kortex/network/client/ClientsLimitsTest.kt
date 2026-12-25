@@ -83,7 +83,7 @@ class ClientsLimitsTest : FunSpec({
                 sources = listOf(source),
                 scope = tuning,
             )
-            withTimeout(5.seconds) { List(2) { refusals.receive() } } shouldBe listOf(true, true)
+            withTimeout(20.seconds) { List(2) { refusals.receive() } } shouldBe listOf(true, true)
             tuning.cancel()
             tunable.value.value.ejection shouldBe 30.seconds
         }

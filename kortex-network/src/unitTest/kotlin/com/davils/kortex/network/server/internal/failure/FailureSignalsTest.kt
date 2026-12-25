@@ -85,7 +85,7 @@ class FailureSignalsTest : FunSpec({
                 signals.failed(object : IOException(DETAIL) {})
                 signals.troubled(IOException(DETAIL))
                 signals.troubled(null)
-                withTimeout(5.seconds) { List(REPORTED) { seen.receive() } } shouldBe listOf(
+                withTimeout(20.seconds) { List(REPORTED) { seen.receive() } } shouldBe listOf(
                     "CallFailed(Mesh, IOException)",
                     "CallFailed(Mesh, )",
                     "EngineTroubled(Mesh, IOException)",

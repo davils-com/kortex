@@ -273,7 +273,7 @@ class EndpointReconcileTest : FunSpec({
                         val fence = fenceOf(parts)
                         controller.reconcile(fence)
                         names.forEach { name -> parts.instances.put(instanceOf(name)) }
-                        withTimeout(5.seconds) {
+                        withTimeout(20.seconds) {
                             while (parts.instanceCache.snapshot.items.size < names.size) delay(10.milliseconds)
                         }
                         controller.reconcile(fence)

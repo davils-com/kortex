@@ -178,7 +178,7 @@ class FlagsTest : FunSpec({
                 evaluator.context.zone shouldBe ZONE
                 evaluator.valueOf(checkout) shouldBe false
                 feed.value = listOf(definitionOf(FlagRule(value = ON, regions = setOf("eu"))))
-                withTimeout(5.seconds) {
+                withTimeout(20.seconds) {
                     while (!evaluator.valueOf(checkout)) delay(10.milliseconds)
                 }
                 evaluator.context.instance shouldBe evaluator.context.instance

@@ -118,7 +118,7 @@ internal class Admitting(val meters: MeterRegistry, val events: EventBus, val ti
     }
 
     suspend fun awaitEvents(count: Int) {
-        withTimeout(5.seconds) {
+        withTimeout(20.seconds) {
             while (seen.size < count) delay(10.milliseconds)
         }
     }

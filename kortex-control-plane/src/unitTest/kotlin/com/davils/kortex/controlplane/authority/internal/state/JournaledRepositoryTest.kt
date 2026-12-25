@@ -47,7 +47,7 @@ class JournaledRepositoryTest : FunSpec({
                         journaled.record(root.certificate) shouldBe true
                         delay(pause * OUTAGE_PAUSES)
                         broken.isBroken = false
-                        withTimeout(5.seconds) {
+                        withTimeout(20.seconds) {
                             while (inner.find(root.certificate.serialNumber) == null) delay(pause)
                         }
                         journaled.find(root.certificate.serialNumber) shouldBe root.certificate

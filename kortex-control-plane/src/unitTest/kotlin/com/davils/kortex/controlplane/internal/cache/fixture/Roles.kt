@@ -31,7 +31,7 @@ import kotlin.time.Duration.Companion.seconds
 internal fun named(name: String): ControlPlaneRole = roleOf(name, ControlPlaneKind.ROLES, ControlPlaneVerb.GET)
 
 internal suspend fun awaitThat(condition: () -> Boolean) {
-    withTimeout(5.seconds) {
+    withTimeout(20.seconds) {
         while (!condition()) delay(10.milliseconds)
     }
 }

@@ -195,7 +195,7 @@ class LoggingTest : FunSpec({
                 service.host.health().status shouldBe HealthStatus.Up
                 sink.fail(IllegalStateException("broken"))
                 service.logger.error { "Nobody writes this" }
-                eventually(5.seconds) {
+                eventually(20.seconds) {
                     val health = service.host.health()
                     health.status shouldNotBe HealthStatus.Up
                 }

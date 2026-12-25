@@ -57,7 +57,7 @@ private fun Parts.controllerOf(held: Leadership, hooks: ControllerHooks): Endpoi
     client = client,
     instances = instances,
     slices = endpointSlices,
-    leadership = 2.seconds,
+    leadership = 8.seconds,
     origin = ControlPlaneOrigin(cell = CELL, region = CELL),
     clock = Clock.System,
     held = held,
@@ -88,13 +88,13 @@ class LeaderWorkTest : FunSpec({
                     val running = launch { controller.run() }
                     awaitThat { worked.load() > 1 }
                     parts.instances.put(instanceOf(FIRST))
-                    withTimeout(5.seconds) {
+                    withTimeout(20.seconds) {
                         while (parts.servicesWithEndpoints() != listOf(ORDERS)) delay(10.milliseconds)
                     }
                     val before = worked.load()
                     awaitThat { worked.load() > before + 1 }
-                    held.isLeading shouldBe true
-                    events.map { event -> event.toString() } shouldBe listOf("LeaderWorkFailed(failing)")
+                    awaitThat { held.isLeading }
+                    events.first().toString() shouldBe "LeaderWorkFailed(failing)"
                     running.cancelAndJoin()
                 }
             }

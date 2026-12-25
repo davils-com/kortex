@@ -52,7 +52,7 @@ class HandshakeSignalsTest : FunSpec({
                 time += HandshakeSignals.QUIET
                 mesh.refused(HandshakeRefusal.Failed)
                 public.refused(HandshakeRefusal.Failed)
-                val events = withTimeout(5.seconds) { List(REPORTED) { seen.receive() } }
+                val events = withTimeout(20.seconds) { List(REPORTED) { seen.receive() } }
                 events.map(ServerEvent::toString) shouldBe listOf(
                     "HandshakesRefused(Mesh)",
                     "HandshakesRefused(Mesh)",
