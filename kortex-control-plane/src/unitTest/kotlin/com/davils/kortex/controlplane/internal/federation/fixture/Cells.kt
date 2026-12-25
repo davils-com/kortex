@@ -16,6 +16,7 @@
 
 package com.davils.kortex.controlplane.internal.federation.fixture
 
+import com.davils.kore.core.outcome.getOrNull
 import com.davils.kortex.controlplane.ControlPlaneEvent
 import com.davils.kortex.controlplane.fixture.OPERATOR
 import com.davils.kortex.controlplane.fixture.ORDERS
@@ -23,6 +24,7 @@ import com.davils.kortex.controlplane.fixture.TRUST_DOMAIN
 import com.davils.kortex.controlplane.fixture.awaitThat
 import com.davils.kortex.controlplane.internal.api.Parts
 import com.davils.kortex.controlplane.internal.api.Placing
+import com.davils.kortex.controlplane.internal.controller.Slicing
 import com.davils.kortex.controlplane.internal.federation.BundleCheck
 import com.davils.kortex.fixture.etcd.BrokenEtcd
 import com.davils.kortex.fixture.etcd.withClient
@@ -31,6 +33,7 @@ import com.davils.kortex.fixture.pki.TestFederation
 import com.davils.kortex.fixture.pki.TestPki
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneConditions
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneMeshEndpoint
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneOrigin
 import com.davils.kortex.network.api.controlplane.model.ControlPlanePeering
@@ -50,16 +53,22 @@ internal const val PEER_CELL: String = "cell-b"
 internal const val PEER_DOMAIN: String = "cell-b.test"
 internal const val PEER_CONTROL_PLANE: String = "spiffe://cell-b.test/service/control-plane"
 internal const val CONTROL_PLANE: String = "control-plane"
+private const val PEER_HOST: String = "10.0.1.1"
+private const val PEER_PORT: Int = 8_444
 internal const val AUTHORITY: String = "authority"
+
+internal fun importedName(index: Int, service: String = ORDERS, cell: String = PEER_CELL): String =
+    Slicing.importedNameOf(cell = cell, service = service, index = index)
 
 internal fun peeringOf(
     imports: List<String> = listOf(ORDERS),
     exports: List<String>? = listOf(ORDERS),
     ttlSeconds: Int? = null,
+    cell: String = PEER_CELL,
 ): ControlPlanePeering = ControlPlanePeering(
-    metadata = ControlPlaneMetadata(name = PEER_CELL),
-    cell = PEER_CELL,
-    trustDomain = PEER_DOMAIN,
+    metadata = ControlPlaneMetadata(name = cell),
+    cell = cell,
+    trustDomain = "$cell.test",
     authority = AUTHORITY,
     controlPlane = CONTROL_PLANE,
     imports = imports,
@@ -91,10 +100,31 @@ internal fun sliceOf(
     endpoints = instances.map { instance ->
         ControlPlaneSliceEndpoint(
             instance = instance,
+            mesh = ControlPlaneMeshEndpoint(host = PEER_HOST, port = PEER_PORT),
             conditions = ControlPlaneConditions(serving = true, stale = false),
         )
     },
 )
+
+internal suspend fun Parts.peered(vararg peerings: ControlPlanePeering) {
+    val put = peerings.map { peering -> checkNotNull(this.peerings.put(peering).getOrNull()) }
+    awaitThat {
+        peeringCache.snapshot.items.values
+            .containsAll(put)
+    }
+}
+
+internal suspend fun Parts.importedSlices(): List<ControlPlaneEndpointSlice> {
+    val listed = checkNotNull(endpointSlices.list().getOrNull())
+    return listed.items
+}
+
+internal suspend fun Parts.importedNames(): List<String> = importedSlices().map { slice -> slice.metadata.name }
+
+internal suspend fun Parts.storedBundle(cell: String = PEER_CELL): ControlPlaneTrustBundle? {
+    val held = trustBundles.get(cell)
+    return held.getOrNull()?.resource
+}
 
 internal suspend fun <R> withFederatedParts(
     federation: TestFederation?,
@@ -116,12 +146,13 @@ internal suspend fun <R> withFederatedParts(
             report = report,
         )
         coroutineScope {
-            val running = launch { parts.peeringCache.run() }
+            val caches = listOf(parts.peeringCache, parts.bundleCache, parts.sliceCache)
+            val running = caches.map { cache -> launch { cache.run() } }
             try {
-                awaitThat { parts.peeringCache.isSynced }
+                awaitThat { caches.all { cache -> cache.isSynced } }
                 block(parts, broken)
             } finally {
-                withContext(NonCancellable) { running.cancelAndJoin() }
+                withContext(NonCancellable) { running.forEach { job -> job.cancelAndJoin() } }
             }
         }
     }

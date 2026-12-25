@@ -20,13 +20,16 @@ import com.davils.kore.core.principal.principal
 import com.davils.kore.core.principal.withPrincipal
 import com.davils.kortex.controlplane.fixture.OPERATOR
 import com.davils.kortex.controlplane.fixture.ORDERS_ID
+import com.davils.kortex.controlplane.fixture.SECOND
 import com.davils.kortex.controlplane.fixture.TRUST_DOMAIN
+import com.davils.kortex.controlplane.internal.federation.fixture.OWN_CELL
 import com.davils.kortex.controlplane.internal.federation.fixture.PEER_CELL
 import com.davils.kortex.controlplane.internal.federation.fixture.PEER_DOMAIN
 import com.davils.kortex.controlplane.internal.federation.fixture.bundleOf
 import com.davils.kortex.controlplane.internal.federation.fixture.peeringOf
 import com.davils.kortex.controlplane.internal.federation.fixture.withFederatedParts
 import com.davils.kortex.fixture.pki.TestFederation
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
 import com.davils.kortex.network.api.controlplane.operation.ControlPlaneDeletePeeringResponse
 import com.davils.kortex.network.api.controlplane.operation.ControlPlaneDeleteTrustBundleResponse
 import com.davils.kortex.network.api.controlplane.operation.ControlPlaneGetPeeringResponse
@@ -113,6 +116,21 @@ class FederationApiTest : FunSpec({
                     )
                 }.shouldBeInstanceOf<ControlPlaneListPeeringsResponse.Forbidden>()
                 asOperator { api.deletePeering(PEER_CELL, null) } shouldBe ControlPlaneDeletePeeringResponse.NoContent
+            }
+        }
+
+        test("name another cell than the own one, and each cell once") {
+            withFederatedParts(null) { parts, _ ->
+                val api = FederationApi { parts }
+                asOperator { api.putPeering(OWN_CELL, peeringOf(cell = OWN_CELL)) }
+                    .shouldBeInstanceOf<ControlPlanePutPeeringResponse.BadRequest>()
+                val first = asOperator { api.putPeering(PEER_CELL, peeringOf()) }
+                val stored = first.shouldBeInstanceOf<ControlPlanePutPeeringResponse.Ok>().body
+                val second = peeringOf().copy(metadata = ControlPlaneMetadata(name = SECOND))
+                asOperator { api.putPeering(SECOND, second) }
+                    .shouldBeInstanceOf<ControlPlanePutPeeringResponse.Conflict>()
+                asOperator { api.putPeering(PEER_CELL, stored) }
+                    .shouldBeInstanceOf<ControlPlanePutPeeringResponse.Ok>()
             }
         }
     }

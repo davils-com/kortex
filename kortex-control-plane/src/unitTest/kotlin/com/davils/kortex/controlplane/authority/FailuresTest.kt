@@ -59,6 +59,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.encodeToByteString
 import kotlin.io.encoding.Base64
@@ -110,6 +111,15 @@ class FailuresTest : FunSpec({
     timeout = SPEC_TIMEOUT
 
     context("an authority whose etcd fails") {
+        test("leaves no lease of a join token behind when the call ends before etcd answers") {
+            withParts { parts ->
+                parts.broken.hanging = setOf("txn")
+                withTimeoutOrNull(100.milliseconds) { parts.authority.token(ORDERS) } shouldBe null
+                parts.broken.calls["grant"] shouldBe 1
+                parts.broken.leases.leases() shouldBe emptyList()
+            }
+        }
+
         test("answers that it cannot act now, on every operation and every API") {
             withParts { parts ->
                 val authority = parts.authority

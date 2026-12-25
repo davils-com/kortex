@@ -828,7 +828,8 @@ public final class com/davils/kortex/core/tuning/Tunable {
 }
 
 public final class com/davils/kortex/core/tuning/TunableKt {
-	public static final fun tunable (Lcom/davils/konfig/core/ConfigDefinition;Ljava/lang/Object;Ljava/util/List;Lkotlinx/coroutines/CoroutineScope;)Lcom/davils/kortex/core/tuning/Tunable;
+	public static final fun tunable (Lcom/davils/konfig/core/ConfigDefinition;Ljava/lang/Object;Ljava/util/List;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function1;)Lcom/davils/kortex/core/tuning/Tunable;
+	public static synthetic fun tunable$default (Lcom/davils/konfig/core/ConfigDefinition;Ljava/lang/Object;Ljava/util/List;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/kortex/core/tuning/Tunable;
 }
 
 public abstract interface class com/davils/kortex/core/tuning/TuningSource {

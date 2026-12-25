@@ -1775,15 +1775,16 @@ public final class com/davils/kortex/network/api/controlplane/model/ControlPlane
 
 public final class com/davils/kortex/network/api/controlplane/model/ControlPlanePeering : com/davils/kore/core/validation/Validatable {
 	public static final field Companion Lcom/davils/kortex/network/api/controlplane/model/ControlPlanePeering$Companion;
-	public fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneMetadata;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/Integer;)V
-	public synthetic fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneMetadata;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun copy (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneMetadata;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/Integer;)Lcom/davils/kortex/network/api/controlplane/model/ControlPlanePeering;
-	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/model/ControlPlanePeering;Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneMetadata;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/Integer;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/model/ControlPlanePeering;
+	public fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneMetadata;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneMetadata;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneMetadata;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/Integer;)Lcom/davils/kortex/network/api/controlplane/model/ControlPlanePeering;
+	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/model/ControlPlanePeering;Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneMetadata;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/Integer;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/model/ControlPlanePeering;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAuthority ()Ljava/lang/String;
 	public final fun getCell ()Ljava/lang/String;
 	public final fun getControlPlane ()Ljava/lang/String;
 	public final fun getExports ()Ljava/util/List;
+	public final fun getIdentity ()Ljava/lang/String;
 	public final fun getImportTtlSeconds ()Ljava/lang/Integer;
 	public final fun getImports ()Ljava/util/List;
 	public final fun getMetadata ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneMetadata;
@@ -2250,12 +2251,13 @@ public final class com/davils/kortex/network/api/controlplane/model/ControlPlane
 
 public final class com/davils/kortex/network/api/controlplane/model/ControlPlaneSplit : com/davils/kore/core/validation/Validatable {
 	public static final field Companion Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneSplit$Companion;
-	public synthetic fun <init> (Ljava/lang/String;ILjava/util/List;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/lang/String;ILjava/util/List;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun copy-uMNJXEs (Ljava/lang/String;ILjava/util/List;Ljava/lang/String;Ljava/lang/String;)Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneSplit;
-	public static synthetic fun copy-uMNJXEs$default (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneSplit;Ljava/lang/String;ILjava/util/List;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneSplit;
+	public synthetic fun <init> (Ljava/lang/String;ILjava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;ILjava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy-9XcmiNk (Ljava/lang/String;ILjava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneSplit;
+	public static synthetic fun copy-9XcmiNk$default (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneSplit;Ljava/lang/String;ILjava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneSplit;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCanary ()Ljava/lang/String;
+	public final fun getExcluded ()Ljava/util/List;
 	public final fun getSeed ()Ljava/lang/String;
 	public final fun getSplitBy-pHbjAvE ()Ljava/lang/String;
 	public final fun getWeight ()I
@@ -12567,21 +12569,24 @@ public abstract interface class com/davils/kortex/network/client/Discovery {
 }
 
 public abstract interface class com/davils/kortex/network/client/Endpoint {
+	public abstract fun isStale ()Z
 }
 
 public final class com/davils/kortex/network/client/Endpoint$Ipc : com/davils/kortex/network/client/Endpoint {
-	public fun <init> (Lcom/davils/konnect/ipc/core/address/IpcAddress;)V
+	public fun <init> (Lcom/davils/konnect/ipc/core/address/IpcAddress;Z)V
+	public synthetic fun <init> (Lcom/davils/konnect/ipc/core/address/IpcAddress;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAddress ()Lcom/davils/konnect/ipc/core/address/IpcAddress;
 	public fun hashCode ()I
+	public fun isStale ()Z
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/davils/kortex/network/client/Endpoint$Mesh : com/davils/kortex/network/client/Endpoint {
 	public static final field Companion Lcom/davils/kortex/network/client/Endpoint$Mesh$Companion;
 	public static final field MAX_WEIGHT I
-	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;IZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;IZLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCell ()Ljava/lang/String;
 	public final fun getHost ()Ljava/lang/String;
@@ -12590,6 +12595,7 @@ public final class com/davils/kortex/network/client/Endpoint$Mesh : com/davils/k
 	public final fun getWeight ()I
 	public final fun getZone ()Ljava/lang/String;
 	public fun hashCode ()I
+	public fun isStale ()Z
 	public fun toString ()Ljava/lang/String;
 }
 

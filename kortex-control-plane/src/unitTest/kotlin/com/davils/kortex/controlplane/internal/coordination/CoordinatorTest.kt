@@ -42,6 +42,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
@@ -51,9 +52,12 @@ import kotlin.time.TimeSource
 private const val SPEC_TIMEOUT: Long = 60_000L
 private const val ORDERS: String = "orders"
 private const val LEASE: String = "kron.default"
+private const val OTHER: String = "other"
 private const val FIRST: String = "first"
 private const val SECOND: String = "second"
 private const val JOB: String = "job"
+private const val GRANT: String = "grant"
+private const val TXN: String = "txn"
 private const val RANGE: String = "range"
 private const val VALUE: String = "value"
 private const val LATER: Long = 100L
@@ -76,7 +80,7 @@ class CoordinatorTest : FunSpec({
                 coordinator.acquire(scope = scope, holder = FIRST, ttl = ttl).fence() shouldBe fence
                 coordinator.acquire(scope = scope, holder = SECOND, ttl = ttl).getOrNull() shouldBe Tenure.Other
                 val other = coordinator.acquire(
-                    scope = Scope(service = ORDERS, lease = "other"),
+                    scope = Scope(service = ORDERS, lease = OTHER),
                     holder = SECOND,
                     ttl = ttl,
                 )
@@ -89,7 +93,7 @@ class CoordinatorTest : FunSpec({
                 coordinator.release(scope = scope, fence = fence) shouldBe Outcome.Success(Unit)
                 val next = coordinator.acquire(scope = scope, holder = SECOND, ttl = ttl).fence()
                 (next.token > fence.token) shouldBe true
-                broken.failing = setOf("grant")
+                broken.failing = setOf(GRANT)
                 coordinator.acquire(
                     scope = Scope(service = ORDERS, lease = "third"),
                     holder = FIRST,
@@ -117,7 +121,7 @@ class CoordinatorTest : FunSpec({
                 broken.failing = setOf(CONFLICT)
                 coordinator.acquire(scope = Scope(service = ORDERS, lease = LEASE), holder = FIRST, ttl = ttl) shouldBe
                     Outcome.Success(Tenure.Other)
-                broken.failing = setOf("txn")
+                broken.failing = setOf(TXN)
                 coordinator.acquire(scope = Scope(service = ORDERS, lease = LEASE), holder = FIRST, ttl = ttl) shouldBe
                     Outcome.Failure(CoordinationFailure.Unavailable)
                 broken.failing = emptySet()
@@ -187,6 +191,28 @@ class CoordinatorTest : FunSpec({
         }
     }
 
+    context("a write that is cancelled before etcd answers") {
+        test("leaves no lease behind, neither of a claim nor of a holder") {
+            withParts { parts, broken ->
+                val coordinator = parts.coordinator
+                val scope = Scope(service = ORDERS, lease = LEASE)
+                val fence = coordinator.acquire(scope = scope, holder = FIRST, ttl = ttl).fence()
+                val held = parts.client.leases.leases()
+                broken.hanging = setOf(TXN)
+                val claimed = withTimeoutOrNull(LATER) {
+                    coordinator.claim(scope = scope, fence = fence, key = JOB, retention = 30.days)
+                }
+                claimed shouldBe null
+                val acquired = withTimeoutOrNull(LATER) {
+                    coordinator.acquire(scope = Scope(service = ORDERS, lease = OTHER), holder = FIRST, ttl = ttl)
+                }
+                acquired shouldBe null
+                broken.calls[GRANT] shouldBe held.size + 2
+                parts.client.leases.leases() shouldBe held
+            }
+        }
+    }
+
     context("the claims") {
         test("are taken once per key, only by the fence that holds the lease") {
             withParts { parts, broken ->
@@ -226,14 +252,14 @@ class CoordinatorTest : FunSpec({
                 ) shouldBe Outcome.Failure(CoordinationFailure.Invalid)
                 coordinator.claim(scope = scope, fence = fence, key = "key", retention = 31.days) shouldBe
                     Outcome.Failure(CoordinationFailure.Invalid)
-                broken.failing = setOf("txn")
+                broken.failing = setOf(TXN)
                 coordinator.claim(
                     scope = scope,
                     fence = fence,
                     key = "key",
                     retention = 1.minutes,
                 ) shouldBe Outcome.Failure(CoordinationFailure.Unavailable)
-                broken.failing = setOf("grant")
+                broken.failing = setOf(GRANT)
                 coordinator.claim(
                     scope = scope,
                     fence = fence,
@@ -305,7 +331,7 @@ class CoordinatorTest : FunSpec({
                     key = "Bad",
                 ) shouldBe Outcome.Failure(CoordinationFailure.Invalid)
                 coordinator.load(
-                    scope = Scope(service = ORDERS, lease = "other"),
+                    scope = Scope(service = ORDERS, lease = OTHER),
                     key = JOB,
                 ) shouldBe Outcome.Success(null)
                 coordinator.load(
@@ -314,7 +340,7 @@ class CoordinatorTest : FunSpec({
                 ) shouldBe Outcome.Success(null)
                 broken.failing = setOf(RANGE)
                 coordinator.load(scope = scope, key = JOB) shouldBe Outcome.Failure(CoordinationFailure.Unavailable)
-                broken.failing = setOf("txn")
+                broken.failing = setOf(TXN)
                 coordinator.save(
                     scope = scope,
                     fence = fence,

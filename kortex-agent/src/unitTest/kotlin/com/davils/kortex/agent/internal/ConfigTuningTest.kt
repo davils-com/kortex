@@ -90,6 +90,11 @@ class ConfigTuningTest : FunSpec({
             tuning.update(mapOf(FIRST_CONFIG to unversioned))
             checkNotNull(tuning.patchesOf(SECTION).first()).revision shouldBe 0L
             tuning.update(mapOf(FIRST_CONFIG to staged))
+            val held = checkNotNull(tuning.patchesOf(SECTION).first())
+            held.patch shouldBe JsonObject(stable)
+            tuning.acknowledge(section = SECTION, patch = held, isApplied = false)
+            tuning.acknowledgements() shouldBe emptyList()
+            tuning.update(mapOf(FIRST_CONFIG to staged.copy(status = status.copy(canary = instance))))
             val patch = checkNotNull(tuning.patchesOf(SECTION).first())
             patch.revision shouldBe 2L
             tuning.acknowledge(section = SECTION, patch = patch, isApplied = false)

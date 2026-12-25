@@ -30,6 +30,7 @@ import com.davils.kortex.controlplane.fixture.awaitThat
 import com.davils.kortex.controlplane.fixture.fenceOf
 import com.davils.kortex.controlplane.fixture.instanceOf
 import com.davils.kortex.controlplane.fixture.withCaches
+import com.davils.kortex.controlplane.fixture.withParts
 import com.davils.kortex.controlplane.internal.api.ConfigsApi
 import com.davils.kortex.controlplane.internal.api.InstancesApi
 import com.davils.kortex.controlplane.internal.api.Parts
@@ -45,6 +46,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.serialization.json.JsonPrimitive
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -59,11 +61,28 @@ private val staged: ControlPlaneConfig = ControlPlaneConfig(
     staged = ControlPlaneStaging(steps = listOf(10_000), intervalSeconds = INTERVAL_SECONDS),
 )
 
-private fun appliedOf(isApplied: Boolean): ControlPlaneSignals = ControlPlaneSignals(
+private fun appliedOf(isApplied: Boolean, generation: Long): ControlPlaneSignals = ControlPlaneSignals(
     requests = 0L,
     errors = 0L,
-    applied = listOf(ControlPlaneAcknowledgement(config = NAME, generation = 1L, applied = isApplied)),
+    applied = listOf(ControlPlaneAcknowledgement(config = NAME, generation = generation, applied = isApplied)),
 )
+
+private suspend fun Parts.stored(): ControlPlaneConfig {
+    val held = checkNotNull(configs.get(NAME).getOrNull())
+    return held.resource
+}
+
+private suspend fun Parts.acknowledged(instance: String, isApplied: Boolean = true) {
+    val generation = checkNotNull(stored().status).generation
+    signals.put(instance = instance, lease = null, signals = appliedOf(isApplied, generation))
+}
+
+private suspend fun Parts.staging(vararg instances: String): ControlPlaneConfig {
+    instances.forEach { name -> this.instances.put(instanceOf(name)) }
+    val put = configs.put(stagedOf(body = staged, stored = null, revision = 0L))
+    awaitThat { configCache.snapshot.items.isNotEmpty() && instanceCache.snapshot.items.size == instances.size }
+    return checkNotNull(put.getOrNull())
+}
 
 private suspend fun Parts.phase(): ControlPlaneStagingStatusPhase? {
     val held = configs.get(NAME)
@@ -90,21 +109,31 @@ class StagedControllerTest : FunSpec({
                 val configs = ConfigsApi { parts }
                 val put = withPrincipal(principal(OPERATOR)) { configs.putConfig(NAME, staged) }
                 val written = put.shouldBeInstanceOf<ControlPlanePutConfigResponse.Ok>().body
-                written.status?.generation shouldBe 1L
+                val generation = checkNotNull(written.status).generation
                 awaitThat {
                     parts.configCache.snapshot.items.values
                         .any(::isProgressing)
                 }
                 awaitThat { parts.instanceCache.snapshot.items.size == 2 }
                 val clock = Ticking(Instant.fromEpochSeconds(1_800_000_000L))
-                val controller = StagedController(parts = parts, clock = clock)
+                val controller = StagedController(parts = parts, clock = clock, timeSource = clock.timeSource)
                 val fence = fenceOf(parts)
                 controller.tick(fence)
                 parts.canary() shouldBe FIRST
-                withPrincipal(principal(ORDERS_ID)) { instances.heartbeatInstance(FIRST, appliedOf(isApplied = true)) }
+                withPrincipal(principal(ORDERS_ID)) {
+                    instances.heartbeatInstance(
+                        FIRST,
+                        appliedOf(isApplied = true, generation),
+                    )
+                }
                 clock.now += INTERVAL_SECONDS.seconds
                 controller.tick(fence)
-                withPrincipal(principal(ORDERS_ID)) { instances.heartbeatInstance(SECOND, appliedOf(isApplied = true)) }
+                withPrincipal(principal(ORDERS_ID)) {
+                    instances.heartbeatInstance(
+                        SECOND,
+                        appliedOf(isApplied = true, generation),
+                    )
+                }
                 clock.now += INTERVAL_SECONDS.seconds
                 controller.tick(fence)
                 parts.phase() shouldBe ControlPlaneStagingStatusPhase.PROMOTED
@@ -118,14 +147,13 @@ class StagedControllerTest : FunSpec({
                     configs.putConfig(NAME, staged.copy(metadata = current.metadata))
                 }
                 val rewritten = again.shouldBeInstanceOf<ControlPlanePutConfigResponse.Ok>().body
-                rewritten.status?.generation shouldBe 2L
+                val next = checkNotNull(rewritten.status).generation
+                (next > generation) shouldBe true
                 awaitThat {
                     parts.configCache.snapshot.items.values
                         .any(::isProgressing)
                 }
-                val refusal = appliedOf(isApplied = false).copy(
-                    applied = listOf(ControlPlaneAcknowledgement(config = NAME, generation = 2L, applied = false)),
-                )
+                val refusal = appliedOf(isApplied = false, next)
                 withPrincipal(principal(ORDERS_ID)) { instances.heartbeatInstance(SECOND, refusal) }
                 controller.tick(fence)
                 parts.phase() shouldBe ControlPlaneStagingStatusPhase.ROLLED_BACK
@@ -139,17 +167,17 @@ class StagedControllerTest : FunSpec({
             val events = mutableListOf<ControlPlaneEvent>()
             withCaches(report = { event -> events += event }) { parts ->
                 parts.instances.put(instanceOf(FIRST))
-                parts.configs.put(stagedOf(body = staged, stored = null))
+                parts.configs.put(stagedOf(body = staged, stored = null, revision = 0L))
                 awaitThat {
                     parts.configCache.snapshot.items.values
                         .any(::isProgressing) &&
                         parts.instanceCache.snapshot.items.size == 1
                 }
                 val clock = Ticking(Instant.fromEpochSeconds(1_800_000_000L))
-                val controller = StagedController(parts = parts, clock = clock)
+                val controller = StagedController(parts = parts, clock = clock, timeSource = clock.timeSource)
                 val fence = fenceOf(parts)
                 controller.tick(fence)
-                val refusal = appliedOf(isApplied = false)
+                val refusal = appliedOf(isApplied = false, generation = 1L)
                 parts.signals.put(instance = FIRST, lease = null, signals = refusal)
                 val broken = parts.client as BrokenEtcd
                 broken.failing = setOf("txn")
@@ -165,12 +193,12 @@ class StagedControllerTest : FunSpec({
         test("waits while nothing is staged, etcd fails or the config is gone, and counts only ready instances") {
             withCaches { parts ->
                 val clock = Ticking(Instant.fromEpochSeconds(1_800_000_000L))
-                val controller = StagedController(parts = parts, clock = clock)
+                val controller = StagedController(parts = parts, clock = clock, timeSource = clock.timeSource)
                 val fence = fenceOf(parts)
                 controller.tick(fence)
                 parts.instances.put(instanceOf(FIRST, isReady = false))
                 parts.instances.put(instanceOf(SECOND, service = "payments"))
-                parts.configs.put(stagedOf(body = staged, stored = null))
+                parts.configs.put(stagedOf(body = staged, stored = null, revision = 0L))
                 awaitThat {
                     parts.configCache.snapshot.items.values
                         .any(::isProgressing)
@@ -185,6 +213,101 @@ class StagedControllerTest : FunSpec({
                 parts.configs.delete(name = NAME, version = null)
                 controller.tick(fence)
                 parts.canary() shouldBe null
+            }
+        }
+
+        test("falls back when its canary fails and moves no step on meanwhile, also with an old word") {
+            withCaches { parts ->
+                parts.staging(FIRST, SECOND)
+                val clock = Ticking(Instant.fromEpochSeconds(1_800_000_000L))
+                val controller = StagedController(parts = parts, clock = clock, timeSource = clock.timeSource)
+                val fence = fenceOf(parts)
+                controller.tick(fence)
+                parts.acknowledged(FIRST)
+                parts.instances.delete(name = FIRST, version = null)
+                awaitThat { FIRST !in parts.instanceCache.snapshot.items }
+                clock.now += INTERVAL_SECONDS.seconds
+                controller.tick(fence)
+                parts.stored().status?.step shouldBe 0
+                clock.now += parts.instanceTtl * 2
+                controller.tick(fence)
+                parts.phase() shouldBe ControlPlaneStagingStatusPhase.ROLLED_BACK
+            }
+        }
+
+        test("falls back when an instance of a later step vanishes, unless it said that it stops") {
+            listOf(false to ControlPlaneStagingStatusPhase.ROLLED_BACK, true to ControlPlaneStagingStatusPhase.PROMOTED)
+                .forEach { (isStopping, expected) ->
+                    withCaches { parts ->
+                        parts.staging(FIRST, SECOND)
+                        val clock = Ticking(Instant.fromEpochSeconds(1_800_000_000L))
+                        val controller = StagedController(parts = parts, clock = clock, timeSource = clock.timeSource)
+                        val fence = fenceOf(parts)
+                        controller.tick(fence)
+                        parts.acknowledged(FIRST)
+                        clock.now += INTERVAL_SECONDS.seconds
+                        controller.tick(fence)
+                        parts.stored().status?.step shouldBe 1
+                        val second = checkNotNull(parts.instances.get(SECOND).getOrNull()).resource
+                        val stopping = second.copy(status = second.status.copy(terminating = true))
+                        if (isStopping) parts.instances.put(stopping)
+                        awaitThat {
+                            val seen = parts.instanceCache.snapshot.items[SECOND]
+                            seen?.run { status.terminating == true } == isStopping
+                        }
+                        controller.tick(fence)
+                        parts.instances.delete(name = SECOND, version = null)
+                        awaitThat { SECOND !in parts.instanceCache.snapshot.items }
+                        repeat(2) {
+                            controller.tick(fence)
+                            clock.now += parts.instanceTtl * 2
+                        }
+                        controller.tick(fence)
+                        parts.phase() shouldBe expected
+                    }
+                }
+        }
+
+        test("counts its interval anew under a new leader and waits for the caches") {
+            withCaches { parts ->
+                parts.staging(FIRST)
+                val clock = Ticking(Instant.fromEpochSeconds(1_800_000_000L))
+                val controller = StagedController(parts = parts, clock = clock, timeSource = clock.timeSource)
+                val fence = fenceOf(parts)
+                controller.tick(fence)
+                parts.acknowledged(FIRST)
+                clock.now += INTERVAL_SECONDS.seconds
+                controller.begin()
+                controller.tick(fence)
+                parts.stored().status?.step shouldBe 0
+                clock.now += INTERVAL_SECONDS.seconds
+                controller.tick(fence)
+                parts.stored().status?.step shouldBe 1
+            }
+            withParts { parts, _ ->
+                parts.instances.put(instanceOf(FIRST))
+                parts.configs.put(stagedOf(body = staged, stored = null, revision = 0L))
+                StagedController(parts = parts, clock = Clock.System).tick(fenceOf(parts))
+                parts.canary() shouldBe null
+            }
+        }
+
+        test("does not count the word on an earlier staging after the config was deleted or written without stages") {
+            withCaches { parts ->
+                val configs = ConfigsApi { parts }
+
+                suspend fun written(body: ControlPlaneConfig): ControlPlaneConfig {
+                    val put = withPrincipal(principal(OPERATOR)) { configs.putConfig(NAME, body) }
+                    return put.shouldBeInstanceOf<ControlPlanePutConfigResponse.Ok>().body
+                }
+                val first = written(staged)
+                parts.configs.delete(name = NAME, version = null)
+                val second = written(staged)
+                val plain = written(staged.copy(metadata = second.metadata, staged = null))
+                val third = written(staged.copy(metadata = plain.metadata))
+                val generations = listOf(first, second, third).map { config -> config.status?.generation }
+                generations.toSet().size shouldBe generations.size
+                generations shouldBe generations.sortedBy { generation -> generation }
             }
         }
     }

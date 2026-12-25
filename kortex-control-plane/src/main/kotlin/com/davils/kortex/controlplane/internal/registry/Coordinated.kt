@@ -21,6 +21,9 @@ import com.davils.kortex.controlplane.ControlPlaneFailure
 import com.davils.kvant.concurrency.CoordinationException
 import com.davils.kvant.concurrency.CoordinationFailure
 import com.davils.kvant.core.failure.EtcdException
+import com.davils.kvant.core.failure.EtcdFailure
+
+private const val UNEXPECTED: String = "unexpected"
 
 internal suspend fun <T> coordinated(block: suspend () -> T): Outcome<T, ControlPlaneFailure> = try {
     Outcome.Success(block())
@@ -34,4 +37,11 @@ private fun failureOf(failure: CoordinationFailure): ControlPlaneFailure = when 
     CoordinationFailure.SessionExpired, CoordinationFailure.NotHeld, CoordinationFailure.NotLeader,
     CoordinationFailure.AttemptsExhausted,
     -> ControlPlaneFailure.Unavailable
+}
+
+internal fun codeOf(failure: Throwable): String {
+    val refused = (failure as? EtcdException)?.failure
+    val named = (refused as? EtcdFailure.Server)?.run { error.name }
+    val lost = (failure as? CoordinationException)?.failure
+    return named ?: refused?.description ?: lost?.toString() ?: UNEXPECTED
 }

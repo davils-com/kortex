@@ -21,6 +21,7 @@ import com.davils.kore.core.principal.withPrincipal
 import com.davils.kortex.controlplane.fixture.OPERATOR
 import com.davils.kortex.controlplane.fixture.ORDERS
 import com.davils.kortex.controlplane.fixture.ORDERS_ID
+import com.davils.kortex.controlplane.fixture.SECOND
 import com.davils.kortex.controlplane.fixture.withParts
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneConfig
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
@@ -60,6 +61,18 @@ class ConfigsApiTest : FunSpec({
                 asOrders { api.listConfigs(null, null, null) }.shouldBeInstanceOf<ControlPlaneListConfigsResponse.Ok>()
                 asOrders { api.watchConfigs(null) }.shouldBeInstanceOf<ControlPlaneWatchConfigsResponse.Ok>()
                 asOperator { api.deleteConfig(NAME, null) } shouldBe ControlPlaneDeleteConfigResponse.NoContent
+            }
+        }
+
+        test("patch each section of a service once") {
+            withParts { parts, _ ->
+                val api = ConfigsApi { parts }
+                asOperator { api.putConfig(NAME, config) }.shouldBeInstanceOf<ControlPlanePutConfigResponse.Ok>()
+                val second = config.copy(metadata = ControlPlaneMetadata(name = SECOND))
+                asOperator { api.putConfig(SECOND, second) }
+                    .shouldBeInstanceOf<ControlPlanePutConfigResponse.Conflict>()
+                asOperator { api.putConfig(SECOND, second.copy(section = "server")) }
+                    .shouldBeInstanceOf<ControlPlanePutConfigResponse.Ok>()
             }
         }
     }

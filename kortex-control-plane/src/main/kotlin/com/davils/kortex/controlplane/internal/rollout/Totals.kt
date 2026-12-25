@@ -46,26 +46,32 @@ internal class Totals(
         return lower + (upper - lower) * fraction
     }
 
-    operator fun plus(other: Totals): Totals {
-        val isEmpty = latencies.isEmpty()
-        val isSame = other.bounds == bounds
-        val summed = latencies.zip(other.latencies, ::saturated).takeIf { isSame }
-        return Totals(
-            requests = saturated(first = requests, second = other.requests),
-            errors = saturated(first = errors, second = other.errors),
-            bounds = other.bounds.takeIf { isEmpty } ?: bounds.takeIf { isSame }.orEmpty(),
-            latencies = other.latencies.takeIf { isEmpty } ?: summed.orEmpty(),
-        )
-    }
-
     companion object {
         val NONE: Totals = Totals(requests = 0L, errors = 0L)
     }
 }
 
+internal fun totalOf(parts: List<Totals>): Totals {
+    val measured = parts.filter { part -> part.latencies.isNotEmpty() && part.latencies.size == part.bounds.size + 1 }
+    val alike = measured.groupBy { part -> part.bounds }.values
+    val mostSeen = compareBy<List<Totals>>({ same -> same.size }, { same -> saturated(same.map(Totals::requests)) })
+    val chosen = alike.maxWithOrNull(mostSeen).orEmpty()
+    val latencies = chosen.map { part -> part.latencies }
+    return Totals(
+        requests = saturated(parts.map(Totals::requests)),
+        errors = saturated(parts.map(Totals::errors)),
+        bounds = chosen.firstOrNull()?.bounds.orEmpty(),
+        latencies = latencies.reduceOrNull { sum, next -> sum.zip(next, ::saturated) }.orEmpty(),
+    )
+}
+
 internal fun deltaOf(current: ControlPlaneSignals?, before: ControlPlaneSignals?): Totals {
-    val now = current ?: return Totals.NONE
-    val isGrown = before != null && before.requests <= now.requests && before.errors <= now.errors
+    if (current == null || before == null) return Totals.NONE
+    return grownOf(now = current, before = before)
+}
+
+private fun grownOf(now: ControlPlaneSignals, before: ControlPlaneSignals): Totals {
+    val isGrown = before.requests <= now.requests && before.errors <= now.errors
     val start = before.takeIf { isGrown } ?: ControlPlaneSignals(requests = 0L, errors = 0L)
     val latest = now.latencyCounts.orEmpty()
     val earlier = start.latencyCounts.orEmpty()
@@ -78,6 +84,8 @@ internal fun deltaOf(current: ControlPlaneSignals?, before: ControlPlaneSignals?
         latencies = latencies.takeIf { isComparable } ?: latest,
     )
 }
+
+private fun saturated(values: List<Long>): Long = values.fold(0L, ::saturated)
 
 private fun saturated(first: Long, second: Long): Long {
     val sum = first + second

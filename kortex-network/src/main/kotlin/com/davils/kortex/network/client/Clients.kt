@@ -53,7 +53,15 @@ public val Clients: Addon<ClientsBuilder, ClientsConfiguration, ServiceClients> 
                 baseline = baseline,
                 sources = extensions.get().tuningSources,
                 scope = scope,
+                isApplicable = ::isTunable,
             )
             ServiceClients(configuration = settings, context = this, tuned = tuned)
         }
     }
+
+internal fun isTunable(model: ClientsModel): Boolean {
+    val isAllowed = model.ejectionFailures in 1..ClientsBuilder.MAX_FAILURES &&
+        model.ejection.isPositive() &&
+        model.ejection <= ClientsBuilder.MAX_EJECTION
+    return isAllowed && model == ClientsModel(ejectionFailures = model.ejectionFailures, ejection = model.ejection)
+}

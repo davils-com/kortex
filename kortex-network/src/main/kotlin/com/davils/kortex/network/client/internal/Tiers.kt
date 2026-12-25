@@ -34,8 +34,10 @@ internal fun tierOf(endpoint: Endpoint, place: Place): Int {
 
 internal fun weightOf(endpoint: Endpoint): Int = (endpoint as? Endpoint.Mesh)?.weight ?: 1
 
-internal fun isSteeredAlike(one: Endpoint, other: Endpoint): Boolean =
-    weightOf(one) == weightOf(other) && (one as? Endpoint.Mesh)?.zone == (other as? Endpoint.Mesh)?.zone
+internal fun isSteeredAlike(one: Endpoint, other: Endpoint): Boolean {
+    val isPlacedAlike = (one as? Endpoint.Mesh)?.zone == (other as? Endpoint.Mesh)?.zone
+    return isPlacedAlike && weightOf(one) == weightOf(other) && one.isStale == other.isStale
+}
 
 internal fun shareOf(healthy: Int, total: Int, overprovisioning: Double): Double {
     val health = healthy.toDouble() / total.coerceAtLeast(1)

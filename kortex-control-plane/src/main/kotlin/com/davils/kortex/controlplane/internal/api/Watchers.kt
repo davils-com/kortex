@@ -16,9 +16,20 @@
 
 package com.davils.kortex.controlplane.internal.api
 
+import com.davils.kortex.controlplane.internal.registry.Change
 import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toPersistentSet
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.buffer
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.transformWhile
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -32,14 +43,35 @@ internal class Watchers(
 ) {
     private val held: ConcurrentHashMap<String, PersistentSet<WatchSlot>> = ConcurrentHashMap()
 
+    private val closing: MutableStateFlow<Boolean> = MutableStateFlow(false)
+
+    fun close() {
+        closing.value = true
+    }
+
+    fun <T> bounded(changes: Flow<Change<T>>): Flow<Change<T>> {
+        val ended = closing.filter { isClosing -> isClosing }.map { _ -> Change.Cancelled(revision = NONE) }
+        val finished = flow {
+            emitAll(changes)
+            emit(Change.Cancelled(revision = NONE))
+        }
+        val merged = merge(finished, ended).buffer(Channel.RENDEZVOUS)
+        return merged.transformWhile { change ->
+            emit(change)
+            change !is Change.Cancelled
+        }
+    }
+
     fun enter(service: String, instance: String): WatchSlot? {
         val slot = WatchSlot(service = service, instance = instance, entered = timeSource.markNow())
         var isAdmitted = false
         held.compute(service) { _, found ->
             val slots = found ?: persistentSetOf()
             val alive = slots.filterNot { other -> other.isAbandoned(patience) }.toPersistentSet()
-            isAdmitted =
-                alive.size < maxPerService && alive.count { other -> other.instance == instance } < maxPerInstance
+            val isFree = alive.size < maxPerService
+            isAdmitted = !closing.value &&
+                isFree &&
+                alive.count { other -> other.instance == instance } < maxPerInstance
             val next = alive.adding(slot).takeIf { isAdmitted } ?: alive
             next.takeUnless { left -> left.isEmpty() }
         }
@@ -58,5 +90,6 @@ internal class Watchers(
         const val MAX_PER_INSTANCE: Int = 16
         const val MAX_PER_SERVICE: Int = 512
         val PATIENCE: Duration = 30.seconds
+        private const val NONE: Long = 0L
     }
 }

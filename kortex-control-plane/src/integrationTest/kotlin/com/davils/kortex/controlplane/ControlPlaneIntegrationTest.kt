@@ -52,15 +52,23 @@ import com.davils.kortex.network.client.ServiceClients
 import com.davils.kortex.network.server.Server
 import com.davils.kortex.testing.withTestService
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 private const val SPEC_TIMEOUT: Long = 120_000L
 private const val OBSERVER_ROLE: String = "observer"
@@ -70,13 +78,13 @@ private const val SECOND: String = "0193f0a0-0000-7000-8000-000000000002"
 private val patience = 20.seconds
 private val poll = 100.milliseconds
 
-private suspend fun <R> withControlPlane(pki: TestPki, block: suspend (Int) -> R): R {
+private suspend fun <R> withControlPlane(pki: TestPki, drain: Duration = 1.seconds, block: suspend (Int) -> R): R {
     val tls = pki.meshServer(CONTROL_PLANE)
     return withMemoryEtcd { etcd ->
         withTestService(name = CONTROL_PLANE, configure = {
             kaddon {
                 install(Server) {
-                    drainTimeout = 1.seconds
+                    drainTimeout = drain
                     mesh {
                         host = LOOPBACK
                         port = Port(0)
@@ -106,6 +114,23 @@ private suspend fun ServiceClients.awaitEndpoints(service: String, expected: Lis
     withTimeout(patience) {
         while (endpointsOf(service) != expected) delay(poll)
     }
+}
+
+private suspend fun ServiceClients.watching(opened: CompletableDeferred<Unit>): Unit = coroutineScope {
+    val api = api(CONTROL_PLANE)
+    val watch = apiCall(operation = "watchEndpointSlices", method = "GET") {
+        path("/control-plane/endpointslices/watch")
+    }
+    val events = api.events(ControlPlaneEndpointSliceEvent.serializer(), watch)
+    launch { events.collect { _ -> opened.complete(Unit) } }
+    var written = 0
+    while (!opened.isCompleted) {
+        written += 1
+        val name = "0193f0a0-0000-7000-8000-" + written.toString().padStart(length = 12, padChar = '0')
+        ControlPlaneInstancesClient(api).putInstance(name, instanceOf(name = name, service = ORDERS))
+        delay(poll)
+    }
+    awaitCancellation()
 }
 
 class ControlPlaneIntegrationTest : FunSpec({
@@ -215,6 +240,20 @@ class ControlPlaneIntegrationTest : FunSpec({
                     clients.awaitEndpoints(ORDERS, listOf(FIRST))
                     clients.awaitEndpoints(ORDERS, emptyList())
                 }
+            }
+        }
+
+        test("holds up the stop of the control plane by no open watch") {
+            val pki = TestPki.create()
+            coroutineScope {
+                val opened = CompletableDeferred<Unit>()
+                val stopping = withControlPlane(pki, drain = patience) { port ->
+                    launch { pki.withCaller(ORDERS, port) { clients -> clients.watching(opened) } }
+                    withTimeout(patience) { opened.await() }
+                    TimeSource.Monotonic.markNow()
+                }
+                stopping.elapsedNow() shouldBeLessThan patience / 2
+                coroutineContext.cancelChildren()
             }
         }
     }

@@ -16,17 +16,21 @@
 
 package com.davils.kortex.controlplane.internal.fleet
 
-import com.davils.kore.core.failure.attempted
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kortex.controlplane.ControlPlaneEvent
 import com.davils.kortex.controlplane.internal.api.Parts
+import com.davils.kortex.controlplane.internal.controller.Faults
 import com.davils.kortex.controlplane.internal.registry.Fence
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstance
 import kotlin.time.Clock
 
-internal class FleetController(private val parts: Parts, private val clock: Clock) {
+internal class FleetController(
+    private val parts: Parts,
+    private val clock: Clock,
+    private val faults: Faults = Faults(parts.report),
+) {
     suspend fun tick(fence: Fence) {
         val instances = parts.instanceCache.snapshot
         val slices = parts.sliceCache.snapshot
@@ -37,7 +41,7 @@ internal class FleetController(private val parts: Parts, private val clock: Cloc
         val own = slices.items.values.filter { slice -> slice.origin.cell == parts.locality.cell }
         val endpoints = own.groupBy { slice -> slice.service }
         fleets.items.keys.forEach { name ->
-            attempted {
+            faults.contained(work = WORK, subject = name) {
                 counted(
                     name = name,
                     members = members[name].orEmpty(),
@@ -62,5 +66,9 @@ internal class FleetController(private val parts: Parts, private val clock: Cloc
         val written = parts.fleets.put(resource = fleet.copy(status = status), fence = fence)
         val isMovedOn = written is Outcome.Success && status.condition != fleet.status?.condition
         if (isMovedOn) parts.report(ControlPlaneEvent.FleetTransitioned(fleet = name, condition = status.condition))
+    }
+
+    companion object {
+        const val WORK: String = "fleets"
     }
 }

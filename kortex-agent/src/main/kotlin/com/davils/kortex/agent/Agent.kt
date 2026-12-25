@@ -26,6 +26,7 @@ import com.davils.kollect.core.health.Impact
 import com.davils.kollect.core.health.ReasonCode
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kortex.agent.internal.Access
+import com.davils.kortex.agent.internal.AgentTuning
 import com.davils.kortex.agent.internal.Assembly
 import com.davils.kortex.agent.internal.MeshCoordination
 import com.davils.kortex.agent.internal.agentOf
@@ -39,7 +40,6 @@ import com.davils.kortex.core.health.HealthIndicators
 import com.davils.kortex.core.health.IndicatorContribution
 import com.davils.kortex.core.logging.EventLog
 import com.davils.kortex.core.logging.EventLogs
-import com.davils.kortex.core.tuning.TuningSource
 import com.davils.kortex.core.tuning.TuningSources
 import com.davils.kortex.network.api.controlplane.client.ControlPlaneCoordinationClient
 import com.davils.kortex.network.client.Clients
@@ -153,7 +153,7 @@ public val Agent: Addon<AgentBuilder, AgentConfiguration, MeshAgent> =
         )
         extend(HealthIndicators, controlPlane)
         extend(EventLogs, EventLog(AgentEvent.TOPIC) { event -> log(event) })
-        extend(TuningSources, TuningSource { section -> flow { emitAll(held.await().patchesOf(section)) } })
+        extend(TuningSources, AgentTuning(held))
         extend(FlagSources, FlagSource { flow { emitAll(held.await().flagDefinitions()) } })
         shutdown { agent ->
             announce {

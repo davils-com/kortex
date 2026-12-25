@@ -30,6 +30,7 @@ internal data class Planning(
     val policy: DampeningPolicy,
     val now: Instant,
     val isPanicking: Boolean,
+    val packing: Packing = Packing(),
 )
 
 internal fun Planning.planOf(
@@ -48,7 +49,12 @@ internal fun Planning.planOf(
     val indexed = existing.associateBy { slice -> Slicing.indexOf(slice.metadata.name) ?: NO_INDEX }
     val size = (indexed.keys.maxOrNull() ?: NO_INDEX) + 1
     val previous = List(size) { index -> indexed[index]?.endpoints.orEmpty().map { endpoint -> endpoint.instance } }
-    val packed = Slicing.pack(previous = previous, desired = next)
+    val packed = Slicing.pack(
+        previous = previous,
+        desired = next,
+        perSlice = packing.perSlice,
+        maxSlices = packing.maxSlices,
+    )
     val desired = packed.slices.mapIndexed { index, endpoints ->
         val slice = sliceOf(service = service, index = index, endpoints = endpoints, existing = indexed[index])
         slice.copy(split = split)
@@ -56,7 +62,7 @@ internal fun Planning.planOf(
     val written = desired.filterIndexed { index, slice -> isWritten(desired = slice, existing = indexed[index]) }
     val emptied = desired.indices.filter { index -> desired[index].endpoints.isEmpty() }.mapNotNull(indexed::get)
     val beyond = indexed.filterKeys { index -> index >= packed.slices.size || index == NO_INDEX }
-    return Planned(written = written, dropped = emptied + beyond.values)
+    return Planned(written = written, dropped = emptied + beyond.values, overflow = packed.overflow)
 }
 
 private fun isWritten(desired: ControlPlaneEndpointSlice, existing: ControlPlaneEndpointSlice?): Boolean {

@@ -1027,7 +1027,10 @@ paths:
       summary: Creates the Rollout, or replaces it when its resource version is the current one.
       description: >-
         Without a resource version the Rollout is created and the call fails with a conflict when it exists; with one it
-        replaces the Rollout of exactly that version.
+        replaces the Rollout of exactly that version. A service has at most one running Rollout: starting a second one
+        fails with a conflict until the first is promoted or aborted. Ended Rollouts may stay; the endpoint slices
+        follow the running one, and otherwise the one that was written last. An ended Rollout that gets another canary
+        or service starts again at its first step; for a running one, that change fails with a conflict.
       requestBody:
         required: true
         content:
@@ -1253,7 +1256,9 @@ paths:
       summary: Creates the Config, or replaces it when its resource version is the current one.
       description: >-
         Without a resource version the Config is created and the call fails with a conflict when it exists; with one it
-        replaces the Config of exactly that version.
+        replaces the Config of exactly that version. A section of a service has at most one Config: a second one fails
+        with a conflict. A section no instance of the service has changes nothing, and nobody acknowledges it, so a
+        staged Config for it never goes further than its canary.
       requestBody:
         required: true
         content:
@@ -1375,7 +1380,8 @@ paths:
       summary: Creates the Flag, or replaces it when its resource version is the current one.
       description: >-
         Without a resource version the Flag is created and the call fails with a conflict when it exists; with one it
-        replaces the Flag of exactly that version.
+        replaces the Flag of exactly that version. A flag of a service has at most one Flag: a second one fails with a
+        conflict.
       requestBody:
         required: true
         content:
@@ -1619,7 +1625,8 @@ paths:
       summary: Creates the Peering, or replaces it when its resource version is the current one.
       description: >-
         Without a resource version the Peering is created and the call fails with a conflict when it exists; with one it
-        replaces the Peering of exactly that version.
+        replaces the Peering of exactly that version. A cell has at most one Peering: a second one fails with a
+        conflict, and one that names the own cell is invalid.
       requestBody:
         required: true
         content:
@@ -2096,6 +2103,15 @@ components:
           $ref: '#/components/schemas/SplitBy'
         seed:
           $ref: '#/components/schemas/Name'
+        excluded:
+          type: array
+          maxItems: 32
+          description: >-
+            The versions whose latest rollout was rolled back or aborted while the split follows a rollout to another
+            version. They get no call as long as an instance of another version is left. A version is free again once a
+            later rollout to it was promoted or its rollout is deleted.
+          items:
+            $ref: '#/components/schemas/Version'
     SplitBy:
       type: string
       enum: [requests, callers]
@@ -2858,9 +2874,7 @@ components:
           type: array
           maxItems: 16
           items:
-            type: string
-            minLength: 1
-            maxLength: 64
+            $ref: '#/components/schemas/Version'
         cells:
           type: array
           maxItems: 64
@@ -3079,6 +3093,10 @@ components:
         Another cell this cell imports services from. The leader fetches its trust bundle from its authority and the
         endpoint slices of the imported services from its control plane, through the targets of the clients the
         application declares; imported endpoints turn stale after half of the time to live and are removed after it.
+        The region counts for the imported endpoints whatever the peer calls its own; without one the peer counts as a
+        region of its own, so that only clients that may cross regions call it. The control plane of the peer lists the
+        exports as the service that identity names in its SPIFFE ID, or as the one controlPlane names when there is no
+        identity, so that two peers whose control planes carry the same service name are reached through two targets.
       properties:
         metadata:
           $ref: '#/components/schemas/Metadata'
@@ -3091,6 +3109,8 @@ components:
         authority:
           $ref: '#/components/schemas/Name'
         controlPlane:
+          $ref: '#/components/schemas/Name'
+        identity:
           $ref: '#/components/schemas/Name'
         imports:
           type: array

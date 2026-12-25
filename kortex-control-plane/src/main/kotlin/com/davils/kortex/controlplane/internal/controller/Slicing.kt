@@ -24,16 +24,29 @@ internal object Slicing {
     const val MAX_SLICES: Int = 64
     private const val NAME_PREFIX: Int = 48
     private const val DIGEST_CHARS: Int = 8
+    private const val IMPORTED_PREFIX: Int = 43
+    private const val IMPORTED_DIGEST_CHARS: Int = 12
+    private const val IMPORTED: Char = 'p'
     private const val INDEX_DIGITS: Int = 3
     private const val HALF: Int = 2
     private const val SEPARATOR: Char = '-'
 
     fun nameOf(cell: String, service: String, index: Int): String {
-        val digest = MessageDigest.getInstance("SHA-256").digest("$cell|$service".encodeToByteArray())
-        val hex = digest.toHexString().take(DIGEST_CHARS)
-        val number = index.toString().padStart(INDEX_DIGITS, '0')
-        return "${service.take(NAME_PREFIX)}$SEPARATOR$hex$SEPARATOR$number"
+        val hex = digestOf(cell, service).take(DIGEST_CHARS)
+        return "${service.take(NAME_PREFIX)}$SEPARATOR$hex$SEPARATOR${numberOf(index)}"
     }
+
+    fun importedNameOf(cell: String, service: String, index: Int): String {
+        val hex = digestOf(cell, service).take(IMPORTED_DIGEST_CHARS)
+        return "${service.take(IMPORTED_PREFIX)}$SEPARATOR$hex$SEPARATOR$IMPORTED${numberOf(index)}"
+    }
+
+    private fun digestOf(cell: String, service: String): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        return digest.digest("$cell|$service".encodeToByteArray()).toHexString()
+    }
+
+    private fun numberOf(index: Int): String = index.toString().padStart(INDEX_DIGITS, '0')
 
     fun indexOf(name: String): Int? = name.substringAfterLast(SEPARATOR).toIntOrNull()
 

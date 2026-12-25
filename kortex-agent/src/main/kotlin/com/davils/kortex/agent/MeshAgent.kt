@@ -72,6 +72,10 @@ public class MeshAgent internal constructor(
 
     internal fun patchesOf(section: String): Flow<RemotePatch?> = tuning.patchesOf(section)
 
+    internal fun acknowledge(section: String, patch: RemotePatch, isApplied: Boolean) {
+        tuning.acknowledge(section = section, patch = patch, isApplied = isApplied)
+    }
+
     internal fun flagDefinitions(): Flow<Collection<FlagDefinition>> = flags.definitions()
 
     internal fun begin(scope: CoroutineScope, dispatcher: CoroutineDispatcher) {

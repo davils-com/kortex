@@ -37,6 +37,7 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.update
 
 private const val MAX_ACKNOWLEDGEMENTS: Int = 64
+private const val STABLE: Long = 0L
 
 internal class ConfigTuning(private val service: String, private val instance: String = "") : TuningSource {
     private val configs: MutableStateFlow<Map<String, ControlPlaneConfig>> = MutableStateFlow(emptyMap())
@@ -54,6 +55,7 @@ internal class ConfigTuning(private val service: String, private val instance: S
     }
 
     override fun acknowledge(section: String, patch: RemotePatch, isApplied: Boolean) {
+        if (patch.revision == STABLE) return
         val acknowledgement = ControlPlaneAcknowledgement(
             config = patch.source,
             generation = patch.revision,
@@ -69,23 +71,26 @@ internal class ConfigTuning(private val service: String, private val instance: S
     private fun patchOf(known: Collection<ControlPlaneConfig>, section: String): RemotePatch? {
         val mine = known.filter { config -> config.service == service && config.section == section }
         val chosen = mine.minByOrNull { config -> config.metadata.name } ?: return null
-        val revision = chosen.status?.generation ?: chosen.metadata.resourceVersion ?: 0L
+        val revision = chosen.status?.generation ?: chosen.metadata.resourceVersion ?: STABLE
         val patch = patchFor(chosen, instance)
         return patch?.let { found ->
             RemotePatch(
                 patch = JsonObject(found),
                 source = chosen.metadata.name,
-                revision = revision,
+                revision = revision.takeIf { isTaken(chosen, instance) } ?: STABLE,
             )
         }
     }
 }
 
-internal fun patchFor(config: ControlPlaneConfig, instance: String): Map<String, JsonElement>? {
-    val status = config.status ?: return config.patch
+internal fun patchFor(config: ControlPlaneConfig, instance: String): Map<String, JsonElement>? =
+    config.patch.takeIf { isTaken(config, instance) } ?: config.status?.stable
+
+private fun isTaken(config: ControlPlaneConfig, instance: String): Boolean {
+    val status = config.status ?: return true
     val share = status.basisPoints ?: FlagRule.FULL
     val isCovered = status.canary == instance || bucketOf(salt = config.metadata.name, key = instance) < share
     val isPromoted = status.phase == ControlPlaneStagingStatusPhase.PROMOTED
     val isTried = status.phase == ControlPlaneStagingStatusPhase.PROGRESSING && isCovered
-    return config.patch.takeIf { isPromoted || isTried } ?: status.stable
+    return isPromoted || isTried
 }

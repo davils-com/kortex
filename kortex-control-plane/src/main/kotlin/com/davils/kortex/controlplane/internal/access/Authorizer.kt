@@ -18,7 +18,12 @@
 
 package com.davils.kortex.controlplane.internal.access
 
+import com.davils.kore.core.outcome.Outcome
+import com.davils.kore.core.outcome.failureOrNull
+import com.davils.kore.core.outcome.flatMap
 import com.davils.kore.core.outcome.getOrNull
+import com.davils.kore.core.outcome.map
+import com.davils.kortex.controlplane.ControlPlaneFailure
 import com.davils.kortex.controlplane.internal.cache.Cache
 import com.davils.kortex.controlplane.internal.cache.Snapshot
 import com.davils.kortex.controlplane.internal.registry.Resources
@@ -56,21 +61,25 @@ internal class Authorizer(
         return id?.takeIf { found -> found.memberOf(trustDomain) }?.let(::Caller)
     }
 
-    suspend fun allows(caller: Caller?, kind: ControlPlaneKind, verb: ControlPlaneVerb): Boolean {
-        val known = caller ?: return false
+    suspend fun refusalOf(caller: Caller?, kind: ControlPlaneKind, verb: ControlPlaneVerb): ControlPlaneFailure? {
         val isBuiltIn = kind in readable && verb in reads
-        return isBuiltIn || known.id.text in admins || isBound(known, kind, verb)
+        val isAllowed = caller != null && (isBuiltIn || caller.id.text in admins)
+        if (isAllowed) return null
+        val grants = caller?.let { _ -> grants() }
+        val isBound = caller != null && grants?.getOrNull()?.allows(caller.id.text, kind, verb) == true
+        return (grants?.failureOrNull() ?: ControlPlaneFailure.Denied).takeUnless { isBound }
     }
 
-    private suspend fun isBound(caller: Caller, kind: ControlPlaneKind, verb: ControlPlaneVerb): Boolean {
+    private suspend fun grants(): Outcome<Grants, ControlPlaneFailure> {
         val roleSnapshot = roleCache.snapshot
         val bindingSnapshot = bindingCache.snapshot
         val isCached = roleSnapshot.isSynced && bindingSnapshot.isSynced
-        if (isCached) return grantsOf(roleSnapshot, bindingSnapshot).allows(caller.id.text, kind, verb)
-        val roleItems = itemsOf(roleCache, roles)
-        val bindingItems = itemsOf(bindingCache, bindings)
-        val fresh = Grants.of(roles = roleItems, bindings = bindingItems, roleRevision = -1L, bindingRevision = -1L)
-        return fresh.allows(caller.id.text, kind, verb)
+        if (isCached) return Outcome.Success(grantsOf(roleSnapshot, bindingSnapshot))
+        return itemsOf(roleCache, roles).flatMap { roleItems ->
+            itemsOf(bindingCache, bindings).map { bindingItems ->
+                Grants.of(roles = roleItems, bindings = bindingItems, roleRevision = -1L, bindingRevision = -1L)
+            }
+        }
     }
 
     private fun grantsOf(
@@ -90,11 +99,12 @@ internal class Authorizer(
         return built
     }
 
-    private suspend fun <T> itemsOf(cache: Cache<T>, resources: Resources<T>): Collection<T> {
+    private suspend fun <T> itemsOf(
+        cache: Cache<T>,
+        resources: Resources<T>,
+    ): Outcome<Collection<T>, ControlPlaneFailure> {
         val snapshot = cache.snapshot
-        if (snapshot.isSynced) return snapshot.items.values
-        val listed = resources.list()
-        val found = listed.getOrNull()
-        return found?.items.orEmpty()
+        if (snapshot.isSynced) return Outcome.Success(snapshot.items.values)
+        return resources.list().map { listed -> listed.items }
     }
 }

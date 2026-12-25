@@ -128,8 +128,9 @@ private fun advanced(
     status: ControlPlaneRolloutStatus,
     held: Duration,
 ): ControlPlaneRolloutStatus {
-    val pause = (rollout.steps[status.step].pauseSeconds ?: 0).seconds
-    val next = status.step + 1
+    val step = status.step.coerceAtMost(rollout.steps.lastIndex)
+    val pause = (rollout.steps.getOrNull(step)?.pauseSeconds ?: 0).seconds
+    val next = step + 1
     val promoted = status.copy(phase = ControlPlaneRolloutPhase.PROMOTED, step = rollout.steps.size, weight = ALL)
     val moved = rollout.steps.getOrNull(next)?.let { step -> status.copy(step = next, weight = step.weight) }
     return status.takeIf { held < pause } ?: moved ?: promoted

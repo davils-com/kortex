@@ -25,7 +25,7 @@ import com.davils.kortex.controlplane.internal.access.Caller
 import com.davils.kortex.controlplane.internal.registry.Kinds
 import com.davils.kortex.controlplane.internal.registry.Stored
 import com.davils.kortex.controlplane.internal.registry.then
-import com.davils.kortex.controlplane.internal.rollout.isProgressing
+import com.davils.kortex.controlplane.internal.rollout.runningOf
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneHeartbeat
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstance
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstanceEvent
@@ -142,16 +142,16 @@ internal class InstancesApi(private val parts: suspend () -> Parts) : ControlPla
     private suspend fun drained(name: String): Outcome<Unit, ControlPlaneFailure> {
         val found = parts()
         val caller = found.authorizer.callerOf(currentPrincipal()?.id)
-        val isGranted = found.authorizer.allows(caller, ControlPlaneKind.INSTANCES, ControlPlaneVerb.DRAIN)
-        val allowed = caller?.takeIf { isGranted } ?: return Outcome.Failure(ControlPlaneFailure.Denied)
-        return found.drains.order(name = name, by = allowed.id.text)
+        val refusal = found.authorizer.refusalOf(caller, ControlPlaneKind.INSTANCES, ControlPlaneVerb.DRAIN)
+        val allowed = caller?.takeIf { refusal == null }
+        return allowed?.let { known -> found.drains.order(name = name, by = known.id.text) }
+            ?: Outcome.Failure(refusal ?: ControlPlaneFailure.Denied)
     }
 
     private suspend fun sampled(stored: Stored<ControlPlaneInstance>, signals: ControlPlaneSignals) {
         val found = parts()
         val service = stored.resource.spec.service
-        val rollouts = found.rolloutCache.snapshot.items.values
-        val rolling = rollouts.firstOrNull { rollout -> rollout.service == service && isProgressing(rollout) }
+        val rolling = runningOf(rollouts = found.rolloutCache.snapshot.items.values, service = service)
         val isReporting = rolling?.let { rollout -> found.sampling.isSampled(stored.resource, rollout.metadata.name) }
         val configs = found.configCache.snapshot.items.values
         val isStaging = configs.any { config -> config.service == service && isStaging(config) }
@@ -173,22 +173,11 @@ internal class InstancesApi(private val parts: suspend () -> Parts) : ControlPla
         val isNamed = instance.metadata.name == name &&
             instance.spec.endpoint.instance == name &&
             found.locality.isKnown(instance.spec.zone)
-        val isAdmitted = isNamed &&
-            isAllowed(
-                caller = caller,
-                service = instance.spec.service,
-                verb = ControlPlaneVerb.PUT,
-            )
         val existing = found.instances.get(name).getOrNull()
-        val isKept = existing == null ||
-            isAllowed(
-                caller = caller,
-                service = existing.resource.spec.service,
-                verb = ControlPlaneVerb.PUT,
-            )
         val refusal =
             ControlPlaneFailure.Invalid.takeUnless { isNamed }
-                ?: ControlPlaneFailure.Denied.takeUnless { isAdmitted && isKept }
+                ?: refusalOf(caller, instance.spec.service, ControlPlaneVerb.PUT)
+                ?: existing?.let { kept -> refusalOf(caller, kept.resource.spec.service, ControlPlaneVerb.PUT) }
         if (refusal != null) return Outcome.Failure(refusal)
         val isDraining = existing?.run { resource.status.draining }
         val placed = found.locality.placed(instance.copy(status = instance.status.copy(draining = isDraining)))
@@ -218,31 +207,33 @@ internal class InstancesApi(private val parts: suspend () -> Parts) : ControlPla
     ): Outcome<R, ControlPlaneFailure> {
         val found = parts()
         val caller = found.authorizer.callerOf(currentPrincipal()?.id)
-        val isGranted = found.authorizer.allows(caller, ControlPlaneKind.INSTANCES, verb)
+        val refusal = found.authorizer.refusalOf(caller, ControlPlaneKind.INSTANCES, verb)
         val cached = found.instanceCache.storedOf(name)?.takeIf { isCached }
         val read = cached?.let { stored -> Outcome.Success(stored) } ?: found.instances.get(name)
         return when (read) {
             is Outcome.Success -> {
                 val isOwner = caller?.service == read.value.resource.spec.service
-                permitted(isGranted || isOwner) { block(read.value) }
+                permitted(refusal.takeUnless { isOwner }) { block(read.value) }
             }
 
             is Outcome.Failure -> {
-                val isOwnerAsking = isMissingShown && caller != null
-                val isShown = isGranted || isOwnerAsking
-                Outcome.Failure(read.failure.takeIf { isShown } ?: ControlPlaneFailure.Denied)
+                val isTelling = read.failure != ControlPlaneFailure.Unavailable && !isMissingShown
+                val hidden = refusal?.takeIf { caller == null || isTelling }
+                Outcome.Failure(hidden ?: read.failure)
             }
         }
     }
 
     private suspend fun <R> permitted(
-        isAllowed: Boolean,
+        refusal: ControlPlaneFailure?,
         block: suspend () -> Outcome<R, ControlPlaneFailure>,
     ): Outcome<R, ControlPlaneFailure> {
-        if (!isAllowed) return Outcome.Failure(ControlPlaneFailure.Denied)
+        if (refusal != null) return Outcome.Failure(refusal)
         return block()
     }
 
-    private suspend fun isAllowed(caller: Caller?, service: String, verb: ControlPlaneVerb): Boolean =
-        caller?.service == service || parts().authorizer.allows(caller, ControlPlaneKind.INSTANCES, verb)
+    private suspend fun refusalOf(caller: Caller?, service: String, verb: ControlPlaneVerb): ControlPlaneFailure? {
+        if (caller?.service == service) return null
+        return parts().authorizer.refusalOf(caller, ControlPlaneKind.INSTANCES, verb)
+    }
 }

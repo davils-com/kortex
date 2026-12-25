@@ -126,6 +126,26 @@ class TunableTest : FunSpec({
             }
         }
 
+        test("refuses a patch with a key it does not have or with a value it cannot take over") {
+            coroutineScope {
+                val patches = MutableStateFlow<RemotePatch?>(patchOf("prot" to TUNED_PORT))
+                val tunable = tunable(
+                    definition = definition,
+                    baseline = baseline,
+                    sources = listOf(TuningSource { patches }),
+                    scope = this,
+                    isApplicable = { model -> model.host == HOST },
+                )
+                awaitThat { tunable.rejections == 1 }
+                patches.value = patchOf("host" to "other.internal", "port" to TUNED_PORT)
+                awaitThat { tunable.rejections == 2 }
+                tunable.value.value shouldBe baseline
+                patches.value = patchOf("port" to TUNED_PORT)
+                awaitThat { tunable.value.value.port == TUNED_PORT }
+                coroutineContext.cancelChildren()
+            }
+        }
+
         test("keeps the last good value once its source breaks, such as when the control plane is gone") {
             coroutineScope {
                 val failing = TuningSource {

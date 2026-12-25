@@ -23,12 +23,14 @@ import com.davils.kortex.controlplane.fixture.FIRST
 import com.davils.kortex.controlplane.fixture.OPERATOR
 import com.davils.kortex.controlplane.fixture.ORDERS
 import com.davils.kortex.controlplane.fixture.ORDERS_ID
+import com.davils.kortex.controlplane.fixture.PAYMENTS
 import com.davils.kortex.controlplane.fixture.Ticking
 import com.davils.kortex.controlplane.fixture.instanceOf
 import com.davils.kortex.controlplane.fixture.withCaches
 import com.davils.kortex.controlplane.internal.controller.ControllerCaches
 import com.davils.kortex.controlplane.internal.controller.EndpointController
 import com.davils.kortex.controlplane.internal.registry.Fence
+import com.davils.kortex.controlplane.internal.rollout.startOf
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneOrigin
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneRollout
@@ -48,6 +50,9 @@ import com.davils.kortex.network.api.controlplane.operation.ControlPlaneWatchRol
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeout
 import kotlinx.io.bytestring.encodeToByteString
@@ -57,9 +62,11 @@ import kotlin.time.Instant
 
 private const val NAME: String = "orders-2"
 private const val CANARY: String = "2.0.0"
+private const val NEXT_CANARY: String = "3.0.0"
 private const val TENTH: Int = 1_000
 private const val ALL: Int = 10_000
 private const val CALLS: Long = 10L
+private const val PARALLEL: Int = 3
 private const val ZONE: String = "zone-a"
 
 private val rollout: ControlPlaneRollout = ControlPlaneRollout(
@@ -119,6 +126,69 @@ class RolloutsApiTest : FunSpec({
                 val started = asOperator { api.putRollout(NAME, checkNotNull(bare)) }
                 val begun = started.shouldBeInstanceOf<ControlPlanePutRolloutResponse.Ok>().body
                 begun.status?.weight shouldBe TENTH
+            }
+        }
+
+        test("start anew with another canary once ended, and refuse one while they run") {
+            withCaches { parts ->
+                val api = RolloutsApi { parts }
+                val first = asOperator { api.putRollout(NAME, rollout) }
+                val running = first.shouldBeInstanceOf<ControlPlanePutRolloutResponse.Ok>().body
+                listOf(running.copy(canary = NEXT_CANARY), running.copy(service = PAYMENTS)).forEach { changed ->
+                    asOperator { api.putRollout(NAME, changed) }
+                        .shouldBeInstanceOf<ControlPlanePutRolloutResponse.Conflict>()
+                }
+                asOperator { api.promoteRollout(NAME) }.shouldBeInstanceOf<ControlPlanePromoteRolloutResponse.Ok>()
+                val promoted = checkNotNull(parts.rollouts.get(NAME).getOrNull()).resource
+                val same = asOperator { api.putRollout(NAME, promoted.copy(status = null)) }
+                val kept = same.shouldBeInstanceOf<ControlPlanePutRolloutResponse.Ok>().body
+                kept.status shouldBe promoted.status
+                val next = asOperator { api.putRollout(NAME, kept.copy(canary = NEXT_CANARY)) }
+                val begun = next.shouldBeInstanceOf<ControlPlanePutRolloutResponse.Ok>().body
+                begun.status shouldBe startOf(rollout)
+                asOperator { api.abortRollout(NAME) }.shouldBeInstanceOf<ControlPlaneAbortRolloutResponse.Ok>()
+                val aborted = checkNotNull(parts.rollouts.get(NAME).getOrNull()).resource
+                val again = asOperator { api.putRollout(NAME, aborted.copy(canary = CANARY)) }
+                val restarted = again.shouldBeInstanceOf<ControlPlanePutRolloutResponse.Ok>().body
+                restarted.status shouldBe startOf(rollout)
+            }
+        }
+
+        test("fit their step and their weight to a plan that got shorter while they run") {
+            withCaches { parts ->
+                val api = RolloutsApi { parts }
+                val long = rollout.copy(steps = listOf(ControlPlaneRolloutStep(weight = 1), rollout.steps.single()))
+                val status = forged.copy(phase = ControlPlaneRolloutPhase.PROGRESSING, step = 1, weight = TENTH)
+                val stored = checkNotNull(parts.rollouts.put(long.copy(status = status)).getOrNull())
+                val short = stored.copy(steps = long.steps.take(1))
+                val put = asOperator { api.putRollout(NAME, short) }
+                val written = put.shouldBeInstanceOf<ControlPlanePutRolloutResponse.Ok>().body
+                written.status?.step shouldBe 0
+                written.status?.weight shouldBe 1
+            }
+        }
+
+        test("run one at a time for a service, also when two are started at once") {
+            withCaches { parts ->
+                val api = RolloutsApi { parts }
+                val names = List(PARALLEL) { index -> "orders-r$index" }
+                val answers = coroutineScope {
+                    val puts = names.map { name ->
+                        async {
+                            asOperator { api.putRollout(name, rollout.copy(metadata = ControlPlaneMetadata(name))) }
+                        }
+                    }
+                    puts.awaitAll()
+                }
+                val started = answers.filterIsInstance<ControlPlanePutRolloutResponse.Ok>()
+                started.size shouldBe 1
+                answers.filterIsInstance<ControlPlanePutRolloutResponse.Conflict>().size shouldBe PARALLEL - 1
+                val elsewhere = rollout.copy(metadata = ControlPlaneMetadata(PAYMENTS), service = PAYMENTS)
+                asOperator { api.putRollout(PAYMENTS, elsewhere) }
+                    .shouldBeInstanceOf<ControlPlanePutRolloutResponse.Ok>()
+                val running = started.map { answer -> answer.body.metadata }
+                asOperator { api.abortRollout(running.single().name) }
+                asOperator { api.putRollout(NAME, rollout) }.shouldBeInstanceOf<ControlPlanePutRolloutResponse.Ok>()
             }
         }
 

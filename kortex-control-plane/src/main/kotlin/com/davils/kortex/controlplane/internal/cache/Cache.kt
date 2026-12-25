@@ -26,6 +26,7 @@ import com.davils.kortex.controlplane.internal.registry.Kind
 import com.davils.kortex.controlplane.internal.registry.Stored
 import com.davils.kortex.controlplane.internal.registry.changeOf
 import com.davils.kortex.controlplane.internal.registry.decode
+import com.davils.kortex.controlplane.internal.registry.isUnreadable
 import com.davils.kvant.core.failure.attempt
 import com.davils.kvant.core.kv.KeyValue
 import com.davils.kvant.core.namespace.Namespace
@@ -150,7 +151,7 @@ internal class Cache<T>(
     private suspend fun on(event: MirrorEvent, loading: Loading<T>) {
         when (event) {
             is MirrorEvent.Loaded -> loaded(event.kv, loading)
-            is MirrorEvent.History -> kind.changeOf(event.event)?.let { change -> loading.history += change }
+            is MirrorEvent.History -> loading.history += kind.changeOf(event.event)
             is MirrorEvent.Synced -> synced(loading, event.revision)
             is MirrorEvent.Changed -> changed(event)
             is MirrorEvent.Progress -> progressed(event.revision)
@@ -159,15 +160,24 @@ internal class Cache<T>(
 
     private suspend fun changed(event: MirrorEvent.Changed) {
         val watched = event.event
-        val change = kind.changeOf(watched) ?: return
-        applied(change, watched.kv.lease)
+        val change = kind.changeOf(watched)
+        val isBroken = isUnreadable(watched, change)
+        applied(change = change, lease = watched.kv.lease, isBroken = isBroken)
+        if (isBroken) unreadable(name = kind.resourceOf(watched.kv.key), revision = change.revision)
+    }
+
+    private fun unreadable(name: String, revision: Long) {
+        report(ControlPlaneEvent.EntryUnreadable(kind = kindName, name = name, revision = revision))
     }
 
     private fun loaded(found: KeyValue, loading: Loading<T>) {
-        val resource = kind.decode(found) ?: return
-        val name = kind.nameOf(resource)
-        loading.items[name] = resource
-        if (found.lease != NO_LEASE) loading.leases[name] = found.lease
+        val resource = kind.decode(found)
+        if (resource == null) loading.unreadable[kind.resourceOf(found.key)] = found.modRevision
+        resource?.let { read ->
+            val name = kind.nameOf(read)
+            loading.items[name] = read
+            if (found.lease != NO_LEASE) loading.leases[name] = found.lease
+        }
     }
 
     private suspend fun warmOf(loading: Loading<T>, revision: Long): Pair<PersistentList<Change<T>>, Long> {
@@ -211,11 +221,14 @@ internal class Cache<T>(
             oldest = history.second,
             isSynced = true,
             leases = loading.leases.build(),
+            unreadable = loading.unreadable.build(),
         )
         changes.forEach(::fannedOut)
+        val broken = loading.unreadable.filter { (name, seen) -> current.unreadable[name] != seen }
+        broken.forEach { (name, seen) -> unreadable(name = name, revision = seen) }
     }
 
-    private suspend fun applied(change: Change.Mutation<T>, lease: Long) = lock.withLock {
+    private suspend fun applied(change: Change.Mutation<T>, lease: Long, isBroken: Boolean) = lock.withLock {
         val current = state.value
         val name = when (change) {
             is Change.Put -> kind.nameOf(change.resource)
@@ -227,6 +240,8 @@ internal class Cache<T>(
         }
         val isLeased = change is Change.Put && lease != NO_LEASE
         val leases = current.leases.putting(name, lease).takeIf { isLeased } ?: current.leases.removing(name)
+        val others = current.unreadable.removing(name)
+        val unreadable = others.putting(name, change.revision).takeIf { isBroken } ?: others
         val history = trimmed(current.history.adding(change), current.oldest)
         state.value = current.changed(
             revision = change.revision,
@@ -234,6 +249,7 @@ internal class Cache<T>(
             history = history.first,
             oldest = history.second,
             leases = leases,
+            unreadable = unreadable,
         )
         fannedOut(change)
     }

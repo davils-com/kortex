@@ -22,19 +22,22 @@ import com.davils.kore.core.outcome.map
 import com.davils.kortex.controlplane.ControlPlaneFailure
 import com.davils.kortex.controlplane.internal.cache.Cache
 import com.davils.kortex.controlplane.internal.registry.Listed
-import com.davils.kortex.controlplane.internal.registry.Resources
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
 import com.davils.kortex.network.api.controlplane.model.ControlPlanePeering
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneSliceEndpoint
 import com.davils.krypt.spiffe.SpiffeId
 import com.davils.krypt.spiffe.TrustDomain
 
 private const val SERVICE_SEGMENT: String = "service"
 
+internal fun abroadOf(endpoint: ControlPlaneSliceEndpoint): ControlPlaneSliceEndpoint =
+    endpoint.copy(ipc = null, host = null)
+
 internal class Exports(
     private val own: TrustDomain,
     private val cell: String,
     private val peerings: Cache<ControlPlanePeering>,
-    private val slices: Resources<ControlPlaneEndpointSlice>,
+    private val slices: suspend () -> Outcome<Listed<ControlPlaneEndpointSlice>, ControlPlaneFailure>,
 ) {
     fun foreignOf(principal: String?): SpiffeId? {
         val id = principal?.let { text -> SpiffeId.parse(text).getOrNull() }
@@ -43,7 +46,7 @@ internal class Exports(
 
     suspend fun exported(id: SpiffeId): Outcome<Listed<ControlPlaneEndpointSlice>, ControlPlaneFailure> {
         val peering = peeringOf(id) ?: return Outcome.Failure(ControlPlaneFailure.Denied)
-        return slices.list().map { listed -> offeredTo(peering, listed) }
+        return slices().map { listed -> offeredTo(peering, listed) }
     }
 
     private fun offeredTo(
@@ -52,14 +55,15 @@ internal class Exports(
     ): Listed<ControlPlaneEndpointSlice> {
         val exported = peering.exports.orEmpty().toSet()
         val offered = listed.items.filter { slice -> slice.origin.cell == cell && slice.service in exported }
-        return Listed(items = offered, revision = listed.revision)
+        val abroad = offered.map { slice -> slice.copy(endpoints = slice.endpoints.map(::abroadOf)) }
+        return Listed(items = abroad, revision = listed.revision)
     }
 
     private fun peeringOf(id: SpiffeId): ControlPlanePeering? {
         val caller = id.segments.joinToString(separator = "/")
         val known = peerings.snapshot.items.values
         return known.firstOrNull { peering ->
-            val expected = "$SERVICE_SEGMENT/${peering.controlPlane}"
+            val expected = "$SERVICE_SEGMENT/${peering.identity ?: peering.controlPlane}"
             peering.trustDomain == id.trustDomain.name && caller == expected
         }
     }

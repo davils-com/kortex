@@ -20,16 +20,22 @@ import com.davils.kortex.controlplane.internal.federation.Peers
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
 import com.davils.kortex.network.api.controlplane.model.ControlPlanePeering
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneTrustBundle
+import kotlinx.coroutines.awaitCancellation
 
 internal class FakePeers(
     var bundle: ControlPlaneTrustBundle? = null,
     var slices: List<ControlPlaneEndpointSlice>? = null,
     var isBroken: Boolean = false,
+    var silent: Set<String> = emptySet(),
 ) : Peers {
     override suspend fun bundleOf(peering: ControlPlanePeering): ControlPlaneTrustBundle? {
         check(!isBroken) { "The peer broke" }
-        return bundle
+        if (peering.cell in silent) awaitCancellation()
+        return bundle?.takeIf { found -> found.cell == peering.cell }
     }
 
-    override suspend fun slicesOf(peering: ControlPlanePeering): List<ControlPlaneEndpointSlice>? = slices
+    override suspend fun slicesOf(peering: ControlPlanePeering): List<ControlPlaneEndpointSlice>? {
+        if (peering.cell in silent) awaitCancellation()
+        return slices?.filter { slice -> slice.origin.cell == peering.cell || peering.cell == PEER_CELL }
+    }
 }

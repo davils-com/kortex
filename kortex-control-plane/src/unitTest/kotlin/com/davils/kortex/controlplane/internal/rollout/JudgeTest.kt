@@ -204,6 +204,14 @@ class JudgeTest : FunSpec({
             status.analyses?.size shouldBe KEPT
         }
 
+        test("holds a step beyond the last one as if it were the last one") {
+            val short = rollout.copy(steps = rollout.steps.take(1))
+            val beyond = short.copy(status = startOf(short).copy(step = short.steps.size + 1))
+            nextOf(beyond, Verdict.Advance, 30.seconds).phase shouldBe ControlPlaneRolloutPhase.PROGRESSING
+            nextOf(beyond, Verdict.Advance, 1.minutes).phase shouldBe ControlPlaneRolloutPhase.PROMOTED
+            startOf(rollout.copy(steps = emptyList())).weight shouldBe 0
+        }
+
         test("works without an analysis and without pauses") {
             val bare = rollout.copy(analysis = null, steps = listOf(ControlPlaneRolloutStep(weight = TENTH)))
             nextOf(bare, Verdict.Advance, Duration.ZERO).phase shouldBe ControlPlaneRolloutPhase.PROMOTED
@@ -212,24 +220,20 @@ class JudgeTest : FunSpec({
 
     context("the totals of the calls") {
         test("add up and give a share of errors, none for no calls") {
-            (Totals(requests = 2, errors = 1) + Totals(requests = 2, errors = 1)).rate shouldBe HALF_RATE
+            totalOf(List(2) { Totals(requests = 2, errors = 1) }).rate shouldBe HALF_RATE
             Totals.NONE.rate shouldBe 0.0
         }
 
-        test("add up their latencies only under the same bounds and interpolate the percentile within its bucket") {
+        test("add up their latencies under the bounds most instances share and interpolate within a bucket") {
             val first = Totals(requests = 2, errors = 0, bounds = BOUNDS, latencies = listOf(1L, 1L, 0L, 0L))
-            val summed = Totals.NONE + first + first
+            val summed = totalOf(listOf(Totals.NONE, first, first))
             summed.latencies shouldBe listOf(2L, 2L, 0L, 0L)
-            (
-                summed +
-                    Totals(
-                        requests = 1,
-                        errors = 0,
-                        bounds = listOf(1.0),
-                        latencies = listOf(1L, 0L),
-                    )
-                ).latencies shouldBe
-                emptyList()
+            val odd = Totals(requests = 1, errors = 1, bounds = listOf(1.0), latencies = listOf(1L, 0L))
+            val mixed = totalOf(listOf(odd, first, first, odd, first))
+            mixed.latencies shouldBe totalOf(listOf(first, first, first)).latencies
+            mixed.requests shouldBe summed.requests + summed.requests
+            mixed.errors shouldBe 2L
+            totalOf(emptyList()).latencies shouldBe emptyList()
             summed.latencyAt(HALF_RATE) shouldBe BOUNDS.first()
             Totals(
                 requests = 1,

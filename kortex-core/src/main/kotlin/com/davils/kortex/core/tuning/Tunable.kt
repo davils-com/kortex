@@ -57,7 +57,8 @@ public class Tunable<M> internal constructor(baseline: M) {
     public val value: StateFlow<M> = current.asStateFlow()
 
     /**
-     * The patches refused so far because the section did not allow their result, or because they reached a secret.
+     * The patches refused so far because the section did not allow their result or could not take it over, or because
+     * they reached a secret or a key the section does not have.
      *
      * @since 1.0.0
      */
@@ -68,11 +69,14 @@ public class Tunable<M> internal constructor(baseline: M) {
         baseline: M,
         patch: RemotePatch?,
         sources: List<TuningSource>,
+        isApplicable: (M) -> Boolean = { _ -> true },
     ) {
         if (patch == null) return current.emit(baseline)
         val reading = ConfigLayers.json(definition, patch.patch, ConfigOrigin.Remote(patch.source, patch.revision))
         val resolved = attempted { definition.resolver { defaults = baseline }.resolve(reading.layers) }
-        val found = (resolved.getOrNull() as? Resolution.Resolved<M>)?.takeIf { reading.layers.isNotEmpty() }
+        val valid = (resolved.getOrNull() as? Resolution.Resolved<M>)?.takeIf { reading.layers.isNotEmpty() }
+        val known = valid?.takeIf { found -> found.unknown.isEmpty() }
+        val found = known?.takeIf { ok -> isolated { isApplicable(ok.value) }.getOrNull() == true }
         if (found == null) refused += 1
         found?.let { ok -> current.emit(ok.value) }
         sources.forEach { source -> isolated { source.acknowledge(definition.id, patch, found != null) } }
@@ -83,14 +87,17 @@ public class Tunable<M> internal constructor(baseline: M) {
 
 /**
  * Starts a [Tunable] of [definition]: its value is [baseline] changed by the latest patch of the section from any of
- * [sources]. A patch whose result the section does not allow, that reaches a secret or that is larger than konfig
- * allows is refused and the last good value stays; a patch of `null` restores [baseline].
+ * [sources]. A patch whose result the section does not allow, that names a key the section does not have, that reaches
+ * a secret or that is larger than konfig allows is refused and the last good value stays; a patch of `null` restores
+ * [baseline].
  *
  * @param M the model of the section.
  * @param definition the section.
  * @param baseline the configuration the service started with.
  * @param sources where the patches come from.
  * @param scope the scope that follows the patches until it ends.
+ * @param isApplicable whether the addon can take over a value while it runs; a patch whose result it cannot take over,
+ * such as one of a field that is only read at the start, is refused. By default every valid value.
  * @return the section.
  * @since 1.0.0
  */
@@ -99,6 +106,7 @@ public fun <M> tunable(
     baseline: M,
     sources: List<TuningSource>,
     scope: CoroutineScope,
+    isApplicable: (M) -> Boolean = { _ -> true },
 ): Tunable<M> {
     val tunable = Tunable(baseline)
     val patches = sources.map { source ->
@@ -107,7 +115,13 @@ public fun <M> tunable(
     }
     scope.launch {
         patches.merge().collect { patch ->
-            tunable.apply(definition = definition, baseline = baseline, patch = patch, sources = sources)
+            tunable.apply(
+                definition = definition,
+                baseline = baseline,
+                patch = patch,
+                sources = sources,
+                isApplicable = isApplicable,
+            )
         }
     }
     return tunable

@@ -18,20 +18,18 @@ package com.davils.kortex.agent.internal
 
 import com.davils.kortex.network.client.Endpoint
 
-internal class Destinations(
-    val all: List<Endpoint>,
-    val canary: List<Endpoint> = emptyList(),
-    val weight: Int? = null,
-) {
-    private val stable: List<Endpoint> = all.filterNot { endpoint -> endpoint in canary }
+internal class Destinations(val cells: List<CellDestinations>) {
+    val all: List<Endpoint> = cells.flatMap { cell -> cell.all }
 
-    fun chosen(draw: Double): List<Endpoint> {
-        val share = weight?.let { basisPoints -> basisPoints / ALL } ?: return all
-        val isCanary = draw < share && canary.isNotEmpty()
-        return canary.takeIf { isCanary } ?: stable.ifEmpty { all }
-    }
+    private val bounds: List<Double> = boundsOf(cells)
+    private val offers: List<List<Endpoint>> = bounds.map { draw -> cells.flatMap { cell -> cell.chosen(draw) } }
+
+    fun chosen(draw: Double): List<Endpoint> = offers[bounds.indexOfLast { bound -> bound <= draw }.coerceAtLeast(0)]
 
     private companion object {
-        private const val ALL: Double = 10_000.0
+        private fun boundsOf(cells: List<CellDestinations>): List<Double> {
+            val shares = cells.mapNotNull { cell -> cell.share }
+            return (shares.filter { share -> share > 0.0 && share < 1.0 } + 0.0).distinct().sorted()
+        }
     }
 }

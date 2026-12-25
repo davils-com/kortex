@@ -16,29 +16,19 @@
 
 package com.davils.kortex.controlplane.internal.federation
 
-import com.davils.kortex.controlplane.internal.api.Parts
+import com.davils.kortex.controlplane.internal.controller.LeaderTask
 import com.davils.kortex.controlplane.internal.fleet.FleetController
-import com.davils.kortex.controlplane.internal.registry.Fence
 import com.davils.kortex.controlplane.internal.rollout.RolloutJudge
 import com.davils.kortex.controlplane.internal.staged.StagedController
-import com.davils.kortex.network.client.ServiceClients
-import kotlin.time.Clock
 
-internal fun federationOf(parts: Parts, clients: ServiceClients?, clock: Clock): FederationController? {
-    val check = parts.federation
-    if (check == null || clients == null) return null
-    val peers = MeshPeers(clients = clients, crypto = check.crypto)
-    return FederationController(parts = parts, peers = peers, check = check, clock = clock)
-}
-
-internal fun leaderWork(
+internal fun leaderTasks(
     judge: RolloutJudge,
     staged: StagedController,
     fleets: FleetController,
-    federation: FederationController?,
-): suspend (Fence) -> Unit = { fence ->
-    judge.tick(fence)
-    staged.tick(fence)
-    fleets.tick(fence)
-    federation?.tick(fence)
-}
+    federation: FederationController,
+): List<LeaderTask> = listOf(
+    LeaderTask(name = RolloutJudge.WORK, begin = judge::begin) { fence -> judge.tick(fence) },
+    LeaderTask(name = StagedController.WORK, begin = staged::begin) { fence -> staged.tick(fence) },
+    LeaderTask(name = FleetController.WORK) { fence -> fleets.tick(fence) },
+    LeaderTask(name = FederationController.WORK, begin = federation::begin) { fence -> federation.start(this, fence) },
+)

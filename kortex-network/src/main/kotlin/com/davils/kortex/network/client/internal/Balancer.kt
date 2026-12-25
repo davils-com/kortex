@@ -115,10 +115,11 @@ internal class Balancer(
     private fun built(endpoints: List<Endpoint>, isMeshOnly: Boolean, isMeshReachable: Boolean, place: Place): Route {
         forgetUnused(endpoints.toSet())
         val reachable = endpoints.filter { endpoint -> isEligible(endpoint, isMeshOnly, isMeshReachable) }
-        val onHost = reachable.filterIsInstance<Endpoint.Ipc>()
-        val local = onHost.takeIf { isIpcPreferred }.orEmpty()
-        val preferred = local.ifEmpty { reachable }
         val allowed = reachable.filter { endpoint -> isAllowed(endpoint, place) }
+        val current = allowed.filterNot(Endpoint::isStale).ifEmpty { allowed }
+        val onHost = current.filterIsInstance<Endpoint.Ipc>()
+        val local = onHost.takeIf { isIpcPreferred }.orEmpty()
+        val preferred = local.ifEmpty { current }
         val [chosen, others] = allowed.partition { endpoint -> endpoint in preferred }
         val candidates = statesOf(chosen)
         return Route(

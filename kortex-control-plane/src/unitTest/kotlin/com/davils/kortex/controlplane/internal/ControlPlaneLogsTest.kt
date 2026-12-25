@@ -17,6 +17,7 @@ package com.davils.kortex.controlplane.internal
 
 import com.davils.kore.kheck.LogLevel
 import com.davils.kortex.controlplane.ControlPlaneEvent
+import com.davils.kortex.controlplane.TrustBundleRefusal
 import com.davils.kortex.controlplane.fixture.Logs
 import com.davils.kortex.controlplane.fixture.ORDERS
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneFleetCondition
@@ -27,6 +28,7 @@ import io.kotest.matchers.shouldBe
 
 private const val REVISION: Long = 7L
 private const val ROLES: String = "roles"
+private const val PEER: String = "cell-b"
 
 class ControlPlaneLogsTest : FunSpec({
     context("the events of the control plane") {
@@ -34,6 +36,8 @@ class ControlPlaneLogsTest : FunSpec({
             val events = listOf(
                 ControlPlaneEvent.CacheSynced(kind = ROLES, revision = REVISION),
                 ControlPlaneEvent.CacheResynced(kind = ROLES, revision = REVISION),
+                ControlPlaneEvent.EntryUnreadable(kind = ROLES, name = "reader", revision = REVISION),
+                ControlPlaneEvent.EndpointsOmitted(service = ORDERS, count = 1),
                 ControlPlaneEvent.WatcherEvicted(kind = ROLES),
                 ControlPlaneEvent.PanicEntered(ready = 1, previous = 4),
                 ControlPlaneEvent.PanicExited,
@@ -50,14 +54,21 @@ class ControlPlaneLogsTest : FunSpec({
                 ControlPlaneEvent.FleetTransitioned(fleet = ORDERS, condition = ControlPlaneFleetCondition.SURPLUS),
                 ControlPlaneEvent.FleetTransitioned(fleet = ORDERS, condition = ControlPlaneFleetCondition.UNAVAILABLE),
                 ControlPlaneEvent.DrainOrdered(instance = "first", service = ORDERS, by = "operator"),
-                ControlPlaneEvent.PeerConnected(cell = "cell-b"),
-                ControlPlaneEvent.PeerLost(cell = "cell-b"),
+                ControlPlaneEvent.PeerConnected(cell = PEER),
+                ControlPlaneEvent.PeerLost(cell = PEER),
+                ControlPlaneEvent.TrustBundleRefused(cell = PEER, reason = TrustBundleRefusal.Chain),
+                ControlPlaneEvent.PeerImportLimited(cell = PEER),
+                ControlPlaneEvent.LeadershipFailed(code = "PERMISSION_DENIED"),
+                ControlPlaneEvent.LeaderWorkFailed(work = "rollouts", subject = "orders-2"),
+                ControlPlaneEvent.LeaderWorkFailed(work = "federation", subject = null),
             )
             val logs = Logs()
             events.forEach { event -> logs.log(event) }
             logs.entries.map { entry -> entry.first } shouldBe listOf(
                 LogLevel.Info,
                 LogLevel.Warn,
+                LogLevel.Error,
+                LogLevel.Error,
                 LogLevel.Warn,
                 LogLevel.Warn,
                 LogLevel.Info,
@@ -70,10 +81,17 @@ class ControlPlaneLogsTest : FunSpec({
                 LogLevel.Info,
                 LogLevel.Info,
                 LogLevel.Warn,
+                LogLevel.Warn,
+                LogLevel.Warn,
+                LogLevel.Error,
+                LogLevel.Error,
+                LogLevel.Error,
             )
             events.map { event -> event.toString() } shouldBe listOf(
                 "CacheSynced(roles@7)",
                 "CacheResynced(roles@7)",
+                "EntryUnreadable(roles/reader@7)",
+                "EndpointsOmitted(orders, count=1)",
                 "WatcherEvicted(roles)",
                 "PanicEntered(ready=1, previous=4)",
                 "PanicExited",
@@ -86,6 +104,11 @@ class ControlPlaneLogsTest : FunSpec({
                 "DrainOrdered(first, orders, by=operator)",
                 "PeerConnected(cell-b)",
                 "PeerLost(cell-b)",
+                "TrustBundleRefused(cell-b, Chain)",
+                "PeerImportLimited(cell-b)",
+                "LeadershipFailed(PERMISSION_DENIED)",
+                "LeaderWorkFailed(rollouts, orders-2)",
+                "LeaderWorkFailed(federation)",
             )
         }
     }
