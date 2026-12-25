@@ -39,7 +39,7 @@ import com.davils.kapi.runtime.server.operation.Routes as GeneratedRoutes
  *
  * [mount] runs once for every listener of a matching kind, after every addon of the service started and before the
  * routes of [generated] are added, so that it can install what those need, such as the `WebSockets` of Ktor for a
- * channel.
+ * channel, whose two queues of frames need a bound, or the service does not start.
  *
  * @property exposures the kinds of listener the routes are served on; never empty.
  * @param generated the routes kapi generated; none by default.

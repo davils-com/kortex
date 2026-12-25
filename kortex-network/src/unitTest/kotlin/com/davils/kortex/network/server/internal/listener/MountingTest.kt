@@ -53,6 +53,7 @@ private const val REPORTS: String = "reports"
 private const val REFUND: String = "refund"
 private const val ROOM: String = "room"
 private const val FRAME_BYTES: Long = 1_024
+private const val QUEUED_FRAMES: Int = 16
 
 private val codec: MessageCodec<String> = MessageCodec(serializer<String>())
 
@@ -66,7 +67,15 @@ private val generated: GeneratedRoutes = object : GeneratedRoutes {
 
 private val refunds: Route.() -> Unit = { post(REFUND_PATH) { call.respondText("refunded") } }
 
-private val sockets: Route.() -> Unit = { application.install(WebSockets) { maxFrameSize = FRAME_BYTES } }
+private val sockets: Route.() -> Unit = {
+    application.install(WebSockets) {
+        maxFrameSize = FRAME_BYTES
+        channels {
+            incoming = bounded(capacity = QUEUED_FRAMES)
+            outgoing = bounded(capacity = QUEUED_FRAMES)
+        }
+    }
+}
 
 private fun ApplicationTestBuilder.serve(guard: OperationGuard?, vararg contributions: RouteContribution) {
     application {

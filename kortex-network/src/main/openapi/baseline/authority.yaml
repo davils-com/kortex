@@ -164,18 +164,27 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
     Refused:
       description: The join token is unknown, expired or already used.
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
     Denied:
       description: The caller is no service of the trust domain of the authority, or may not do this.
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
     Unpublished:
       description: The authority has not published a revocation list yet.
       content:
@@ -188,6 +197,9 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
   schemas:
     Der:
       type: string
@@ -301,6 +313,28 @@ components:
         - denied
         - unpublished
         - unavailable
+    Problem:
+      type: object
+      required: [code]
+      description: >-
+        A problem detail of RFC 9457: why the server refused a request before it reached the authority, such as one that
+        breaks this document or that arrived while the server sheds load.
+      properties:
+        type:
+          type: string
+          maxLength: 2048
+        title:
+          type: string
+          maxLength: 1024
+        status:
+          type: integer
+          format: int32
+          minimum: 100
+          maximum: 599
+        code:
+          type: string
+          maxLength: 128
+          description: The stable code of the problem, such as kapi.server.invalid.
     Error:
       type: object
       required: [code]

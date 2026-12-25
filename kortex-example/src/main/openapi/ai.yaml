@@ -71,7 +71,7 @@ paths:
           description: The pieces of the answer in their order.
           content:
             text/event-stream:
-              itemSchema:
+              schema:
                 $ref: '#/components/schemas/Piece'
         '503':
           $ref: '#/components/responses/Unavailable'

@@ -283,7 +283,8 @@ on a version that does not match it. A deliberate change is recorded with `./gra
 `CHANGELOG.md` entry. A breaking change needs a major version and a commit marked as breaking. Deprecate before
 removing: `@Deprecated` with a `ReplaceWith`, for at least one minor release. The same holds for every released
 OpenAPI document: `kapiCompatibility` compares it with its baseline, and the internal APIs stay compatible across one
-minor version so that a cluster can be upgraded one node at a time.
+minor version so that a cluster can be upgraded one node at a time. A server refuses a property its document does
+not know, so a request may gain an optional one only when the control planes are upgraded before the services.
 
 ## Releases
 
