@@ -42,6 +42,33 @@ private val ttl: Duration = 1.minutes
 private fun JoinToken.revealed(): String = text.reveal { chars -> String(chars) }
 
 class TokensTest : FunSpec({
+    context("a join token somebody made up") {
+        test("is refused without asking etcd when its name or its secret has the wrong form") {
+            val crypto = Crypto()
+            val subject = TrustDomain.of(TRUST_DOMAIN).idOf(SERVICE, ORDERS)
+            withMemoryEtcd { etcd ->
+                etcd.withClient { client ->
+                    val tokens = Tokens(client = client, crypto = crypto, entropy = { System.nanoTime() })
+                    val token = tokens.create(subject = subject, ttl = ttl).value()
+                    val secret = token.revealed().substringAfter('.')
+                    val forged = listOf(
+                        "${"z".repeat(token.id.length)}.$secret",
+                        "${token.id}0.$secret",
+                        "${token.id}.short",
+                        "${token.id}.$secret.$secret",
+                        token.id,
+                    )
+                    client.forgetCalls()
+                    forged.forEach { text ->
+                        tokens.taken(text).failureOrNull() shouldBe AuthorityFailure.InvalidToken
+                    }
+                    client.calls shouldBe emptyMap()
+                    tokens.taken(token.revealed()).value() shouldBe subject
+                }
+            }
+        }
+    }
+
     context("a join token whose lease etcd keeps alive for longer than it was to live") {
         test("enrolls until its time is over and not from then on") {
             val time = Ticking(Instant.fromEpochSeconds(1_800_000_000L))

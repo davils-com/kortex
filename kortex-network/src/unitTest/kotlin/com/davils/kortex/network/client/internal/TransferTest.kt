@@ -16,15 +16,19 @@
 
 package com.davils.kortex.network.client.internal
 
+import com.davils.kortex.network.client.internal.fixture.Described
+import com.davils.kortex.network.client.internal.fixture.Wrapped
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.ByteArrayContent
 import io.ktor.http.content.ChannelWriterContent
 import io.ktor.http.content.OutgoingContent
+import io.ktor.util.AttributeKey
 import io.ktor.utils.io.ByteChannel
 import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.toByteArray
@@ -48,6 +52,8 @@ private const val DONE: String = "done"
 
 private val limit: Duration = 10.seconds
 private val part: ByteArray = byteArrayOf(1, 2, 3)
+
+private val note: AttributeKey<String> = AttributeKey("note")
 
 @OptIn(ExperimentalCoroutinesApi::class)
 private fun TestScope.transfer(): Transfer = Transfer(testTimeSource)
@@ -130,6 +136,21 @@ class TransferTest : FunSpec({
                 TransferredBody.of(content = small, transfer = transfer, scope = this) shouldBeSameInstanceAs small
                 val empty = object : OutgoingContent.NoContent() {}
                 TransferredBody.of(content = empty, transfer = transfer, scope = this) shouldBeSameInstanceAs empty
+            }
+        }
+
+        test("is followed behind a wrapper and keeps everything the caller said about it") {
+            runTest {
+                val transfer = transfer()
+                val wrapped = Wrapped(Described(part, DONE))
+                read(wrapped, transfer, this) shouldBe part
+                val followed = TransferredBody.of(content = wrapped, transfer = transfer, scope = this)
+                followed.setProperty(note, DONE)
+                wrapped.getProperty(note) shouldBe DONE
+                followed.getProperty(note) shouldBe DONE
+                followed.status shouldBe HttpStatusCode.Accepted
+                followed.headers[Described.DIGEST] shouldBe DONE
+                followed.trailers() shouldBe wrapped.trailers()
             }
         }
     }

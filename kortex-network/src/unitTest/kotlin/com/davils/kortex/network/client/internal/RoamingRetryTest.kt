@@ -62,5 +62,10 @@ class RoamingRetryTest : FunSpec({
             runTest { waitedFor(this, isRoomElsewhere = false) shouldBe asked.inWholeMilliseconds }
             runTest { waitedFor(this, isRoomElsewhere = true) shouldBe short.inWholeMilliseconds }
         }
+
+        test("is the one that was asked for when nothing is known of the endpoints") {
+            val interval = roamingInterval(RetryInterval { _, _, _ -> asked })
+            interval.delayBefore(1, null, null) shouldBe asked
+        }
     }
 })

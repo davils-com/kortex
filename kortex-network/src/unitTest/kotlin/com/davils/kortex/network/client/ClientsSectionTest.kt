@@ -52,6 +52,7 @@ private const val FAILURES: Int = 5
 private const val SMALL_RATIO: Double = 0.05
 private const val LARGE_MULTIPLIER: Double = 3.0
 private const val OVERPROVISIONED: Double = 1.2
+private const val FEW_RETRIES: Double = 3.0
 private const val PANIC: Double = 0.3
 private const val ZONE_ENDPOINTS: Int = 3
 private const val TLS_LINE: String = "tls: {identity: {certificates: $CHAIN, key: $KEY}, anchors: [$ANCHOR]}"
@@ -89,12 +90,24 @@ class ClientsSectionTest : FunSpec({
             val target = configuration.targets.getValue(PEER)
             target.endpoints shouldBe listOf(Endpoint.Mesh("fd00::7", Port(PORT)))
         }
+
+        test("carry the identity they name and refuse what names no service and no port") {
+            val text = yamlOf(TARGETS_LINE, "  $PEER: {ipc: $PEER, identity: $NAME}")
+            val model = ClientsSection.definition.valueOf(text)
+            val configured = ClientsSection.prepare(model, MemoryMaterials().materials()).configured()
+            configurationOf(configured).identityOf(PEER) shouldBe NAME
+            val wrong = yamlOf(TARGETS_LINE, "  $PEER: {hosts: [$HOST], port: 65536, identity: Bad/Name}")
+            val refused = ClientsSection.definition.resolutionOf(wrong).shouldBeInstanceOf<Resolution.Rejected>()
+            val errors = refused.diagnostics.filter { diagnostic -> diagnostic.isError }
+            errors.map { diagnostic -> diagnostic.code } shouldContainExactlyInAnyOrder
+                listOf(ViolationCodes.INVALID_PORT, ViolationCodes.INVALID_SERVICE)
+        }
     }
 
     context("the resilience in the section clients") {
         test("sets the resilience of the clients and of a target and keeps the defaults of the rest") {
             val text = yamlOf(
-                "resilience: {maxAttempts: 2, retryWindow: 20s}",
+                "resilience: {maxAttempts: 2, retryWindow: 20s, minRetriesPerSecond: 3.0, throttleWindow: 30s}",
                 TARGETS_LINE,
                 "  $PEER: {hosts: [$HOST], resilience: {retryRatio: 0.05, throttleMultiplier: 3.0}}",
             )
@@ -105,6 +118,8 @@ class ClientsSectionTest : FunSpec({
             val configuration = configurationOf(configured) { tls = credentials }
             configuration.resilience.maxAttempts shouldBe 2
             configuration.resilience.retryWindow shouldBe 20.seconds
+            configuration.resilience.minRetriesPerSecond shouldBe FEW_RETRIES
+            configuration.resilience.throttleWindow shouldBe 30.seconds
             val own = configuration.resilienceOf(PEER)
             own.retryRatio shouldBe SMALL_RATIO
             own.throttleMultiplier shouldBe LARGE_MULTIPLIER
@@ -315,6 +330,9 @@ class ClientsSectionTest : FunSpec({
             ClientsResilience().toString() shouldContain "maxAttempts=default"
             model.toString() shouldContain "resilience=ClientsResilience("
             model.toString() shouldContain "balancing=RoundRobin"
+            model.toString() shouldContain "locality=default"
+            ClientsModel(locality = ClientsLocality(mode = LocalityMode.Off)).toString() shouldContain
+                "locality=ClientsLocality(mode=Off, "
             ClientsModel().toString() shouldContain "tls=none"
         }
     }

@@ -60,12 +60,14 @@ import com.davils.kortex.network.server.standard.Info
 import com.davils.kortex.network.server.standard.server
 import com.davils.kortex.testing.TestServiceDefaults
 import com.davils.kortex.testing.withTestService
+import com.davils.krypt.keystore.Identity
 import com.davils.krypt.tls.TlsRole
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.string.shouldStartWith
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
@@ -83,7 +85,10 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.IOException
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 private const val READY: String = "/health/ready"
 private const val LIVE: String = "/health/live"
@@ -122,6 +127,21 @@ private fun statusLineOf(pki: TestPki, port: Int, request: String): String {
         output.write(request.encodeToByteArray())
         val reader = socket.getInputStream().bufferedReader()
         reader.readLine()
+    }
+}
+
+private fun wholeOf(pki: TestPki, identity: Identity, port: Int): String {
+    val context = pki.context(role = TlsRole.Client, identity = identity) {
+        applicationProtocols = listOf(HTTP_1_1)
+        isHostnameVerified = false
+    }
+    val factory = context.socketFactory()
+    return factory.createSocket(LOOPBACK, port).use { socket ->
+        val output = socket.getOutputStream()
+        val request = listOf("GET $WHOAMI_PATH HTTP/1.1", "Host: $LOOPBACK", "", "").joinToString(CRLF)
+        output.write(request.encodeToByteArray())
+        val received = socket.getInputStream().readAllBytes()
+        received.decodeToString()
     }
 }
 
@@ -283,6 +303,34 @@ class ServerIntegrationTest : FunSpec({
                 trustingClient(pki).use { client ->
                     shouldThrow<IOException> { client.get(urlOf(port, READY)) }
                 }
+            }
+        }
+
+        test("refuses a caller whose certificate expired and closes its connection").config(timeout = 20.seconds) {
+            val pki = TestPki.create()
+            val tls = pki.meshServer(SERVICE)
+            val identity = pki.svid(CALLER)
+            withTestService(name = SERVICE, configure = {
+                telemetry {
+                    clock = object : Clock {
+                        override fun now(): Instant = identity.certificate.notAfter
+                    }
+                }
+                kaddon {
+                    server {
+                        mesh {
+                            host = LOOPBACK
+                            port = Port(0)
+                            this.tls = tls
+                        }
+                    }
+                    install(whoami())
+                }
+            }) { tested ->
+                val port = checkNotNull(checkNotNull(tested.addon(Server)).meshPort)
+                val answer = wholeOf(pki, identity, port)
+                answer shouldStartWith "HTTP/1.1 401 "
+                answer shouldNotContain pki.idOf(CALLER).text
             }
         }
 

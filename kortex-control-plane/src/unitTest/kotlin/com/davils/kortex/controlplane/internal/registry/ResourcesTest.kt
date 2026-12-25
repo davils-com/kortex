@@ -16,6 +16,7 @@
 
 package com.davils.kortex.controlplane.internal.registry
 
+import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.failureOrNull
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.validation.violation.ViolationCode
@@ -138,6 +139,18 @@ class ResourcesTest : FunSpec({
                 checkNotNull(atBound.list().getOrNull()).items.size shouldBe 2
                 val pastBound = Resources(parts.client, Kinds.instances, maxListed = 1)
                 pastBound.list().failureOrNull() shouldBe ControlPlaneFailure.Unavailable
+            }
+        }
+
+        test("are deleted at the version a caller names only while they still have it") {
+            withParts { parts, _ ->
+                val first = checkNotNull(parts.instances.put(instanceOf(FIRST)).getOrNull())
+                val second = checkNotNull(parts.instances.put(first).getOrNull())
+                parts.instances.delete(name = FIRST, version = first.metadata.resourceVersion) shouldBe
+                    Outcome.Failure(ControlPlaneFailure.Conflict)
+                parts.instances.delete(name = FIRST, version = second.metadata.resourceVersion) shouldBe
+                    Outcome.Success(Unit)
+                parts.instances.get(FIRST) shouldBe Outcome.Failure(ControlPlaneFailure.Missing)
             }
         }
 

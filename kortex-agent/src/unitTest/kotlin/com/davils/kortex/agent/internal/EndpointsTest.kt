@@ -32,6 +32,7 @@ import com.davils.kortex.network.client.Endpoint
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 
 private const val NODE: String = "node-a"
 private const val PORT: Int = 8444
@@ -100,6 +101,16 @@ class EndpointsTest : FunSpec({
             endpointOf(blank, NODE) shouldBe null
             val elsewhere = ControlPlaneMeshEndpoint("$ADDRESS:46185/entries/7#", PORT)
             endpointOf(endpoint(host = null, ipc = null, mesh = elsewhere), NODE) shouldBe null
+        }
+
+        test("is reached over IPC only within the own cell, as far as the cells are known") {
+            val near = endpoint(host = NODE, ipc = NAMED)
+            val local = Endpoint.Ipc(IpcAddress.Named(IpcName(ORDERS)))
+            endpointOf(endpoint = near, hostId = NODE, cell = CELL) shouldBe local
+            endpointOf(endpoint = near, hostId = NODE, origin = origin) shouldBe local
+            endpointOf(endpoint = near, hostId = NODE, origin = origin, cell = origin.cell) shouldBe local
+            val foreign = endpointOf(endpoint = near, hostId = NODE, origin = origin, cell = CELL)
+            foreign.shouldBeInstanceOf<Endpoint.Mesh>().cell shouldBe origin.cell
         }
 
         test("fill the discovery, which forgets the services without endpoints") {

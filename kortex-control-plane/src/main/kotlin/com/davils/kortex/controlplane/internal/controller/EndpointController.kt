@@ -100,7 +100,7 @@ internal class EndpointController(
         listed: List<ControlPlaneInstance>,
         current: List<ControlPlaneEndpointSlice>,
         fence: Fence,
-        dirty: Set<String>? = null,
+        dirty: Set<String>?,
     ): Boolean {
         val now = clock.now()
         val own = current.filter { slice -> slice.origin.cell == origin.cell }

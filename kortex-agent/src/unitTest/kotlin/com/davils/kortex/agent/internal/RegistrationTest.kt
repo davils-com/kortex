@@ -278,6 +278,8 @@ class RegistrationTest : FunSpec({
                 fake.isUndeletable = true
                 registration.leave(INTERVAL)
                 seen shouldBe listOf("DeregistrationFailed($NAME)")
+                registration.leave(Duration.ZERO)
+                seen shouldBe List(size = 2) { "DeregistrationFailed($NAME)" }
             }
         }
 
@@ -297,8 +299,10 @@ class RegistrationTest : FunSpec({
                     report = { event -> seen += event },
                 )
                 registration.health().status shouldBe HealthStatus.Degraded
+                registration.admission() shouldBe Health.Up
                 registration.noticed()
                 registration.step()
+                registration.admission() shouldBe Health.Up
                 registration.isConfirmed shouldBe true
                 registration.health() shouldBe Health.Up
                 time += INTERVAL * 2

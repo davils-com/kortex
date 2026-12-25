@@ -50,9 +50,14 @@ import com.davils.kortex.network.client.fixture.refusing
 import com.davils.kortex.network.client.fixture.withProxyOfTheProcess
 import com.davils.kortex.network.server.Exposure
 import com.davils.kortex.network.server.Server
+import com.davils.kortex.network.server.fixture.H2
+import com.davils.kortex.network.server.fixture.HTTP_1_1
 import com.davils.kortex.testing.withTestService
+import com.davils.krypt.tls.ClientAuthentication
 import com.davils.krypt.tls.TlsContext
 import com.davils.krypt.tls.TlsRole
+import com.davils.krypt.tls.peer.Authorization
+import com.davils.krypt.tls.peer.PeerAuthorizer
 import com.davils.krypt.tls.peer.SpiffeAuthorizer
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
@@ -127,7 +132,7 @@ private suspend fun TestPki.trustingClient(service: String): TlsContext =
     context(role = TlsRole.Client, identity = svid(service)) {
         isHostnameVerified = false
         authorizer = SpiffeAuthorizer.trustDomains(bundles, trustDomain)
-        applicationProtocols = listOf("h2", "http/1.1")
+        applicationProtocols = listOf(H2, HTTP_1_1)
     }
 
 private fun fieldsOf(text: String): List<String> = text.split(SEPARATOR)
@@ -466,6 +471,26 @@ class ClientsIntegrationTest : FunSpec({
                     val aliased = clients.http(ALIAS).get("https://$ALIAS$ECHO_PATH")
                     fieldsOf(aliased.bodyAsText()).first() shouldBe PAYMENTS
                 }
+            }
+        }
+
+        test("refuses an instance whose certificate names no service, whatever else its issuer vouches for") {
+            val pki = TestPki.create()
+            val nameless = pki.context(role = TlsRole.Server, identity = pki.server(LOOPBACK)) {
+                clientAuthentication = ClientAuthentication.Required
+                authorizer = SpiffeAuthorizer.trustDomains(pki.bundles, pki.trustDomain)
+                applicationProtocols = listOf(H2, HTTP_1_1)
+            }
+            withPayments(nameless) { meshPort, _ ->
+                val credentials = pki.context(role = TlsRole.Client, identity = pki.svid(ORDERS)) {
+                    isHostnameVerified = false
+                    applicationProtocols = listOf(H2, HTTP_1_1)
+                    authorizer = PeerAuthorizer { Authorization.Granted }
+                }
+                withOrders({
+                    tls = credentials
+                    target(PAYMENTS) { mesh(host = LOOPBACK, port = meshPort) }
+                }) { clients -> clients.refusedOverHttp() }
             }
         }
 

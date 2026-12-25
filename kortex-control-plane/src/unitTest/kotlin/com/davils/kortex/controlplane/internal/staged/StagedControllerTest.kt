@@ -21,6 +21,7 @@ import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.principal.principal
 import com.davils.kore.core.principal.withPrincipal
 import com.davils.kortex.controlplane.ControlPlaneEvent
+import com.davils.kortex.controlplane.ControlPlaneFailure
 import com.davils.kortex.controlplane.fixture.FIRST
 import com.davils.kortex.controlplane.fixture.OPERATOR
 import com.davils.kortex.controlplane.fixture.ORDERS
@@ -32,6 +33,7 @@ import com.davils.kortex.controlplane.fixture.fenceOf
 import com.davils.kortex.controlplane.fixture.instanceOf
 import com.davils.kortex.controlplane.fixture.withCaches
 import com.davils.kortex.controlplane.fixture.withParts
+import com.davils.kortex.controlplane.fixture.withStoppedCaches
 import com.davils.kortex.controlplane.internal.api.ConfigsApi
 import com.davils.kortex.controlplane.internal.api.InstancesApi
 import com.davils.kortex.controlplane.internal.api.Parts
@@ -102,6 +104,21 @@ private suspend fun Parts.canary(): String? {
 }
 
 class StagedControllerTest : FunSpec({
+    context("a staged config that was deleted while the cache of the leader still holds it") {
+        test("is not written again") {
+            val events = mutableListOf<ControlPlaneEvent>()
+            withStoppedCaches(
+                report = { event -> events += event },
+                seen = { parts -> parts.staging(FIRST) },
+            ) { parts ->
+                parts.configs.delete(name = NAME, version = null)
+                StagedController(parts = parts, clock = Clock.System).tick(fenceOf(parts))
+                parts.configs.get(NAME) shouldBe Outcome.Failure(ControlPlaneFailure.Missing)
+            }
+            events.filterIsInstance<ControlPlaneEvent.LeaderWorkFailed>() shouldBe emptyList()
+        }
+    }
+
     context("the staging of a config") {
         test("follows the acknowledgements of the heartbeats to its promotion or back to the stable patch") {
             val events = mutableListOf<ControlPlaneEvent>()

@@ -90,7 +90,9 @@ class LocalityTest : FunSpec({
                 isCrossRegion = true,
             )
             val text = Json.encodeToString(ClientsLocality.serializer(), full)
-            Json.decodeFromString(ClientsLocality.serializer(), text) shouldBe full
+            val read = Json.decodeFromString(ClientsLocality.serializer(), text)
+            read shouldBe full
+            read.hashCode() shouldBe full.hashCode()
             Json.encodeToString(ClientsLocality.serializer(), ClientsLocality()) shouldBe "{}"
             val everything = Json { encodeDefaults = true }
             val written = everything.encodeToString(ClientsLocality.serializer(), ClientsLocality())

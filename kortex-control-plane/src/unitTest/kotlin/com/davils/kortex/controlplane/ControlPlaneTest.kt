@@ -95,6 +95,11 @@ class ControlPlaneTest : FunSpec({
                 maxInstances = ControlPlaneBuilder.MAX_INSTANCES + 1
                 maxWatches = 0
             } shouldContainExactlyInAnyOrder listOf("instanceTtl", "leadership", "maxInstances", "maxWatches")
+            refusalsOf {
+                trustDomain = TRUST_DOMAIN
+                maxInstances = 0
+                maxWatches = ControlPlaneBuilder.MAX_WATCHES + 1
+            } shouldContainExactlyInAnyOrder listOf("maxInstances", "maxWatches")
             val unvalidated = ControlPlaneConfiguration(
                 trustDomain = null,
                 admins = emptySet(),

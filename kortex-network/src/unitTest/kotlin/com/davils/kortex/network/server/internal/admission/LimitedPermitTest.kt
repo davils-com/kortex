@@ -65,6 +65,33 @@ class LimitedPermitTest : FunSpec({
             }
         }
 
+        test("teaches the time without the wait for the body and ignores a handler that did nothing but wait") {
+            admitting {
+                val limiter = limiterOf(limitOf(limit = 4))
+                val estimates = Estimates(time, minimumSamples = 1)
+                val waiting = BodyWaiting()
+                waiting.add(20.milliseconds)
+                val idle = LimitedPermit(
+                    permit = limiter.tryAcquire(Criticality.Critical).shouldNotBeNull(),
+                    operation = OPERATION,
+                    estimates = estimates,
+                    waiting = waiting,
+                )
+                idle.complete(handlerDuration = 20.milliseconds, status = OK)
+                limiter.snapshot().ignored shouldBe 1L
+                estimates.of(OPERATION).shouldBeNull()
+                val working = LimitedPermit(
+                    permit = limiter.tryAcquire(Criticality.Critical).shouldNotBeNull(),
+                    operation = OPERATION,
+                    estimates = estimates,
+                    waiting = waiting,
+                )
+                working.complete(handlerDuration = 25.milliseconds, status = OK)
+                limiter.snapshot().succeeded shouldBe 1L
+                estimates.of(OPERATION) shouldBe 5.milliseconds
+            }
+        }
+
         test("ignores a call whose handler never ran or that was cancelled") {
             admitting {
                 val limiter = limiterOf(limitOf(limit = 4))

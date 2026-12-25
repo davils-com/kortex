@@ -88,7 +88,7 @@ internal class Cache<T>(
 
     fun storedOf(name: String): Stored<T>? {
         val current = state.value
-        val resource = current.items[name]?.takeIf { _ -> current.isSynced } ?: return null
+        val resource = current.items[name].takeIf { current.isSynced } ?: return null
         return Stored(resource = resource, lease = current.leases[name])
     }
 

@@ -32,6 +32,7 @@ private const val PAYMENTS: String = "payments"
 private const val ORDERS: String = "orders"
 private const val AUDIT: String = "audit"
 private const val SHIPPING: String = "shipping"
+private const val SERVICE: String = "service"
 private const val LIST: String = "listPayments"
 private const val REFUND: String = "refund"
 private const val PEER_CELL: String = "cell-b"
@@ -64,6 +65,14 @@ class AccessTest : FunSpec({
             access.allows(principal("spiffe://$DOMAIN/node/orders")) shouldBe false
             access.allows(principal("spiffe://$DOMAIN/service/orders/extra")) shouldBe false
             access.allows(principal("ipc:orders")) shouldBe false
+        }
+
+        test("names the service of an identity only within its own trust domain") {
+            val domain = TrustDomain.of(DOMAIN)
+            serviceOf(domain.idOf(SERVICE, ORDERS), domain) shouldBe ORDERS
+            serviceOf(domain.idOf("node", ORDERS), domain) shouldBe null
+            serviceOf(domain.idOf(SERVICE), domain) shouldBe null
+            serviceOf(TrustDomain.of(PEER_DOMAIN).idOf(SERVICE, ORDERS), domain) shouldBe null
         }
 
         test("stays withdrawn when a policy goes while the federated cells change") {

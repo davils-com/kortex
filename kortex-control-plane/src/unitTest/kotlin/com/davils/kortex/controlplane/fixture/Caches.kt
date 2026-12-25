@@ -41,3 +41,19 @@ internal suspend fun withCaches(
         }
     }
 }
+
+internal suspend fun withStoppedCaches(
+    report: (ControlPlaneEvent) -> Unit = {},
+    seen: suspend (Parts) -> Unit,
+    block: suspend (Parts) -> Unit,
+) = withEtcdParts(report) { parts, _, _ ->
+    coroutineScope {
+        val running = parts.caches.map { cache -> launch { cache.run() } }
+        try {
+            seen(parts)
+        } finally {
+            withContext(NonCancellable) { running.forEach { job -> job.cancelAndJoin() } }
+        }
+        block(parts)
+    }
+}

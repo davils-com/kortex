@@ -157,6 +157,54 @@ class DeskTest : FunSpec({
             }
         }
 
+        test("takes no watch once its cache serves its most") {
+            withCaches { parts ->
+                val desk = Desk(
+                    resources = parts.roles,
+                    kind = Kinds.roles,
+                    authorizer = parts.authorizer,
+                    cache = Cache(parts.client, Kinds.roles, CacheLimits(maxSubscribers = 0)),
+                )
+                asOperator { desk.watch(after = null) } shouldBe Outcome.Failure(ControlPlaneFailure.Exhausted)
+            }
+        }
+
+        test("cancels a watch from a revision etcd never had, and keeps it while etcd cannot tell") {
+            withCaches { parts ->
+                val written = checkNotNull(parts.roles.put(readerOf(FIRST)).getOrNull())
+                val revision = checkNotNull(written.metadata.resourceVersion)
+                awaitThat { parts.roleCache.snapshot.revision >= revision }
+                val beyond = checkNotNull(asOperator { parts.roleDesk.watch(after = revision + 1) }.getOrNull())
+                val ended = withTimeout(5.seconds) { beyond.toList() }
+                ended.single().shouldBeInstanceOf<Change.Cancelled>()
+                val broken = parts.client as BrokenEtcd
+                broken.failing = setOf("range")
+                val kept = checkNotNull(asOperator { parts.roleDesk.watch(after = revision + 1) }.getOrNull())
+                val first = async { withTimeout(5.seconds) { kept.first() } }
+                awaitThat { parts.roleCache.watchers == 1 }
+                parts.roles.put(readerOf(SECOND))
+                parts.roles.put(readerOf(READER))
+                val change = first.await().shouldBeInstanceOf<Change.Put<ControlPlaneRole>>()
+                change.resource.metadata.name shouldBe READER
+            }
+        }
+
+        test("refuses a resource under another name, at another version and a change that does not apply") {
+            withCaches { parts ->
+                val written = checkNotNull(parts.roles.put(readerOf(FIRST)).getOrNull())
+                asOperator { parts.roleDesk.put(FIRST, readerOf(SECOND)) } shouldBe
+                    Outcome.Failure(ControlPlaneFailure.Invalid)
+                asOperator { parts.roleDesk.put(FIRST, readerOf(FIRST)) } shouldBe
+                    Outcome.Failure(ControlPlaneFailure.Conflict)
+                asOperator { parts.roleDesk.changed(FIRST, ControlPlaneVerb.PUT) { _ -> null } } shouldBe
+                    Outcome.Failure(ControlPlaneFailure.Conflict)
+                asOperator { parts.roleDesk.changed(SECOND, ControlPlaneVerb.PUT) { role -> role } } shouldBe
+                    Outcome.Failure(ControlPlaneFailure.Missing)
+                val kept = parts.roles.get(FIRST).getOrNull()
+                kept?.resource shouldBe written
+            }
+        }
+
         test("ends every watch and takes no new one once the watches are closed") {
             withCaches { parts ->
                 val watched = checkNotNull(asOperator { parts.roleDesk.watch(after = null) }.getOrNull())

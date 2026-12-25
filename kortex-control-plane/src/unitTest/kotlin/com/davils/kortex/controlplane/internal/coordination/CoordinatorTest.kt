@@ -394,6 +394,8 @@ class CoordinatorTest : FunSpec({
             coordinationFailureOf(
                 EtcdFailure.Server(ServerError.NO_LEADER, code),
             ) shouldBe CoordinationFailure.Unavailable
+            coordinationFailureOf(EtcdFailure.Server(ServerError.REQUEST_TOO_LARGE, code)) shouldBe
+                CoordinationFailure.Invalid
             coordinationFailureOf(EtcdFailure.Refused(ViolationCode.DUPLICATE)) shouldBe CoordinationFailure.Invalid
             coordinationFailureOf(EtcdFailure.OutcomeUnknown(code)) shouldBe CoordinationFailure.Indeterminate
             coordinationFailureOf(EtcdFailure.Malformed) shouldBe CoordinationFailure.Indeterminate

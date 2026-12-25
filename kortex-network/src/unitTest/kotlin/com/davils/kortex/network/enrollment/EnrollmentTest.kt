@@ -22,8 +22,11 @@ import com.davils.konnect.core.port.Port
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.validation.violation.ViolationCode
 import com.davils.kortex.fixture.pki.TestFederation
+import com.davils.kortex.network.client.Clients
+import com.davils.kortex.testing.withTestService
 import com.davils.krypt.core.SecretText
 import com.davils.krypt.core.algorithm.KeyType
+import com.davils.krypt.primitive.Crypto
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
@@ -66,6 +69,16 @@ class EnrollmentTest : FunSpec({
             described(EnrollmentBuilder.MAX_HOSTS + 1) shouldBe listOf(ViolationCodes.OUT_OF_RANGE)
         }
 
+        test("asks no host that is more than a host") {
+            val root = TestFederation.create()
+            val builder = EnrollmentBuilder()
+            builder.hosts = listOf("authority", "user@authority")
+            builder.trustDomain = TRUST_DOMAIN
+            builder.anchors = listOf(root.certificate)
+            builder.token = SecretText.of(HANDED_OVER)
+            builder.refusals() shouldBe listOf("hosts")
+        }
+
         test("refuses a type of key TLS has no signature scheme for") {
             val root = TestFederation.create()
             KeyType.entries.forEach { type ->
@@ -105,6 +118,17 @@ class EnrollmentTest : FunSpec({
             shouldThrow<IllegalStateException> { builder.anchors = emptyList() }
             shouldThrow<IllegalStateException> { builder.token = null }
             shouldThrow<IllegalStateException> { builder.keyType = KeyType.P256 }
+        }
+    }
+
+    context("a renewal over the mesh") {
+        test("refuses a type of key TLS has no signature scheme for before it asks the authority") {
+            val refused = KeyType.entries.first { type -> type !in MeshKeyTypes.allowed }
+            withTestService(configure = { kaddon { install(Clients) } }) { tested ->
+                val clients = checkNotNull(tested.addon(Clients))
+                shouldThrow<IllegalArgumentException> { renew(clients = clients, crypto = Crypto(), keyType = refused) }
+                clients.toString() shouldBe "ServiceClients([])"
+            }
         }
     }
 

@@ -42,5 +42,19 @@ class PagingTest : FunSpec({
             val refused = pagingOf(pages = numbers, maxItems = 1).read()
             refused.shouldBeInstanceOf<Unread>().reason shouldBe "TooMany"
         }
+
+        test("names the kind of an answer that holds neither a page nor a failure, if it has a name") {
+            val answers = listOf(Unit, object : Any() {})
+            val reasons = answers.map { answer ->
+                val paging = Paging<Any, Int>(
+                    nameOf = Int::toString,
+                    pageOf = { _ -> null },
+                    failureOf = { _ -> null },
+                    maxItems = 1,
+                ) { _, _ -> answer }
+                paging.read().shouldBeInstanceOf<Unread>().reason
+            }
+            reasons shouldBe listOf("Unit", "Unknown")
+        }
     }
 })

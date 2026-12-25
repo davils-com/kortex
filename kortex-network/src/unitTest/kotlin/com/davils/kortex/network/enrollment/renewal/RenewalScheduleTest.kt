@@ -71,8 +71,12 @@ class RenewalScheduleTest : FunSpec({
         test("grows the most after a refusal") {
             RenewalSchedule.stepOf(EnrollmentFailure.Denied) shouldBe RenewalSchedule.PERMANENT_STEP
             RenewalSchedule.stepOf(EnrollmentFailure.Refused) shouldBe RenewalSchedule.PERMANENT_STEP
-            listOf(EnrollmentFailure.Unreachable, EnrollmentFailure.Unavailable, EnrollmentFailure.Malformed)
-                .forEach { failure -> RenewalSchedule.stepOf(failure) shouldBe 1 }
+            listOf(
+                EnrollmentFailure.Unreachable,
+                EnrollmentFailure.Unavailable,
+                EnrollmentFailure.Malformed,
+                EnrollmentFailure.Unusable,
+            ).forEach { failure -> RenewalSchedule.stepOf(failure) shouldBe 1 }
         }
     }
 

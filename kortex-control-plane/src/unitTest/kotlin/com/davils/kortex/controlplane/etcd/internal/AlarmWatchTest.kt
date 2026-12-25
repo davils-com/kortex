@@ -21,6 +21,12 @@ import com.davils.kortex.controlplane.etcd.EtcdEvent
 import com.davils.kortex.controlplane.fixture.Logs
 import com.davils.kortex.fixture.etcd.withClient
 import com.davils.kortex.fixture.etcd.withMemoryEtcd
+import com.davils.kvant.core.EtcdClient
+import com.davils.kvant.core.endpoint.Endpoint
+import com.davils.kvant.core.failure.EtcdException
+import com.davils.kvant.core.failure.EtcdFailure
+import com.davils.kvant.core.maintenance.Maintenance
+import com.davils.kvant.core.maintenance.ServerStatus
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
@@ -33,6 +39,18 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 private val pause = 10.milliseconds
+
+private fun failingOnce(client: EtcdClient): EtcdClient = object : EtcdClient by client {
+    private var isFailing: Boolean = true
+
+    override val maintenance: Maintenance = object : Maintenance by client.maintenance {
+        override suspend fun status(endpoint: Endpoint?): ServerStatus {
+            if (!isFailing) return client.maintenance.status(endpoint)
+            isFailing = false
+            throw EtcdException(EtcdFailure.Unreachable)
+        }
+    }
+}
 
 class AlarmWatchTest : FunSpec({
     context("an alarm of etcd") {
@@ -52,6 +70,21 @@ class AlarmWatchTest : FunSpec({
                         val logs = Logs()
                         logs.log(alarm)
                         logs.entries.map { (level, _) -> level } shouldContain LogLevel.Error
+                        watching.cancel()
+                    }
+                }
+            }
+        }
+
+        test("is still found after etcd did not answer once") {
+            withMemoryEtcd { etcd ->
+                etcd.withClient { client ->
+                    coroutineScope {
+                        etcd.faults.raiseNoSpace()
+                        val events = Channel<EtcdEvent>(Channel.UNLIMITED)
+                        val watch = AlarmWatch(client = failingOnce(client), pause = pause, report = events::trySend)
+                        val watching = launch { watch.run() }
+                        withTimeout(5.seconds) { events.receive() }.shouldBeInstanceOf<EtcdEvent.AlarmRaised>()
                         watching.cancel()
                     }
                 }

@@ -78,8 +78,7 @@ internal class RolloutJudge(
         val isDue = now - window.startedAt >= analysisOf(cached).interval
         val stored = rollouts.get(release.name)
         val fresh = stored.getOrNull()?.resource
-        val isUnchanged = fresh != null && releaseOf(fresh) == release
-        val rollout = fresh?.takeIf { found -> isDue && isUnchanged && isJudged(found) } ?: return
+        val rollout = fresh?.takeIf { found -> isDue && releaseOf(found) == release && isJudged(found) } ?: return
         val analysis = analysisOf(rollout)
         val canary = totalsOf(rollout = rollout, sampled = sampled, baseline = window.baseline, isCanary = true)
         val stable = totalsOf(rollout = rollout, sampled = sampled, baseline = window.baseline, isCanary = false)

@@ -18,8 +18,10 @@ package com.davils.kortex.controlplane.internal.fleet
 
 import com.davils.kollect.core.meterRegistry
 import com.davils.kollect.core.snapshot.GaugePoint
+import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kortex.controlplane.ControlPlaneEvent
+import com.davils.kortex.controlplane.ControlPlaneFailure
 import com.davils.kortex.controlplane.fixture.FIRST
 import com.davils.kortex.controlplane.fixture.ORDERS
 import com.davils.kortex.controlplane.fixture.PAYMENTS
@@ -31,6 +33,7 @@ import com.davils.kortex.controlplane.fixture.fleetOf
 import com.davils.kortex.controlplane.fixture.instanceOf
 import com.davils.kortex.controlplane.fixture.withCaches
 import com.davils.kortex.controlplane.fixture.withParts
+import com.davils.kortex.controlplane.fixture.withStoppedCaches
 import com.davils.kortex.controlplane.internal.api.Parts
 import com.davils.kortex.controlplane.internal.registry.Fence
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneConditions
@@ -128,6 +131,24 @@ class FleetControllerTest : FunSpec({
                 FleetController(parts = parts, clock = Ticking(start)).tick(fenceOf(parts))
                 parts.statusOfOrders() shouldBe null
             }
+        }
+    }
+
+    context("a fleet that was deleted while the cache of the leader still holds it") {
+        test("is not written again") {
+            val events = mutableListOf<ControlPlaneEvent>()
+            withStoppedCaches(
+                report = { event -> events += event },
+                seen = { parts ->
+                    parts.fleets.put(fleetOf(replicas = 1, minReady = 1))
+                    awaitThat { parts.fleetCache.snapshot.items.size == 1 && parts.caches.all { it.isSynced } }
+                },
+            ) { parts ->
+                parts.fleets.delete(name = ORDERS, version = null)
+                FleetController(parts = parts, clock = Ticking(start)).tick(fenceOf(parts))
+                parts.fleets.get(ORDERS) shouldBe Outcome.Failure(ControlPlaneFailure.Missing)
+            }
+            events.filterIsInstance<ControlPlaneEvent.LeaderWorkFailed>() shouldBe emptyList()
         }
     }
 

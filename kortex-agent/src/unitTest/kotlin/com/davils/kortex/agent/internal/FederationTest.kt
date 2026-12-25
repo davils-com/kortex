@@ -27,6 +27,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
 private const val PEER_CELL: String = "cell-b"
+private const val REGION: String = "eu"
 private const val PEER_DOMAIN: String = "cell-b.test"
 
 private fun bundleOf(trustDomain: String, certificates: List<String>): ControlPlaneTrustBundle =
@@ -57,6 +58,17 @@ class FederationTest : FunSpec({
         test("leave out one whose authority has a key that anchors nothing") {
             val unusable = bundleOf(PEER_DOMAIN, listOf(UnusableAuthority.brainpool))
             peersOf(Crypto(), listOf(unusable)) shouldBe emptyMap()
+        }
+
+        test("gather the cells of every region, leaving out a cell without one") {
+            val bundle = bundleOf(PEER_DOMAIN, emptyList())
+            val bundles = listOf(
+                bundle.copy(region = REGION),
+                bundle.copy(cell = "cell-c", region = REGION),
+                bundle.copy(cell = "cell-d", region = "us"),
+                bundle.copy(cell = "cell-e"),
+            )
+            regionsOf(bundles) shouldBe mapOf(REGION to setOf(PEER_CELL, "cell-c"), "us" to setOf("cell-d"))
         }
     }
 })

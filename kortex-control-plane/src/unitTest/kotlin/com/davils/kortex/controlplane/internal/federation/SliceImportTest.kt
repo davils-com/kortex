@@ -166,6 +166,29 @@ class SliceImportTest : FunSpec({
             }
         }
 
+        test("are told as work that failed while etcd refuses to write or to remove them, and follow later") {
+            val events = mutableListOf<ControlPlaneEvent>()
+            withFederatedParts(TestFederation.create(), report = { event -> events += event }) { parts, broken ->
+                parts.peered(peeringOf())
+                val given = Federating(parts, FakePeers(slices = slicesNamed(0..0)))
+                val fence = fenceOf(parts)
+                val failures = { events.filterIsInstance<ControlPlaneEvent.LeaderWorkFailed>().size }
+                broken.failing = setOf("txn")
+                given.controller.tick(fence)
+                failures() shouldBe 1
+                broken.failing = emptySet()
+                given.controller.tick(fence)
+                parts.importedNames() shouldBe listOf(importedName(0))
+                given.peers.slices = emptyList()
+                broken.failing = setOf("txn")
+                given.controller.tick(fence)
+                failures() shouldBe 2
+                broken.failing = emptySet()
+                given.controller.tick(fence)
+                parts.importedNames() shouldBe emptyList()
+            }
+        }
+
         test("connect the peer only when they are those of the cell the peering names") {
             val events = mutableListOf<ControlPlaneEvent>()
             withFederatedParts(TestFederation.create(), report = { event -> events += event }) { parts, _ ->
