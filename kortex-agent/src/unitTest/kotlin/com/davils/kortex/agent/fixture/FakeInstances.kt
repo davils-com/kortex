@@ -20,6 +20,7 @@ import com.davils.kortex.network.api.controlplane.model.ControlPlaneError
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneErrorCode
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneHeartbeat
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstance
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneLocality
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneSignals
 import com.davils.kortex.network.api.controlplane.operation.ControlPlaneDeleteInstanceResponse
 import com.davils.kortex.network.api.controlplane.operation.ControlPlaneDrainInstanceResponse
@@ -62,6 +63,9 @@ internal class FakeInstances : ControlPlaneInstancesService {
     @Volatile
     var deletes: Int = 0
 
+    @Volatile
+    var locality: ControlPlaneLocality? = null
+
     private var next: Long = 0L
 
     fun bump(version: Long) {
@@ -94,7 +98,9 @@ internal class FakeInstances : ControlPlaneInstancesService {
     ): ControlPlaneHeartbeatInstanceResponse {
         heartbeats += 1
         signals = body
-        val answer = ControlPlaneHeartbeatInstanceResponse.Ok(ControlPlaneHeartbeat(draining = isDraining))
+        val answer = ControlPlaneHeartbeatInstanceResponse.Ok(
+            ControlPlaneHeartbeat(draining = isDraining, locality = locality),
+        )
         val refusal = ControlPlaneHeartbeatInstanceResponse.Forbidden(denied).takeIf { isUnavailable }
         val absence = ControlPlaneHeartbeatInstanceResponse.NotFound(missing).takeIf { stored == null }
         return refusal ?: absence ?: answer

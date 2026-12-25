@@ -23,10 +23,15 @@ import com.davils.kvant.core.config.TimeoutsBuilder
 import kotlinx.serialization.Serializable
 import kotlin.reflect.KProperty0
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+
+private val defaultCall: Duration = 5.seconds
+private val defaultAttempt: Duration = 2.seconds
 
 /**
- * The timeouts of the client of etcd in the section `etcd`, written as `5s` or `1m 30s`; every one defaults to the
- * default of kvant.
+ * The timeouts of the client of etcd in the section `etcd`, written as `5s` or `1m 30s`. A call takes at most 5 seconds
+ * and an attempt 2 seconds by default, less than a caller on the mesh waits for its answer; the others default to the
+ * defaults of kvant.
  *
  * ```yaml
  * timeouts:
@@ -49,9 +54,9 @@ public class EtcdTimeouts(
     @Serializable(with = DurationText::class)
     public val connect: Duration = TimeoutsBuilder.DEFAULT_CONNECT,
     @Serializable(with = DurationText::class)
-    public val call: Duration = TimeoutsBuilder.DEFAULT_CALL,
+    public val call: Duration = defaultCall,
     @Serializable(with = DurationText::class)
-    public val attempt: Duration = TimeoutsBuilder.DEFAULT_ATTEMPT,
+    public val attempt: Duration = defaultAttempt,
     @Serializable(with = DurationText::class)
     public val streamProbe: Duration = TimeoutsBuilder.DEFAULT_STREAM_PROBE,
 ) : Validatable {

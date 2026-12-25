@@ -49,6 +49,9 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 private const val CHANGES: Int = 2
+private const val INSTANCE_PAGE: Int = 128
+private const val PAGE: Int = 8
+private const val VALUE: String = "value"
 private const val LARGE: Int = 1_048_577
 private const val SPEC_TIMEOUT: Long = 60_000L
 
@@ -98,6 +101,33 @@ class ResourcesTest : FunSpec({
                 }
                 arrived.shouldBeInstanceOf<Change.Put<*>>()
             }
+        }
+
+        test("refuse a label whose key is too long and an instance that is too large, and take both at the limit") {
+            withParts { parts, _ ->
+                val labelled = { name: String, labels: Map<String, String> ->
+                    val plain = instanceOf(name)
+                    plain.copy(metadata = plain.metadata.copy(labels = labels))
+                }
+                val longest = "k".repeat(RegistryLimits.MAX_LABEL_KEY)
+                val written = parts.instances.put(labelled(FIRST, mapOf(longest to VALUE)))
+                written.failureOrNull() shouldBe null
+                val refused = parts.instances.put(labelled(SECOND, mapOf(longest + "k" to VALUE)))
+                refused.failureOrNull() shouldBe ControlPlaneFailure.Invalid
+                val filled = labelled(SECOND, mapOf(VALUE to ""))
+                val room = RegistryLimits.MAX_INSTANCE_BYTES - Kinds.instances.encoded(filled).size
+                val large = parts.instances.put(labelled(SECOND, mapOf(VALUE to "x".repeat(room + 1))))
+                large.failureOrNull() shouldBe ControlPlaneFailure.Invalid
+                val largest = parts.instances.put(labelled(SECOND, mapOf(VALUE to "x".repeat(room))))
+                largest.failureOrNull() shouldBe null
+            }
+        }
+
+        test("are read in pages no answer of etcd is too small for") {
+            val kinds = listOf(Kinds.instances, Kinds.endpointSlices, Kinds.roles, Kinds.configs, Kinds.trustBundles)
+            kinds.map { kind -> kind.pageSize } shouldBe listOf(INSTANCE_PAGE, PAGE, PAGE, PAGE, PAGE)
+            INSTANCE_PAGE * RegistryLimits.MAX_INSTANCE_BYTES shouldBe RegistryLimits.MAX_PAGE_BYTES
+            PAGE * RegistryLimits.MAX_VALUE_BYTES shouldBe RegistryLimits.MAX_PAGE_BYTES
         }
 
         test("list at most their bound and refuse a list one past it") {

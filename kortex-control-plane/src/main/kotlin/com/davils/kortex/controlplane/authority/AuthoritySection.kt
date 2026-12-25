@@ -60,6 +60,7 @@ public val AuthoritySection: Section<AuthorityModel, AuthorityBuilder> =
             crlValidity = model.crlValidity
             leadership = model.leadership
             bundleSequence = model.bundleSequence
+            maxCertificates = model.maxCertificates
             model.admins.forEach { id -> admin(id) }
         }
     }

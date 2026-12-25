@@ -37,6 +37,8 @@ import kotlin.time.TestTimeSource
 
 private const val REVISION: Long = 7L
 private const val PAGE: Int = 2
+private const val SMALL: Int = 10
+private const val LARGE: Int = 100
 private const val NAME_LENGTH: Int = 12
 private const val MOST_NAMES: Int = 60
 private const val TOKEN_LENGTH: Int = 600
@@ -85,6 +87,22 @@ class PagesTest : FunSpec({
             val empty = checkNotNull(pages.next(beyond, PAGE).getOrNull())
             empty.items shouldBe emptyList()
             empty.next shouldBe null
+        }
+
+        test("hold fewer than the limit when their items are large, and at least one") {
+            val pages = Pages<String>(
+                nameOf = { name -> name },
+                sizeOf = { name -> LARGE.takeIf { name == "c" } ?: SMALL },
+                timeSource = TestTimeSource(),
+                maxBytes = SMALL * 2,
+            )
+            val first = pages.first(Listed(names, REVISION), limit = names.size)
+            first.items shouldBe listOf("a", "b")
+            val second = checkNotNull(pages.next(checkNotNull(first.next), names.size).getOrNull())
+            second.items shouldBe listOf("c")
+            val last = checkNotNull(pages.next(checkNotNull(second.next), names.size).getOrNull())
+            last.items shouldBe listOf("d", "e")
+            last.next shouldBe null
         }
 
         test("expire after their retention, past the most held lists and for a token that names none") {

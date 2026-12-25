@@ -16,7 +16,14 @@
 
 package com.davils.kortex.controlplane.authority.internal.state
 
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+
 internal object StateLimits {
     const val PAGE_SIZE: Int = 1_000
-    const val MAX_REVOCATIONS: Int = 1_000_000
+    const val MAX_REVOCATIONS: Int = 100_000
+    const val MAX_LIST_BYTES: Int = 1_500_000
+    const val MAX_FORGOTTEN: Int = 100
+
+    val RETENTION: Duration = 1.hours
 }

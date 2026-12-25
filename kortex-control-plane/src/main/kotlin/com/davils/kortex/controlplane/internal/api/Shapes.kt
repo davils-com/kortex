@@ -39,10 +39,11 @@ internal fun <T, R> watched(
     ok: (T) -> R,
     forbidden: Refusal<R>,
     tooMany: Refusal<R>,
+    unavailable: Refusal<R>,
 ): R = answer(
     outcome = outcome,
     ok = ok,
-    refusals = mapOf(ControlPlaneFailure.Exhausted to tooMany),
+    refusals = mapOf(ControlPlaneFailure.Exhausted to tooMany, ControlPlaneFailure.Unavailable to unavailable),
     fallback = forbidden,
 )
 

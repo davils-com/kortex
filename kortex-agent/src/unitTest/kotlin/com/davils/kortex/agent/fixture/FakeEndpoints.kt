@@ -26,7 +26,12 @@ import com.davils.kortex.network.api.controlplane.operation.ControlPlaneListEndp
 import com.davils.kortex.network.api.controlplane.operation.ControlPlaneWatchEndpointSlicesResponse
 import com.davils.kortex.network.api.controlplane.server.ControlPlaneEndpointsService
 import kotlinx.coroutines.flow.asFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onCompletion
 
+private val exhausted: ControlPlaneError = ControlPlaneError(ControlPlaneErrorCode.EXHAUSTED)
 private val unavailable: ControlPlaneError = ControlPlaneError(ControlPlaneErrorCode.UNAVAILABLE)
 
 internal class FakeEndpoints(
@@ -37,23 +42,48 @@ internal class FakeEndpoints(
     var refusals: Int = 0
 
     @Volatile
+    var isPaged: Boolean = false
+
+    @Volatile
     var watchedAfter: Long? = null
+
+    @Volatile
+    var lists: Int = 0
+
+    @Volatile
+    var watchesToRefuse: Int = 0
+
+    @Volatile
+    var isBreaking: Boolean = false
 
     override suspend fun listEndpointSlices(
         limit: Int?,
         `continue`: String?,
         minResourceVersion: Long?,
     ): ControlPlaneListEndpointSlicesResponse {
+        lists += 1
         refusals -= 1
         if (refusals >= 0) return ControlPlaneListEndpointSlicesResponse.ServiceUnavailable(unavailable)
+        val index = `continue`?.toInt() ?: 0
+        val next = (index + 1).takeIf { found -> isPaged && found < slices.size }
+        val items = slices.takeUnless { isPaged } ?: listOf(slices[index])
         return ControlPlaneListEndpointSlicesResponse.Ok(
-            ControlPlaneEndpointSliceList(items = slices, resourceVersion = LISTED_VERSION),
+            ControlPlaneEndpointSliceList(
+                items = items,
+                resourceVersion = LISTED_VERSION + index,
+                `continue` = next?.toString(),
+            ),
         )
     }
 
     override suspend fun watchEndpointSlices(resourceVersion: Long?): ControlPlaneWatchEndpointSlicesResponse {
         watchedAfter = resourceVersion
-        return ControlPlaneWatchEndpointSlicesResponse.Ok(changes.asFlow())
+        watchesToRefuse -= 1
+        if (watchesToRefuse >= 0) {
+            return ControlPlaneWatchEndpointSlicesResponse.TooManyRequests(exhausted, RETRY_AFTER_SECONDS)
+        }
+        val broken = flow<Nothing> { error("the connection broke") }.takeIf { isBreaking } ?: emptyFlow()
+        return ControlPlaneWatchEndpointSlicesResponse.Ok(changes.asFlow().onCompletion { emitAll(broken) })
     }
 
     override suspend fun getEndpointSlice(
@@ -63,5 +93,6 @@ internal class FakeEndpoints(
 
     companion object {
         const val LISTED_VERSION: Long = 7L
+        const val RETRY_AFTER_SECONDS: Long = 5L
     }
 }

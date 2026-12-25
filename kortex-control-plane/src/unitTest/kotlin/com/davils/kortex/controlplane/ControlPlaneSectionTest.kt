@@ -37,6 +37,7 @@ private const val DOMAIN: String = "prod.example"
 private const val DOMAIN_LINE: String = "trustDomain: $DOMAIN"
 private const val OPERATOR: String = "spiffe://prod.example/service/operator"
 
+private const val MOST: Int = 10
 private const val MOST_ZONES: Int = 64
 private const val PLACE_REFUSALS: Int = 3
 private const val CELL_NAME: String = "euw1-a"
@@ -47,7 +48,14 @@ private const val ROOT: String = "federation-root"
 class ControlPlaneSectionTest : FunSpec({
     context("the section control-plane") {
         test("configures the control plane with the trust domain, the durations and the operators of the text") {
-            val text = yamlOf(DOMAIN_LINE, "instanceTtl: 15s", "leadership: 5s", "admins: [$OPERATOR]")
+            val text = yamlOf(
+                DOMAIN_LINE,
+                "instanceTtl: 15s",
+                "leadership: 5s",
+                "admins: [$OPERATOR]",
+                "maxInstances: $MOST",
+                "maxWatches: $MOST",
+            )
             val model = ControlPlaneSection.definition.valueOf(text)
             val prepared = ControlPlaneSection.prepare(model, MemoryMaterials().materials())
             val configured = prepared.shouldBeInstanceOf<Outcome.Success<Configured<ControlPlaneBuilder>>>().value
@@ -57,6 +65,7 @@ class ControlPlaneSectionTest : FunSpec({
             configuration.trustDomain?.name shouldBe DOMAIN
             configuration.instanceTtl shouldBe 15.seconds
             configuration.leadership shouldBe 5.seconds
+            listOf(configuration.maxInstances, configuration.maxWatches) shouldBe listOf(MOST, MOST)
             configuration.admins shouldBe setOf(OPERATOR)
         }
 
@@ -118,6 +127,8 @@ class ControlPlaneSectionTest : FunSpec({
             slow.shouldBeInstanceOf<Resolution.Rejected>()
             val quick = ControlPlaneSection.definition.resolutionOf(yamlOf(DOMAIN_LINE, "leadership: 1s"))
             quick.shouldBeInstanceOf<Resolution.Rejected>()
+            val empty = yamlOf(DOMAIN_LINE, "maxInstances: 0", "maxWatches: 0")
+            ControlPlaneSection.definition.resolutionOf(empty).shouldBeInstanceOf<Resolution.Rejected>()
         }
     }
 
@@ -132,6 +143,8 @@ class ControlPlaneSectionTest : FunSpec({
                 region = REGION_NAME,
                 zoneNames = listOf(ZONE_A),
                 federationRoots = listOf(ROOT),
+                maxInstances = MOST,
+                maxWatches = MOST,
             )
             checkRoundTrips(ControlPlaneModel.serializer(), empty = ControlPlaneModel(), full = model)
             model.admins shouldBe listOf(OPERATOR)

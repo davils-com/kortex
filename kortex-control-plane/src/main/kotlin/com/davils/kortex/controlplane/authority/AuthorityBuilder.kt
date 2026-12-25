@@ -102,7 +102,8 @@ public class AuthorityBuilder internal constructor() : ValidatingBuilder<Authori
         }
 
     /**
-     * The authorities the mesh trusts; [certificate] alone by default.
+     * The authorities the mesh trusts, at most [MAX_ANCHORS]; [certificate] alone by default. [certificate] is one of
+     * them or leads to one through [intermediates], or the addon [Authority] does not start.
      *
      * @throws IllegalStateException when the builder was already evaluated.
      * @since 1.0.0
@@ -128,9 +129,10 @@ public class AuthorityBuilder internal constructor() : ValidatingBuilder<Authori
 
     /**
      * How long an issued X.509-SVID is valid, more than zero and at most [MAX_VALIDITY]; [DEFAULT_VALIDITY] by
-     * default. A short validity takes the place of revocation on the mesh; a long one lets the mesh outlive an outage
-     * of every authority for longer, since an agent renews at half of the validity: twelve hours keep the mesh up
-     * through about six hours without an authority.
+     * default. None outlives [certificate], so one issued near its end is valid for less. A short validity takes the
+     * place of revocation on the mesh; a long one lets the mesh outlive an outage of every authority for longer, since
+     * an agent renews at half of the validity: twelve hours keep the mesh up through about six hours without an
+     * authority.
      *
      * @throws IllegalStateException when the builder was already evaluated.
      * @since 1.0.0
@@ -168,7 +170,8 @@ public class AuthorityBuilder internal constructor() : ValidatingBuilder<Authori
         }
 
     /**
-     * How long a published revocation list is valid, longer than [crlInterval]; [DEFAULT_CRL_VALIDITY] by default.
+     * How long a published revocation list is valid, longer than [crlInterval] and at most [MAX_CRL_VALIDITY];
+     * [DEFAULT_CRL_VALIDITY] by default.
      *
      * @throws IllegalStateException when the builder was already evaluated.
      * @since 1.0.0
@@ -201,6 +204,20 @@ public class AuthorityBuilder internal constructor() : ValidatingBuilder<Authori
      * @since 1.0.0
      */
     public var bundleSequence: Long = 0L
+        set(value) {
+            checkOpen()
+            field = value
+        }
+
+    /**
+     * How many valid certificates the authority keeps for one SPIFFE id, one or more; [DEFAULT_MAX_CERTIFICATES] by
+     * default. An instance renews at half of the lifetime, so it holds about two of them at a time, three when it
+     * restarts: a service of a thousand instances needs about three thousand. The limit keeps one service from filling
+     * etcd, on which the whole mesh depends.
+     * @throws IllegalStateException when the builder was already evaluated.
+     * @since 1.0.0
+     */
+    public var maxCertificates: Int = DEFAULT_MAX_CERTIFICATES
         set(value) {
             checkOpen()
             field = value
@@ -283,6 +300,7 @@ public class AuthorityBuilder internal constructor() : ValidatingBuilder<Authori
         recorded = recorded.toList(),
         admins = admins.toSet(),
         own = own,
+        maxCertificates = maxCertificates,
     )
 
     /**
@@ -291,6 +309,19 @@ public class AuthorityBuilder internal constructor() : ValidatingBuilder<Authori
      * @since 1.0.0
      */
     public companion object {
+        /**
+         * How many valid certificates one SPIFFE id holds at most unless another limit is set.
+         * @since 1.0.0
+         */
+        public const val DEFAULT_MAX_CERTIFICATES: Int = 10_000
+
+        /**
+         * How many authorities the mesh trusts at most.
+         *
+         * @since 1.0.0
+         */
+        public const val MAX_ANCHORS: Int = 8
+
         /**
          * The validity of an X.509-SVID unless another is set.
          *
@@ -353,6 +384,13 @@ public class AuthorityBuilder internal constructor() : ValidatingBuilder<Authori
          * @since 1.0.0
          */
         public val DEFAULT_CRL_VALIDITY: Duration = 1.days
+
+        /**
+         * The longest validity of a revocation list.
+         *
+         * @since 1.0.0
+         */
+        public val MAX_CRL_VALIDITY: Duration = 30.days
 
         /**
          * The leadership of the revocation lists unless another is set.

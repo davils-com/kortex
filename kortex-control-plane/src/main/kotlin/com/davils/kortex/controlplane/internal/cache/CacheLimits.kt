@@ -23,21 +23,29 @@ import kotlin.time.Duration.Companion.seconds
 internal class CacheLimits(
     val maxKeys: Int = RegistryLimits.MAX_LISTED,
     val maxHistory: Int = MAX_HISTORY,
+    val maxHistoryBytes: Long = MAX_HISTORY_BYTES,
     val subscriberBuffer: Int = SUBSCRIBER_BUFFER,
     val maxSubscribers: Int = MAX_SUBSCRIBERS,
     val listWait: Duration = LIST_WAIT,
     val resyncDelay: Duration = RESYNC_DELAY,
     val bookmarkInterval: Duration = BOOKMARK_INTERVAL,
     val warmRevisions: Long = WARM_REVISIONS,
+    val confirmInterval: Duration = CONFIRM_INTERVAL,
+    val confirmWait: Duration = CONFIRM_WAIT,
+    val maxUnconfirmed: Int = MAX_UNCONFIRMED,
 ) {
     companion object {
         const val MAX_HISTORY: Int = 4_096
+        const val MAX_HISTORY_BYTES: Long = 16L * 1024L * 1024L
         const val SUBSCRIBER_BUFFER: Int = 256
         const val MAX_SUBSCRIBERS: Int = 20_000
+        const val MAX_UNCONFIRMED: Int = 2
         const val WARM_REVISIONS: Long = 50_000L
 
         val LIST_WAIT: Duration = 3.seconds
         val RESYNC_DELAY: Duration = 1.seconds
         val BOOKMARK_INTERVAL: Duration = 10.seconds
+        val CONFIRM_INTERVAL: Duration = 3.seconds
+        val CONFIRM_WAIT: Duration = 3.seconds
     }
 }

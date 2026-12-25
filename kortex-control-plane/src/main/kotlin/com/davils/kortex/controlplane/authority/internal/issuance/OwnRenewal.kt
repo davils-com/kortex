@@ -20,20 +20,23 @@ package com.davils.kortex.controlplane.authority.internal.issuance
 
 import com.davils.kaddon.core.addon.AddonContext
 import com.davils.kore.core.annotation.DavilsInternal
+import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.mapFailure
 import com.davils.kortex.controlplane.authority.OwnCredentials
+import com.davils.kortex.controlplane.authority.internal.ActionLimits
 import com.davils.kortex.network.enrollment.EnrollmentFailure
 import com.davils.kortex.network.enrollment.renewal.Renewal
 import com.davils.kortex.network.enrollment.renewal.Validity
 import com.davils.krypt.authority.CertificateAuthority
 import com.davils.krypt.keystore.Identity
+import kotlinx.coroutines.withTimeoutOrNull
 
 internal fun AddonContext.ownRenewal(credentials: OwnCredentials, authority: CertificateAuthority): Renewal<Identity> {
     val validity = { Validity(credentials.certificate) }
     return Renewal(
         renewing = {
-            val issued = credentials.issuance.issue(authority)
-            issued.mapFailure { EnrollmentFailure.Unavailable }
+            val issued = withTimeoutOrNull(ActionLimits.ISSUE) { credentials.issuance.issue(authority) }
+            issued?.mapFailure { EnrollmentFailure.Unavailable } ?: Outcome.Failure(EnrollmentFailure.Unavailable)
         },
         validity = validity,
         rotate = credentials::rotate,

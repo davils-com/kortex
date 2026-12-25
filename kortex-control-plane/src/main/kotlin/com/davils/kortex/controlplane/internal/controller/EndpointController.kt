@@ -61,6 +61,7 @@ internal class EndpointController(
 ) {
     private val beat: Duration = leadership / BEATS
     private val panic: Panic = Panic(policy = policy, timeSource = hooks.timeSource, report = hooks.report)
+    private val strangers: Strangers = Strangers()
     private val servicesOf: ConcurrentHashMap<String, String> = ConcurrentHashMap()
 
     suspend fun run() {
@@ -138,6 +139,11 @@ internal class EndpointController(
                 check(ControlPlaneFailure.Invalid !in refused) { "The registry refuses a slice" }
             }
         }
+        if (!isPanicking) {
+            val alive = listed.map { instance -> instance.metadata.name }.toSet()
+            val planned = strangers.planOf(slices = strangersIn(current), alive = alive, now = now)
+            failures += applied(planned, fence)
+        }
         return failures.isEmpty()
     }
 
@@ -152,6 +158,13 @@ internal class EndpointController(
             deleted.failureOrNull()
         }
         return written + dropped.filter { failure -> failure != ControlPlaneFailure.Missing }
+    }
+
+    private fun strangersIn(current: List<ControlPlaneEndpointSlice>): List<ControlPlaneEndpointSlice> {
+        val snapshot = caches.peerings?.run { snapshot.takeIf { found -> found.isSynced } } ?: return emptyList()
+        val peerings = snapshot.items.values
+        val peered = peerings.map { peering -> peering.cell }
+        return current.filter { slice -> slice.origin.cell != origin.cell && slice.origin.cell !in peered }
     }
 
     private fun marked(change: Change<ControlPlaneInstance>, dirty: DirtyServices) {

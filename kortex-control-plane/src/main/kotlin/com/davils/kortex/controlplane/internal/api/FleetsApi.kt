@@ -17,7 +17,6 @@
 package com.davils.kortex.controlplane.internal.api
 
 import com.davils.kortex.controlplane.internal.fleet.governed
-import com.davils.kortex.controlplane.internal.fleet.isConsistent
 import com.davils.kortex.controlplane.internal.registry.Kinds
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneFleet
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneFleetEvent
@@ -56,6 +55,7 @@ internal class FleetsApi(private val parts: suspend () -> Parts) : ControlPlaneF
         },
         forbidden = ControlPlaneWatchFleetsResponse::Forbidden,
         tooMany = { error -> ControlPlaneWatchFleetsResponse.TooManyRequests(error, RETRY_SECONDS) },
+        unavailable = ControlPlaneWatchFleetsResponse::ServiceUnavailable,
     )
 
     override suspend fun getFleet(name: String, minResourceVersion: Long?): ControlPlaneGetFleetResponse = got(
@@ -67,7 +67,7 @@ internal class FleetsApi(private val parts: suspend () -> Parts) : ControlPlaneF
     )
 
     override suspend fun putFleet(name: String, body: ControlPlaneFleet): ControlPlanePutFleetResponse = written(
-        outcome = parts().fleetDesk.put(name, governed(parts(), body), ::isConsistent),
+        outcome = parts().fleetDesk.replaced(name, body) { stored -> governed(body, stored) },
         ok = ControlPlanePutFleetResponse::Ok,
         writes = Writes(
             badRequest = ControlPlanePutFleetResponse::BadRequest,

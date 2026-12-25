@@ -18,4 +18,4 @@ package com.davils.kortex.agent.internal
 
 import kotlinx.coroutines.flow.Flow
 
-internal class Source<T>(val list: suspend () -> Listing<T>?, val watch: (Long) -> Flow<Seen<T>>)
+internal class Source<T>(val list: suspend () -> Read<T>, val watch: (Long) -> Flow<Seen<T>>)

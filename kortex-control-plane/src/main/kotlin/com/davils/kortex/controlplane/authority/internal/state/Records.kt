@@ -20,6 +20,7 @@ package com.davils.kortex.controlplane.authority.internal.state
 
 import com.davils.krypt.asn1.DerInteger
 import com.davils.krypt.authority.store.Revocation
+import com.davils.krypt.primitive.Crypto
 import com.davils.krypt.x509.RevocationReason
 import kotlinx.io.bytestring.ByteString
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -32,25 +33,32 @@ private val cbor: Cbor = Cbor { ignoreUnknownKeys = true }
 
 private val reasons: Map<Int, RevocationReason> = RevocationReason.entries.associateBy(RevocationReason::code)
 
-internal fun encoded(revocation: Revocation): ByteString {
+internal fun Crypto.wholeNow(): Instant {
+    val clock = environment.clock
+    return Instant.fromEpochSeconds(clock.now().epochSeconds)
+}
+
+internal fun encoded(revocation: Revocation, notAfter: Instant?): ByteString {
     val wire = WireRevocation(
         serial = revocation.serialNumber.bytes.toByteArray(),
         revokedAt = revocation.revokedAt.epochSeconds,
         reason = revocation.reason?.code ?: WireRevocation.NO_REASON,
         invalidAt = revocation.invalidAt?.epochSeconds,
+        notAfter = notAfter?.epochSeconds,
     )
     return ByteString(cbor.encodeToByteArray(wire))
 }
 
-internal fun revocationOf(bytes: ByteString): Revocation {
+internal fun revocationOf(bytes: ByteString): KeptRevocation {
     val wire = cbor.decodeFromByteArray<WireRevocation>(bytes.toByteArray())
     val serial = checkNotNull(DerInteger.decodeOrNull(ByteString(wire.serial))) { "A revocation names its certificate" }
-    return Revocation(
+    val revocation = Revocation(
         serialNumber = serial,
         revokedAt = Instant.fromEpochSeconds(wire.revokedAt),
         reason = reasons[wire.reason],
         invalidAt = wire.invalidAt?.let(Instant::fromEpochSeconds),
     )
+    return KeptRevocation(revocation = revocation, notAfter = wire.notAfter?.let(Instant::fromEpochSeconds))
 }
 
 internal fun encoded(token: WireToken): ByteString = ByteString(cbor.encodeToByteArray(token))

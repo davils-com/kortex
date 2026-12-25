@@ -17,23 +17,26 @@
 package com.davils.kortex.controlplane.authority.internal.state
 
 import com.davils.kore.core.failure.attempted
+import com.davils.kortex.controlplane.authority.internal.ActionLimits
 import com.davils.krypt.asn1.DerInteger
 import com.davils.krypt.authority.store.AuthorityRepository
 import com.davils.krypt.authority.store.Revocation
 import com.davils.krypt.x509.Certificate
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 
 internal class JournaledRepository(
     private val inner: AuthorityRepository,
     private val pause: Duration,
     capacity: Int = MAX_PENDING_RECORDS,
+    private val limit: Duration = ActionLimits.RECORD,
 ) : AuthorityRepository by inner {
     private val journal: Channel<Certificate> = Channel(capacity)
 
     override suspend fun record(certificate: Certificate): Boolean {
-        val written = attempted { inner.record(certificate) }
+        val written = attempted { withTimeoutOrNull(limit) { inner.record(certificate) } }
         return written.getOrNull() ?: journal.trySend(certificate).isSuccess
     }
 

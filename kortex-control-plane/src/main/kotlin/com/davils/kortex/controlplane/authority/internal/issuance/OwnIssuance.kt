@@ -45,7 +45,7 @@ internal class OwnIssuance(
             publicKey = pair.publicKey,
             profile = CertificateProfile.SpiffeSvid,
             names = listOf(subject.toGeneralName()),
-            validity = validity,
+            validity = authority.within(validity),
         )
         return when (val issued = authority.issue(request)) {
             is Outcome.Success -> {

@@ -26,6 +26,7 @@ import com.davils.kortex.controlplane.authority.fixture.value
 import com.davils.kortex.controlplane.etcd.Etcd
 import com.davils.kortex.fixture.etcd.memory
 import com.davils.kortex.fixture.etcd.withMemoryEtcd
+import com.davils.kortex.network.api.authority.client.AuthorityRevocationsClient
 import com.davils.kortex.network.api.authority.client.AuthorityTrustClient
 import com.davils.kortex.network.api.authority.operation.AuthorityBundleResult
 import com.davils.kortex.network.api.authority.operation.AuthorityRevocationsResult
@@ -116,20 +117,20 @@ private suspend fun TestAuthority.enrolled(listeners: Listeners, token: SecretTe
 
 private suspend fun <R> TestAuthority.withOrders(
     identity: Identity,
-    listeners: Listeners,
+    port: Int?,
     block: suspend (ServiceClients) -> R,
 ): R = withTestService(name = ORDERS, configure = {
     kaddon {
         install(Clients) {
             tls = meshClient(identity)
-            target(AUTHORITY) { mesh(host = LOOPBACK, port = Port(checkNotNull(listeners.meshPort))) }
+            target(AUTHORITY) { mesh(host = LOOPBACK, port = Port(checkNotNull(port))) }
         }
     }
 }) { tested -> block(checkNotNull(tested.addon(Clients))) }
 
 private suspend fun ServiceClients.isRevoked(ca: TestAuthority, identity: Identity): Boolean {
-    val trust = AuthorityTrustClient(api(AUTHORITY) { isDefaultResilience = false })
-    val published = trust.revocations() as? AuthorityRevocationsResult.Ok ?: return false
+    val revocations = AuthorityRevocationsClient(api(AUTHORITY) { isDefaultResilience = false })
+    val published = revocations.revocations() as? AuthorityRevocationsResult.Ok ?: return false
     val lists = RevocationLists(ca.crypto)
     val list = lists.decode(published.content).value()
     return list.entries.any { entry -> entry.serialNumber == identity.certificate.serialNumber }
@@ -154,14 +155,14 @@ class AuthorityIntegrationTest : FunSpec({
     timeout = SPEC_TIMEOUT
 
     context("a service of the mesh") {
-        test("enrolls with a join token, renews over mutual TLS and learns the bundle and the revocations") {
+        test("enrolls with a token, renews over mutual TLS, learns the bundle and, on the mesh only, revocations") {
             val ca = TestAuthority.create()
             withAuthority(ca) { authority, listeners ->
                 val token = authority.token(ORDERS).value()
                 val enrolled = ca.enrolled(listeners, token.text).value()
                 enrolled.subject shouldBe ca.idOf(ORDERS)
                 ca.enrolled(listeners, token.text).failureOrNull() shouldBe EnrollmentFailure.Refused
-                ca.withOrders(enrolled.identity, listeners) { clients ->
+                ca.withOrders(enrolled.identity, listeners.meshPort) { clients ->
                     val renewed = renew(clients, ca.crypto).value()
                     renewed.subject shouldBe enrolled.subject
                     renewed.identity.certificate.serialNumber shouldNotBe enrolled.identity.certificate.serialNumber
@@ -172,6 +173,11 @@ class AuthorityIntegrationTest : FunSpec({
                     withTimeout(patience) {
                         while (!clients.isRevoked(ca, enrolled.identity)) delay(poll)
                     }
+                }
+                ca.withOrders(enrolled.identity, listeners.bootstrapPort) { clients ->
+                    val trust = AuthorityTrustClient(clients.api(AUTHORITY))
+                    trust.bundle().shouldBeInstanceOf<AuthorityBundleResult.Ok>()
+                    clients.isRevoked(ca, enrolled.identity) shouldBe false
                 }
             }
         }

@@ -23,15 +23,21 @@ import com.davils.kaddon.core.addon.AddonContext
 import com.davils.kaddon.core.addon.createAddon
 import com.davils.kollect.core.health.HealthIndicator
 import com.davils.kollect.core.health.HealthStatus
+import com.davils.konfetti.core.publish.Emitter
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.failureOrNull
+import com.davils.kortex.controlplane.etcd.internal.AlarmWatch
+import com.davils.kortex.controlplane.etcd.internal.log
 import com.davils.kortex.core.extension.StartRefusedException
 import com.davils.kortex.core.extension.explained
 import com.davils.kortex.core.health.HealthIndicators
 import com.davils.kortex.core.health.IndicatorContribution
+import com.davils.kortex.core.logging.EventLog
+import com.davils.kortex.core.logging.EventLogs
 import com.davils.kvant.core.EtcdClient
 import com.davils.kvant.core.failure.attempt
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.bytestring.encodeToByteString
 import kotlin.time.Duration
@@ -47,7 +53,9 @@ private val UNANSWERED: String = "etcd did not answer within $PATIENCE; a closed
 /**
  * The etcd of a service through kvant: a client over mutual TLS in the scope of the service, resolving and
  * handshaking on its dispatcher with the meters, the tracer and the events of its context, reached once when the
- * service starts, checked by the readiness of the service and released by its shutdown.
+ * service starts, checked by the readiness of the service and released by its shutdown. A service starts while etcd has
+ * an alarm, such as a used up quota, as long as etcd answers reads; while an alarm
+ * lasts, the addon publishes it once a minute as [EtcdEvent.AlarmRaised], which is logged with its reason.
  *
  * etcd keeps the state of a mesh: the control plane and the authority require this addon, so that no mesh runs
  * without it, while a service on its own never needs it. The instance is the [EtcdClient] of kvant; a write whose
@@ -72,12 +80,16 @@ public val Etcd: Addon<EtcdBuilder, EtcdConfiguration, EtcdClient> =
             IndicatorContribution(name = settings.indicator, indicator = indicator, impact = settings.impact),
         )
         stop { instance -> instance.shutdown() }
+        extend(EventLogs, EventLog(EtcdEvent.TOPIC) { event -> log(event) })
         start {
             explained {
                 val opened = clientOf(this, settings)
                 refuseInsecure(opened)
                 client.complete(opened)
                 if (settings.isConnectedOnStart) connect(opened, settings.probe)
+                val emitter = Emitter(events, EtcdEvent.TOPIC)
+                val alarms = AlarmWatch(client = opened) { event -> emitter.send(event) }
+                scope.launch(dispatcher) { alarms.run() }
                 opened
             }
         }
@@ -119,7 +131,7 @@ private suspend fun refusalOf(client: EtcdClient, probe: String): String? {
         }
     }
     val failure = read.failureOrNull()
-    val isAdmitted = health.status == HealthStatus.Up && failure == null
+    val isAdmitted = health.status != HealthStatus.Down && failure == null
     val reasons = listOfNotNull<Any>(health, failure)
     return "etcd could not be reached or refused the service: ${reasons.joinToString()}".takeUnless { isAdmitted }
 }

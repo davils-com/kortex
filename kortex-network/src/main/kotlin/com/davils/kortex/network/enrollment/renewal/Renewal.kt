@@ -28,6 +28,9 @@ import com.davils.kortex.network.enrollment.EnrollmentFailure
 import kotlinx.coroutines.delay
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+
+private val MAX_STEP: Duration = 1.minutes
 
 /**
  * Renews a certificate at half of its lifetime, give or take a tenth, and tries again with growing pauses until it
@@ -57,16 +60,27 @@ public class Renewal<T : Any>(
     /**
      * Waits for the planned moment and renews, again and again, until its coroutine is cancelled. A new certificate is
      * kept for at least a quarter of the time it has left, so that one that lives so briefly that its planned moment
-     * already passed when it was issued does not renew without a pause.
+     * already passed when it was issued does not renew without a pause. The waiting follows [clock] within a minute, so
+     * that a certificate is renewed soon after a machine that was suspended goes on.
      *
      * @return never.
      * @since 1.0.0
      */
     public suspend fun run(): Nothing {
         while (true) {
-            delay(untilPlanned())
+            pause(untilPlanned())
             renewUntilDone()
-            delay(RenewalSchedule.restOf(validity().notAfter - clock.now()))
+            pause(RenewalSchedule.restOf(validity().notAfter - clock.now()))
+        }
+    }
+
+    private suspend fun pause(length: Duration) {
+        val end = clock.now() + length
+        var left = length
+        while (left.isPositive()) {
+            val step = minOf(a = left, b = MAX_STEP)
+            delay(step)
+            left = minOf(a = left - step, b = end - clock.now())
         }
     }
 

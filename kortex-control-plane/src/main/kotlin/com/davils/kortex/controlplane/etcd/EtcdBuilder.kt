@@ -46,7 +46,8 @@ import com.davils.kvant.core.security.Authentication
  * the version policy with the DSL of kvant; the addon sets the TLS context, the authentication and the telemetry
  * itself, so a description that switches plaintext on fails the start. A member that hangs costs a read no more than
  * the `attempt` timeout of kvant before it is asked on another member, while a write that reached it fails as unknown
- * after the `call` timeout. Not thread-safe: a builder is filled by one
+ * after the `call` timeout. kvant lets a call take 15 seconds unless `call` is set, longer than a caller on the mesh
+ * waits for its answer, 10 seconds by default: set it below that. Not thread-safe: a builder is filled by one
  * caller and sealed by its evaluation, after which every setter throws.
  *
  * @since 1.0.0

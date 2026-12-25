@@ -54,6 +54,7 @@ internal class FlagsApi(private val parts: suspend () -> Parts) : ControlPlaneFl
         },
         forbidden = ControlPlaneWatchFlagsResponse::Forbidden,
         tooMany = { error -> ControlPlaneWatchFlagsResponse.TooManyRequests(error, RETRY_SECONDS) },
+        unavailable = ControlPlaneWatchFlagsResponse::ServiceUnavailable,
     )
 
     override suspend fun getFlag(name: String, minResourceVersion: Long?): ControlPlaneGetFlagResponse = got(

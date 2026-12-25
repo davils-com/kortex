@@ -39,13 +39,7 @@ kapi {
         }
     }
     openApi("control-plane") {
-        compatibility {
-            baseline.set(layout.projectDirectory.file("src/main/openapi/baseline/control-plane.yaml"))
-            acknowledge(
-                "openapi.compatibility.max-length",
-                "A flag rule names versions as long as the version of an instance may be",
-            )
-        }
+        compatibility { baseline.set(layout.projectDirectory.file("src/main/openapi/baseline/control-plane.yaml")) }
         packageName = "com.davils.kortex.network.api.controlplane"
         apiName = "ControlPlane"
         artifacts {

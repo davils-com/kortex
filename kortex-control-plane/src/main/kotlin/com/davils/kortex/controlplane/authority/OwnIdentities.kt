@@ -43,10 +43,13 @@ import kotlin.time.Duration
  * @param certificate the certificate of the authority.
  * @param signer the signer of its key.
  * @param subject the SPIFFE id of the member.
- * @param validity how long the certificate is valid, at most [AuthorityBuilder.MAX_VALIDITY].
+ * @param validity how long the certificate is valid, at most [AuthorityBuilder.MAX_VALIDITY] and no longer than
+ *   [certificate].
  * @param keyType the type of the new key, one TLS has a signature scheme for: P-256, P-384, P-521, Ed25519, Ed448 or
  *   RSA from 3072 bits on.
- * @return the key of the member and its certificate.
+ * @param chain the authorities between the new certificate and the anchors of the mesh, [certificate] first; empty when
+ *   [certificate] is an anchor itself. Without them, a peer that trusts only the root refuses the certificate.
+ * @return the key of the member with its certificate, followed by [chain].
  * @throws IllegalArgumentException when [certificate] is no authority, [signer] does not hold its key or [keyType] is
  *   another one.
  * @throws IllegalStateException when the authority refuses to issue, such as for a validity that is too long.
@@ -59,6 +62,7 @@ public suspend fun ownIdentity(
     subject: SpiffeId,
     validity: Duration = AuthorityBuilder.DEFAULT_VALIDITY,
     keyType: KeyType = KeyType.P256,
+    chain: List<Certificate> = emptyList(),
 ): Identity {
     require(keyType in MeshKeyTypes.allowed) { "The type of the key ${MeshKeyTypes.message}" }
     val authority = CertificateAuthority(
@@ -67,6 +71,12 @@ public suspend fun ownIdentity(
         signer = signer,
         repository = Unrecorded,
     )
-    val issuance = OwnIssuance(crypto = crypto, subject = subject, validity = validity, keyType = keyType)
+    val issuance = OwnIssuance(
+        crypto = crypto,
+        subject = subject,
+        validity = validity,
+        keyType = keyType,
+        chain = chain,
+    )
     return checkNotNull(issuance.issue(authority).getOrNull()) { "The authority refused the own identity" }
 }

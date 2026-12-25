@@ -161,8 +161,11 @@ class FederationControllerTest : FunSpec({
         }
 
         test("removes what is left of a former peer page by page while its cache does not know the slices") {
+            val federation = TestFederation.create()
+            val bundle = federation.bundleOf(federation.cell(PEER_DOMAIN), sequence = 1L)
             withParts { parts, _ ->
                 coroutineScope {
+                    parts.trustBundles.put(bundle)
                     parts.endpointSlices.put(sliceOf(FIRST_SLICE))
                     val given = Federating(parts, FakePeers(slices = emptyList()))
                     val fence = fenceOf(parts)

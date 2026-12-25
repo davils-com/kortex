@@ -25,6 +25,7 @@ import com.davils.kortex.agent.Agent
 import com.davils.kortex.agent.MeshCredentials
 import com.davils.kortex.agent.MeshDiscovery
 import com.davils.kortex.controlplane.ControlPlane
+import com.davils.kortex.controlplane.ControlPlaneBuilder
 import com.davils.kortex.controlplane.authority.Authority
 import com.davils.kortex.controlplane.authority.ownIdentity
 import com.davils.kortex.controlplane.etcd.Etcd
@@ -162,13 +163,21 @@ internal class Root private constructor(val crypto: Crypto, val certificate: Cer
         etcd: MemoryEtcd,
         validity: Duration,
         meshPort: Port,
+        extra: ControlPlaneBuilder.() -> Unit = {},
         block: suspend (ControlPlaneNode) -> R,
     ): R {
         val identity = identityOf(CONTROL_PLANE)
         return withTestService(name = CONTROL_PLANE, configure = {
             kaddon {
                 install(Etcd) { memory(etcd) }
-                controlPlane(identity = identity, validity = validity, recorded = listOf(identity), meshPort = meshPort)
+                install(Clients) { tls = meshClient(identity) }
+                controlPlane(
+                    identity = identity,
+                    validity = validity,
+                    recorded = listOf(identity),
+                    meshPort = meshPort,
+                    extra = extra,
+                )
             }
         }) { tested -> block(nodeOf(CONTROL_PLANE, tested)) }
     }
@@ -217,6 +226,7 @@ internal class Root private constructor(val crypto: Crypto, val certificate: Cer
         recorded: List<Identity>,
         meshPort: Port = Port(0),
         rotation: Rotation? = null,
+        extra: ControlPlaneBuilder.() -> Unit = {},
     ) {
         val anchors = rotation?.anchors ?: listOf(certificate)
         install(Server) {
@@ -248,6 +258,7 @@ internal class Root private constructor(val crypto: Crypto, val certificate: Cer
             admin(OPERATOR_ID)
             leadership = 2.seconds
             zone(ZONE)
+            extra()
         }
     }
 

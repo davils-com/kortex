@@ -17,11 +17,13 @@
 package com.davils.kortex.controlplane
 
 import com.davils.kore.core.outcome.Outcome
+import com.davils.kore.core.outcome.flatMap
+import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.outcome.map
 import com.davils.kortex.controlplane.internal.api.Parts
 import com.davils.kortex.controlplane.internal.controller.Leadership
 import com.davils.kortex.controlplane.internal.fleet.governed
-import com.davils.kortex.controlplane.internal.fleet.isConsistent
+import com.davils.kortex.controlplane.internal.registry.unreadOf
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneAccessPolicy
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneFleet
@@ -92,8 +94,9 @@ public class Registry internal constructor(
      * @since 1.0.0
      */
     public suspend fun put(fleet: ControlPlaneFleet): Outcome<ControlPlaneFleet, ControlPlaneFailure> {
-        if (!isConsistent(fleet)) return Outcome.Failure(ControlPlaneFailure.Invalid)
-        return parts.fleets.put(governed(parts, fleet))
+        val held = parts.fleets.get(fleet.metadata.name)
+        return unreadOf(held)?.let { failure -> Outcome.Failure(failure) }
+            ?: governed(fleet, held.getOrNull()?.resource).flatMap { wanted -> parts.fleets.put(wanted) }
     }
 
     /**

@@ -40,7 +40,10 @@ tags:
     description: The renewal of a certificate, on the mesh.
   - name: trust
     summary: Trust
-    description: The authorities to trust and the certificates they revoked.
+    description: The authorities to trust, on the mesh and the bootstrap listener.
+  - name: revocations
+    summary: Revocations
+    description: The certificates the authority revoked, on the mesh.
 paths:
   /authority/enrollments:
     post:
@@ -137,7 +140,7 @@ paths:
     get:
       operationId: revocations
       x-kapi-criticality: critical
-      tags: [trust]
+      tags: [revocations]
       summary: Returns the latest revocation list of the authority, in DER.
       responses:
         '200':

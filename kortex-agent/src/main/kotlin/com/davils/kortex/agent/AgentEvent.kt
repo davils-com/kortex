@@ -145,6 +145,19 @@ public sealed interface AgentEvent : Event {
     }
 
     /**
+     * The agent could not read a list of the control plane, such as because its answer is larger than a client takes;
+     * it keeps what it knows, is not ready before it read every list once, and tries again. The same failure is told
+     * once until the list is read.
+     *
+     * @property resource what the list holds, such as `endpointslices`.
+     * @property reason the kind of the answer or of the failure of the call, never its content.
+     * @since 1.0.0
+     */
+    public class ListFailed internal constructor(public val resource: String, public val reason: String) : AgentEvent {
+        override fun toString(): String = "ListFailed($resource, $reason)"
+    }
+
+    /**
      * The topic of the events.
      *
      * @since 1.0.0

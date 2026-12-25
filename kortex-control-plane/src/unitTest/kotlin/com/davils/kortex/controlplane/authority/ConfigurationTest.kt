@@ -150,6 +150,7 @@ class ConfigurationTest : FunSpec({
                 crlInterval = AuthorityBuilder.MAX_CRL_INTERVAL + 1.milliseconds
                 leadership = AuthorityBuilder.MAX_LEADERSHIP + 1.milliseconds
                 bundleSequence = -1L
+                maxCertificates = 0
             } shouldContainExactlyInAnyOrder listOf(
                 "validity",
                 "tokenTtl",
@@ -157,6 +158,7 @@ class ConfigurationTest : FunSpec({
                 "crlValidity",
                 "leadership",
                 "bundleSequence",
+                "maxCertificates",
             )
             described {
                 validity = Duration.ZERO
@@ -164,6 +166,8 @@ class ConfigurationTest : FunSpec({
                 crlInterval = Duration.ZERO
                 leadership = Duration.ZERO
             } shouldContainExactlyInAnyOrder listOf("validity", "tokenTtl", "crlInterval", "leadership")
+            described { crlValidity = AuthorityBuilder.MAX_CRL_VALIDITY } shouldBe emptyList()
+            described { crlValidity = Duration.INFINITE } shouldBe listOf("crlValidity")
         }
 
         test("hands out what it describes, never its signer in its text, and refuses every change once evaluated") {
@@ -202,6 +206,34 @@ class ConfigurationTest : FunSpec({
             shouldThrow<IllegalStateException> { builder.crlValidity = Duration.ZERO }
             shouldThrow<IllegalStateException> { builder.leadership = Duration.ZERO }
             shouldThrow<IllegalStateException> { builder.record(root.certificate) }
+        }
+
+        test("trusts at most as many authorities as an agent takes") {
+            val root = rootOf()
+            val builderOf = { count: Int ->
+                val builder = AuthorityBuilder()
+                builder.crypto = root.crypto
+                builder.certificate = root.certificate
+                builder.signer = root.signer
+                builder.trustDomain = TRUST_DOMAIN
+                builder.anchors = List(count) { root.certificate }
+                builder
+            }
+            builderOf(AuthorityBuilder.MAX_ANCHORS).build().anchors.size shouldBe AuthorityBuilder.MAX_ANCHORS
+            val refusal = listOf("anchors" to ViolationCodes.OUT_OF_RANGE)
+            builderOf(AuthorityBuilder.MAX_ANCHORS + 1).refusals() shouldBe refusal
+        }
+
+        test("hands the authorities between its own identity and the anchors out with it") {
+            val cell = rootOf().intermediateOf()
+            val own = ownIdentity(
+                crypto = cell.crypto,
+                certificate = cell.certificate,
+                signer = cell.signer,
+                subject = TrustDomain.of(TRUST_DOMAIN).idOf(SERVICE, ORDERS),
+                chain = listOf(cell.certificate),
+            )
+            own.chain shouldBe listOf(own.certificate, cell.certificate)
         }
 
         test("names its own identity before its store exists, for its trust domain only") {

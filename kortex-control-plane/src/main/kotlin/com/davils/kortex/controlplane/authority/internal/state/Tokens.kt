@@ -36,6 +36,7 @@ import com.davils.kvant.core.kv.KeyValue
 import com.davils.kvant.core.txn.TxnResult
 import kotlinx.io.bytestring.ByteString
 import kotlin.io.encoding.Base64
+import kotlin.time.Clock
 import kotlin.time.Duration
 
 private const val ID_BYTES: Int = 8
@@ -49,6 +50,8 @@ private val encoding: Base64 = Base64.UrlSafe.withPadding(Base64.PaddingOption.A
 private fun isHex(char: Char): Boolean = char in '0'..'9' || char in 'a'..'f'
 
 internal class Tokens(private val client: EtcdClient, private val crypto: Crypto, private val entropy: Entropy) {
+    private val clock: Clock get() = crypto.environment.clock
+
     suspend fun create(subject: SpiffeId, ttl: Duration, by: String? = null): Outcome<JoinToken, AuthorityFailure> {
         val id = entropy.nextBytes(ID_BYTES).toHexString()
         val secret = entropy.nextBytes(SECRET_BYTES)
@@ -56,14 +59,29 @@ internal class Tokens(private val client: EtcdClient, private val crypto: Crypto
         val encoded = encoding.encodeToByteArray(secret)
         val text = (id + SEPARATOR).toCharArray() + encoded.map { byte -> byte.toInt().toChar() }
         secret.fill(0)
-        val record = encoded(WireToken(digest = digest.toByteArray(), id = subject.text, by = by))
+        val expiresAt = (clock.now() + ttl).toEpochMilliseconds()
+        val bytes = digest.toByteArray()
+        val record = encoded(WireToken(digest = bytes, id = subject.text, expiresAt = expiresAt, by = by))
         val isKept = kept(key = Paths.token(id), record = record, ttl = ttl)
         val token = JoinToken(id = id, subject = subject, text = SecretText.adopt(text))
         if (!isKept) token.text.destroy()
         return Outcome.Success(token).takeIf { isKept } ?: Outcome.Failure(AuthorityFailure.Unavailable)
     }
 
-    suspend fun consume(token: String): Outcome<SpiffeId, AuthorityFailure> {
+    suspend fun <T> consume(
+        token: String,
+        use: suspend (SpiffeId) -> Outcome<T, AuthorityFailure>,
+    ): Outcome<T, AuthorityFailure> = when (val held = heldOf(token)) {
+        is Outcome.Success -> used(held.value, use(held.value.subject))
+        is Outcome.Failure -> held
+    }
+
+    private suspend fun <T> used(held: Held, result: Outcome<T, AuthorityFailure>): Outcome<T, AuthorityFailure> {
+        val failure = result.getOrNull()?.let { _ -> removalFailureOf(held) }
+        return failure?.let { found -> Outcome.Failure(found) } ?: result
+    }
+
+    private suspend fun heldOf(token: String): Outcome<Held, AuthorityFailure> {
         val (id, secret) = readOf(token) ?: return Outcome.Failure(AuthorityFailure.InvalidToken)
         val found = attempt {
             client.kv
@@ -71,12 +89,11 @@ internal class Tokens(private val client: EtcdClient, private val crypto: Crypto
                 .kvs
                 .firstOrNull()
         }
-        val taken = found.getOrNull()?.let { kept -> consumed(kept, secret) }
+        val record = found.getOrNull()?.let { kept -> matchingOf(kept, secret)?.let { read -> kept to read } }
         secret.fill(0)
-        val isUnreachable = found is Outcome.Failure || taken is Taken.Unknown
-        val subject = (taken as? Taken.Consumed)?.subject
-        val failure = AuthorityFailure.Unavailable.takeIf { isUnreachable } ?: AuthorityFailure.InvalidToken
-        return subject?.let { consumed -> Outcome.Success(consumed) } ?: Outcome.Failure(failure)
+        val held = record?.let { (kept, read) -> heldOf(kept, read) }
+        val failure = AuthorityFailure.Unavailable.takeIf { found is Outcome.Failure } ?: AuthorityFailure.InvalidToken
+        return held?.let { known -> Outcome.Success(known) } ?: Outcome.Failure(failure)
     }
 
     private suspend fun kept(key: ByteString, record: ByteString, ttl: Duration): Boolean {
@@ -107,40 +124,34 @@ internal class Tokens(private val client: EtcdClient, private val crypto: Crypto
         return id to secret
     }
 
-    private suspend fun consumed(kept: KeyValue, secret: ByteArray): Taken {
-        val record = matchingOf(kept, secret) ?: return Taken.Refused
-        return takenOf(kept, record)
+    private fun heldOf(kept: KeyValue, record: WireToken): Held? {
+        val subject = SpiffeId.parse(record.id).getOrNull()
+        return subject?.let { named -> Held(entry = kept, subject = named) }
     }
 
     private suspend fun matchingOf(kept: KeyValue, secret: ByteArray): WireToken? {
         val record = isolated { tokenOf(kept.value) }.getOrNull()
         val digest = crypto.digests.digest(ByteString(secret))
-        return record?.takeIf { found -> ConstantTime.equals(first = digest, second = ByteString(found.digest)) }
+        val matching = record?.takeIf { found ->
+            ConstantTime.equals(first = digest, second = ByteString(found.digest))
+        }
+        return matching?.takeIf { found -> clock.now().toEpochMilliseconds() < found.expiresAt }
     }
 
-    private suspend fun takenOf(kept: KeyValue, record: WireToken): Taken {
+    private suspend fun removalFailureOf(held: Held): AuthorityFailure? {
+        val entry = held.entry
         val removal = attempt {
             client.kv.txn {
-                whenever { modRevision(kept.key) eq kept.modRevision }
-                then { delete(kept.key) }
+                whenever { modRevision(entry.key) eq entry.modRevision }
+                then { delete(entry.key) }
             }
         }
-        val removed = removal.getOrNull() ?: return Taken.Unknown
-        val succeeded = removed.takeIf { done -> done.isSucceeded }
-        return succeeded?.let { _ -> consumedBy(kept, record) } ?: Taken.Refused
+        val isRemoved = removal.getOrNull()?.isSucceeded == true
+        if (isRemoved && entry.lease != NO_LEASE) attempt { client.leases.revoke(entry.lease) }
+        val refusal = AuthorityFailure.Unavailable.takeIf { removal is Outcome.Failure }
+            ?: AuthorityFailure.InvalidToken
+        return refusal.takeUnless { isRemoved }
     }
 
-    private suspend fun consumedBy(kept: KeyValue, record: WireToken): Taken {
-        if (kept.lease != NO_LEASE) attempt { client.leases.revoke(kept.lease) }
-        val subject = SpiffeId.parse(record.id).getOrNull()
-        return subject?.let(Taken::Consumed) ?: Taken.Refused
-    }
-
-    private sealed interface Taken {
-        class Consumed(val subject: SpiffeId) : Taken
-
-        object Refused : Taken
-
-        object Unknown : Taken
-    }
+    private class Held(val entry: KeyValue, val subject: SpiffeId)
 }

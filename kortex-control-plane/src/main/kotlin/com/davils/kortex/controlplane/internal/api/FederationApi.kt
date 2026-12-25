@@ -68,6 +68,7 @@ internal class FederationApi(private val parts: suspend () -> Parts) : ControlPl
         },
         forbidden = ControlPlaneWatchTrustBundlesResponse::Forbidden,
         tooMany = { error -> ControlPlaneWatchTrustBundlesResponse.TooManyRequests(error, RETRY_SECONDS) },
+        unavailable = ControlPlaneWatchTrustBundlesResponse::ServiceUnavailable,
     )
 
     override suspend fun getTrustBundle(name: String, minResourceVersion: Long?): ControlPlaneGetTrustBundleResponse =
@@ -143,6 +144,7 @@ internal class FederationApi(private val parts: suspend () -> Parts) : ControlPl
         },
         forbidden = ControlPlaneWatchPeeringsResponse::Forbidden,
         tooMany = { error -> ControlPlaneWatchPeeringsResponse.TooManyRequests(error, RETRY_SECONDS) },
+        unavailable = ControlPlaneWatchPeeringsResponse::ServiceUnavailable,
     )
 
     override suspend fun getPeering(name: String, minResourceVersion: Long?): ControlPlaneGetPeeringResponse = got(

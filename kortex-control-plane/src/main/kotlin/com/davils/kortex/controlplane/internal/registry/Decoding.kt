@@ -34,7 +34,7 @@ internal fun <T> Kind<T>.decode(found: KeyValue): T? {
 internal fun <T> Kind<T>.changeOf(event: WatchEvent): Change.Mutation<T> = when (event.type) {
     WatchEventType.PUT -> {
         decode(event.kv)?.let { resource ->
-            Change.Put(revision = event.kv.modRevision, resource = resource)
+            Change.Put(revision = event.kv.modRevision, resource = resource, bytes = event.kv.value.size)
         } ?: Change.Deleted(revision = event.kv.modRevision, name = resourceOf(event.kv.key))
     }
 

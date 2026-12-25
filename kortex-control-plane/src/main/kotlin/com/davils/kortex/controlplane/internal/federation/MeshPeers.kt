@@ -18,8 +18,10 @@ package com.davils.kortex.controlplane.internal.federation
 
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.outcome.map
+import com.davils.kortex.controlplane.internal.registry.RegistryLimits
 import com.davils.kortex.network.api.controlplane.client.ControlPlaneEndpointsClient
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSliceList
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
 import com.davils.kortex.network.api.controlplane.model.ControlPlanePeering
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneTrustBundle
@@ -49,7 +51,22 @@ internal class MeshPeers(private val clients: ServiceClients, private val crypto
 
     override suspend fun slicesOf(peering: ControlPlanePeering): List<ControlPlaneEndpointSlice>? {
         val endpoints = ControlPlaneEndpointsClient(clients.api(peering.controlPlane))
-        val answer = endpoints.listEndpointSlices() as? ControlPlaneListEndpointSlicesResult.Ok
-        return answer?.run { body.items }
+        val slices = mutableListOf<ControlPlaneEndpointSlice>()
+        var page = endpoints.pageOf(null)
+        while (page != null) {
+            slices += page.items
+            val token = page.`continue`?.takeIf { slices.size <= RegistryLimits.MAX_LISTED } ?: break
+            page = endpoints.pageOf(token)
+        }
+        return slices.toList().takeIf { page != null && slices.size <= RegistryLimits.MAX_LISTED }
+    }
+
+    private suspend fun ControlPlaneEndpointsClient.pageOf(token: String?): ControlPlaneEndpointSliceList? {
+        val answer = listEndpointSlices(limit = PAGE_ITEMS, `continue` = token)
+        return (answer as? ControlPlaneListEndpointSlicesResult.Ok)?.body
+    }
+
+    private companion object {
+        private const val PAGE_ITEMS: Int = 500
     }
 }

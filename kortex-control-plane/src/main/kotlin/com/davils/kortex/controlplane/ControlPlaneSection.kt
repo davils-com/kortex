@@ -47,6 +47,8 @@ public val ControlPlaneSection: Section<ControlPlaneModel, ControlPlaneBuilder> 
             trustDomain = model.trustDomain
             instanceTtl = model.instanceTtl
             leadership = model.leadership
+            maxInstances = model.maxInstances
+            maxWatches = model.maxWatches
             cell = model.cell
             region = model.region
             model.zones.forEach { name -> zone(name) }

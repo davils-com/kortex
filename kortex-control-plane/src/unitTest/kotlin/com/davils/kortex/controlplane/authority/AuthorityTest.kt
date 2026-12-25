@@ -28,7 +28,9 @@ import com.davils.kortex.controlplane.authority.fixture.rootOf
 import com.davils.kortex.controlplane.authority.fixture.value
 import com.davils.kortex.controlplane.authority.internal.api.CertificatesApi
 import com.davils.kortex.controlplane.authority.internal.api.EnrollmentApi
+import com.davils.kortex.controlplane.authority.internal.api.RevocationsApi
 import com.davils.kortex.controlplane.authority.internal.api.TrustApi
+import com.davils.kortex.controlplane.authority.internal.issuance.CachedList
 import com.davils.kortex.controlplane.etcd.Etcd
 import com.davils.kortex.fixture.etcd.memory
 import com.davils.kortex.fixture.etcd.withMemoryEtcd
@@ -43,6 +45,7 @@ import com.davils.kortex.testing.withTestService
 import com.davils.krypt.asn1.DerInteger
 import com.davils.krypt.core.algorithm.KeyType
 import com.davils.krypt.spiffe.TrustDomain
+import com.davils.krypt.x509.Certificate
 import com.davils.krypt.x509.request.CertificationRequest
 import com.davils.krypt.x509.request.CertificationRequests
 import com.davils.kvant.core.EtcdClient
@@ -58,31 +61,59 @@ import kotlin.io.encoding.Base64
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 private const val SPEC_TIMEOUT: Long = 60_000L
+private const val FEDERATION: String = "federation"
 
 private val foreign: TrustDomain = TrustDomain.of("foreign.test")
 private val patience = 20.seconds
 private val poll = 100.milliseconds
 private val lapsed = 2_500.milliseconds
 
-private suspend fun <R> withAuthority(root: Root, block: suspend (IssuingAuthority, EtcdClient) -> R): R =
-    withMemoryEtcd { etcd ->
-        withTestService(configure = {
-            kaddon {
-                install(UnboundServer)
-                install(Etcd) { memory(etcd) }
-                install(Authority) {
-                    crypto = root.crypto
-                    certificate = root.certificate
-                    signer = root.signer
-                    trustDomain = TRUST_DOMAIN
-                    crlInterval = 1.seconds
-                    leadership = 2.seconds
-                }
+private suspend fun <R> withAuthority(
+    root: Root,
+    limit: Int = AuthorityBuilder.DEFAULT_MAX_CERTIFICATES,
+    block: suspend (IssuingAuthority, EtcdClient) -> R,
+): R = withMemoryEtcd { etcd ->
+    withTestService(configure = {
+        kaddon {
+            install(UnboundServer)
+            install(Etcd) { memory(etcd) }
+            install(Authority) {
+                crypto = root.crypto
+                certificate = root.certificate
+                signer = root.signer
+                trustDomain = TRUST_DOMAIN
+                crlInterval = 1.seconds
+                leadership = 2.seconds
+                maxCertificates = limit
             }
-        }) { tested -> block(checkNotNull(tested.addon(Authority)), checkNotNull(tested.addon(Etcd))) }
-    }
+        }
+    }) { tested -> block(checkNotNull(tested.addon(Authority)), checkNotNull(tested.addon(Etcd))) }
+}
+
+private suspend fun <R> withAnchored(
+    cell: Root,
+    trusted: List<Certificate>,
+    between: List<Certificate> = emptyList(),
+    block: suspend (IssuingAuthority) -> R,
+): R = withMemoryEtcd { etcd ->
+    withTestService(configure = {
+        kaddon {
+            install(UnboundServer)
+            install(Etcd) { memory(etcd) }
+            install(Authority) {
+                crypto = cell.crypto
+                certificate = cell.certificate
+                signer = cell.signer
+                trustDomain = TRUST_DOMAIN
+                anchors = trusted
+                intermediates = between
+            }
+        }
+    }) { tested -> block(checkNotNull(tested.addon(Authority))) }
+}
 
 private suspend fun <R> withFederated(cell: Root, federation: Root, block: suspend (IssuingAuthority) -> R): R =
     withMemoryEtcd { etcd ->
@@ -227,12 +258,26 @@ class AuthorityTest : FunSpec({
             }
         }
 
+        test("issues a service no more certificates than its limit, and another one still gets its own") {
+            val root = rootOf()
+            withAuthority(root, limit = 1) { authority, _ ->
+                val request = root.request()
+                val orders = authority.trustDomain.idOf(SERVICE, ORDERS)
+                val payments = authority.trustDomain.idOf(SERVICE, "payments")
+                authority.issue(request = request, subject = orders).value().size shouldBe 1
+                val renewed = authority.renewed(request = request.encoded, subject = orders)
+                renewed.failureOrNull() shouldBe AuthorityFailure.Unavailable
+                authority.issue(request = request, subject = payments).value().size shouldBe 1
+            }
+        }
+
         test("publishes its revocation lists as the elected leader") {
             val root = rootOf()
             withAuthority(root) { authority, client ->
-                val trust = TrustApi(authority = { authority }, etcd = { client })
+                val trust = TrustApi { authority }
+                val served = RevocationsApi { CachedList(client = client, timeSource = TimeSource.Monotonic) }
                 withTimeout(patience) {
-                    while (trust.revocations() !is AuthorityRevocationsResponse.Ok) delay(poll)
+                    while (served.revocations() !is AuthorityRevocationsResponse.Ok) delay(poll)
                 }
                 trust
                     .bundle()
@@ -282,11 +327,26 @@ class AuthorityTest : FunSpec({
             }
         }
 
+        test("starts only with a certificate that leads to one of its anchors") {
+            val federation = rootOf(name = FEDERATION)
+            val cell = federation.intermediateOf(pathLength = 1)
+            val site = cell.intermediateOf(validity = 1.days)
+            withAnchored(cell, listOf(federation.certificate)) { authority ->
+                authority.anchors shouldBe listOf(federation.certificate)
+            }
+            val former = rootOf(name = "former")
+            shouldThrowAny { withAnchored(cell, listOf(former.certificate)) { } }
+            shouldThrowAny { withAnchored(site, listOf(federation.certificate)) { } }
+            withAnchored(site, listOf(federation.certificate), listOf(cell.certificate)) { authority ->
+                authority.configuration.intermediates shouldBe listOf(cell.certificate)
+            }
+        }
+
         test("starts in a federation only with an intermediate that validates against the root") {
-            val federation = rootOf(name = "federation")
+            val federation = rootOf(name = FEDERATION)
             val cell = federation.intermediateOf()
             withFederated(cell, federation) { authority -> authority.trustDomain shouldBe TrustDomain.of(TRUST_DOMAIN) }
-            val impostor = rootOf(name = "federation")
+            val impostor = rootOf(name = FEDERATION)
             shouldThrowAny { withFederated(cell, impostor) { } }
         }
     }

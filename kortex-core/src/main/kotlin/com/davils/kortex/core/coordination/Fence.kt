@@ -20,6 +20,9 @@ package com.davils.kortex.core.coordination
  * The token of one tenure of a lease. Every tenure gets a larger one than every tenure before, so that a holder that
  * lost the lease can no longer write with its old fence.
  *
+ * On etcd a fence is a revision, so that this holds only as long as the revision does not go back: restore a backup of
+ * etcd with `--bump-revision` and `--mark-compacted`.
+ *
  * @property token the token, at least 1.
  * @since 1.0.0
  */

@@ -40,6 +40,8 @@ internal object Kinds {
                 metadata = resource.metadata.copy(resourceVersion = version),
             )
         },
+        labelsOf = { resource -> resource.metadata.labels },
+        maxBytes = RegistryLimits.MAX_INSTANCE_BYTES,
     )
 
     val endpointSlices: Kind<ControlPlaneEndpointSlice> = Kind(
@@ -52,6 +54,7 @@ internal object Kinds {
                 metadata = resource.metadata.copy(resourceVersion = version),
             )
         },
+        labelsOf = { resource -> resource.metadata.labels },
     )
 
     val roles: Kind<ControlPlaneRole> = Kind(
@@ -64,6 +67,7 @@ internal object Kinds {
                 metadata = resource.metadata.copy(resourceVersion = version),
             )
         },
+        labelsOf = { resource -> resource.metadata.labels },
     )
 
     val roleBindings: Kind<ControlPlaneRoleBinding> = Kind(
@@ -76,6 +80,7 @@ internal object Kinds {
                 metadata = resource.metadata.copy(resourceVersion = version),
             )
         },
+        labelsOf = { resource -> resource.metadata.labels },
     )
 
     val accessPolicies: Kind<ControlPlaneAccessPolicy> = Kind(
@@ -88,6 +93,7 @@ internal object Kinds {
                 metadata = resource.metadata.copy(resourceVersion = version),
             )
         },
+        labelsOf = { resource -> resource.metadata.labels },
     )
 
     val fleets: Kind<ControlPlaneFleet> = Kind(
@@ -100,6 +106,7 @@ internal object Kinds {
                 metadata = resource.metadata.copy(resourceVersion = version),
             )
         },
+        labelsOf = { resource -> resource.metadata.labels },
     )
 
     val rollouts: Kind<ControlPlaneRollout> = Kind(
@@ -112,6 +119,7 @@ internal object Kinds {
                 metadata = resource.metadata.copy(resourceVersion = version),
             )
         },
+        labelsOf = { resource -> resource.metadata.labels },
     )
 
     val configs: Kind<ControlPlaneConfig> = Kind(
@@ -124,6 +132,8 @@ internal object Kinds {
                 metadata = resource.metadata.copy(resourceVersion = version),
             )
         },
+        labelsOf = { resource -> resource.metadata.labels },
+        ownerOf = { resource -> resource.service },
     )
 
     val flags: Kind<ControlPlaneFlag> = Kind(
@@ -136,6 +146,8 @@ internal object Kinds {
                 metadata = resource.metadata.copy(resourceVersion = version),
             )
         },
+        labelsOf = { resource -> resource.metadata.labels },
+        ownerOf = { resource -> resource.service },
     )
 
     val trustBundles: Kind<ControlPlaneTrustBundle> = Kind(
@@ -148,6 +160,7 @@ internal object Kinds {
                 metadata = resource.metadata.copy(resourceVersion = version),
             )
         },
+        labelsOf = { resource -> resource.metadata.labels },
     )
 
     val peerings: Kind<ControlPlanePeering> = Kind(
@@ -160,5 +173,6 @@ internal object Kinds {
                 metadata = resource.metadata.copy(resourceVersion = version),
             )
         },
+        labelsOf = { resource -> resource.metadata.labels },
     )
 }

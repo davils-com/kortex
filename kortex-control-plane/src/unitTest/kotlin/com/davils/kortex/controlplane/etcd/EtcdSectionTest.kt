@@ -218,6 +218,7 @@ class EtcdSectionTest : FunSpec({
                 "timeouts=${EtcdTimeouts()}, isConnectedOnStart=true)"
             format.encodeToString(EtcdModel.serializer(), empty).trim() shouldBe "{}"
             format.decodeFromString(EtcdTimeouts.serializer(), "{}") shouldBe EtcdTimeouts()
+            listOf(EtcdTimeouts().call, EtcdTimeouts().attempt) shouldBe listOf(5.seconds, 2.seconds)
             format.decodeFromString(EtcdTimeouts.serializer(), "call: 2s") shouldBe EtcdTimeouts(call = 2.seconds)
             EtcdModel(endpointUrls = listOf(MEMBER)).endpoints shouldBe listOf(MEMBER)
             val partly = EtcdTimeouts(call = 2.seconds)

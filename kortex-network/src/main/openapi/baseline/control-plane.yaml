@@ -24,8 +24,9 @@ info:
     and access policies that say who may do what. Every resource has a resource version, the revision of etcd it
     was last written at; a write names it to replace exactly that version, and a list followed by a watch from its
     revision sees every change. Every call is authorized for the SPIFFE id of the caller: an instance is written only by
-    the service it names, every service of the trust domain reads the endpoints and the access policies, and everything
-    else needs a role binding, so that the control plane denies by default. It is served on the mesh only.
+    the service it names, every service of the trust domain reads the endpoints, the access policies and the trust
+    bundles of other cells, and the configs and flags that name it, and everything else needs a role binding, so that
+    the control plane denies by default. It is served on the mesh only.
   license:
     name: Apache License 2.0
     identifier: Apache-2.0
@@ -102,7 +103,8 @@ paths:
       description: >-
         Sends every change after the revision as server-sent events, from the next change without one. A list followed
         by a watch from its revision sees every change. The stream ends with an event of the type cancelled when the
-        control plane refuses or ends the watch, such as for a compacted revision; the caller lists again then.
+        control plane refuses or ends the watch, such as for a compacted revision or once this instance of it lost etcd;
+        the caller lists again then. An instance that lost etcd answers 503.
       parameters:
         - name: resourceVersion
           in: query
@@ -119,6 +121,8 @@ paths:
           $ref: '#/components/responses/Denied'
         '429':
           $ref: '#/components/responses/TooMany'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /control-plane/instances/{name}:
     parameters:
       - $ref: '#/components/parameters/Name'
@@ -278,7 +282,8 @@ paths:
       description: >-
         Sends every change after the revision as server-sent events, from the next change without one. A list followed
         by a watch from its revision sees every change. The stream ends with an event of the type cancelled when the
-        control plane refuses or ends the watch, such as for a compacted revision; the caller lists again then.
+        control plane refuses or ends the watch, such as for a compacted revision or once this instance of it lost etcd;
+        the caller lists again then. An instance that lost etcd answers 503.
       parameters:
         - name: resourceVersion
           in: query
@@ -295,6 +300,8 @@ paths:
           $ref: '#/components/responses/Denied'
         '429':
           $ref: '#/components/responses/TooMany'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /control-plane/endpointslices/{name}:
     parameters:
       - $ref: '#/components/parameters/Name'
@@ -350,7 +357,8 @@ paths:
       description: >-
         Sends every change after the revision as server-sent events, from the next change without one. A list followed
         by a watch from its revision sees every change. The stream ends with an event of the type cancelled when the
-        control plane refuses or ends the watch, such as for a compacted revision; the caller lists again then.
+        control plane refuses or ends the watch, such as for a compacted revision or once this instance of it lost etcd;
+        the caller lists again then. An instance that lost etcd answers 503.
       parameters:
         - name: resourceVersion
           in: query
@@ -367,6 +375,8 @@ paths:
           $ref: '#/components/responses/Denied'
         '429':
           $ref: '#/components/responses/TooMany'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /control-plane/roles/{name}:
     parameters:
       - $ref: '#/components/parameters/Name'
@@ -472,7 +482,8 @@ paths:
       description: >-
         Sends every change after the revision as server-sent events, from the next change without one. A list followed
         by a watch from its revision sees every change. The stream ends with an event of the type cancelled when the
-        control plane refuses or ends the watch, such as for a compacted revision; the caller lists again then.
+        control plane refuses or ends the watch, such as for a compacted revision or once this instance of it lost etcd;
+        the caller lists again then. An instance that lost etcd answers 503.
       parameters:
         - name: resourceVersion
           in: query
@@ -489,6 +500,8 @@ paths:
           $ref: '#/components/responses/Denied'
         '429':
           $ref: '#/components/responses/TooMany'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /control-plane/rolebindings/{name}:
     parameters:
       - $ref: '#/components/parameters/Name'
@@ -594,7 +607,8 @@ paths:
       description: >-
         Sends every change after the revision as server-sent events, from the next change without one. A list followed
         by a watch from its revision sees every change. The stream ends with an event of the type cancelled when the
-        control plane refuses or ends the watch, such as for a compacted revision; the caller lists again then.
+        control plane refuses or ends the watch, such as for a compacted revision or once this instance of it lost etcd;
+        the caller lists again then. An instance that lost etcd answers 503.
       parameters:
         - name: resourceVersion
           in: query
@@ -611,6 +625,8 @@ paths:
           $ref: '#/components/responses/Denied'
         '429':
           $ref: '#/components/responses/TooMany'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /control-plane/accesspolicies/{name}:
     parameters:
       - $ref: '#/components/parameters/Name'
@@ -858,7 +874,8 @@ paths:
       description: >-
         Sends every change after the revision as server-sent events, from the next change without one. A list followed
         by a watch from its revision sees every change. The stream ends with an event of the type cancelled when the
-        control plane refuses or ends the watch, such as for a compacted revision; the caller lists again then.
+        control plane refuses or ends the watch, such as for a compacted revision or once this instance of it lost etcd;
+        the caller lists again then. An instance that lost etcd answers 503.
       parameters:
         - name: resourceVersion
           in: query
@@ -875,6 +892,8 @@ paths:
           $ref: '#/components/responses/Denied'
         '429':
           $ref: '#/components/responses/TooMany'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /control-plane/fleets/{name}:
     parameters:
       - $ref: '#/components/parameters/Name'
@@ -980,7 +999,8 @@ paths:
       description: >-
         Sends every change after the revision as server-sent events, from the next change without one. A list followed
         by a watch from its revision sees every change. The stream ends with an event of the type cancelled when the
-        control plane refuses or ends the watch, such as for a compacted revision; the caller lists again then.
+        control plane refuses or ends the watch, such as for a compacted revision or once this instance of it lost etcd;
+        the caller lists again then. An instance that lost etcd answers 503.
       parameters:
         - name: resourceVersion
           in: query
@@ -997,6 +1017,8 @@ paths:
           $ref: '#/components/responses/Denied'
         '429':
           $ref: '#/components/responses/TooMany'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /control-plane/rollouts/{name}:
     parameters:
       - $ref: '#/components/parameters/Name'
@@ -1027,7 +1049,10 @@ paths:
       summary: Creates the Rollout, or replaces it when its resource version is the current one.
       description: >-
         Without a resource version the Rollout is created and the call fails with a conflict when it exists; with one it
-        replaces the Rollout of exactly that version.
+        replaces the Rollout of exactly that version. A service has at most one running Rollout: starting a second one
+        fails with a conflict until the first is promoted or aborted. Ended Rollouts may stay; the endpoint slices
+        follow the running one, and otherwise the one that was written last. An ended Rollout that gets another canary
+        or service starts again at its first step; for a running one, that change fails with a conflict.
       requestBody:
         required: true
         content:
@@ -1206,7 +1231,8 @@ paths:
       description: >-
         Sends every change after the revision as server-sent events, from the next change without one. A list followed
         by a watch from its revision sees every change. The stream ends with an event of the type cancelled when the
-        control plane refuses or ends the watch, such as for a compacted revision; the caller lists again then.
+        control plane refuses or ends the watch, such as for a compacted revision or once this instance of it lost etcd;
+        the caller lists again then. An instance that lost etcd answers 503.
       parameters:
         - name: resourceVersion
           in: query
@@ -1223,6 +1249,8 @@ paths:
           $ref: '#/components/responses/Denied'
         '429':
           $ref: '#/components/responses/TooMany'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /control-plane/configs/{name}:
     parameters:
       - $ref: '#/components/parameters/Name'
@@ -1253,7 +1281,9 @@ paths:
       summary: Creates the Config, or replaces it when its resource version is the current one.
       description: >-
         Without a resource version the Config is created and the call fails with a conflict when it exists; with one it
-        replaces the Config of exactly that version.
+        replaces the Config of exactly that version. A section of a service has at most one Config: a second one fails
+        with a conflict. A section no instance of the service has changes nothing, and nobody acknowledges it, so a
+        staged Config for it never goes further than its canary.
       requestBody:
         required: true
         content:
@@ -1328,7 +1358,8 @@ paths:
       description: >-
         Sends every change after the revision as server-sent events, from the next change without one. A list followed
         by a watch from its revision sees every change. The stream ends with an event of the type cancelled when the
-        control plane refuses or ends the watch, such as for a compacted revision; the caller lists again then.
+        control plane refuses or ends the watch, such as for a compacted revision or once this instance of it lost etcd;
+        the caller lists again then. An instance that lost etcd answers 503.
       parameters:
         - name: resourceVersion
           in: query
@@ -1345,6 +1376,8 @@ paths:
           $ref: '#/components/responses/Denied'
         '429':
           $ref: '#/components/responses/TooMany'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /control-plane/flags/{name}:
     parameters:
       - $ref: '#/components/parameters/Name'
@@ -1375,7 +1408,8 @@ paths:
       summary: Creates the Flag, or replaces it when its resource version is the current one.
       description: >-
         Without a resource version the Flag is created and the call fails with a conflict when it exists; with one it
-        replaces the Flag of exactly that version.
+        replaces the Flag of exactly that version. A flag of a service has at most one Flag: a second one fails with a
+        conflict.
       requestBody:
         required: true
         content:
@@ -1450,7 +1484,8 @@ paths:
       description: >-
         Sends every change after the revision as server-sent events, from the next change without one. A list followed
         by a watch from its revision sees every change. The stream ends with an event of the type cancelled when the
-        control plane refuses or ends the watch, such as for a compacted revision; the caller lists again then.
+        control plane refuses or ends the watch, such as for a compacted revision or once this instance of it lost etcd;
+        the caller lists again then. An instance that lost etcd answers 503.
       parameters:
         - name: resourceVersion
           in: query
@@ -1467,6 +1502,8 @@ paths:
           $ref: '#/components/responses/Denied'
         '429':
           $ref: '#/components/responses/TooMany'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /control-plane/trustbundles/{name}:
     parameters:
       - $ref: '#/components/parameters/Name'
@@ -1572,7 +1609,8 @@ paths:
       description: >-
         Sends every change after the revision as server-sent events, from the next change without one. A list followed
         by a watch from its revision sees every change. The stream ends with an event of the type cancelled when the
-        control plane refuses or ends the watch, such as for a compacted revision; the caller lists again then.
+        control plane refuses or ends the watch, such as for a compacted revision or once this instance of it lost etcd;
+        the caller lists again then. An instance that lost etcd answers 503.
       parameters:
         - name: resourceVersion
           in: query
@@ -1589,6 +1627,8 @@ paths:
           $ref: '#/components/responses/Denied'
         '429':
           $ref: '#/components/responses/TooMany'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /control-plane/peerings/{name}:
     parameters:
       - $ref: '#/components/parameters/Name'
@@ -1619,7 +1659,8 @@ paths:
       summary: Creates the Peering, or replaces it when its resource version is the current one.
       description: >-
         Without a resource version the Peering is created and the call fails with a conflict when it exists; with one it
-        replaces the Peering of exactly that version.
+        replaces the Peering of exactly that version. A cell has at most one Peering: a second one fails with a
+        conflict, and one that names the own cell is invalid.
       requestBody:
         required: true
         content:
@@ -1667,7 +1708,9 @@ components:
     Limit:
       name: limit
       in: query
-      description: The most items of one page; every item when it is not given.
+      description: >-
+        The most items of one page; every item when it is not given. A page holds fewer when its items are large, so a
+        caller reads on for as long as an answer holds a token to continue.
       schema:
         type: integer
         format: int32
@@ -1872,6 +1915,7 @@ components:
       description: The revision of etcd a resource was last written at.
     Labels:
       type: object
+      description: The labels of a resource. A key has at most 128 characters; a resource with a longer one is refused.
       maxProperties: 32
       additionalProperties:
         type: string
@@ -1999,11 +2043,15 @@ components:
       type: object
       required: [draining]
       additionalProperties: false
-      description: The answer to a heartbeat.
+      description: >-
+        The answer to a heartbeat. The locality is the place under which the endpoint slices list the instance, so that
+        the instance follows when its control plane gets another cell or region.
       properties:
         draining:
           type: boolean
           description: The instance was ordered to stop in an orderly way.
+        locality:
+          $ref: '#/components/schemas/Locality'
     Conditions:
       type: object
       required: [serving, stale]
@@ -2096,6 +2144,15 @@ components:
           $ref: '#/components/schemas/SplitBy'
         seed:
           $ref: '#/components/schemas/Name'
+        excluded:
+          type: array
+          maxItems: 32
+          description: >-
+            The versions whose latest rollout was rolled back or aborted while the split follows a rollout to another
+            version. They get no call as long as an instance of another version is left. A version is free again once a
+            later rollout to it was promoted or its rollout is deleted.
+          items:
+            $ref: '#/components/schemas/Version'
     SplitBy:
       type: string
       enum: [requests, callers]
@@ -2858,9 +2915,7 @@ components:
           type: array
           maxItems: 16
           items:
-            type: string
-            minLength: 1
-            maxLength: 64
+            $ref: '#/components/schemas/Version'
         cells:
           type: array
           maxItems: 64
@@ -3079,6 +3134,10 @@ components:
         Another cell this cell imports services from. The leader fetches its trust bundle from its authority and the
         endpoint slices of the imported services from its control plane, through the targets of the clients the
         application declares; imported endpoints turn stale after half of the time to live and are removed after it.
+        The region counts for the imported endpoints whatever the peer calls its own; without one the peer counts as a
+        region of its own, so that only clients that may cross regions call it. The control plane of the peer lists the
+        exports as the service that identity names in its SPIFFE ID, or as the one controlPlane names when there is no
+        identity, so that two peers whose control planes carry the same service name are reached through two targets.
       properties:
         metadata:
           $ref: '#/components/schemas/Metadata'
@@ -3091,6 +3150,8 @@ components:
         authority:
           $ref: '#/components/schemas/Name'
         controlPlane:
+          $ref: '#/components/schemas/Name'
+        identity:
           $ref: '#/components/schemas/Name'
         imports:
           type: array

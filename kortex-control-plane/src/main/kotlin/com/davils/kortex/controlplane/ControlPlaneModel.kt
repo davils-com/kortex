@@ -61,6 +61,9 @@ private const val ROOTS: String = "must name at most ${ControlPlaneBuilder.MAX_F
  * @param zoneNames the zones of the cell, written as `zones`.
  * @property federationRoots the names of the certificates of the offline roots of the federation of this cell, read
  *   through the materials; none leaves the cell without a federation.
+ * @property maxInstances how many instances one service may register.
+ * @property maxWatches how many watches an instance of the control plane serves at once; the `streams` of the admission
+ *   of the mesh listener bound them too.
  * @since 1.0.0
  */
 @Serializable
@@ -77,6 +80,8 @@ public class ControlPlaneModel(
     @SerialName("zones")
     private val zoneNames: List<String> = emptyList(),
     public val federationRoots: List<String> = emptyList(),
+    public val maxInstances: Int = ControlPlaneBuilder.DEFAULT_MAX_INSTANCES,
+    public val maxWatches: Int = ControlPlaneBuilder.DEFAULT_MAX_WATCHES,
 ) : Validatable {
     /**
      * The zones of the cell; empty when any zone is taken.
@@ -103,6 +108,8 @@ public class ControlPlaneModel(
         region,
         zoneNames,
         federationRoots,
+        maxInstances,
+        maxWatches,
     )
 
     /**
@@ -124,6 +131,10 @@ public class ControlPlaneModel(
         if (!areZonesFitting) fail(::zones, LABEL, ViolationCodes.INVALID)
         val isRooted = federationRoots.size <= ControlPlaneBuilder.MAX_FEDERATION_ROOTS
         if (!isRooted) fail(::federationRoots, ROOTS, ViolationCodes.OUT_OF_RANGE)
+        val isQuotaFitting = maxInstances in 1..ControlPlaneBuilder.MAX_INSTANCES
+        if (!isQuotaFitting) fail(::maxInstances, RANGE, ViolationCodes.OUT_OF_RANGE)
+        val areWatchesFitting = maxWatches in 1..ControlPlaneBuilder.MAX_WATCHES
+        if (!areWatchesFitting) fail(::maxWatches, RANGE, ViolationCodes.OUT_OF_RANGE)
     }
 
     /**

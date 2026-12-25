@@ -164,6 +164,20 @@ class AnchorsTest : FunSpec({
             TrustAnchors(emptyList(), 1L).toString() shouldBe "TrustAnchors(0, sequence=1)"
         }
 
+        test("reports anchors that cannot be taken over as unusable and goes on") {
+            val root = rootOf()
+            val reported = mutableListOf<EnrollmentFailure>()
+            val refresh = BundleRefresh(
+                fetch = { Outcome.Success(TrustAnchors(listOf(root), SEQUENCE)) },
+                apply = { _ -> error("the listener refuses the anchors") },
+                interval = 10.minutes,
+                entropy = Entropy { 0L },
+                report = { failure -> reported += failure },
+            )
+            refresh.refresh()
+            reported shouldBe listOf(EnrollmentFailure.Unusable)
+        }
+
         test("reads again and again while it runs") {
             val reads = MutableStateFlow(0)
             val refresh = BundleRefresh(

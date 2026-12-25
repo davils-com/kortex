@@ -96,9 +96,10 @@ private const val WATCHES_TASK: String = "com.davils.kortex.controlplane.watches
  *
  * The instance is [Registry]. The API of `control-plane.yaml` is served on the mesh listener only, for the SPIFFE id
  * of every caller: an instance is written, renewed and removed only by the service it names or by a role binding;
- * every service of the trust domain reads the endpoints and the access policies; every other operation needs a role
- * binding or an admin, so that the control plane denies by default. An instance lives under a lease of etcd as long
- * as it sends heartbeats. One instance of the control plane holds a mutex of etcd under the lease of its session to
+ * every service of the trust domain reads the endpoints, the access policies and the trust bundles of other cells, and
+ * the configs and flags that name it; every other operation needs a role binding or an admin, so that the control
+ * plane denies by default. An instance lives under a lease of etcd as long as it sends heartbeats. One instance of the
+ * control plane holds a mutex of etcd under the lease of its session to
  * run the endpoint controller, which keeps one endpoint slice of the ready instances per service, fences every write
  * by the revision of that mutex, acts on every change of the instances and the rollouts and stops the moment its
  * session ends. It also plans every service anew once per third of the leadership, however much changes meanwhile, so
@@ -180,6 +181,8 @@ public val ControlPlane: Addon<ControlPlaneBuilder, ControlPlaneConfiguration, R
                 trustDomain = settings.trustDomainOrThrow(),
                 admins = settings.admins,
                 instanceTtl = settings.instanceTtl,
+                maxInstances = settings.maxInstances,
+                maxWatches = settings.maxWatches,
                 locality = Placing(cell = settings.cell, region = settings.region, zones = settings.zones),
                 federation = settings.crypto?.let { crypto ->
                     BundleCheck(crypto = crypto, roots = settings.federationRoots, own = settings.trustDomainOrThrow())
@@ -248,6 +251,7 @@ public val ControlPlane: Addon<ControlPlaneBuilder, ControlPlaneConfiguration, R
                     instances = built.instanceCache,
                     slices = built.sliceCache,
                     rollouts = built.rolloutCache,
+                    peerings = built.peeringCache,
                 ),
                 hooks = ControllerHooks(
                     tasks = tasks,

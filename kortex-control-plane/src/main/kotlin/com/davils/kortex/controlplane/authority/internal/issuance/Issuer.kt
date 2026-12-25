@@ -16,9 +16,11 @@
 
 package com.davils.kortex.controlplane.authority.internal.issuance
 
+import com.davils.kore.core.failure.attempted
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kortex.controlplane.authority.AuthorityFailure
+import com.davils.kortex.controlplane.authority.internal.ActionLimits
 import com.davils.krypt.authority.CertificateAuthority
 import com.davils.krypt.authority.IssuanceFailure
 import com.davils.krypt.authority.IssuanceRequest
@@ -29,6 +31,7 @@ import com.davils.krypt.x509.Certificate
 import com.davils.krypt.x509.name.DistinguishedName
 import com.davils.krypt.x509.request.CertificationRequest
 import com.davils.krypt.x509.request.CertificationRequests
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.bytestring.ByteString
 import kotlin.time.Duration
 
@@ -37,6 +40,8 @@ internal class Issuer(
     private val authority: CertificateAuthority,
     private val chain: List<Certificate>,
     private val validity: Duration,
+    private val limit: Duration = ActionLimits.ISSUE,
+    private val signed: (Boolean) -> Unit = {},
 ) {
     private val requests: CertificationRequests = CertificationRequests(crypto)
 
@@ -45,18 +50,21 @@ internal class Issuer(
     suspend fun isProven(request: CertificationRequest): Boolean = requests.verify(request).isValid
 
     suspend fun issue(request: CertificationRequest, subject: SpiffeId): Outcome<List<Certificate>, AuthorityFailure> {
-        val key = request.publicKey?.takeIf { isProven(request) }
+        val key = request.publicKey?.takeIf { found -> found.bits <= MAX_KEY_BITS && isProven(request) }
             ?: return Outcome.Failure(AuthorityFailure.InvalidRequest)
         val issuance = IssuanceRequest(
             subject = DistinguishedName.Empty,
             publicKey = key,
             profile = CertificateProfile.SpiffeSvid,
             names = listOf(subject.toGeneralName()),
-            validity = validity,
+            validity = authority.within(validity),
         )
-        return when (val issued = authority.issue(issuance)) {
+        val issued = attempted { withTimeoutOrNull(limit) { authority.issue(issuance) } }.getOrNull()
+        signed(issued != null)
+        return when (issued) {
             is Outcome.Success -> Outcome.Success(listOf(issued.value) + chain)
             is Outcome.Failure -> Outcome.Failure(failureOf(issued.failure))
+            null -> Outcome.Failure(AuthorityFailure.Unavailable)
         }
     }
 
@@ -64,9 +72,12 @@ internal class Issuer(
         AuthorityFailure.Unavailable.takeIf { failure in unavailable } ?: AuthorityFailure.InvalidRequest
 
     private companion object {
+        private const val MAX_KEY_BITS: Int = 4_096
+
         private val unavailable: Set<IssuanceFailure> = setOf(
             IssuanceFailure.SerialConflict,
             IssuanceFailure.RepositoryUnavailable,
+            IssuanceFailure.ValidityNotPermitted,
         )
     }
 }

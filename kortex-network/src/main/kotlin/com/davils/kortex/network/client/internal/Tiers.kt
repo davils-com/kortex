@@ -34,8 +34,10 @@ internal fun tierOf(endpoint: Endpoint, place: Place): Int {
 
 internal fun weightOf(endpoint: Endpoint): Int = (endpoint as? Endpoint.Mesh)?.weight ?: 1
 
+private fun placeOf(endpoint: Endpoint.Mesh?): List<String?> = listOf(endpoint?.zone, endpoint?.cell, endpoint?.region)
+
 internal fun isSteeredAlike(one: Endpoint, other: Endpoint): Boolean {
-    val isPlacedAlike = (one as? Endpoint.Mesh)?.zone == (other as? Endpoint.Mesh)?.zone
+    val isPlacedAlike = placeOf(one as? Endpoint.Mesh) == placeOf(other as? Endpoint.Mesh)
     return isPlacedAlike && weightOf(one) == weightOf(other) && one.isStale == other.isStale
 }
 

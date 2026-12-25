@@ -66,6 +66,7 @@ internal class RolloutsApi(private val parts: suspend () -> Parts) : ControlPlan
         },
         forbidden = ControlPlaneWatchRolloutsResponse::Forbidden,
         tooMany = { error -> ControlPlaneWatchRolloutsResponse.TooManyRequests(error, RETRY_SECONDS) },
+        unavailable = ControlPlaneWatchRolloutsResponse::ServiceUnavailable,
     )
 
     override suspend fun getRollout(name: String, minResourceVersion: Long?): ControlPlaneGetRolloutResponse = got(

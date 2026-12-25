@@ -38,6 +38,8 @@ import kotlin.time.Duration
  * @property zones the zones of the cell; empty when any zone is taken.
  * @property federationRoots the offline roots the trust bundles of other cells must chain to.
  * @property crypto the primitives that validate those bundles, or `null`.
+ * @property maxInstances how many instances one service may register.
+ * @property maxWatches how many watches an instance of the control plane serves at once.
  * @since 1.0.0
  */
 public class ControlPlaneConfiguration internal constructor(
@@ -50,6 +52,8 @@ public class ControlPlaneConfiguration internal constructor(
     public val zones: Set<String>,
     public val federationRoots: List<Certificate> = emptyList(),
     public val crypto: Crypto? = null,
+    public val maxInstances: Int = ControlPlaneBuilder.DEFAULT_MAX_INSTANCES,
+    public val maxWatches: Int = ControlPlaneBuilder.DEFAULT_MAX_WATCHES,
 ) : Validatable {
     override fun ValidationScope.validate() {
         if (trustDomain == null) fail(::trustDomain, "must name a valid trust domain", ViolationCodes.INVALID)
@@ -59,6 +63,7 @@ public class ControlPlaneConfiguration internal constructor(
         if (!isTtlFitting) fail(::instanceTtl, RANGE, ViolationCodes.OUT_OF_RANGE)
         val isLeadershipFitting = leadership in ControlPlaneBuilder.MIN_LEADERSHIP..ControlPlaneBuilder.MAX_LEADERSHIP
         if (!isLeadershipFitting) fail(::leadership, RANGE, ViolationCodes.OUT_OF_RANGE)
+        validateLimits()
         if (!isLabel(cell)) fail(::cell, LABEL, ViolationCodes.INVALID)
         if (!isLabel(region)) fail(::region, LABEL, ViolationCodes.INVALID)
         if (federationRoots.size > ControlPlaneBuilder.MAX_FEDERATION_ROOTS) {
@@ -75,6 +80,13 @@ public class ControlPlaneConfiguration internal constructor(
                 ViolationCodes.INVALID,
             )
         }
+    }
+
+    private fun ValidationScope.validateLimits() {
+        val isQuotaFitting = maxInstances in 1..ControlPlaneBuilder.MAX_INSTANCES
+        if (!isQuotaFitting) fail(::maxInstances, RANGE, ViolationCodes.OUT_OF_RANGE)
+        val areWatchesFitting = maxWatches in 1..ControlPlaneBuilder.MAX_WATCHES
+        if (!areWatchesFitting) fail(::maxWatches, RANGE, ViolationCodes.OUT_OF_RANGE)
     }
 
     internal fun trustDomainOrThrow(): TrustDomain = checkNotNull(

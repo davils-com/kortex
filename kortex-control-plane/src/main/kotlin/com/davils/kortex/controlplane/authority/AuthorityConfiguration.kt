@@ -49,6 +49,7 @@ import kotlin.time.Duration
  * @property recorded the certificates issued before the store existed, recorded as soon as the store takes writes.
  * @property admins the SPIFFE ids that may ask for join tokens over the mesh.
  * @property own the credentials of the service of the authority, which it renews, or `null`.
+ * @property maxCertificates how many valid certificates one SPIFFE id holds at most.
  * @since 1.0.0
  */
 public class AuthorityConfiguration internal constructor(
@@ -68,6 +69,7 @@ public class AuthorityConfiguration internal constructor(
     public val recorded: List<Certificate>,
     public val admins: Set<String> = emptySet(),
     public val own: OwnCredentials? = null,
+    public val maxCertificates: Int = AuthorityBuilder.DEFAULT_MAX_CERTIFICATES,
 ) : Validatable {
     /**
      * The authorities the mesh trusts.
@@ -100,17 +102,25 @@ public class AuthorityConfiguration internal constructor(
         if (!isTokenFitting) fail(::tokenTtl, RANGE, ViolationCodes.OUT_OF_RANGE)
         val isIntervalFitting = crlInterval in AuthorityBuilder.MIN_CRL_INTERVAL..AuthorityBuilder.MAX_CRL_INTERVAL
         if (!isIntervalFitting) fail(::crlInterval, RANGE, ViolationCodes.OUT_OF_RANGE)
-        if (crlValidity <= crlInterval) {
+        val isListFitting = crlValidity > crlInterval && crlValidity <= AuthorityBuilder.MAX_CRL_VALIDITY
+        if (!isListFitting) {
             fail(
                 ::crlValidity,
-                "must be longer than the interval",
+                "must be longer than the interval and within its range",
                 ViolationCodes.OUT_OF_RANGE,
             )
         }
         val isLeadershipFitting = leadership in AuthorityBuilder.MIN_LEADERSHIP..AuthorityBuilder.MAX_LEADERSHIP
         if (!isLeadershipFitting) fail(::leadership, RANGE, ViolationCodes.OUT_OF_RANGE)
         if (bundleSequence < 0L) fail(::bundleSequence, "must not be negative", ViolationCodes.OUT_OF_RANGE)
+        if (maxCertificates < 1) fail(::maxCertificates, "must be positive", ViolationCodes.OUT_OF_RANGE)
+        anchored()
         federated(issuing)
+    }
+
+    private fun ValidationScope.anchored() {
+        val isBounded = anchors.size <= AuthorityBuilder.MAX_ANCHORS
+        if (!isBounded) fail(::anchors, "must be at most ${AuthorityBuilder.MAX_ANCHORS}", ViolationCodes.OUT_OF_RANGE)
     }
 
     private fun ValidationScope.identified() {

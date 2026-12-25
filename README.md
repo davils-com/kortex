@@ -245,10 +245,27 @@ by page at one revision, followed by a watch from that revision sees every chang
 plane stops, it ends its watches as its drain begins, and their callers go on at another one. Any number of instances
 of the control plane share one etcd and serve alike. The API of `control-plane.yaml` is served on the mesh only and
 authorized for the SPIFFE id of every caller: an instance is written only by the service it names, every service of
-the trust domain reads the endpoints and the access policies, and everything else needs an admin or a role binding.
-The instance that holds a mutex of etcd runs the controllers, which act on every change of the instances, write
+the trust domain reads the endpoints, the access policies and the trust bundles of other cells, and the configs and
+flags that name it; everything else needs an admin or a role binding. A watch ends as soon as the right to it is
+withdrawn. The instance that holds a mutex of etcd runs the controllers, which act on every change of the instances, write
 fenced by the revision of that mutex and stop the moment the session of the mutex ends; `Registry.isLeading` tells
 whether an instance leads.
+
+An agent that discovers its peers holds five watches. An instance of the control plane serves `maxWatches` of them, 1,000
+by default, which is enough for 200 agents; one service holds at most half of them, and at most a quarter once half are
+taken. A watch past that is refused with 429, its agent reads whole lists instead, and the control plane reports
+`ControlPlaneEvent.WatchLimitReached`. For more agents run more control planes, or raise `maxWatches` together with the
+`streams` of the admission of the mesh listener, 1,024 by default.
+
+To give a running mesh another `cell` or `region`, restart its control planes with it one after the other. The leader
+writes the endpoint slices under the new name and keeps the former ones for two minutes, and every agent learns its new
+place with the answer to a heartbeat, so that no service has to restart.
+
+An instance asks etcd every three seconds whether what it serves is current. When etcd does not confirm it twice in a
+row, which takes at most fifteen seconds after the connection was lost, it ends its watches, answers new ones with 503,
+reports `ControlPlaneEvent.CacheOutdated` and is not ready, so that the agents read from another instance. When no
+instance has etcd, the agents keep what they know; `kortex.agent.state.age` shows for each kind how long ago the control
+plane last confirmed it.
 
 ### The life of a mesh
 
@@ -296,13 +313,33 @@ nobody to enroll with; handed to the addon as `own`, it is recorded, revocable a
 A service without a certificate enrolls on the bootstrap listener with a single-use join token and the certificate of
 the authority, which come together, so that the TLS of its first call is verified, and to the SPIFFE id of the
 authority only. An admin of the authority draws a token for a service with `createJoinToken` on the mesh, or the
-process of the authority with `token("payment")`; nobody else can. The authority keeps a token only as a digest under
-a lease of etcd and consumes it in the transaction that checks it; a token whose consumption etcd may or may not have
+process of the authority with `token("payment")`; nobody else can. The authority keeps a token only as a digest with
+the time it expires at, which its clock decides, and consumes it in the transaction that checks it; a token whose consumption etcd may or may not have
 applied counts as used. A certificate is issued only for a certification request whose signature proves its key, and
 only for a SPIFFE id that comes from the token or the caller, never from the request. Short validities, twelve hours by
 default, take the place of revocation checks on the mesh. The certificates, the revocations and the tokens live in
 etcd, so that every instance with the signer issues alike; the one that holds a mutex of etcd publishes the revocation
-lists, each fenced by the revision of that mutex.
+lists, each fenced by the revision of that mutex. A list names a revoked certificate until the first list after its
+expiry and holds more than 20,000 of them; above about 1,200 it is larger than krypt reads by default, so a reader sets
+`X509Limits.maximumBytes`. An instance that cannot publish hands the mutex on, tells it as an `AuthorityEvent` and
+counts it, and the health indicator `authority_revocations` is degraded once the published list expired. The list is
+served on the mesh only.
+
+The start fails when the certificate of the authority leads to none of its `anchors`, of which there are at most eight,
+through its `intermediates`. No certificate outlives the one it was issued with: `kortex.authority.issuer.remaining`
+tells how long that is still valid, and the health indicator `authority_issuer` is degraded once less than `validity` is
+left. It is degraded too while the signer fails or takes longer than six seconds; the authority then answers 503, so that
+a service asks the next instance, and a join token stays usable until a certificate was issued for it.
+
+An authority that etcd takes no write from within three seconds goes on issuing and records those certificates once etcd
+is back. When it ends before that, `revoke` no longer knows them by their serial number; hand it the certificate itself instead.
+
+The key of an authority changes in three steps, each on every instance before the next one: hand out the old and the new
+anchor with a higher `bundleSequence`, switch to the new `certificate` and `signer`, and take the old anchor away with a
+higher `bundleSequence` once the last certificate of the old key expired. Revocations of certificates of the old key end
+with the second step: the authority refuses to revoke them, and its new list speaks only for the new key. Revoke what
+you have to before it and keep the last list of the old key for your own validators, or take the old anchor away at
+once when the old key or a certificate of it is not to be trusted any more.
 
 ### etcd
 
@@ -316,11 +353,33 @@ reported as unknown and never sent again, and the control plane answers it with 
 
 etcd itself is run by the operator: three or five members, peer and client TLS, `--client-cert-auth`, authentication
 enabled and a role for the users of Kortex that grants read and write on the prefix `/kortex/` only. A member that
-hangs instead of failing costs a read no more than the `attempt` timeout of kvant, 5 seconds by default, before the
+hangs instead of failing costs a read no more than the `attempt` timeout, 2 seconds by default, before the
 read goes to another member, and the keepalives and watches of the service move away from it once it stops answering;
-a write that reached it fails as unknown after the call deadline, 15 seconds by default. Set `attempt` and the call
-deadline well below the time to live of the instances, and give that time to live room for the longest pause of a
+a write that reached it fails as unknown after the call deadline, 5 seconds by default. In the DSL the defaults are those of
+kvant, 5 and 15 seconds: set `call = 5.seconds` there, since a caller on the mesh waits 10 seconds for its answer. Set
+`attempt` and the call deadline well below the time to live of the instances, and give that time to live room for the longest pause of a
 member: a leader of etcd that comes back from a pause revokes the leases that expired in its own view.
+
+#### Restoring etcd from a backup
+
+Restore with `etcdutl snapshot restore --bump-revision 1000000000 --mark-compacted`. The revision then goes on from a
+larger one than ever before, so that every resource version, watch and fence of the time before the restore stays
+valid or is refused, and every control plane and agent reads the restored state by itself.
+
+Without these options the revision goes back to the one of the backup. A running control plane notices within a few
+seconds that etcd answers with a smaller revision or as another cluster: it reports `ControlPlaneEvent.CacheRewound`
+with both revisions, cancels its watches and is not ready until it read etcd again. An agent whose connection only fell
+silent opens another watch after 30 seconds, and the control plane cancels a watch from a revision etcd does not have
+yet, so that the agent lists again. Neither can be told apart from an ordinary gap once the restored etcd has passed the
+revision an agent or a control plane saw last; restart every control plane and then every agent in that case.
+
+What was written after the backup is gone whatever the options are:
+
+- A fence of the time before may be larger than the ones etcd hands out now when the revision went back, so that a
+  store of your own that compares fences refuses the new holder. `--bump-revision` prevents it.
+- A certificate revoked after the backup counts as good again. Revoke it once more, or wait until it expired.
+- A join token used after the backup can be used again until it expires. Withdraw or let expire what was handed out.
+- An instance registers again with its next heartbeat; a policy, role, rollout or fleet has to be applied again.
 
 ## An agent
 

@@ -63,6 +63,7 @@ private const val CRL_MESSAGE: String = "must be longer than the interval"
  * @property leadership the term of the lead that publishes revocation lists.
  * @property bundleSequence the version of the anchors, raised with every change of them.
  * @param adminIds the SPIFFE ids that may ask for join tokens over the mesh, written as `admins`; none by default.
+ * @property maxCertificates how many valid certificates one SPIFFE id holds at most.
  * @since 1.0.0
  */
 @Serializable
@@ -86,6 +87,7 @@ public class AuthorityModel(
     public val bundleSequence: Long = 0L,
     @SerialName("admins")
     private val adminIds: List<String> = emptyList(),
+    public val maxCertificates: Int = AuthorityBuilder.DEFAULT_MAX_CERTIFICATES,
 ) : Validatable {
     /**
      * The SPIFFE ids that may ask for join tokens over the mesh.
@@ -124,6 +126,7 @@ public class AuthorityModel(
             leadership,
             bundleSequence,
             adminIds,
+            maxCertificates,
         )
 
     /**
@@ -147,6 +150,7 @@ public class AuthorityModel(
         val isIdentified = areMembers(ids = admins, domain = TrustDomain.parse(trustDomain).getOrNull())
         if (!isIdentified) fail(::admins, "must be SPIFFE ids of the trust domain", ViolationCodes.MISMATCH)
         if (bundleSequence < 0L) fail(::bundleSequence, "must not be negative", ViolationCodes.OUT_OF_RANGE)
+        if (maxCertificates < 1) fail(::maxCertificates, "must be positive", ViolationCodes.OUT_OF_RANGE)
     }
 
     /**

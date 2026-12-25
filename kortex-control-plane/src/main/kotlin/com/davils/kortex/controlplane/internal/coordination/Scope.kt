@@ -22,6 +22,8 @@ import kotlinx.io.bytestring.encodeToByteString
 internal class Scope(val service: String, val lease: String) {
     private val root: String = "$ROOT$service/"
 
+    val serviceRecords: ByteString = (root + "records/").encodeToByteString()
+
     val leaseKey: ByteString = (root + "leases/" + lease).encodeToByteString()
 
     fun claimKey(key: String): ByteString = (root + "claims/" + lease + "/" + key).encodeToByteString()

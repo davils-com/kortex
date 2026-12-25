@@ -26,6 +26,7 @@ import com.davils.kortex.controlplane.ControlPlaneEvent
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneFleetCondition
 
 private const val KIND: String = "kind"
+private const val REWOUND_FROM: String = "from"
 private const val REVISION: String = "revision"
 private const val READY: String = "ready"
 private const val PREVIOUS: String = "previous"
@@ -44,14 +45,14 @@ private const val COUNT: String = "count"
 private const val CODE: String = "code"
 private const val WORK: String = "work"
 private const val SUBJECT: String = "subject"
+private const val LIMIT: String = "limit"
 
 internal fun Logger.log(event: ControlPlaneEvent) {
     when (event) {
-        is ControlPlaneEvent.CacheSynced -> logCacheSynced(event)
-        is ControlPlaneEvent.CacheResynced -> logCacheResynced(event)
-        is ControlPlaneEvent.EntryUnreadable -> logEntryUnreadable(event)
+        is ControlPlaneEvent.OfCache -> logCache(event)
+        is ControlPlaneEvent.InstanceLimitReached -> logLimit(event)
+        is ControlPlaneEvent.WatchLimitReached -> logWatches(event)
         is ControlPlaneEvent.EndpointsOmitted -> logEndpointsOmitted(event)
-        is ControlPlaneEvent.WatcherEvicted -> logWatcherEvicted(event)
         is ControlPlaneEvent.PanicEntered -> logPanicEntered(event)
         ControlPlaneEvent.PanicExited -> logPanicExited()
         is ControlPlaneEvent.FleetTransitioned -> logFleetTransitioned(event)
@@ -64,6 +65,17 @@ internal fun Logger.log(event: ControlPlaneEvent) {
         is ControlPlaneEvent.PeerImportLimited -> logPeerImportLimited(event)
         is ControlPlaneEvent.LeadershipFailed -> logLeadershipFailed(event)
         is ControlPlaneEvent.LeaderWorkFailed -> logLeaderWorkFailed(event)
+    }
+}
+
+private fun Logger.logCache(event: ControlPlaneEvent.OfCache) {
+    when (event) {
+        is ControlPlaneEvent.CacheSynced -> logCacheSynced(event)
+        is ControlPlaneEvent.CacheResynced -> logCacheResynced(event)
+        is ControlPlaneEvent.CacheOutdated -> logOutdated(event)
+        is ControlPlaneEvent.CacheRewound -> logRewound(event)
+        is ControlPlaneEvent.EntryUnreadable -> logEntryUnreadable(event)
+        is ControlPlaneEvent.WatcherEvicted -> logWatcherEvicted(event)
     }
 }
 
@@ -202,6 +214,39 @@ private fun levelOf(condition: ControlPlaneFleetCondition): LogLevel =
     LogLevel.Info.takeIf { condition == ControlPlaneFleetCondition.MET }
         ?: LogLevel.Error.takeIf { condition == ControlPlaneFleetCondition.UNAVAILABLE }
         ?: LogLevel.Warn
+
+private fun Logger.logWatches(event: ControlPlaneEvent.WatchLimitReached) {
+    warn {
+        field(name = SERVICE, value = event.service)
+        field(name = LIMIT, value = event.limit.toString())
+        "No further watch of a service is served, raise the limit of the watches or run more control planes"
+    }
+}
+
+private fun Logger.logLimit(event: ControlPlaneEvent.InstanceLimitReached) {
+    warn {
+        field(name = SERVICE, value = event.service)
+        field(name = LIMIT, value = event.limit.toString())
+        "A service registered as many instances as it may, no further one is taken"
+    }
+}
+
+private fun Logger.logOutdated(event: ControlPlaneEvent.CacheOutdated) {
+    warn {
+        field(name = KIND, value = event.kind)
+        field(name = REVISION, value = event.revision.toString())
+        "Etcd does not confirm the watch cache of a kind, its watches end"
+    }
+}
+
+private fun Logger.logRewound(event: ControlPlaneEvent.CacheRewound) {
+    log(level = LogLevel.Error) {
+        field(name = KIND, value = event.kind)
+        field(name = REWOUND_FROM, value = event.from.toString())
+        field(name = REVISION, value = event.revision.toString())
+        "Etcd went back to an older revision or is another cluster, the watch cache of a kind starts over"
+    }
+}
 
 internal fun reportOf(events: EventBus, logger: Logger): (ControlPlaneEvent) -> Unit {
     val emitter = Emitter(events, ControlPlaneEvent.TOPIC)

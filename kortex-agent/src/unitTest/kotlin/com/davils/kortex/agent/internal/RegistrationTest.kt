@@ -123,6 +123,27 @@ class RegistrationTest : FunSpec({
             }
         }
 
+        test("follows the control plane to another cell and region with the answer to a heartbeat") {
+            val fake = FakeInstances()
+            val placings = mutableListOf<ControlPlaneLocality?>()
+            withFakes(instances = fake) { api ->
+                val registration = Registration(
+                    client = ControlPlaneInstancesClient(api),
+                    name = NAME,
+                    describe = ::describedAs,
+                    readiness = { true },
+                    interval = 50.milliseconds,
+                    orders = Orders(placed = { locality -> placings += locality }),
+                )
+                registration.step()
+                val renamed = ControlPlaneLocality(cell = "eu-1", region = "eu")
+                fake.locality = renamed
+                registration.step()
+                fake.puts shouldBe 1
+                placings shouldBe listOf(null, renamed)
+            }
+        }
+
         test("leaves as terminating although the control plane changed the instance in the meantime") {
             val fake = FakeInstances()
             withFakes(instances = fake) { api ->

@@ -23,6 +23,7 @@ import com.davils.kore.core.outcome.getOrNull
 import com.davils.kortex.controlplane.ControlPlaneEvent
 import com.davils.kortex.controlplane.fixture.FIRST
 import com.davils.kortex.controlplane.fixture.SECOND
+import com.davils.kortex.controlplane.internal.cache.fixture.HeldDispatcher
 import com.davils.kortex.controlplane.internal.cache.fixture.awaitThat
 import com.davils.kortex.controlplane.internal.cache.fixture.cached
 import com.davils.kortex.controlplane.internal.cache.fixture.named
@@ -46,6 +47,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import kotlinx.io.bytestring.encodeToByteString
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -177,6 +179,27 @@ class CacheTest : FunSpec({
                 awaitThat { cache.isSynced }
                 val first = cache.watch(after = null).first()
                 first.shouldBeInstanceOf<Change.Bookmark>().revision shouldBe cache.snapshot.revision
+            }
+        }
+
+        test("gets a change that arrives as the interval of the bookmarks ends, and no bookmark of it before") {
+            cached(CacheLimits(bookmarkInterval = 100.milliseconds)) { given ->
+                val cache = given.cache
+                awaitThat { cache.isSynced }
+                val dispatcher = HeldDispatcher()
+                val received = CopyOnWriteArrayList<Change<*>>()
+                val watched = launch(dispatcher) { cache.watch(after = null).collect(received::add) }
+                awaitThat { received.isNotEmpty() }
+                dispatcher.hold()
+                val stored = given.roles.stored(FIRST)
+                val written = checkNotNull(stored.metadata.resourceVersion)
+                awaitThat { cache.names() == setOf(FIRST) }
+                delay(300.milliseconds)
+                dispatcher.release()
+                awaitThat { received.any { change -> change.revision >= written } }
+                watched.cancel()
+                val first = received.first { change -> change.revision >= written }
+                first.shouldBeInstanceOf<Change.Put<*>>().revision shouldBe written
             }
         }
 

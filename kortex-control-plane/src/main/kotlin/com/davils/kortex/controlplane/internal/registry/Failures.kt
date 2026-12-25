@@ -17,6 +17,7 @@
 package com.davils.kortex.controlplane.internal.registry
 
 import com.davils.kore.core.outcome.Outcome
+import com.davils.kore.core.outcome.failureOrNull
 import com.davils.kortex.controlplane.ControlPlaneFailure
 import com.davils.kvant.core.failure.EtcdFailure
 import com.davils.kvant.core.failure.ServerError
@@ -51,3 +52,6 @@ private fun serverFailureOf(error: ServerError): ControlPlaneFailure {
     return ControlPlaneFailure.Missing.takeIf { error == ServerError.LEASE_NOT_FOUND }
         ?: ControlPlaneFailure.Unavailable
 }
+
+internal fun unreadOf(held: Outcome<*, ControlPlaneFailure>): ControlPlaneFailure? =
+    held.failureOrNull()?.takeUnless { failure -> failure == ControlPlaneFailure.Missing }

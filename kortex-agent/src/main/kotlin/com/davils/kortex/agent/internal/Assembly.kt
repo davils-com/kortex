@@ -41,6 +41,7 @@ import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlic
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstance
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstanceSpec
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstanceStatus
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneKind
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneLocality
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneMeshEndpoint
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
@@ -106,20 +107,23 @@ internal fun AddonContext.agentOf(assembly: Assembly): MeshAgent {
     val hostId = settings.hostId
     val instance = host.instance.toString()
     val slices = discovery?.let { found ->
-        Informer(slicesOf(ControlPlaneEndpointsClient(api)), pause) { known ->
+        informerOf(ControlPlaneKind.ENDPOINTSLICES, slicesOf(ControlPlaneEndpointsClient(api)), pause) { known ->
             found.replace(knownTo(discovery = found, slices = known, hostId = hostId, caller = instance))
         }
     }
-    val policies = Informer(policiesOf(ControlPlaneAccessClient(api)), pause) { known -> assembly.access.update(known) }
+    val granted = policiesOf(ControlPlaneAccessClient(api))
+    val policies = informerOf(ControlPlaneKind.ACCESSPOLICIES, granted, pause, assembly.access::update)
     val tuning = ConfigTuning(service = host.name, instance = host.instance.toString())
-    val configs = Informer(configsOf(ControlPlaneConfigsClient(api)), pause) { known -> tuning.update(known) }
+    val configs = informerOf(ControlPlaneKind.CONFIGS, configsOf(ControlPlaneConfigsClient(api)), pause, tuning::update)
     val feed = FlagFeed(host.name)
-    val flags = Informer(flagsOf(ControlPlaneFlagsClient(api)), pause) { known -> feed.update(known) }
-    val federation = Informer(trustBundlesOf(ControlPlaneFederationClient(api)), pause) { known ->
+    val flags = informerOf(ControlPlaneKind.FLAGS, flagsOf(ControlPlaneFlagsClient(api)), pause, feed::update)
+    val bundles = trustBundlesOf(ControlPlaneFederationClient(api))
+    val federation = informerOf(ControlPlaneKind.TRUSTBUNDLES, bundles, pause) { known ->
         credentials.federate(peersOf(material.crypto, known.values))
         assembly.access.federate(domains = cellsOf(known.values), regions = regionsOf(known.values))
     }
     val informers = listOfNotNull(slices, policies.takeIf { settings.isAccessEnforced }, configs, flags, federation)
+    meters.observeAges(informers.associateBy { informer -> informer.resource })
     val health = assembly.health
     val readiness: suspend () -> Boolean = {
         val report = health()?.readiness()
@@ -160,6 +164,24 @@ private fun knownTo(
     caller = caller,
     cell = discovery.cell,
 )
+
+private fun <T> AddonContext.informerOf(
+    kind: ControlPlaneKind,
+    source: Source<T>,
+    pause: Duration,
+    changed: (Map<String, T>) -> Unit,
+): Informer<T> {
+    val emitter = Emitter(events, AgentEvent.TOPIC)
+    return Informer(
+        resource = kind.value,
+        source = source,
+        pause = pause,
+        unread = { reason -> emitter.send(AgentEvent.ListFailed(resource = kind.value, reason = reason)) },
+        timeSource = timeSource,
+        entropy = entropy,
+        changed = changed,
+    )
+}
 
 private fun AddonContext.advertisedOf(settings: AgentConfiguration): Advertised = Advertised(
     name = host.instance.toString(),

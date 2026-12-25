@@ -242,6 +242,16 @@ class EtcdTest : FunSpec({
             }
         }
 
+        test("starts while etcd has an alarm and serves reads") {
+            withMemoryEtcd { etcd ->
+                etcd.faults.raiseNoSpace()
+                withTestService(configure = { kaddon { install(Etcd) { memory(etcd) } } }) { tested ->
+                    val client = checkNotNull(tested.addon(Etcd))
+                    client.kv.get("/kortex/test".encodeToByteString()).kvs shouldBe emptyList()
+                }
+            }
+        }
+
         test("fails the start when it cannot reach etcd") {
             withMemoryEtcd { etcd ->
                 etcd.members.forEach { member -> member.down() }

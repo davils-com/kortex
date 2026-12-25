@@ -70,6 +70,9 @@ public class BrokenEtcd(private val inner: EtcdClient) : EtcdClient by inner {
     public var rangesBeforeFailure: Int = Int.MAX_VALUE
 
     @Volatile
+    public var rangesToFail: Int = 0
+
+    @Volatile
     public var isWatchCrashing: Boolean = false
 
     private val counted: ConcurrentHashMap<String, AtomicInt> = ConcurrentHashMap()
@@ -95,7 +98,8 @@ public class BrokenEtcd(private val inner: EtcdClient) : EtcdClient by inner {
 
     private suspend fun checkRange() {
         rangesBeforeFailure -= 1
-        if (rangesBeforeFailure < 0) throw EtcdException(EtcdFailure.Unreachable)
+        rangesToFail -= 1
+        if (rangesBeforeFailure < 0 || rangesToFail >= 0) throw EtcdException(EtcdFailure.Unreachable)
         check("range")
     }
 

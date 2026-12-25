@@ -22,8 +22,10 @@ import com.davils.kortex.controlplane.authority.fixture.Root
 import com.davils.kortex.controlplane.authority.fixture.SERVICE
 import com.davils.kortex.controlplane.authority.fixture.TRUST_DOMAIN
 import com.davils.kortex.controlplane.authority.fixture.rootOf
+import com.davils.kortex.controlplane.authority.fixture.taken
 import com.davils.kortex.controlplane.authority.fixture.value
-import com.davils.kortex.controlplane.authority.internal.api.TrustApi
+import com.davils.kortex.controlplane.authority.internal.api.RevocationsApi
+import com.davils.kortex.controlplane.authority.internal.issuance.CachedList
 import com.davils.kortex.controlplane.authority.internal.issuance.Issuer
 import com.davils.kortex.controlplane.authority.internal.issuance.Publisher
 import com.davils.kortex.controlplane.authority.internal.state.EtcdRepository
@@ -134,32 +136,36 @@ class CornersTest : FunSpec({
                         .toByteArray()
                     val (corrupt, corruptText) = issued()
                     broken.kv.put(key = Paths.token(corrupt), value = "garbage".encodeToByteString())
-                    tokens.consume(corruptText).failureOrNull() shouldBe AuthorityFailure.InvalidToken
+                    tokens.taken(corruptText).failureOrNull() shouldBe AuthorityFailure.InvalidToken
                     val (unnamed, unnamedText) = issued()
                     broken.kv.put(
                         key = Paths.token(unnamed),
-                        value = encoded(WireToken(digest = digestOf(unnamedText), id = "no id")),
+                        value = encoded(
+                            WireToken(digest = digestOf(unnamedText), id = "no id", expiresAt = Long.MAX_VALUE),
+                        ),
                     )
-                    tokens.consume(unnamedText).failureOrNull() shouldBe AuthorityFailure.InvalidToken
+                    tokens.taken(unnamedText).failureOrNull() shouldBe AuthorityFailure.InvalidToken
                     val (leaseless, leaselessText) = issued()
                     broken.kv.put(
                         key = Paths.token(leaseless),
-                        value = encoded(WireToken(digest = digestOf(leaselessText), id = subject.text)),
+                        value = encoded(
+                            WireToken(digest = digestOf(leaselessText), id = subject.text, expiresAt = Long.MAX_VALUE),
+                        ),
                     )
-                    tokens.consume(leaselessText).value() shouldBe subject
+                    tokens.taken(leaselessText).value() shouldBe subject
                     val (_, takenText) = issued()
                     val idLength = takenText.indexOf('.')
                     val foreignText = "z".repeat(idLength) + takenText.substring(idLength)
-                    tokens.consume(foreignText).failureOrNull() shouldBe AuthorityFailure.InvalidToken
+                    tokens.taken(foreignText).failureOrNull() shouldBe AuthorityFailure.InvalidToken
                     broken.failing = setOf(CONFLICT)
-                    tokens.consume(takenText).failureOrNull() shouldBe AuthorityFailure.InvalidToken
+                    tokens.taken(takenText).failureOrNull() shouldBe AuthorityFailure.InvalidToken
                     broken.failing = setOf("txn")
-                    tokens.consume(takenText).failureOrNull() shouldBe AuthorityFailure.Unavailable
+                    tokens.taken(takenText).failureOrNull() shouldBe AuthorityFailure.Unavailable
                     broken.failing = setOf("range")
-                    tokens.consume(takenText).failureOrNull() shouldBe AuthorityFailure.Unavailable
+                    tokens.taken(takenText).failureOrNull() shouldBe AuthorityFailure.Unavailable
                     broken.failing = emptySet()
-                    tokens.consume(takenText).value() shouldBe subject
-                    tokens.consume(takenText).failureOrNull() shouldBe AuthorityFailure.InvalidToken
+                    tokens.taken(takenText).value() shouldBe subject
+                    tokens.taken(takenText).failureOrNull() shouldBe AuthorityFailure.InvalidToken
                 }
             }
         }
@@ -188,12 +194,12 @@ class CornersTest : FunSpec({
                             request = request,
                             subject = subject,
                         )
-                    checked5.failureOrNull() shouldBe AuthorityFailure.InvalidRequest
+                    checked5.failureOrNull() shouldBe AuthorityFailure.Unavailable
                     broken.failing = setOf(CONFLICT)
                     shouldThrow<IllegalStateException> { repository.nextCrlNumber() }
                     broken.failing = emptySet()
-                    val trust = TrustApi(authority = { error("unused") }, etcd = { broken })
-                    trust.revocations().shouldBeInstanceOf<AuthorityRevocationsResponse.NotFound>()
+                    val served = RevocationsApi { CachedList(client = broken, timeSource = TimeSource.Monotonic) }
+                    served.revocations().shouldBeInstanceOf<AuthorityRevocationsResponse.NotFound>()
                 }
             }
         }

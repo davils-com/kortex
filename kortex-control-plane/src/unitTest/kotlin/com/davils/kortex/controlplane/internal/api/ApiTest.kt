@@ -23,8 +23,10 @@ import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.principal.principal
 import com.davils.kore.core.principal.withPrincipal
+import com.davils.kortex.controlplane.ControlPlaneEvent
 import com.davils.kortex.controlplane.fixture.FIRST
 import com.davils.kortex.controlplane.fixture.OPERATOR
+import com.davils.kortex.controlplane.fixture.ORDERS
 import com.davils.kortex.controlplane.fixture.ORDERS_ID
 import com.davils.kortex.controlplane.fixture.PAYMENTS
 import com.davils.kortex.controlplane.fixture.PAYMENTS_ID
@@ -70,6 +72,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.flow.first
 import kotlinx.io.bytestring.encodeToByteString
+import java.util.concurrent.CopyOnWriteArrayList
 
 private const val OBSERVER: String = "observer"
 private const val WRITER: String = "writer"
@@ -98,6 +101,25 @@ class ApiTest : FunSpec({
                 asOrders { api.heartbeatInstance(FIRST, null) }
                     .shouldBeInstanceOf<ControlPlaneHeartbeatInstanceResponse.Ok>()
                 counted.calls shouldBe mapOf("keepAlive" to 1)
+            }
+        }
+
+        test("are refused past the limit of their service, which is reported once, and not to another service") {
+            val events = CopyOnWriteArrayList<ControlPlaneEvent>()
+            withCaches(report = events::add, maxInstances = 1) { parts ->
+                val api = InstancesApi { parts }
+                val first = asOrders { api.putInstance(FIRST, instanceOf(FIRST)) }
+                val kept = first.shouldBeInstanceOf<ControlPlanePutInstanceResponse.Ok>().body
+                awaitThat { parts.instanceCache.storedOf(FIRST) != null }
+                repeat(2) {
+                    asOrders { api.putInstance(SECOND, instanceOf(SECOND)) }
+                        .shouldBeInstanceOf<ControlPlanePutInstanceResponse.ServiceUnavailable>()
+                }
+                asOrders { api.putInstance(FIRST, kept) }.shouldBeInstanceOf<ControlPlanePutInstanceResponse.Ok>()
+                asPayments { api.putInstance(PAYMENTS, instanceOf(PAYMENTS, service = PAYMENTS)) }
+                    .shouldBeInstanceOf<ControlPlanePutInstanceResponse.Ok>()
+                val limited = events.filterIsInstance<ControlPlaneEvent.InstanceLimitReached>()
+                limited.map { event -> event.toString() } shouldBe listOf("InstanceLimitReached($ORDERS, limit=1)")
             }
         }
 

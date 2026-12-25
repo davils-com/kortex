@@ -28,9 +28,12 @@ import java.time.Duration
 public class EtcdMembers private constructor(
     private val network: Network,
     private val containers: List<GenericContainer<*>>,
+    private val restorable: RestorableMember? = null,
 ) : AutoCloseable {
     public val endpoints: List<String>
-        get() = containers.map { container -> "https://localhost:${container.getMappedPort(CLIENT_PORT)}" }
+        get() = restorable?.endpoints ?: containers.map { container ->
+            "https://localhost:${container.getMappedPort(CLIENT_PORT)}"
+        }
 
     public val size: Int get() = containers.size
 
@@ -49,13 +52,20 @@ public class EtcdMembers private constructor(
         command.exec()
     }
 
+    public fun restore(backup: ByteArray, options: List<String>) {
+        val member = checkNotNull(restorable) { "Only a member started to be restored is" }
+        member.restore(backup, options)
+    }
+
     override fun close() {
+        restorable?.close()
         containers.forEach(GenericContainer<*>::stop)
         network.close()
     }
 
     public companion object {
-        private const val CLIENT_PORT: Int = 2379
+        internal const val CLIENT_PORT: Int = 2379
+        private const val RESTORABLE: String = "default"
         private const val PEER_PORT: Int = 2380
         private const val CERTS: String = "/etc/etcd"
         private const val READY: String = ".*ready to serve client requests.*"
@@ -79,11 +89,27 @@ public class EtcdMembers private constructor(
             return EtcdMembers(network = network, containers = containers)
         }
 
-        private fun containerOf(
+        public fun startRestorable(files: EtcdFiles): EtcdMembers {
+            val network = Network.newNetwork()
+            val member = RestorableMember { directory ->
+                containerOf(
+                    name = RESTORABLE,
+                    initial = "$RESTORABLE=http://$RESTORABLE:$PEER_PORT",
+                    network = network,
+                    files = files,
+                    directory = directory,
+                )
+            }
+            member.first.start()
+            return EtcdMembers(network = network, containers = listOf(member.first), restorable = member)
+        }
+
+        internal fun containerOf(
             name: String,
             initial: String,
             network: Network,
             files: EtcdFiles,
+            directory: String = RestorableMember.ORIGINAL,
         ): GenericContainer<*> {
             val container = GenericContainer(DockerImageName.parse(IMAGE))
             container.withNetwork(network)
@@ -102,7 +128,7 @@ public class EtcdMembers private constructor(
                 listOf(
                     "/usr/local/bin/etcd",
                     "--name=$name",
-                    "--data-dir=/var/lib/etcd",
+                    "--data-dir=$directory",
                     "--listen-client-urls=https://0.0.0.0:$CLIENT_PORT",
                     "--advertise-client-urls=https://localhost:$CLIENT_PORT",
                     "--listen-peer-urls=http://0.0.0.0:$PEER_PORT",

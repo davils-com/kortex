@@ -74,6 +74,35 @@ public class ControlPlaneBuilder internal constructor() : ValidatingBuilder<Cont
         }
 
     /**
+     * How many instances one service may register, between 1 and [MAX_INSTANCES]; [DEFAULT_MAX_INSTANCES] by default.
+     * The limit keeps one service from filling the registry every other service reads.
+     *
+     * @throws IllegalStateException when the builder was already evaluated.
+     * @since 1.0.0
+     */
+    public var maxInstances: Int = DEFAULT_MAX_INSTANCES
+        set(value) {
+            checkOpen()
+            field = value
+        }
+
+    /**
+     * How many watches one instance of the control plane serves at once, between 1 and [MAX_WATCHES];
+     * [DEFAULT_MAX_WATCHES] by default. An agent that discovers its peers holds five. One service holds at most half of
+     * them, and at most a quarter once half of them are taken; a watch past that is refused with 429 and reported as
+     * [ControlPlaneEvent.WatchLimitReached]. Raise the `streams` of the admission of the mesh listener with it, which
+     * bounds the watches too.
+     *
+     * @throws IllegalStateException when the builder was already evaluated.
+     * @since 1.0.0
+     */
+    public var maxWatches: Int = DEFAULT_MAX_WATCHES
+        set(value) {
+            checkOpen()
+            field = value
+        }
+
+    /**
      * How long the leadership of the endpoint controller outlives a leader that stopped answering, between
      * [MIN_LEADERSHIP] and [MAX_LEADERSHIP]; [DEFAULT_LEADERSHIP] by default.
      *
@@ -93,6 +122,10 @@ public class ControlPlaneBuilder internal constructor() : ValidatingBuilder<Cont
     /**
      * The cell this control plane governs, a label of the domain name system; `default` unless set. It is stamped on
      * every instance and on the origin of every endpoint slice, so that cells of a mesh stay apart.
+     *
+     * A running mesh takes another cell or region when its control planes restart with it one after the other: the
+     * leader writes the slices under the new name, the agents follow with a heartbeat, and the slices of the former
+     * cell go two minutes later. Give every control plane of the cell the same name.
      *
      * @throws IllegalStateException when the builder was already evaluated.
      * @since 1.0.0
@@ -171,6 +204,8 @@ public class ControlPlaneBuilder internal constructor() : ValidatingBuilder<Cont
         trustDomain = TrustDomain.parse(trustDomain).getOrNull(),
         admins = admins.toSet(),
         instanceTtl = instanceTtl,
+        maxInstances = maxInstances,
+        maxWatches = maxWatches,
         leadership = leadership,
         cell = cell,
         region = region,
@@ -185,6 +220,35 @@ public class ControlPlaneBuilder internal constructor() : ValidatingBuilder<Cont
      * @since 1.0.0
      */
     public companion object {
+        /**
+         * How many instances one service may register unless another limit is set.
+         *
+         * @since 1.0.0
+         */
+        public const val DEFAULT_MAX_INSTANCES: Int = 5_000
+
+        /**
+         * The highest limit of the instances of one service, as many as the endpoint slices of a service hold.
+         *
+         * @since 1.0.0
+         */
+        public const val MAX_INSTANCES: Int = 16_384
+
+        /**
+         * How many watches an instance of the control plane serves at once unless another limit is set, a little less
+         * than the streams a listener admits by default.
+         *
+         * @since 1.0.0
+         */
+        public const val DEFAULT_MAX_WATCHES: Int = 1_000
+
+        /**
+         * The highest limit of the watches, as many as a listener may admit streams.
+         *
+         * @since 1.0.0
+         */
+        public const val MAX_WATCHES: Int = 65_536
+
         /**
          * How long an instance lives without a heartbeat unless another time is set.
          *

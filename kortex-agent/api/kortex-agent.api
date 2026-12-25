@@ -111,6 +111,12 @@ public final class com/davils/kortex/agent/AgentEvent$DrainOrdered : com/davils/
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/davils/kortex/agent/AgentEvent$ListFailed : com/davils/kortex/agent/AgentEvent {
+	public final fun getReason ()Ljava/lang/String;
+	public final fun getResource ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/davils/kortex/agent/AgentEvent$RegistrationLost : com/davils/kortex/agent/AgentEvent {
 	public final fun getInstance ()Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
