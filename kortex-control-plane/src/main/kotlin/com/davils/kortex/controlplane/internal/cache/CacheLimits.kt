@@ -30,22 +30,17 @@ internal class CacheLimits(
     val resyncDelay: Duration = RESYNC_DELAY,
     val bookmarkInterval: Duration = BOOKMARK_INTERVAL,
     val warmRevisions: Long = WARM_REVISIONS,
-    val confirmInterval: Duration = CONFIRM_INTERVAL,
-    val confirmWait: Duration = CONFIRM_WAIT,
-    val maxUnconfirmed: Int = MAX_UNCONFIRMED,
+    val confirming: Confirming = Confirming(),
 ) {
     companion object {
         const val MAX_HISTORY: Int = 4_096
         const val MAX_HISTORY_BYTES: Long = 16L * 1024L * 1024L
         const val SUBSCRIBER_BUFFER: Int = 256
         const val MAX_SUBSCRIBERS: Int = 20_000
-        const val MAX_UNCONFIRMED: Int = 2
         const val WARM_REVISIONS: Long = 50_000L
 
         val LIST_WAIT: Duration = 3.seconds
         val RESYNC_DELAY: Duration = 1.seconds
         val BOOKMARK_INTERVAL: Duration = 10.seconds
-        val CONFIRM_INTERVAL: Duration = 3.seconds
-        val CONFIRM_WAIT: Duration = 3.seconds
     }
 }

@@ -56,7 +56,7 @@ internal class Publisher(
     private val configuration: AuthorityConfiguration,
     private val timeSource: TimeSource.WithComparableMarks,
     private val store: EtcdRepository = EtcdRepository(client = client, crypto = authority.crypto),
-    private val limit: Duration = maxOf(configuration.leadership, shortestLimit),
+    private val limit: Duration = maxOf(a = configuration.leadership, b = shortestLimit),
     private val report: (AuthorityEvent) -> Unit = {},
 ) {
     private val issuance = ListIssuance(authority = authority, store = store, validity = configuration.crlValidity)
@@ -73,7 +73,7 @@ internal class Publisher(
     }
 
     private fun pauseOf(failed: Int): Duration =
-        (beat * (1 shl failed.coerceAtMost(MAX_DOUBLINGS))).coerceAtMost(maxOf(beat, longestPause))
+        (beat * (1 shl failed.coerceAtMost(MAX_DOUBLINGS))).coerceAtMost(maxOf(a = beat, b = longestPause))
 
     private suspend fun campaign() {
         coordinated {

@@ -19,6 +19,7 @@
 package com.davils.kortex.agent.internal
 
 import com.davils.kaddon.core.addon.AddonContext
+import com.davils.kapi.runtime.client.ApiClient
 import com.davils.kapi.runtime.client.call.Timeout
 import com.davils.knot.shutdown.ShutdownReason
 import com.davils.kollect.core.health.HealthStatus
@@ -36,6 +37,7 @@ import com.davils.kortex.network.api.controlplane.client.ControlPlaneEndpointsCl
 import com.davils.kortex.network.api.controlplane.client.ControlPlaneFederationClient
 import com.davils.kortex.network.api.controlplane.client.ControlPlaneFlagsClient
 import com.davils.kortex.network.api.controlplane.client.ControlPlaneInstancesClient
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneAccessPolicy
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpoint
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstance
@@ -45,6 +47,7 @@ import com.davils.kortex.network.api.controlplane.model.ControlPlaneKind
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneLocality
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneMeshEndpoint
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneTrustBundle
 import com.davils.kortex.network.client.ServiceClients
 import com.davils.kortex.network.enrollment.renew
 import com.davils.kortex.network.enrollment.renewal.Renewal
@@ -103,26 +106,28 @@ internal fun AddonContext.agentOf(assembly: Assembly): MeshAgent {
     val api = assembly.clients.api(settings.controlPlane)
     val discovery = settings.discovery
     discovery?.locate(settings.zone)
-    val pause = settings.heartbeat
-    val hostId = settings.hostId
-    val instance = host.instance.toString()
-    val slices = discovery?.let { found ->
-        informerOf(ControlPlaneKind.ENDPOINTSLICES, slicesOf(ControlPlaneEndpointsClient(api)), pause) { known ->
-            found.replace(knownTo(discovery = found, slices = known, hostId = hostId, caller = instance))
-        }
-    }
-    val granted = policiesOf(ControlPlaneAccessClient(api))
-    val policies = informerOf(ControlPlaneKind.ACCESSPOLICIES, granted, pause, assembly.access::update)
     val tuning = ConfigTuning(service = host.name, instance = host.instance.toString())
-    val configs = informerOf(ControlPlaneKind.CONFIGS, configsOf(ControlPlaneConfigsClient(api)), pause, tuning::update)
     val feed = FlagFeed(host.name)
-    val flags = informerOf(ControlPlaneKind.FLAGS, flagsOf(ControlPlaneFlagsClient(api)), pause, feed::update)
-    val bundles = trustBundlesOf(ControlPlaneFederationClient(api))
-    val federation = informerOf(ControlPlaneKind.TRUSTBUNDLES, bundles, pause) { known ->
-        credentials.federate(peersOf(material.crypto, known.values))
-        assembly.access.federate(domains = cellsOf(known.values), regions = regionsOf(known.values))
-    }
-    val informers = listOfNotNull(slices, policies.takeIf { settings.isAccessEnforced }, configs, flags, federation)
+    val meshed = listOfNotNull(
+        discovery?.let { found -> slicesInformerOf(found, settings, api) },
+        policiesInformerOf(assembly, api).takeIf { settings.isAccessEnforced },
+    )
+    val told = listOf(
+        informerOf(
+            kind = ControlPlaneKind.CONFIGS,
+            source = configsOf(ControlPlaneConfigsClient(api)),
+            pause = settings.heartbeat,
+            changed = tuning::update,
+        ),
+        informerOf(
+            kind = ControlPlaneKind.FLAGS,
+            source = flagsOf(ControlPlaneFlagsClient(api)),
+            pause = settings.heartbeat,
+            changed = feed::update,
+        ),
+        bundlesInformerOf(assembly, material, api),
+    )
+    val informers = meshed + told
     meters.observeAges(informers.associateBy { informer -> informer.resource })
     val health = assembly.health
     val readiness: suspend () -> Boolean = {
@@ -150,6 +155,44 @@ internal fun AddonContext.agentOf(assembly: Assembly): MeshAgent {
         tuning = tuning,
         flags = feed,
     )
+}
+
+private fun AddonContext.slicesInformerOf(
+    discovery: MeshDiscovery,
+    settings: AgentConfiguration,
+    api: ApiClient,
+): Informer<ControlPlaneEndpointSlice> {
+    val instance = host.instance.toString()
+    return informerOf(
+        kind = ControlPlaneKind.ENDPOINTSLICES,
+        source = slicesOf(ControlPlaneEndpointsClient(api)),
+        pause = settings.heartbeat,
+    ) { known ->
+        discovery.replace(
+            knownTo(discovery = discovery, slices = known, hostId = settings.hostId, caller = instance),
+        )
+    }
+}
+
+private fun AddonContext.policiesInformerOf(assembly: Assembly, api: ApiClient): Informer<ControlPlaneAccessPolicy> =
+    informerOf(
+        kind = ControlPlaneKind.ACCESSPOLICIES,
+        source = policiesOf(ControlPlaneAccessClient(api)),
+        pause = assembly.settings.heartbeat,
+        changed = assembly.access::update,
+    )
+
+private fun AddonContext.bundlesInformerOf(
+    assembly: Assembly,
+    material: Material,
+    api: ApiClient,
+): Informer<ControlPlaneTrustBundle> = informerOf(
+    kind = ControlPlaneKind.TRUSTBUNDLES,
+    source = trustBundlesOf(ControlPlaneFederationClient(api)),
+    pause = assembly.settings.heartbeat,
+) { known ->
+    material.credentials.federate(peersOf(material.crypto, known.values))
+    assembly.access.federate(domains = cellsOf(known.values), regions = regionsOf(known.values))
 }
 
 private fun knownTo(

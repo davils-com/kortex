@@ -337,7 +337,11 @@ class AuthorityTest : FunSpec({
             val former = rootOf(name = "former")
             shouldThrowAny { withAnchored(cell, listOf(former.certificate)) { } }
             shouldThrowAny { withAnchored(site, listOf(federation.certificate)) { } }
-            withAnchored(site, listOf(federation.certificate), listOf(cell.certificate)) { authority ->
+            withAnchored(
+                cell = site,
+                trusted = listOf(federation.certificate),
+                between = listOf(cell.certificate),
+            ) { authority ->
                 authority.configuration.intermediates shouldBe listOf(cell.certificate)
             }
         }

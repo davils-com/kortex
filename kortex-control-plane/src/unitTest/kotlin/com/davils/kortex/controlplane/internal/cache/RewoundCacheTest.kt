@@ -56,8 +56,7 @@ private const val OTHER_CLUSTER: Long = 2L
 private val patience: Duration = 5.seconds
 private val limits: CacheLimits = CacheLimits(
     bookmarkInterval = 20.milliseconds,
-    confirmInterval = 50.milliseconds,
-    confirmWait = 200.milliseconds,
+    confirming = Confirming(interval = 50.milliseconds, patience = 200.milliseconds),
 )
 
 class RewoundCacheTest : FunSpec({

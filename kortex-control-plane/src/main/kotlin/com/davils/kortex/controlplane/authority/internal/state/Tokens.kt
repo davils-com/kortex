@@ -89,9 +89,8 @@ internal class Tokens(private val client: EtcdClient, private val crypto: Crypto
                 .kvs
                 .firstOrNull()
         }
-        val record = found.getOrNull()?.let { kept -> matchingOf(kept, secret)?.let { read -> kept to read } }
+        val held = found.getOrNull()?.let { kept -> heldBy(kept, secret) }
         secret.fill(0)
-        val held = record?.let { (kept, read) -> heldOf(kept, read) }
         val failure = AuthorityFailure.Unavailable.takeIf { found is Outcome.Failure } ?: AuthorityFailure.InvalidToken
         return held?.let { known -> Outcome.Success(known) } ?: Outcome.Failure(failure)
     }
@@ -123,6 +122,9 @@ internal class Tokens(private val client: EtcdClient, private val crypto: Crypto
         if (id == null || secret == null) return null
         return id to secret
     }
+
+    private suspend fun heldBy(kept: KeyValue, secret: ByteArray): Held? =
+        matchingOf(kept, secret)?.let { record -> heldOf(kept, record) }
 
     private fun heldOf(kept: KeyValue, record: WireToken): Held? {
         val subject = SpiffeId.parse(record.id).getOrNull()

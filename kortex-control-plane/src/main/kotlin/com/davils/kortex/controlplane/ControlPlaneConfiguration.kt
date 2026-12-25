@@ -38,8 +38,7 @@ import kotlin.time.Duration
  * @property zones the zones of the cell; empty when any zone is taken.
  * @property federationRoots the offline roots the trust bundles of other cells must chain to.
  * @property crypto the primitives that validate those bundles, or `null`.
- * @property maxInstances how many instances one service may register.
- * @property maxWatches how many watches an instance of the control plane serves at once.
+ * @param limits how much one service and the whole control plane may hold.
  * @since 1.0.0
  */
 public class ControlPlaneConfiguration internal constructor(
@@ -52,9 +51,27 @@ public class ControlPlaneConfiguration internal constructor(
     public val zones: Set<String>,
     public val federationRoots: List<Certificate> = emptyList(),
     public val crypto: Crypto? = null,
-    public val maxInstances: Int = ControlPlaneBuilder.DEFAULT_MAX_INSTANCES,
-    public val maxWatches: Int = ControlPlaneBuilder.DEFAULT_MAX_WATCHES,
+    limits: Limits = Limits(),
 ) : Validatable {
+    /**
+     * How many instances one service may register.
+     *
+     * @since 1.0.0
+     */
+    public val maxInstances: Int = limits.maxInstances
+
+    /**
+     * How many watches an instance of the control plane serves at once.
+     *
+     * @since 1.0.0
+     */
+    public val maxWatches: Int = limits.maxWatches
+
+    internal class Limits(
+        val maxInstances: Int = ControlPlaneBuilder.DEFAULT_MAX_INSTANCES,
+        val maxWatches: Int = ControlPlaneBuilder.DEFAULT_MAX_WATCHES,
+    )
+
     override fun ValidationScope.validate() {
         if (trustDomain == null) fail(::trustDomain, "must name a valid trust domain", ViolationCodes.INVALID)
         val areIdentified = areMembers(ids = admins, domain = trustDomain)

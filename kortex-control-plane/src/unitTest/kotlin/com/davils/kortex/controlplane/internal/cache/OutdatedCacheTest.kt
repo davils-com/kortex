@@ -53,8 +53,7 @@ import kotlin.time.Duration.Companion.seconds
 private val patience: Duration = 5.seconds
 private val limits: CacheLimits = CacheLimits(
     bookmarkInterval = 20.milliseconds,
-    confirmInterval = 50.milliseconds,
-    confirmWait = 200.milliseconds,
+    confirming = Confirming(interval = 50.milliseconds, patience = 200.milliseconds),
 )
 
 private suspend fun Desk<ControlPlaneRole>.refusal(): ControlPlaneFailure? {
@@ -103,7 +102,7 @@ class OutdatedCacheTest : FunSpec({
                     val key = SECOND.encodeToByteString()
                     repeat(times = 10) {
                         given.etcd.kv.put(key = key, value = key)
-                        delay(limits.confirmInterval)
+                        delay(limits.confirming.interval)
                     }
                     cache.isOutdated shouldBe false
                     watched.isActive shouldBe true

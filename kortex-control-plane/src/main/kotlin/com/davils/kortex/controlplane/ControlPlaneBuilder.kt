@@ -204,14 +204,13 @@ public class ControlPlaneBuilder internal constructor() : ValidatingBuilder<Cont
         trustDomain = TrustDomain.parse(trustDomain).getOrNull(),
         admins = admins.toSet(),
         instanceTtl = instanceTtl,
-        maxInstances = maxInstances,
-        maxWatches = maxWatches,
         leadership = leadership,
         cell = cell,
         region = region,
         zones = zones.toSet(),
         federationRoots = federationRoots,
         crypto = crypto,
+        limits = ControlPlaneConfiguration.Limits(maxInstances = maxInstances, maxWatches = maxWatches),
     )
 
     /**

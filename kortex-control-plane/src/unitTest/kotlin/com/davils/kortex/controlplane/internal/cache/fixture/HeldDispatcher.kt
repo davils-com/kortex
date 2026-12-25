@@ -20,13 +20,13 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlin.coroutines.CoroutineContext
 
-internal class HeldDispatcher : CoroutineDispatcher() {
+internal class HeldDispatcher(private val inner: CoroutineDispatcher = Dispatchers.Default) : CoroutineDispatcher() {
     private val held: ArrayDeque<Runnable> = ArrayDeque()
     private var isHolding: Boolean = false
 
     override fun dispatch(context: CoroutineContext, block: Runnable) {
         val isKept = synchronized(held) { isHolding && held.add(block) }
-        if (!isKept) Dispatchers.Default.dispatch(context, block)
+        if (!isKept) inner.dispatch(context, block)
     }
 
     fun hold() {
@@ -38,6 +38,6 @@ internal class HeldDispatcher : CoroutineDispatcher() {
             isHolding = false
             held.toList().also { held.clear() }
         }
-        waiting.forEach { block -> Dispatchers.Default.dispatch(this, block) }
+        waiting.forEach { block -> inner.dispatch(this, block) }
     }
 }

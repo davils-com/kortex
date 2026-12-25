@@ -86,9 +86,13 @@ public class Tunable<M> internal constructor(baseline: M, private val signals: T
         val outcome = attempted { definition.resolver { defaults = baseline }.resolve(reading.layers) }
         val resolved = outcome.getOrNull()
         val result = (resolved as? Resolution.Resolved<M>).takeIf { reading.layers.isNotEmpty() }
-        val problems = result?.let { ok -> problemsOf(definition, baseline, ok, isApplicable) }.orEmpty()
-        val found = result.takeIf { problems.isEmpty() }
-        val diagnostics = reading.diagnostics + listOfNotNull(resolved).flatMap(Resolution<M>::diagnostics) + problems
+        val problems = result?.let { ok ->
+            val isTaken = isolated { isApplicable(ok.value) }.getOrNull() == true
+            problemsOf(definition = definition, baseline = baseline, result = ok, isTaken = isTaken)
+        }
+        val found = result.takeIf { problems.isNullOrEmpty() }
+        val told = listOfNotNull(resolved).flatMap(Resolution<M>::diagnostics)
+        val diagnostics = reading.diagnostics + told + problems.orEmpty()
         if (found == null) refuse(section = definition.id, patch = patch, found = diagnostics)
         found?.let { ok -> current.emit(ok.value) }
         sources.forEach { source -> isolated { source.acknowledge(definition.id, patch, found != null) } }
@@ -98,9 +102,8 @@ public class Tunable<M> internal constructor(baseline: M, private val signals: T
         definition: ConfigDefinition<M>,
         baseline: M,
         result: Resolution.Resolved<M>,
-        isApplicable: (M) -> Boolean,
+        isTaken: Boolean,
     ): List<ConfigDiagnostic> {
-        val isTaken = isolated { isApplicable(result.value) }.getOrNull() == true
         val untaken = listOf(startOnly).filterNot { isTaken }
         return secretsTouched(definition, baseline, result.value) + strayOf(result) + untaken
     }

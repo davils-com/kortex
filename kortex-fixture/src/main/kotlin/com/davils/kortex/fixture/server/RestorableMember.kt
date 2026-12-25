@@ -18,6 +18,7 @@ package com.davils.kortex.fixture.server
 
 import com.github.dockerjava.api.model.Volume
 import org.testcontainers.containers.BindMode
+import org.testcontainers.containers.ExecConfig
 import org.testcontainers.containers.GenericContainer
 import org.testcontainers.images.builder.Transferable
 import java.net.ServerSocket
@@ -33,7 +34,8 @@ internal class RestorableMember(private val create: (String) -> GenericContainer
         check(second == null) { "A member is restored once" }
         first.copyFileToContainer(Transferable.of(backup), BACKUP)
         val command = listOf("etcdutl", "snapshot", "restore", BACKUP, "--data-dir=$RESTORED") + options
-        val result = first.execInContainer(*command.toTypedArray())
+        val execution = ExecConfig.builder()
+        val result = first.execInContainer(execution.command(command.toTypedArray()).build())
         check(result.exitCode == 0) { result.stderr }
         val killing = first.dockerClient.killContainerCmd(first.containerId)
         killing.exec()

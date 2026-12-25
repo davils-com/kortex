@@ -40,6 +40,8 @@ import com.davils.kortex.controlplane.internal.registry.unreadOf
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneVerb
 import com.davils.kortex.network.server.PeerCertificate
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onStart
@@ -67,9 +69,9 @@ internal class Desk<T>(
         limit: Int? = null,
         token: String? = null,
         minVersion: Long? = null,
-    ): Outcome<Listed<T>, ControlPlaneFailure> = guarded(
-        ControlPlaneVerb.LIST,
-    ) { access -> pagedOf(access, limit, token, minVersion) }
+    ): Outcome<Listed<T>, ControlPlaneFailure> = guarded(ControlPlaneVerb.LIST) { access ->
+        pagedOf(access = access, limit = limit, token = token, minVersion = minVersion)
+    }
 
     suspend fun watch(after: Long?): Outcome<Flow<Change<T>>, ControlPlaneFailure> =
         guarded(ControlPlaneVerb.WATCH) { access ->
@@ -84,9 +86,11 @@ internal class Desk<T>(
         return changes?.let { found -> Outcome.Success(found) } ?: Outcome.Failure(ControlPlaneFailure.Exhausted)
     }
 
-    private suspend fun changesIn(slot: WatchSlot, access: Access, after: Long?): Flow<Change<T>> {
-        val cancelled = flowOf(Change.Cancelled(revision = 0L)).takeIf { isAheadOfEtcd(after) }
-        val changes = cancelled ?: cache.watch(after).takeIf { cache.isSynced } ?: resources.watch(after)
+    private fun changesIn(slot: WatchSlot, access: Access, after: Long?): Flow<Change<T>> {
+        val changes = flow {
+            val cancelled = flowOf(Change.Cancelled(revision = 0L)).takeIf { isAheadOfEtcd(after) }
+            emitAll(cancelled ?: cache.watch(after).takeIf { cache.isSynced } ?: resources.watch(after))
+        }
         val scoped = scopedTo(access).watched(changes)
         val bounded = watchers.bounded(scoped)
         return bounded.onStart { slot.start() }.onCompletion { _ -> watchers.leave(slot) }
