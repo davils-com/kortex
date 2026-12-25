@@ -19,10 +19,13 @@ package com.davils.kortex.network.server
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
 import kotlinx.serialization.Serializable
+import kotlin.reflect.KProperty0
 
 private const val DEFAULT: String = "default"
 
 private const val LIMIT_MESSAGE: String = "must be between 1 and ${AdmissionBuilder.MAX_LIMIT}"
+private const val PROBES_MESSAGE: String = "must be between 1 and ${AdmissionBuilder.MAX_PROBES}"
+private const val STREAMS_MESSAGE: String = "must be between 1 and ${AdmissionBuilder.MAX_STREAMS}"
 
 /**
  * The admission of a listener in the section `server`, as an [AdmissionBuilder] reads it; a property that is absent
@@ -60,22 +63,27 @@ public class ServerAdmission(
     private val facts: List<Any?> get() = listOf(mode, algorithm, initialLimit, minLimit, maxLimit, probes, streams)
 
     override fun ValidationScope.validate() {
-        if (initialLimit != null && initialLimit !in 1..AdmissionBuilder.MAX_LIMIT) {
-            fail(::initialLimit, LIMIT_MESSAGE, ViolationCodes.INVALID_ADMISSION)
-        }
-        if (minLimit != null && minLimit !in 1..AdmissionBuilder.MAX_LIMIT) {
-            fail(::minLimit, LIMIT_MESSAGE, ViolationCodes.INVALID_ADMISSION)
-        }
-        if (maxLimit != null && maxLimit !in 1..AdmissionBuilder.MAX_LIMIT) {
-            fail(::maxLimit, LIMIT_MESSAGE, ViolationCodes.INVALID_ADMISSION)
-        }
-        if (probes != null && probes !in 1..AdmissionBuilder.MAX_PROBES) {
-            fail(::probes, "must be between 1 and ${AdmissionBuilder.MAX_PROBES}", ViolationCodes.INVALID_ADMISSION)
-        }
-        if (streams != null && streams !in 1..AdmissionBuilder.MAX_STREAMS) {
-            fail(::streams, "must be between 1 and ${AdmissionBuilder.MAX_STREAMS}", ViolationCodes.INVALID_ADMISSION)
-        }
+        checkLimit(limit = ::initialLimit, most = AdmissionBuilder.MAX_LIMIT, message = LIMIT_MESSAGE)
+        checkLimit(limit = ::minLimit, most = AdmissionBuilder.MAX_LIMIT, message = LIMIT_MESSAGE)
+        checkLimit(limit = ::maxLimit, most = AdmissionBuilder.MAX_LIMIT, message = LIMIT_MESSAGE)
+        checkLimit(limit = ::probes, most = AdmissionBuilder.MAX_PROBES, message = PROBES_MESSAGE)
+        checkLimit(limit = ::streams, most = AdmissionBuilder.MAX_STREAMS, message = STREAMS_MESSAGE)
     }
+
+    private fun ValidationScope.checkLimit(limit: KProperty0<Int?>, most: Int, message: String) {
+        val value: Int = limit.get() ?: return
+        if (value !in 1..most) fail(limit, message, ViolationCodes.INVALID_ADMISSION)
+    }
+
+    internal fun over(defaults: Admission): Admission = Admission(
+        mode = mode ?: defaults.mode,
+        algorithm = algorithm ?: defaults.algorithm,
+        initialLimit = initialLimit ?: defaults.initialLimit,
+        minLimit = minLimit ?: defaults.minLimit,
+        maxLimit = maxLimit ?: defaults.maxLimit,
+        probes = probes ?: defaults.probes,
+        streams = streams ?: defaults.streams,
+    )
 
     internal fun applyTo(builder: AdmissionBuilder) {
         mode?.let { chosen -> builder.mode = chosen }

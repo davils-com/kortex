@@ -18,8 +18,6 @@ package com.davils.kortex.network.client
 
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 private const val PAYMENTS: String = "payments"
@@ -27,14 +25,10 @@ private const val FAILURES: Int = 7
 
 class ClientsTest : FunSpec({
     context("the section of the clients while the service runs") {
-        test("takes over the ejection within its bounds and nothing that is only read at the start") {
+        test("takes over the ejection and nothing that is only read at the start") {
             isTunable(ClientsModel()) shouldBe true
             isTunable(ClientsModel(ejectionFailures = FAILURES, ejection = 5.seconds)) shouldBe true
             val refused = listOf(
-                ClientsModel(ejectionFailures = 0),
-                ClientsModel(ejectionFailures = ClientsBuilder.MAX_FAILURES + 1),
-                ClientsModel(ejection = Duration.ZERO),
-                ClientsModel(ejection = ClientsBuilder.MAX_EJECTION + 1.minutes),
                 ClientsModel(isIpcPreferred = false),
                 ClientsModel(targetsByService = mapOf(PAYMENTS to ClientsTarget())),
             )

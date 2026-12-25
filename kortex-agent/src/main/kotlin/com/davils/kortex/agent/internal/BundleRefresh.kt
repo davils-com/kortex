@@ -18,6 +18,7 @@ package com.davils.kortex.agent.internal
 
 import com.davils.kore.core.failure.attempted
 import com.davils.kore.core.outcome.Outcome
+import com.davils.kore.core.outcome.failureOrNull
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.random.Entropy
 import com.davils.kore.core.random.nextFraction
@@ -25,16 +26,21 @@ import com.davils.kortex.network.enrollment.EnrollmentFailure
 import com.davils.kortex.network.enrollment.TrustAnchors
 import kotlinx.coroutines.delay
 import kotlin.time.Duration
+import kotlin.time.TimeSource
 
 private const val SPREAD: Double = 0.2
 private const val LEAST: Double = 0.9
 
 internal class BundleRefresh(
     private val fetch: suspend () -> Outcome<TrustAnchors, EnrollmentFailure>,
-    private val apply: (TrustAnchors) -> Unit,
+    private val apply: (TrustAnchors) -> Boolean,
     private val interval: Duration,
     private val entropy: Entropy,
+    timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
+    report: (EnrollmentFailure) -> Unit = {},
 ) {
+    private val failures: Throttled<EnrollmentFailure> = Throttled(timeSource, report)
+
     suspend fun run(): Nothing {
         while (true) {
             delay(pause())
@@ -45,7 +51,10 @@ internal class BundleRefresh(
     fun pause(): Duration = interval * (LEAST + SPREAD * entropy.nextFraction())
 
     suspend fun refresh() {
-        val fetched = attempted { fetch() }.getOrNull()
-        fetched?.getOrNull()?.let(apply)
+        val fetched = attempted { fetch() }.getOrNull() ?: Outcome.Failure(EnrollmentFailure.Unreachable)
+        val isTaken = fetched.getOrNull()?.let(apply)
+        val refused = EnrollmentFailure.Unusable.takeIf { isTaken == false }
+        val failure = fetched.failureOrNull() ?: refused
+        failure?.let(failures::noted) ?: failures.cleared()
     }
 }

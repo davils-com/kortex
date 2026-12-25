@@ -67,9 +67,10 @@ private fun criticalityOf(headers: Headers): CallCriticality? {
     return CallCriticality(requested.level.atMost(Criticality.Critical))
 }
 
-private fun traceOf(headers: Headers): TraceContext? {
+internal fun traceOf(headers: Headers): TraceContext? {
     val parent = headers[TraceContext.TRACEPARENT] ?: return null
-    return TraceContext.parse(traceparent = parent, tracestate = headers[TraceContext.TRACESTATE])
+    val states = headers.getAll(TraceContext.TRACESTATE)
+    return TraceContext.parse(traceparent = parent, tracestate = states?.joinToString(","))
 }
 
 private fun deadlineOf(headers: Headers, timeSource: TimeSource): CallDeadline? {

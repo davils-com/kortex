@@ -52,4 +52,11 @@ public object ViolationCodes {
      * @since 1.0.0
      */
     public val INVALID_TRUST_DOMAIN: ViolationCode = ViolationCode("kortex.enrollment.invalid-trust-domain")
+
+    /**
+     * The code of a type of key TLS has no signature scheme for.
+     *
+     * @since 1.0.0
+     */
+    public val INVALID_KEY_TYPE: ViolationCode = ViolationCode("kortex.enrollment.invalid-key-type")
 }

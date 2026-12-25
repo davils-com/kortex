@@ -178,7 +178,8 @@ class EtcdSectionTest : FunSpec({
     context("the model of the section") {
         test("is read with every field left out and with every field set") {
             val missing = EtcdSection.definition.resolutionOf(IDLE_LINE).shouldBeInstanceOf<Resolution.Rejected>()
-            missing.diagnostics.map { diagnostic -> diagnostic.code } shouldBe listOf(ViolationCodes.MISSING_ENDPOINTS)
+            missing.diagnostics.map { diagnostic -> diagnostic.code } shouldBe
+                listOf(ViolationCodes.MISSING_ENDPOINTS, ViolationCodes.TLS_MISMATCH)
             val empty = format.decodeFromString(EtcdModel.serializer(), "{}")
             empty shouldBe EtcdModel()
             empty.endpoints shouldBe emptyList()

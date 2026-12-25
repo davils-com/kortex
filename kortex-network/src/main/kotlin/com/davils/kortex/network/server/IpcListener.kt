@@ -20,6 +20,7 @@ import com.davils.konnect.ipc.core.access.IpcAccess
 import com.davils.konnect.ipc.core.address.IpcAddress
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
+import com.davils.kortex.network.server.internal.checkConnections
 
 /**
  * The IPC listener of a service, as [IpcListenerBuilder] describes it.
@@ -47,8 +48,7 @@ public class IpcListener internal constructor(
 
     override fun ValidationScope.validate() {
         if (address == null) fail(::address, "is required", ViolationCodes.MISSING_ADDRESS)
-        if (maxConnections in 1..IpcListenerBuilder.MAX_CONNECTIONS) return
-        fail(::maxConnections, CONNECTIONS_MESSAGE, ViolationCodes.INVALID_ADDRESS)
+        checkConnections(::maxConnections)
     }
 
     override fun toString(): String {
@@ -58,7 +58,5 @@ public class IpcListener internal constructor(
 
     private companion object {
         private const val MISSING: String = "missing"
-        private const val CONNECTIONS_MESSAGE: String =
-            "must be between 1 and ${IpcListenerBuilder.MAX_CONNECTIONS}"
     }
 }

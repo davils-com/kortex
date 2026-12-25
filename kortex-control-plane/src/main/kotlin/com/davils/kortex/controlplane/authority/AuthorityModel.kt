@@ -20,19 +20,21 @@ package com.davils.kortex.controlplane.authority
 
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.collection.immutableList
-import com.davils.kore.core.outcome.Outcome
+import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.text.SafeText
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
+import com.davils.kortex.controlplane.internal.areMembers
 import com.davils.kortex.core.configuration.DurationText
 import com.davils.kortex.core.configuration.isTrustDomain
-import com.davils.krypt.spiffe.SpiffeId
+import com.davils.krypt.spiffe.TrustDomain
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import kotlin.time.Duration
 
 private const val RANGE: String = "must lie within the range of the authority"
+private const val CRL_MESSAGE: String = "must be longer than the interval"
 
 /**
  * The section `authority` of the configuration of a service: the certificate of the authority of the mesh, its
@@ -125,7 +127,8 @@ public class AuthorityModel(
         )
 
     /**
-     * Requires a trust domain, the certificate of the authority and durations within the ranges of [AuthorityBuilder].
+     * Requires a trust domain, ids of SPIFFE within it, the certificate of the authority and durations within the
+     * ranges of [AuthorityBuilder], a revocation list valid for longer than the time until the next one.
      *
      * @since 1.0.0
      */
@@ -140,8 +143,9 @@ public class AuthorityModel(
         if (!isPublished) fail(::crlInterval, RANGE, ViolationCodes.OUT_OF_RANGE)
         val isLeading = leadership in AuthorityBuilder.MIN_LEADERSHIP..AuthorityBuilder.MAX_LEADERSHIP
         if (!isLeading) fail(::leadership, RANGE, ViolationCodes.OUT_OF_RANGE)
-        val isIdentified = admins.all { id -> SpiffeId.parse(id) is Outcome.Success }
-        if (!isIdentified) fail(::admins, "must be SPIFFE ids", ViolationCodes.MISMATCH)
+        if (crlValidity <= crlInterval) fail(::crlValidity, CRL_MESSAGE, ViolationCodes.OUT_OF_RANGE)
+        val isIdentified = areMembers(ids = admins, domain = TrustDomain.parse(trustDomain).getOrNull())
+        if (!isIdentified) fail(::admins, "must be SPIFFE ids of the trust domain", ViolationCodes.MISMATCH)
         if (bundleSequence < 0L) fail(::bundleSequence, "must not be negative", ViolationCodes.OUT_OF_RANGE)
     }
 

@@ -14,14 +14,26 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kortex.core.tuning
 
+import com.davils.kaddon.core.addon.createAddon
+import com.davils.konfetti.core.publish.Emitter
 import com.davils.konfig.core.ConfigDefinition
 import com.davils.konfig.core.configuration
+import com.davils.konfig.core.secret.Secret
+import com.davils.konfig.core.validated
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kortex.core.configuration.fixture.GatewayModel
+import com.davils.kortex.core.configuration.internal.fixture.Partner
+import com.davils.kortex.core.configuration.internal.fixture.Partners
+import com.davils.kortex.core.tuning.fixture.Breaking
+import com.davils.kortex.testing.withTestService
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.boolean
@@ -35,17 +47,20 @@ import io.kotest.property.arbitrary.long
 import io.kotest.property.arbitrary.map
 import io.kotest.property.arbitrary.string
 import io.kotest.property.checkAll
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -71,6 +86,8 @@ private fun patchOf(vararg members: Pair<String, Any>): RemotePatch {
     }
     return RemotePatch(patch = JsonObject(values), source = SOURCE, revision = 1L)
 }
+
+private fun jsonOf(text: String): JsonObject = Json.parseToJsonElement(text).jsonObject
 
 private suspend fun awaitThat(condition: () -> Boolean) {
     withTimeout(5.seconds) {
@@ -101,6 +118,54 @@ class TunableTest : FunSpec({
                 awaitThat { tunable.value.value == baseline }
                 tunable.toString() shouldNotContain HIDDEN
                 coroutineContext.cancelChildren()
+            }
+        }
+
+        test("refuses a patch that removes a secret, alone or with the entry that holds it") {
+            val partners = configuration<Partners>("partners")
+            val sealed = Partners(
+                signingKey = Secret(HIDDEN),
+                byName = mapOf("acme" to Partner(name = "acme", key = Secret(HIDDEN))),
+            )
+            val tunable = Tunable(sealed)
+            val removing = listOf("""{"signingKey":null}""", """{"byName":{"acme":null}}""", """{"byName":null}""")
+            removing.forEachIndexed { index, text ->
+                val patch = RemotePatch(patch = jsonOf(text), source = SOURCE, revision = 1L)
+                tunable.apply(definition = partners, baseline = sealed, patch = patch, sources = emptyList())
+                tunable.rejections shouldBe index + 1
+                tunable.value.value shouldBe sealed
+            }
+            val harmless = RemotePatch(patch = jsonOf("""{"retries":5}"""), source = SOURCE, revision = 2L)
+            tunable.apply(definition = partners, baseline = sealed, patch = harmless, sources = emptyList())
+            tunable.value.value shouldBe sealed.copy(retries = 5)
+        }
+
+        test("refuses a patch whose check itself fails, and keeps its value") {
+            val breaking = configuration<Breaking>("breaking") { validated() }
+            val tunable = Tunable(Breaking())
+            val patch = patchOf("limit" to Breaking.BROKEN)
+            tunable.apply(definition = breaking, baseline = Breaking(), patch = patch, sources = emptyList())
+            tunable.rejections shouldBe 1
+            tunable.value.value.limit shouldBe Breaking().limit
+        }
+
+        test("reports a refused patch of an addon with its places and never with a value") {
+            val patches = MutableStateFlow<RemotePatch?>(null)
+            val refused = CompletableDeferred<TuningEvent>()
+            val tuned = createAddon(id = "com.acme.tuned") {
+                start {
+                    Emitter(events, TuningEvent.TOPIC)
+                    val topic = events[TuningEvent.TOPIC]
+                    topic.consume(name = "refusals") { handle { envelope -> refused.complete(envelope.payload) } }
+                    tunable(definition = definition, baseline = baseline, sources = listOf(TuningSource { patches }))
+                }
+            }
+            withTestService(configure = { kaddon { install(tuned) } }) { tested ->
+                patches.value = patchOf("port" to HIDDEN)
+                val event = withTimeout(5.seconds) { refused.await() }
+                event.toString() shouldContain """PatchRefused(gateway, $SOURCE@1, problems=["/port""""
+                event.toString() shouldNotContain HIDDEN
+                checkNotNull(tested.addon(tuned)).rejections shouldBe 1
             }
         }
 

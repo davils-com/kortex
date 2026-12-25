@@ -19,28 +19,27 @@
 package com.davils.kortex.core.coordination
 
 import com.davils.kore.core.annotation.DavilsInternal
+import com.davils.kortex.core.coordination.internal.Campaign
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
-import kotlin.time.ComparableTimeMark
+import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.TimeSource
 
-private const val BEATS: Int = 3
-private const val TRUSTED_BEATS: Int = 2
-
 /**
  * Campaigns for a lease by attempting to take or renew it every third of [ttl]: the leadership is
- * [Leadership.Leading] while the last attempt that answered held the lease and was made within two thirds of [ttl],
- * and [Leadership.Following] otherwise. A lease the holder holds when the collection ends is released through
- * [release].
+ * [Leadership.Leading] until two thirds of [ttl] passed since the start of the last attempt that held the lease, and
+ * [Leadership.Following] otherwise. The time also runs out while an attempt hangs, which is then given up, and while
+ * the machine was suspended, which only [clock] shows. A lease the holder holds when the collection ends is released
+ * through [release], which gets a third of [ttl] and at most five seconds for it.
  *
  * @param ttl the time to live of the lease.
  * @param timeSource the source of the time that measures how long a tenure is proven.
- * @param acquire one attempt to take or renew the lease.
+ * @param clock the time of day, which goes on while the machine is suspended.
+ * @param acquire one attempt to take or renew the lease; it is cancelled once it takes too long.
  * @param release releases the tenure of a fence; it must not throw for an expected failure.
  * @return the leadership as it changes, starting with [Leadership.Following].
  * @since 1.0.0
@@ -49,33 +48,23 @@ private const val TRUSTED_BEATS: Int = 2
 public fun campaigned(
     ttl: Duration,
     timeSource: TimeSource.WithComparableMarks,
+    clock: Clock = Clock.System,
     acquire: suspend () -> Acquisition,
     release: suspend (Fence) -> Unit,
 ): Flow<Leadership> {
-    val beat = ttl / BEATS
-    val trusted = beat * TRUSTED_BEATS
     val leaderships = flow {
+        val campaign =
+            Campaign(ttl = ttl, timeSource = timeSource, clock = clock, acquire = acquire, release = release)
         emit(Leadership.Following)
-        var held: Fence? = null
-        var proven: ComparableTimeMark = timeSource.markNow()
         try {
             while (true) {
-                val attempt = acquire()
-                val isStale = proven.elapsedNow() >= trusted
-                if (attempt is Acquisition.Held) proven = timeSource.markNow()
-                held = heldAfter(attempt = attempt, held = held, isStale = isStale)
-                emit(held?.let(Leadership::Leading) ?: Leadership.Following)
-                delay(beat)
+                emit(campaign.attempt())
+                campaign.pause()
+                emit(campaign.standing())
             }
         } finally {
-            held?.let { fence -> withContext(NonCancellable) { release(fence) } }
+            withContext(NonCancellable) { campaign.end() }
         }
     }
     return leaderships.distinctUntilChanged()
-}
-
-private fun heldAfter(attempt: Acquisition, held: Fence?, isStale: Boolean): Fence? = when (attempt) {
-    is Acquisition.Held -> attempt.fence
-    Acquisition.Refused -> null
-    Acquisition.Failed -> held.takeUnless { isStale }
 }

@@ -17,12 +17,14 @@
 package com.davils.kortex.agent.fixture
 
 import com.davils.kaddon.core.HostBuilder
+import com.davils.konnect.core.port.Port
 import com.davils.kortex.agent.AgentBuilder
 import com.davils.kortex.network.server.ServerBuilder
 
 internal class Member(
     val subject: String? = null,
     val isDiscovering: Boolean = true,
+    val controlPlane: Port? = null,
     val server: ServerBuilder.() -> Unit = {},
     val agent: AgentBuilder.() -> Unit = {},
     val extra: HostBuilder.() -> Unit = {},

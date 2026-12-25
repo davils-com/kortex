@@ -89,7 +89,8 @@ public class AgentBuilder internal constructor() : ValidatingBuilder<AgentConfig
 
     /**
      * The zone this instance runs in, a label of the domain name system, or `null` when the mesh has no zones. The
-     * control plane refuses a zone it does not know, and callers in the same zone prefer the instance.
+     * control plane refuses an instance with a zone it does not know, which then never gets ready; callers in the same
+     * zone prefer the instance.
      *
      * @throws IllegalStateException when the builder was already evaluated.
      * @since 1.0.0
@@ -138,7 +139,9 @@ public class AgentBuilder internal constructor() : ValidatingBuilder<AgentConfig
 
     /**
      * How often the agent tells the control plane that the instance lives, and how long it waits before it lists again
-     * after a watch ended; between [MIN_HEARTBEAT] and [MAX_HEARTBEAT], and shorter than [instanceTtl].
+     * after a watch ended; between [MIN_HEARTBEAT] and [MAX_HEARTBEAT]. Every pause is up to a fifth shorter or longer,
+     * so that the instances of a fleet do not beat at once, and even the longest one must fit twice into [instanceTtl]:
+     * a single lost heartbeat never ends the registration of a live instance.
      *
      * @throws IllegalStateException when the builder was already evaluated.
      * @since 1.0.0
@@ -202,7 +205,8 @@ public class AgentBuilder internal constructor() : ValidatingBuilder<AgentConfig
         }
 
     /**
-     * The type of the key of every renewed certificate; [KeyType.P256] by default.
+     * The type of the key of every renewed certificate; [KeyType.P256] by default. Allowed are the types TLS has a
+     * signature scheme for: P-256, P-384, P-521, Ed25519, Ed448 and RSA from 3072 bits on.
      *
      * @throws IllegalStateException when the builder was already evaluated.
      * @since 1.0.0
@@ -267,6 +271,14 @@ public class AgentBuilder internal constructor() : ValidatingBuilder<AgentConfig
          * @since 1.0.0
          */
         public const val DEFAULT_AUTHORITY: String = "authority"
+
+        /**
+         * How far the version of the anchors of the mesh may rise at once. A higher one is refused, so that a wrong
+         * version always leaves room for a later one; the step still lets a mesh change to seconds since 1970.
+         *
+         * @since 1.0.0
+         */
+        public const val MAX_SEQUENCE_STEP: Long = 4_294_967_296L
 
         /**
          * The interval of the heartbeats, unless another one is set.
@@ -336,7 +348,7 @@ public class AgentBuilder internal constructor() : ValidatingBuilder<AgentConfig
          *
          * @since 1.0.0
          */
-        public val MIN_INSTANCE_TTL: Duration = 1.seconds
+        public val MIN_INSTANCE_TTL: Duration = 2.seconds
 
         /**
          * The longest time an instance may be kept without heartbeat.

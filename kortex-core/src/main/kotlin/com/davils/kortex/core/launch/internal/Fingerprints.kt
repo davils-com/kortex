@@ -16,6 +16,7 @@
 
 package com.davils.kortex.core.launch.internal
 
+import com.davils.krypt.core.algorithm.DigestAlgorithm
 import com.davils.krypt.primitive.Crypto
 import kotlinx.io.bytestring.encodeToByteString
 
@@ -27,7 +28,7 @@ private const val DIGITS: Int = 2
 internal suspend fun fingerprintOf(crypto: Crypto, opened: List<Opened<*, *>>): String {
     val sorted = opened.sortedBy(Opened<*, *>::id)
     val text = sorted.joinToString(separator = LINE) { section -> section.id + LINE + section.text }
-    val digest = crypto.digests.digest(text.encodeToByteString())
+    val digest = crypto.digests.digest(text.encodeToByteString(), DigestAlgorithm.Sha256)
     val hex = digest.toByteArray().joinToString(separator = "") { byte -> hexOf(byte) }
     return PREFIX + hex
 }

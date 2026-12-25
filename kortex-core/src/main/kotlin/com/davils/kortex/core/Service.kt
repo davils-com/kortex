@@ -20,15 +20,20 @@ import com.davils.kaddon.core.HostIdentity
 import com.davils.kaddon.core.HostOutcome
 import com.davils.kaddon.core.StartFailure
 import com.davils.kaddon.core.addon.Addon
-import com.davils.kaddon.core.run
 import com.davils.knot.failure.FailureHandler
 import com.davils.knot.shutdown.Shutdown
 import com.davils.knot.shutdown.ShutdownReason
+import com.davils.knot.shutdown.exit.ExitCode
 import com.davils.knot.shutdown.report.ShutdownReport
 import com.davils.kore.core.outcome.Outcome
+import com.davils.kore.core.outcome.failureOrNull
+import com.davils.kore.core.outcome.getOrNull
+import com.davils.kore.core.outcome.map
 import com.davils.kore.kheck.Logger
 import com.davils.kortex.core.internal.ProcessSlot
+import com.davils.kortex.core.internal.SinkRelay
 import com.davils.kortex.core.process.ServiceProcess
+import kotlinx.coroutines.Deferred
 
 /**
  * A service of Kortex, as [kortex] describes it: a [host] of Kaddon with the coordinated [shutdown] and the [failures]
@@ -41,12 +46,16 @@ import com.davils.kortex.core.process.ServiceProcess
  * @property host the host of the addons of the service.
  * @property logger the root of every logger of the service, which writes nothing unless an addon brings a logging.
  * @param slot holds the tie of the service to its process.
+ * @param released completes once the shutdown ended and the service let go of its process.
+ * @param sinks hands crash reports to the sinks of the addons and remembers why a start failed.
  * @since 1.0.0
  */
 public class Service internal constructor(
     public val host: Host,
     public val logger: Logger,
     private val slot: ProcessSlot,
+    private val released: Deferred<Unit>,
+    private val sinks: SinkRelay,
 ) {
     /**
      * Who the service is: its name, its version and the identifier of this instance.
@@ -76,11 +85,17 @@ public class Service internal constructor(
      */
     public val process: ServiceProcess? get() = slot.process
 
+    internal val startReason: String? get() = sinks.startReason
+
     /**
      * Starts the addons of the service in the order of their dependencies.
      *
      * When it fails, every addon that had started is stopped again; the service still holds its logging and its tie
      * to the process until [stop] releases them.
+     *
+     * Do not cancel the start, such as with `withTimeoutOrNull`: the addons that had started would then never be
+     * stopped, not even by [stop], and their connections and threads would last until the process ends. The start of
+     * each addon already has a time limit, `timeouts { start }` in `kaddon { }`.
      *
      * @return [HostOutcome.Running] once the service runs, [HostOutcome.Concluded] when an addon concluded the start,
      *   or why it does not run.
@@ -89,22 +104,31 @@ public class Service internal constructor(
     public suspend fun start(): Outcome<HostOutcome, StartFailure> = host.start()
 
     /**
-     * Starts the service and waits until its shutdown ended. When the start fails or an addon concludes it, the
-     * shutdown runs at once; a failed start is returned as its failure.
+     * Starts the service and waits until its shutdown ended and its tie to the process learned of it. When the start
+     * fails or an addon concludes it, the shutdown runs at once; a failed start is returned as its failure.
+     *
+     * A service that installs `Process` does not return from here after a fatal failure or a failed start: its process
+     * ends with the exit code of the shutdown, 70 by default for both. Without `Process` the caller ends the process
+     * with the exit code of the report, or with one of its own after a failed start.
      *
      * @return the report of the shutdown, or why the service did not start.
      * @since 1.0.0
      */
-    public suspend fun run(): Outcome<ShutdownReport, StartFailure> = host.run()
+    public suspend fun run(): Outcome<ShutdownReport, StartFailure> = ran(slot::unstarted)
 
     /**
-     * Shuts the service down and waits until the shutdown ended. A second call waits for the same shutdown.
+     * Shuts the service down and waits until the shutdown ended and the tie to the process learned of it. A second call
+     * waits for the same shutdown.
      *
      * @param reason why the service stops.
      * @return the report of the shutdown.
      * @since 1.0.0
      */
-    public suspend fun stop(reason: ShutdownReason = ShutdownReason.Requested()): ShutdownReport = host.stop(reason)
+    public suspend fun stop(reason: ShutdownReason = ShutdownReason.Requested()): ShutdownReport {
+        val report = host.stop(reason)
+        released.await()
+        return report
+    }
 
     /**
      * Finds the instance of [addon].
@@ -123,4 +147,25 @@ public class Service internal constructor(
      * @since 1.0.0
      */
     override fun toString(): String = "Service($identity, ${host.state.value})"
+
+    internal suspend fun ran(unstarted: (StartFailure) -> Unit = {}): Outcome<ShutdownReport, StartFailure> {
+        val outcome = start()
+        val isRunning = outcome.getOrNull() == HostOutcome.Running
+        if (isRunning) return Outcome.Success(terminated())
+        val failure = outcome.failureOrNull()?.takeUnless { found -> found == StartFailure.ShuttingDown }
+        failure?.let(unstarted)
+        val code = ExitCode.SOFTWARE.takeIf { failure != null }
+        val report = stop(ShutdownReason.Requested(source = RUN_SOURCE, exitCode = code))
+        return outcome.map { _ -> report }
+    }
+
+    private suspend fun terminated(): ShutdownReport {
+        val report = shutdown.awaitTermination()
+        released.await()
+        return report
+    }
+
+    private companion object {
+        private const val RUN_SOURCE: String = "kortex.service.run"
+    }
 }

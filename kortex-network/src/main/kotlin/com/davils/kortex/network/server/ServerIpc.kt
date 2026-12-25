@@ -24,6 +24,7 @@ import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.text.SafeText
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
+import com.davils.kortex.network.server.internal.checkConnections
 import kotlinx.serialization.Serializable
 
 /**
@@ -53,13 +54,14 @@ public class ServerIpc(
     private val facts: List<Any?> get() = listOf(name, scope, maxConnections, admission)
 
     /**
-     * Requires a name Konnect accepts.
+     * Requires a name Konnect accepts, a number of connections in range and limits of the admission in order.
      *
      * @since 1.0.0
      */
     override fun ValidationScope.validate() {
         val admitting = admission
-        if (admitting != null) within(::admission) { with(admitting) { validate() } }
+        if (admitting != null) within(::admission) { with(admitting.over(Admission.IPC)) { validate() } }
+        checkConnections(::maxConnections)
         val isNamed = IpcName.parseOrNull(name) != null
         if (!isNamed) fail(::name, "must be an IPC name such as orders", ViolationCodes.INVALID_IPC_NAME)
     }

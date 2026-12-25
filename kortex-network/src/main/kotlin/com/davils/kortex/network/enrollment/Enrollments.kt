@@ -14,8 +14,11 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kortex.network.enrollment
 
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.failureOrNull
 import com.davils.kortex.network.api.authority.client.AuthorityCertificatesClient
@@ -79,8 +82,10 @@ private fun requestOf(settings: EnrollmentConfiguration, prepared: Prepared): Au
  * @param clients the clients of the service, which reach the authority with the current certificate.
  * @param crypto the primitives of krypt.
  * @param service the name of the service of the authority.
- * @param keyType the type of the new key.
+ * @param keyType the type of the new key, one TLS has a signature scheme for: P-256, P-384, P-521, Ed25519, Ed448 or
+ *   RSA from 3072 bits on.
  * @return the new key with its certificate, or why the authority did not issue one.
+ * @throws IllegalArgumentException when [keyType] is another one.
  * @since 1.0.0
  */
 public suspend fun renew(
@@ -89,6 +94,7 @@ public suspend fun renew(
     service: String = EnrollmentBuilder.DEFAULT_SERVICE,
     keyType: KeyType = KeyType.P256,
 ): Outcome<Enrolled, EnrollmentFailure> {
+    require(keyType in MeshKeyTypes.allowed) { "The type of the key ${MeshKeyTypes.message}" }
     val requests = Requests(crypto = crypto, keyType = keyType)
     val prepared = requests.prepare()
     val api = clients.api(service) {

@@ -169,6 +169,14 @@ public final class com/davils/kortex/core/configuration/SectionProblem$Refused :
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/davils/kortex/core/configuration/SectionProblem$SharedAnchors : com/davils/kortex/core/configuration/SectionProblem {
+	public fun <init> (Ljava/lang/String;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getAt ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/davils/kortex/core/configuration/SectionProblem$Unbound : com/davils/kortex/core/configuration/SectionProblem {
 	public fun <init> (Ljava/lang/String;)V
 	public fun equals (Ljava/lang/Object;)Z
@@ -180,10 +188,11 @@ public final class com/davils/kortex/core/configuration/SectionProblem$Unbound :
 public final class com/davils/kortex/core/configuration/TlsMaterial {
 	public static final field Companion Lcom/davils/kortex/core/configuration/TlsMaterial$Companion;
 	public fun <init> ()V
-	public fun <init> (Lcom/davils/kortex/core/configuration/IdentityMaterial;Ljava/util/List;Ljava/lang/String;Z)V
-	public synthetic fun <init> (Lcom/davils/kortex/core/configuration/IdentityMaterial;Ljava/util/List;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/davils/kortex/core/configuration/IdentityMaterial;Ljava/util/List;Ljava/lang/String;ZLjava/util/Map;)V
+	public synthetic fun <init> (Lcom/davils/kortex/core/configuration/IdentityMaterial;Ljava/util/List;Ljava/lang/String;ZLjava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAnchors ()Ljava/util/List;
+	public final fun getDomainAnchors ()Ljava/util/Map;
 	public final fun getIdentity ()Lcom/davils/kortex/core/configuration/IdentityMaterial;
 	public final fun getServerName ()Ljava/lang/String;
 	public fun hashCode ()I
@@ -218,8 +227,14 @@ public final class com/davils/kortex/core/coordination/Acquisition$Refused : com
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/davils/kortex/core/coordination/Acquisition$Rejected : com/davils/kortex/core/coordination/Acquisition {
+	public static final field INSTANCE Lcom/davils/kortex/core/coordination/Acquisition$Rejected;
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/davils/kortex/core/coordination/CampaignsKt {
-	public static final fun campaigned-rnQQ1Ag (JLkotlin/time/TimeSource$WithComparableMarks;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;)Lkotlinx/coroutines/flow/Flow;
+	public static final fun campaigned-gRj5Bb8 (JLkotlin/time/TimeSource$WithComparableMarks;Lkotlin/time/Clock;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun campaigned-gRj5Bb8$default (JLkotlin/time/TimeSource$WithComparableMarks;Lkotlin/time/Clock;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
 }
 
 public final class com/davils/kortex/core/coordination/Claim : java/lang/Enum {
@@ -264,6 +279,14 @@ public final class com/davils/kortex/core/coordination/CoordinationFailure$Inval
 public final class com/davils/kortex/core/coordination/CoordinationFailure$Unavailable : com/davils/kortex/core/coordination/CoordinationFailure {
 	public static final field INSTANCE Lcom/davils/kortex/core/coordination/CoordinationFailure$Unavailable;
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/core/coordination/CoordinationNames {
+	public static final field INSTANCE Lcom/davils/kortex/core/coordination/CoordinationNames;
+	public final fun getTtls ()Lkotlin/ranges/ClosedRange;
+	public final fun isCampaign-SxA4cEA (Ljava/lang/String;Ljava/lang/String;J)Z
+	public final fun isKey (Ljava/lang/String;)Z
+	public final fun isLease (Ljava/lang/String;)Z
 }
 
 public final class com/davils/kortex/core/coordination/CoordinationsKt {
@@ -349,6 +372,10 @@ public final class com/davils/kortex/core/deadline/DeadlinesKt {
 	public static final fun currentDeadline (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
+public final class com/davils/kortex/core/extension/ExplainedStartKt {
+	public static final fun explained (Lcom/davils/kaddon/core/addon/AddonContext;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public final class com/davils/kortex/core/extension/ServiceExtensions {
 	public static final field Companion Lcom/davils/kortex/core/extension/ServiceExtensions$Companion;
 	public static final field ID Ljava/lang/String;
@@ -367,6 +394,12 @@ public final class com/davils/kortex/core/extension/ServiceExtensionsKt {
 
 public final class com/davils/kortex/core/extension/ServiceFailureSinksKt {
 	public static final fun getServiceFailureSinks ()Lcom/davils/kaddon/core/extension/ExtensionPoint;
+}
+
+public final class com/davils/kortex/core/extension/StartRefusedException : java/lang/IllegalStateException {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getReason ()Ljava/lang/String;
 }
 
 public final class com/davils/kortex/core/flags/BucketsKt {
@@ -777,6 +810,7 @@ public abstract interface class com/davils/kortex/core/process/ServiceProcess {
 	public static synthetic fun ended$suspendImpl (Lcom/davils/kortex/core/process/ServiceProcess;Lcom/davils/knot/shutdown/report/ShutdownReport;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun release ()V
 	public abstract fun report (Lcom/davils/knot/failure/FailureHandler;)V
+	public fun unstarted (Lcom/davils/kaddon/core/StartFailure;)V
 }
 
 public final class com/davils/kortex/core/process/ServiceProcessesKt {
@@ -822,14 +856,34 @@ public final class com/davils/kortex/core/tuning/RemotePatch {
 }
 
 public final class com/davils/kortex/core/tuning/Tunable {
+	public static final field MAX_PROBLEMS I
+	public synthetic fun <init> (Ljava/lang/Object;Lcom/davils/kortex/core/tuning/internal/TuningSignals;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getRejections ()I
 	public final fun getValue ()Lkotlinx/coroutines/flow/StateFlow;
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/davils/kortex/core/tuning/TunableKt {
+	public static final fun tunable (Lcom/davils/kaddon/core/addon/AddonContext;Lcom/davils/konfig/core/ConfigDefinition;Ljava/lang/Object;Ljava/util/List;Lkotlin/jvm/functions/Function1;)Lcom/davils/kortex/core/tuning/Tunable;
 	public static final fun tunable (Lcom/davils/konfig/core/ConfigDefinition;Ljava/lang/Object;Ljava/util/List;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function1;)Lcom/davils/kortex/core/tuning/Tunable;
+	public static synthetic fun tunable$default (Lcom/davils/kaddon/core/addon/AddonContext;Lcom/davils/konfig/core/ConfigDefinition;Ljava/lang/Object;Ljava/util/List;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/kortex/core/tuning/Tunable;
 	public static synthetic fun tunable$default (Lcom/davils/konfig/core/ConfigDefinition;Ljava/lang/Object;Ljava/util/List;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/kortex/core/tuning/Tunable;
+}
+
+public abstract interface class com/davils/kortex/core/tuning/TuningEvent : com/davils/konfetti/core/Event {
+	public static final field Companion Lcom/davils/kortex/core/tuning/TuningEvent$Companion;
+}
+
+public final class com/davils/kortex/core/tuning/TuningEvent$Companion {
+	public final fun getTOPIC ()Lcom/davils/konfetti/core/TopicKey;
+}
+
+public final class com/davils/kortex/core/tuning/TuningEvent$PatchRefused : com/davils/kortex/core/tuning/TuningEvent {
+	public final fun getProblems ()Ljava/util/List;
+	public final fun getRevision ()J
+	public final fun getSection ()Ljava/lang/String;
+	public final fun getSource ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
 }
 
 public abstract interface class com/davils/kortex/core/tuning/TuningSource {

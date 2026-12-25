@@ -20,15 +20,15 @@ import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
 import com.davils.kortex.agent.internal.Material
+import com.davils.kortex.agent.internal.checkKeyType
+import com.davils.kortex.agent.internal.checkPlace
+import com.davils.kortex.agent.internal.checkServices
+import com.davils.kortex.agent.internal.checkTimes
 import com.davils.kortex.network.enrollment.Enrolled
 import com.davils.kortex.network.enrollment.EnrollmentFailure
 import com.davils.krypt.core.algorithm.KeyType
 import com.davils.krypt.primitive.Crypto
 import kotlin.time.Duration
-
-private val serviceNames: Regex = Regex("[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?")
-
-private const val MAX_NAME_LENGTH: Int = 253
 
 /**
  * The validated description of the [Agent] of a service.
@@ -70,34 +70,12 @@ public class AgentConfiguration internal constructor(
     override fun ValidationScope.validate() {
         if (crypto == null) fail(::crypto, "must name the primitives of krypt", ViolationCodes.MISSING)
         if (credentials == null) fail(::credentials, "must name the credentials of the service", ViolationCodes.MISSING)
-        if (host.isBlank() || host.length > MAX_NAME_LENGTH) fail(::host, HOST_MESSAGE, ViolationCodes.MISSING)
-        val isHostIdFitting = hostId == null || hostId.length in 1..MAX_NAME_LENGTH
-        if (!isHostIdFitting) fail(::hostId, "must be null or a name of at most 253 characters", ViolationCodes.INVALID)
-        val isZoneFitting = zone == null || serviceNames.matches(zone)
-        if (!isZoneFitting) fail(::zone, "must be null or a label of the domain name system", ViolationCodes.INVALID)
-        if (!serviceNames.matches(controlPlane)) fail(::controlPlane, SERVICE_MESSAGE, ViolationCodes.INVALID)
-        if (!serviceNames.matches(authority)) fail(::authority, SERVICE_MESSAGE, ViolationCodes.INVALID)
-        validateTimes()
-    }
-
-    private fun ValidationScope.validateTimes() {
-        val isHeartbeatFitting = heartbeat in AgentBuilder.MIN_HEARTBEAT..AgentBuilder.MAX_HEARTBEAT
-        if (!isHeartbeatFitting || heartbeat >= instanceTtl) {
-            fail(::heartbeat, HEARTBEAT_MESSAGE, ViolationCodes.OUT_OF_RANGE)
-        }
-        val isRefreshFitting = bundleRefresh in AgentBuilder.MIN_BUNDLE_REFRESH..AgentBuilder.MAX_BUNDLE_REFRESH
-        if (!isRefreshFitting) {
-            fail(
-                ::bundleRefresh,
-                "must be between a second and an hour",
-                ViolationCodes.OUT_OF_RANGE,
-            )
-        }
+        checkPlace(host = ::host, hostId = ::hostId, zone = ::zone)
+        checkServices(::controlPlane, ::authority)
+        checkKeyType(::keyType)
+        checkTimes(heartbeat = ::heartbeat, instanceTtl = ::instanceTtl, bundleRefresh = ::bundleRefresh)
         val isSettleFitting = settle in Duration.ZERO..AgentBuilder.MAX_SETTLE
         if (!isSettleFitting) fail(::settle, "must be between zero and one minute", ViolationCodes.OUT_OF_RANGE)
-        val isTtlFitting = instanceTtl in AgentBuilder.MIN_INSTANCE_TTL..AgentBuilder.MAX_INSTANCE_TTL
-        if (isTtlFitting && instanceTtl.inWholeMilliseconds % MILLIS_PER_SECOND == 0L) return
-        fail(::instanceTtl, "must be whole seconds between one second and five minutes", ViolationCodes.OUT_OF_RANGE)
     }
 
     override fun toString(): String = "AgentConfiguration($host, heartbeat=$heartbeat, ttl=$instanceTtl)"
@@ -108,11 +86,6 @@ public class AgentConfiguration internal constructor(
     )
 
     private companion object {
-        private const val MILLIS_PER_SECOND: Long = 1_000L
         private const val UNVALIDATED: String = "Only a valid description is handed out"
-        private const val HOST_MESSAGE: String = "must name the host of the mesh listener, in at most 253 characters"
-        private const val SERVICE_MESSAGE: String = "must be the name of a service, such as control-plane"
-        private const val HEARTBEAT_MESSAGE: String =
-            "must be between 100 milliseconds and one minute, and shorter than the time to live of the instance"
     }
 }

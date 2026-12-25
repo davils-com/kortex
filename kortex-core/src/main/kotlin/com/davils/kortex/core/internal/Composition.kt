@@ -19,6 +19,7 @@ package com.davils.kortex.core.internal
 import com.davils.kaddon.core.Host
 import com.davils.kaddon.core.HostBuilder
 import com.davils.kaddon.core.TelemetryBuilder
+import com.davils.kaddon.core.TimeoutsBuilder
 import com.davils.kaddon.core.extension.Extensions
 import com.davils.kaddon.core.health.HealthStatus
 import com.davils.knot.failure.FailureHandler
@@ -34,6 +35,7 @@ import com.davils.kore.core.validation.violation.ViolationPath
 import com.davils.kortex.core.Service
 import com.davils.kortex.core.logging.LoggingContext
 import com.davils.kortex.core.process.ProcessContext
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -41,6 +43,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import com.davils.kaddon.core.kaddon as hostOf
 
 private const val EVENTS_LOGGER: String = "events"
@@ -56,12 +60,14 @@ internal class Composition(
     private val relay: LogRelay = LogRelay()
     private val log: ServiceLog = ServiceLog(relay.logger)
     private var host: Host? = null
-    private val points: ServicePoints = ServicePoints { healthOf() }
-    private val sinks: SinkRelay = SinkRelay()
+    private val points: ServicePoints =
+        ServicePoints(isStopping = { host?.run { shutdown.isStarted } == true }, health = { healthOf() })
+    private val sinks: SinkRelay = SinkRelay(log)
     private var logging: LoggingSlot? = null
     private var process: ProcessSlot? = null
     private var handler: FailureHandler? = null
     private var isFinished: Boolean = false
+    private val released: CompletableDeferred<Unit> = CompletableDeferred()
 
     val refusals: Refusals = Refusals()
 
@@ -82,17 +88,21 @@ internal class Composition(
     }
 
     fun finish(): Service {
-        val composed = checkNotNull(host) { UNFINISHED }
-        val bound = checkNotNull(process) { UNFINISHED }
-        val writing = checkNotNull(logging) { UNFINISHED }
+        val composed = host.finished()
+        val bound = process.finished()
+        val writing = logging.finished()
         isFinished = true
-        val _ = scope.launch(start = CoroutineStart.UNDISPATCHED) { release(bound, after = composed.shutdown) }
+        val _ = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            release(bound = bound, writing = writing, after = composed.shutdown)
+        }
         follow(shutdown = composed.shutdown, writing = writing, bound = bound)
         log.assembled(host = composed, isBound = bound.process != null)
         return Service(
             host = composed,
             logger = relay.logger,
             slot = bound,
+            released = released,
+            sinks = sinks,
         )
     }
 
@@ -119,15 +129,16 @@ internal class Composition(
         val tied = ProcessSlot(log = log, context = ProcessContext(wiring.shutdown), failures = wiring.failures)
         logging = writing
         process = tied
-        val kept = points.sinks.values.value
-        sinks.use(kept.map { found -> found.value })
+        sinks.use(points.sinks.values.value)
         val isLogged = contribute(points.loggings, writing::open)
         if (!isLogged) relay.detach()
         val _ = contribute(points.processes, tied::bind)
         if (refusals.isEmpty) ShutdownTasks(name = name, wiring = wiring, refusals = refusals).register(writing)
     }
 
-    private suspend fun healthOf(): HealthStatus = checkNotNull(host) { UNFINISHED }.health().status
+    private suspend fun healthOf(): HealthStatus = host.finished().health().status
+
+    private fun <T : Any> T?.finished(): T = checkNotNull(this) { "Only a valid description is finished" }
 
     private fun <T : Any> contribute(extensions: Extensions<T>, use: (T) -> Unit): Boolean {
         val extension = extensions.values.value.firstOrNull() ?: return false
@@ -143,7 +154,7 @@ internal class Composition(
         }
         val _ = scope.launch {
             points.sinks.values.collect { found ->
-                if (!shutdown.isStarted) sinks.use(found.map { extension -> extension.value })
+                if (!shutdown.isStarted) sinks.use(found)
             }
         }
         val _ = scope.launch {
@@ -153,12 +164,14 @@ internal class Composition(
         }
     }
 
-    private suspend fun release(bound: ProcessSlot, after: Shutdown) {
+    private suspend fun release(bound: ProcessSlot, writing: LoggingSlot, after: Shutdown) {
         try {
             val report = after.awaitTermination()
+            writing.close(budget = LAST_CLOSE)
             bound.ended(report)
         } finally {
             bound.release()
+            val _ = released.complete(Unit)
             scope.cancel()
         }
     }
@@ -181,6 +194,8 @@ internal class Composition(
         val root = wiring.signals.logger
         shutdown = wiring.shutdown
         logger = root
+        val fair = wiring.shutdown.configuration.gracePeriod * STOP_SHARE
+        timeouts { stop = minOf(a = fair, b = TimeoutsBuilder.DEFAULT_STOP) }
         plan.kaddon.invoke(this)
         refusals.reserve(
             block = Plan.KADDON,
@@ -262,6 +277,7 @@ internal class Composition(
 
     private companion object {
         const val ADDONS: String = "addons"
-        const val UNFINISHED: String = "Only a valid description is finished"
+        const val STOP_SHARE: Double = 0.4
+        val LAST_CLOSE: Duration = 2.seconds
     }
 }

@@ -35,7 +35,7 @@ internal class Launcher(
         val parameters = LaunchParameters()
         val refusal = refusalOf(parameters, arguments)
         if (refusal != null) return refusal
-        return informed(parameters) ?: mounted(parameters)
+        return informed(parameters) ?: misused(parameters, arguments) ?: mounted(parameters)
     }
 
     private fun refusalOf(parameters: LaunchParameters, arguments: List<String>): LaunchExit? = try {
@@ -50,6 +50,9 @@ internal class Launcher(
         if (parameters.isHelp) return exit(LaunchExit.SUCCESS, output = parameters.usage())
         return exit(LaunchExit.SUCCESS, output = version).takeIf { parameters.isVersion }
     }
+
+    private fun misused(parameters: LaunchParameters, arguments: List<String>): LaunchExit? =
+        misuseOf(parameters, arguments)?.let { found -> exit(LaunchExit.USAGE, errors = found + LINE) }
 
     private suspend fun mounted(parameters: LaunchParameters): LaunchExit {
         val layout = Layout(configs = parameters.configs, secrets = parameters.secrets, schema = parameters.schema)
@@ -73,7 +76,8 @@ internal class Launcher(
     )
 
     private fun unmounted(refused: IllegalArgumentException): LaunchExit {
-        val kind = refused.javaClass.simpleName
-        return exit(LaunchExit.USAGE, errors = "a directory cannot be mounted ($kind)$LINE")
+        val named = (refused as? UnmountableDirectory)?.message
+        val shown = named ?: "a directory cannot be mounted (${refused.javaClass.simpleName})"
+        return exit(LaunchExit.USAGE, errors = shown + LINE)
     }
 }

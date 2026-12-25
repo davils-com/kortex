@@ -115,7 +115,8 @@ public class EnrollmentBuilder internal constructor() : ValidatingBuilder<Enroll
         }
 
     /**
-     * The type of the key the service gets; P-256 by default.
+     * The type of the key the service gets; P-256 by default. Allowed are the types TLS has a signature scheme for:
+     * P-256, P-384, P-521, Ed25519, Ed448 and RSA from 3072 bits on.
      *
      * @throws IllegalStateException when the builder was already evaluated.
      * @since 1.0.0

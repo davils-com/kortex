@@ -26,6 +26,7 @@ import com.davils.kore.core.validation.ValidationScope
 import com.davils.kortex.core.configuration.DurationText
 import com.davils.kortex.core.configuration.TlsMaterial
 import com.davils.kortex.core.configuration.isTrustDomain
+import com.davils.kortex.network.client.internal.checkEjection
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -50,7 +51,9 @@ private const val UNUSED_MESSAGE: String = "apply only to the key material of th
  *       hosts: [payments.prod.example]
  * ```
  *
- * Every service called on the mesh must present a certificate whose SPIFFE id lies in one of [trustDomains]. Without
+ * Every service called on the mesh must present a certificate whose SPIFFE id lies in one of [trustDomains], anchored
+ * in the anchors [tls] names for that trust domain; several trust domains with several authorities need
+ * `domainAnchors`. Without
  * [tls] the context comes from the code, such as the credentials of the agent, which sets `tls` after the section;
  * the discovery of the mesh is set by the code as well. That context decides whom it trusts, so [trustDomains] are
  * refused then.
@@ -118,7 +121,8 @@ public class ClientsModel(
         )
 
     /**
-     * Requires trust domains with key material and only with it, and valid targets.
+     * Requires trust domains with key material and only with it, an ejection within the ranges of [ClientsBuilder] and
+     * valid targets.
      *
      * @since 1.0.0
      */
@@ -129,6 +133,7 @@ public class ClientsModel(
         if (!isEffective) fail(::trustDomains, UNUSED_MESSAGE, ViolationCodes.WITHOUT_EFFECT)
         val isNamed = trustDomains.all(::isTrustDomain)
         if (!isNamed) fail(::trustDomains, "must name trust domains", ViolationCodes.INVALID_TRUST_DOMAIN)
+        checkEjection(failures = ::ejectionFailures, ejection = ::ejection)
         each(::targets, targets) { target -> with(target) { validate() } }
         within(::timeouts) { with(timeouts) { validate() } }
         val retrying = resilience

@@ -23,7 +23,6 @@ import com.davils.kvant.core.failure.ServerError
 
 private val invalidErrors: Set<ServerError> = setOf(
     ServerError.REQUEST_TOO_LARGE,
-    ServerError.NO_SPACE,
     ServerError.TOO_MANY_OPERATIONS,
     ServerError.LEASE_TTL_TOO_LARGE,
 )

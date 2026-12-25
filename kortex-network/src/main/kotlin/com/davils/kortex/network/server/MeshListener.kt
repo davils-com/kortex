@@ -19,6 +19,7 @@ package com.davils.kortex.network.server
 import com.davils.konnect.core.port.Port
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
+import com.davils.kortex.network.server.internal.checkHandshakeTimeout
 import com.davils.krypt.tls.ClientAuthentication
 import com.davils.krypt.tls.TlsContext
 import com.davils.krypt.tls.TlsRole
@@ -52,9 +53,7 @@ public class MeshListener internal constructor(
 
     override fun ValidationScope.validate() {
         if (host.isBlank()) fail(::host, "must name an address", ViolationCodes.INVALID_ADDRESS)
-        val limits = HttpListenerBuilder.MIN_HANDSHAKE_TIMEOUT..HttpListenerBuilder.MAX_HANDSHAKE_TIMEOUT
-        val isTimeoutValid = handshakeTimeout in limits
-        if (!isTimeoutValid) fail(::handshakeTimeout, TIMEOUT_MESSAGE, ViolationCodes.INVALID_DURATION)
+        checkHandshakeTimeout(::handshakeTimeout)
         val context = tls ?: return fail(::tls, "is required on the mesh", ViolationCodes.TLS_REQUIRED)
         checkMutual(context)
     }
@@ -72,7 +71,6 @@ public class MeshListener internal constructor(
     }
 
     private companion object {
-        private const val TIMEOUT_MESSAGE: String = "must be at least a millisecond and at most a minute"
         private const val AUTHORIZER_MESSAGE: String = "must authorize every peer, such as by its SPIFFE id"
         private const val SYSTEM_TRUST_MESSAGE: String =
             "must not trust the trust store of the JDK, which is read from the file system"

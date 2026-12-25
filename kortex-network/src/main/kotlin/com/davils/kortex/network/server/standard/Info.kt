@@ -19,7 +19,6 @@ package com.davils.kortex.network.server.standard
 import com.davils.kaddon.core.HostIdentity
 import com.davils.kaddon.core.addon.Addon
 import com.davils.kaddon.core.addon.createAddon
-import com.davils.kapi.runtime.server.mount
 import com.davils.kortex.network.api.system.server.SystemInfoRoutes
 import com.davils.kortex.network.server.Exposure
 import com.davils.kortex.network.server.RouteContribution
@@ -37,6 +36,6 @@ public val Info: Addon<EndpointBuilder, EndpointConfiguration, HostIdentity> =
     createAddon(id = "com.davils.kortex.info", configuration = { EndpointBuilder(Exposure.entries.toSet()) }) {
         requires(Server)
         val routes = SystemInfoRoutes(IdentityInfo(host))
-        extend(Routes, RouteContribution(configuration.exposures) { mount(routes) })
+        extend(Routes, RouteContribution(configuration.exposures, listOf(routes)))
         start { host }
     }

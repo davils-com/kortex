@@ -20,12 +20,9 @@ import com.davils.konfig.core.diagnostic.ConfigDiagnostic
 import com.davils.kortex.core.configuration.SectionFailure
 import com.davils.kortex.core.configuration.SectionProblem
 
-private const val LOCATED: String = "config:"
-private const val ARROW: String = " -> "
-
 internal class Findings {
-    private val foundErrors: MutableList<String> = mutableListOf()
-    private val foundWarnings: MutableList<String> = mutableListOf()
+    private val foundErrors: MutableSet<String> = linkedSetOf()
+    private val foundWarnings: MutableSet<String> = linkedSetOf()
 
     val errors: List<String> get() = foundErrors.toList()
 
@@ -41,9 +38,8 @@ internal class Findings {
         foundWarnings += text
     }
 
-    fun diagnostic(section: String, diagnostic: ConfigDiagnostic, isError: Boolean = diagnostic.isError) {
-        val place = diagnostic.location?.let { location -> "$LOCATED$location$ARROW" }.orEmpty()
-        val text = "$place/$section${diagnostic.pointer.text}: ${diagnostic.message} [${diagnostic.code.value}]"
+    fun diagnostic(place: String, diagnostic: ConfigDiagnostic, isError: Boolean = diagnostic.isError) {
+        val text = "$place: ${diagnostic.message} [${diagnostic.code.value}]"
         if (isError) error(text)
         if (!isError) warning(text)
     }
@@ -63,6 +59,10 @@ internal class Findings {
                 problem.violations.forEach { violation ->
                     error("$place: ${violation.path} ${violation.message} [${violation.code.value}]")
                 }
+            }
+
+            is SectionProblem.SharedAnchors -> {
+                error("$place: vouches for several trust domains at once; name the anchors of each in domainAnchors")
             }
 
             is SectionProblem.Unbound -> {

@@ -79,7 +79,8 @@ private fun Application.serve(serving: Serving, context: AddonContext) {
     if (serving.exposure == Exposure.Mesh || serving.exposure == Exposure.Ipc) identify()
     if (serving.authorizers.isNotEmpty()) authorize(serving.authorizers)
     val exposed = serving.routes.filter { route -> serving.exposure in route.exposures }
-    routing { exposed.forEach { route -> route.mount(this) } }
+    val root = routing { }
+    exposed.forEach { contribution -> root.contributed(contribution, serving.guards) }
 }
 
 private fun ServerSettingsBuilder.observe(context: AddonContext, exposure: Exposure) {

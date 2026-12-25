@@ -16,6 +16,7 @@
 
 package com.davils.kortex.network.client.internal
 
+import com.davils.kapi.runtime.client.call.CallFailure
 import com.davils.kapi.runtime.client.call.Exchange
 import com.davils.kapi.runtime.client.retry.Attempt
 import com.davils.kapi.runtime.client.retry.CallProtection
@@ -42,4 +43,19 @@ internal fun isUnserved(answered: Exchange.Answered): Boolean {
 internal fun isRefusal(answered: Exchange.Answered): Boolean =
     CallProtection.isOverloaded(answered) || rejectionOf(answered) != null
 
+internal fun isUnhandled(attempt: Attempt): Boolean {
+    val failure = (attempt.exchange as? Exchange.Failed)?.failure
+    val isUnconnected = failure is CallFailure.Unreachable && failure.cause in unconnected
+    return isUnconnected || attempt.isUnserved
+}
+
 internal val retryable: ResultFilter = results { failIf<Attempt> { attempt -> isRetryable(attempt) } }
+
+internal val unhandled: ResultFilter = results { failIf<Attempt> { attempt -> isUnhandled(attempt) } }
+
+private val unconnected: Set<String> = setOf(
+    "ConnectException",
+    "ConnectTimeoutException",
+    "HttpConnectTimeoutException",
+    "UnreachableServiceException",
+)

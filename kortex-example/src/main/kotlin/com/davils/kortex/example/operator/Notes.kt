@@ -31,7 +31,9 @@ internal class Notes {
         refused += line
     }
 
-    fun exit(exit: LaunchExit): RoleExit {
+    fun exit(exit: LaunchExit): RoleExit = exit(RoleExit(exit))
+
+    fun exit(exit: RoleExit): RoleExit {
         val isRefused = exit.code == LaunchExit.SUCCESS && refused.isNotEmpty()
         return RoleExit(
             code = RoleExit.REFUSED.takeIf { isRefused } ?: exit.code,

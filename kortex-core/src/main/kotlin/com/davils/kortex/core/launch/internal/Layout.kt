@@ -31,5 +31,7 @@ internal class Layout(val configs: List<String>, val secrets: String?, val schem
         val SECRETS_ROOT: Path = Path.parse("secrets://")
         val SCHEMA_ROOT: Path = Path.parse("schema://")
         val STATE_ROOT: Path = Path.parse("state://")
+
+        fun fileOf(profile: String): String = "application.$profile.yaml"
     }
 }

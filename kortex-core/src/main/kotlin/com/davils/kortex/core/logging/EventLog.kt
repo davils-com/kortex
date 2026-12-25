@@ -22,7 +22,6 @@ import com.davils.konfetti.core.TopicKey
 import com.davils.konfetti.core.consume.Consumption
 import com.davils.kore.core.failure.isolated
 import com.davils.kore.kheck.Logger
-import kotlinx.coroutines.CoroutineScope
 
 private const val CONSUMER: String = "kortex-logging"
 
@@ -39,10 +38,10 @@ private const val CONSUMER: String = "kortex-logging"
  * @since 1.0.0
  */
 public class EventLog<T : Event>(public val topic: TopicKey<T>, private val write: Logger.(T) -> Unit) {
-    internal fun follow(bus: EventBus, logger: Logger, owner: CoroutineScope): Consumption {
+    internal fun follow(bus: EventBus, logger: Logger): Consumption {
         if (topic !in bus) bus.declare(topic)
         val declared = bus[topic]
-        return declared.consume(name = CONSUMER, owner = owner) {
+        return declared.consume(name = CONSUMER) {
             handle { envelope -> isolated { logger.write(envelope.payload) } }
         }
     }

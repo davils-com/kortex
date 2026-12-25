@@ -24,6 +24,7 @@ import com.davils.kortex.core.coordination.Acquisition
 import com.davils.kortex.core.coordination.Claim
 import com.davils.kortex.core.coordination.Coordination
 import com.davils.kortex.core.coordination.CoordinationFailure
+import com.davils.kortex.core.coordination.CoordinationNames
 import com.davils.kortex.core.coordination.Fence
 import com.davils.kortex.core.coordination.Leadership
 import com.davils.kortex.core.coordination.campaigned
@@ -40,12 +41,11 @@ import com.davils.kortex.network.api.controlplane.operation.ControlPlaneGetRecor
 import com.davils.kortex.network.api.controlplane.operation.ControlPlanePutRecordResult
 import kotlinx.coroutines.flow.Flow
 import kotlin.reflect.KClass
+import kotlin.time.Clock
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
-private val ttls: ClosedRange<Duration> = 2.seconds..5.minutes
+private const val BAD_REQUEST: Int = 400
 
 private val claims: Map<KClass<out ControlPlaneClaimResult>, Outcome<Claim, CoordinationFailure>> = mapOf(
     ControlPlaneClaimResult.Created::class to Outcome.Success(Claim.CLAIMED),
@@ -75,15 +75,19 @@ private val removes: Map<KClass<out ControlPlaneDeleteRecordResult>, Outcome<Uni
 
 internal class MeshCoordination(
     private val client: ControlPlaneCoordinationClient,
+    private val writes: ControlPlaneCoordinationClient,
     private val timeSource: TimeSource.WithComparableMarks,
+    private val clock: Clock = Clock.System,
 ) : Coordination {
     override fun campaign(lease: String, holder: String, ttl: Duration): Flow<Leadership> {
-        require(ttl in ttls) { "The time to live of a lease is between 2 seconds and 5 minutes" }
+        val isValid = CoordinationNames.isCampaign(lease = lease, holder = holder, ttl = ttl)
+        require(isValid) { "The lease, the holder or the time to live is invalid" }
         val request = ControlPlaneLeaseRequest(holder = holder, ttlSeconds = ttl.inWholeSeconds.toInt())
         return campaigned(
             ttl = ttl,
             timeSource = timeSource,
-            acquire = { acquisitionOf(client.acquireLease(lease, request)) },
+            clock = clock,
+            acquire = { acquisitionOf(writes.acquireLease(lease, request)) },
             release = { fence -> client.releaseLease(lease, fence.token) },
         )
     }
@@ -95,7 +99,7 @@ internal class MeshCoordination(
         retention: Duration,
     ): Outcome<Claim, CoordinationFailure> {
         val request = ControlPlaneClaimRequest(fence = fence.token, retentionSeconds = retention.inWholeSeconds.toInt())
-        val claimed = client.claim(lease = lease, key = key, body = request)
+        val claimed = writes.claim(lease = lease, key = key, body = request)
         val unavailable = (claimed as? ControlPlaneClaimResult.ServiceUnavailable)?.body
         return claims[claimed::class] ?: written(unavailable)
     }
@@ -103,7 +107,10 @@ internal class MeshCoordination(
     override suspend fun load(lease: String, key: String): Outcome<String?, CoordinationFailure> {
         val loaded = client.getRecord(lease = lease, key = key)
         val found = (loaded as? ControlPlaneGetRecordResult.Ok)?.let { ok -> Outcome.Success(ok.body.value) }
-        return found ?: loads[loaded::class] ?: Outcome.Failure(CoordinationFailure.Unavailable)
+        val known = found ?: loads[loaded::class]
+        val isInvalid = (loaded as? ControlPlaneGetRecordResult.Unexpected)?.status == BAD_REQUEST
+        val failure = CoordinationFailure.Invalid.takeIf { isInvalid } ?: CoordinationFailure.Unavailable
+        return known ?: Outcome.Failure(failure)
     }
 
     override suspend fun save(
@@ -113,15 +120,17 @@ internal class MeshCoordination(
         value: String,
     ): Outcome<Unit, CoordinationFailure> {
         val request = ControlPlaneRecordWrite(fence = fence.token, value = value)
-        val saved = client.putRecord(lease = lease, key = key, body = request)
+        val saved = writes.putRecord(lease = lease, key = key, body = request)
         val unavailable = (saved as? ControlPlanePutRecordResult.ServiceUnavailable)?.body
         return saves[saved::class] ?: written(unavailable)
     }
 
     override suspend fun remove(lease: String, fence: Fence, key: String): Outcome<Unit, CoordinationFailure> {
-        val removed = client.deleteRecord(lease = lease, key = key, fence = fence.token)
+        val removed = writes.deleteRecord(lease = lease, key = key, fence = fence.token)
         val unavailable = (removed as? ControlPlaneDeleteRecordResult.ServiceUnavailable)?.body
-        return removes[removed::class] ?: written(unavailable)
+        val isInvalid = (removed as? ControlPlaneDeleteRecordResult.Unexpected)?.status == BAD_REQUEST
+        val invalid = Outcome.Failure(CoordinationFailure.Invalid).takeIf { isInvalid }
+        return removes[removed::class] ?: invalid ?: written(unavailable)
     }
 
     override fun toString(): String = "MeshCoordination"
@@ -129,7 +138,8 @@ internal class MeshCoordination(
     private fun acquisitionOf(result: ControlPlaneAcquireLeaseResult): Acquisition {
         val held = (result as? ControlPlaneAcquireLeaseResult.Ok)?.let { ok -> Acquisition.Held(Fence(ok.body.fence)) }
         val refused = Acquisition.Refused.takeIf { result is ControlPlaneAcquireLeaseResult.Conflict }
-        return held ?: refused ?: Acquisition.Failed
+        val rejected = Acquisition.Rejected.takeIf { result is ControlPlaneAcquireLeaseResult.BadRequest }
+        return held ?: refused ?: rejected ?: Acquisition.Failed
     }
 
     private fun <T> written(error: ControlPlaneError?): Outcome<T, CoordinationFailure> {

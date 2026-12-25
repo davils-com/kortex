@@ -24,12 +24,15 @@ import com.davils.knot.shutdown.Shutdown
 import com.davils.konfig.core.configuration
 import com.davils.kortex.core.configuration.Section
 import com.davils.kortex.core.configuration.section
+import com.davils.krypt.tls.TlsRole
 import kotlinx.coroutines.CompletableDeferred
 
 internal val EchoSection: Section<EchoModel, UnconfiguredBuilder> =
     section(configuration<EchoModel>("echo")) { model ->
         val token = model.token?.let(::secretText)
         token?.destroy()
+        val material = model.tls.takeIf { tls -> tls.identity != null }
+        val _ = material?.let { tls -> context(TlsRole.Client, tls, at = "/tls") }
     }
 
 internal fun stopping(running: CompletableDeferred<Shutdown>): Addon<UnconfiguredBuilder, Unconfigured, Unit> =

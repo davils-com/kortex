@@ -14,25 +14,32 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kortex.core.launch.internal
 
 import com.davils.katalog.core.FileSystem
-import com.davils.katalog.core.file.getOrNull
 import com.davils.katalog.core.path.Path
 import com.davils.konfig.core.secret.SecretResolution
 import com.davils.konfig.core.secret.SecretResolver
 import com.davils.konfig.store.FILE_SCHEME
 import com.davils.konfig.store.fileSecrets
+import com.davils.kore.core.annotation.DavilsInternal
+import com.davils.kore.core.text.SafeText
 
-internal class OwnerOnlySecrets(private val fileSystem: FileSystem, private val root: Path) : SecretResolver {
+internal class OwnerOnlySecrets(
+    private val fileSystem: FileSystem,
+    private val root: Path,
+    private val findings: Findings,
+) : SecretResolver {
     private val files: SecretResolver = fileSecrets(fileSystem = fileSystem, root = root)
 
     override val scheme: String get() = FILE_SCHEME
 
     override suspend fun resolve(locator: String): SecretResolution {
         val path = root.below(locator)
-        val isPresent = path != null && fileSystem.stat(path).getOrNull() != null
-        val isExposed = path != null && isPresent && !fileSystem.isOwnerOnly(path)
-        return SecretResolution.Failed.takeIf { isExposed } ?: files.resolve(locator)
+        val problem = path?.let { found -> fileSystem.linkProblemOf(found) ?: fileSystem.privacyProblemOf(found) }
+        problem?.let { found -> findings.error("the secret file ${SafeText.quoted(locator)} $found") }
+        return SecretResolution.Failed.takeIf { problem != null } ?: files.resolve(locator)
     }
 }

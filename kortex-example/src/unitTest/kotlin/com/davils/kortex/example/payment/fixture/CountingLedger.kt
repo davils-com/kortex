@@ -19,18 +19,24 @@ package com.davils.kortex.example.payment.fixture
 import com.davils.kortex.example.payment.Entry
 import com.davils.kortex.example.payment.Ledger
 import com.davils.kortex.example.payment.api.model.PaymentOrder
+import kotlinx.coroutines.delay
+import kotlin.time.Duration
 import kotlin.time.Instant
+
+private const val BOOKED_AT: Long = 1_800_000_000L
 
 internal class CountingLedger : Ledger {
     private val entries: MutableMap<String, Entry> = mutableMapOf()
     var isBroken: Boolean = false
+    var latency: Duration = Duration.ZERO
     var bookings: Int = 0
         private set
 
     override suspend fun book(key: String, order: PaymentOrder): Entry {
         bookings += 1
+        delay(latency)
         check(!isBroken) { "The ledger is closed" }
-        val entry = Entry(id = "entry-$bookings", bookedAt = Instant.fromEpochSeconds(1_800_000_000L))
+        val entry = Entry(id = "entry-$bookings", order = order, bookedAt = Instant.fromEpochSeconds(BOOKED_AT))
         entries[key] = entry
         return entry
     }

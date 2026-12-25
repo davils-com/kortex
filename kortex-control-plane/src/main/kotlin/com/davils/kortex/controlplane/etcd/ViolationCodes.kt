@@ -81,4 +81,11 @@ public object ViolationCodes {
      * @since 1.0.0
      */
     public val INVALID_ENDPOINT: ViolationCode = ViolationCode("kortex.etcd.invalid-endpoint")
+
+    /**
+     * A timeout of the client is not positive or not finite.
+     *
+     * @since 1.0.0
+     */
+    public val INVALID_TIMEOUT: ViolationCode = ViolationCode("kortex.etcd.invalid-timeout")
 }

@@ -32,6 +32,7 @@ class LocalLedgerTest : FunSpec({
             val ledger = LocalLedger()
             ledger.find(KEY) shouldBe null
             val entry = ledger.book(KEY, order)
+            entry.order shouldBe order
             ledger.find(KEY) shouldBe entry
             shouldThrow<IllegalStateException> { ledger.book(KEY, order) }
         }

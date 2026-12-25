@@ -40,7 +40,8 @@ import kotlin.coroutines.EmptyCoroutineContext
  *         install(Orders)
  *     }
  * }
- * service.run()
+ * val ended = service.run()
+ * exitProcess(ended.fold(onSuccess = { report -> report.exitCode.value }, onFailure = { 70 }))
  * ```
  *
  * Every service has a coordinated shutdown and a failure handler of Knot, whether [configure] mentions them or not,

@@ -36,6 +36,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
 
@@ -44,6 +45,7 @@ private const val BUMPED: Long = 10L
 private const val SPEC_TIMEOUT: Long = 60_000L
 
 private val INTERVAL: Duration = 1.seconds
+private const val LOST_AFTER: Int = 3
 private const val LEAST: Double = 0.8
 private const val MOST: Double = 1.2
 
@@ -196,6 +198,65 @@ class RegistrationTest : FunSpec({
                 fake.isUnavailable = false
                 registration.tried()
                 registration.pause() shouldBe usual
+            }
+        }
+
+        test("reports a refusal with its status and code once and keeps an instance the mesh never took unready") {
+            val fake = FakeInstances()
+            withFakes(instances = fake) { api ->
+                val time = TestTimeSource()
+                val seen = mutableListOf<AgentEvent>()
+                val registration = Registration(
+                    client = ControlPlaneInstancesClient(api),
+                    name = NAME,
+                    describe = ::describedAs,
+                    readiness = { true },
+                    interval = INTERVAL,
+                    timeSource = time,
+                    report = { event -> seen += event },
+                )
+                registration.admission() shouldBe Health.Up
+                fake.isZoneUnknown = true
+                repeat(2) { registration.tried() }
+                seen.map(AgentEvent::toString) shouldBe listOf("RegistrationRefused($NAME, status=400, code=invalid)")
+                registration.admission().status shouldBe HealthStatus.Down
+                time += INTERVAL * LOST_AFTER
+                registration.noticed()
+                seen.last().toString() shouldBe "RegistrationLost($NAME)"
+                time += 5.minutes
+                registration.tried()
+                seen.count { event -> event is AgentEvent.RegistrationRefused } shouldBe 2
+                fake.isZoneUnknown = false
+                registration.tried()
+                registration.admission() shouldBe Health.Up
+                registration.noticed()
+                seen.last().toString() shouldBe "RegistrationRestored($NAME)"
+                fake.isUnavailable = true
+                registration.tried()
+                seen.last().toString() shouldBe "RegistrationRefused($NAME, status=403, code=denied)"
+                registration.admission() shouldBe Health.Up
+            }
+        }
+
+        test("reports a deregistration that failed and no other") {
+            val fake = FakeInstances()
+            withFakes(instances = fake) { api ->
+                val seen = mutableListOf<String>()
+                val registration = Registration(
+                    client = ControlPlaneInstancesClient(api),
+                    name = NAME,
+                    describe = ::describedAs,
+                    readiness = { true },
+                    interval = INTERVAL,
+                    report = { event -> seen += event.toString() },
+                )
+                registration.step()
+                registration.leave(INTERVAL)
+                seen shouldBe emptyList()
+                fake.isZoneUnknown = true
+                fake.isUndeletable = true
+                registration.leave(INTERVAL)
+                seen shouldBe listOf("DeregistrationFailed($NAME)")
             }
         }
 

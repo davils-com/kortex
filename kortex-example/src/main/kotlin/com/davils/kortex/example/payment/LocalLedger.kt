@@ -28,7 +28,7 @@ internal class LocalLedger(private val clock: Clock = Clock.System) : Ledger {
 
     override suspend fun book(key: String, order: PaymentOrder): Entry = lock.withLock {
         check(key !in entries) { "The payment was booked before" }
-        val entry = Entry(id = UuidV7.random().toString(), bookedAt = clock.now())
+        val entry = Entry(id = UuidV7.random().toString(), order = order, bookedAt = clock.now())
         entries[key] = entry
         entry
     }

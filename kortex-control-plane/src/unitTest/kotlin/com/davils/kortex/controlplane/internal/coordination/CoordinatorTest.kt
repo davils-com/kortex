@@ -353,7 +353,8 @@ class CoordinatorTest : FunSpec({
 
         test("name the failures of etcd") {
             val code = StatusCode.entries.first()
-            coordinationFailureOf(EtcdFailure.Server(ServerError.NO_SPACE, code)) shouldBe CoordinationFailure.Invalid
+            coordinationFailureOf(EtcdFailure.Server(ServerError.NO_SPACE, code)) shouldBe
+                CoordinationFailure.Unavailable
             coordinationFailureOf(
                 EtcdFailure.Server(ServerError.NO_LEADER, code),
             ) shouldBe CoordinationFailure.Unavailable

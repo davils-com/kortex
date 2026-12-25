@@ -29,6 +29,7 @@ import com.davils.kortex.agent.AgentEvent
 import com.davils.kortex.agent.MeshAgent
 import com.davils.kortex.agent.MeshCredentials
 import com.davils.kortex.agent.MeshDiscovery
+import com.davils.kortex.core.extension.StartRefusedException
 import com.davils.kortex.network.api.controlplane.client.ControlPlaneAccessClient
 import com.davils.kortex.network.api.controlplane.client.ControlPlaneConfigsClient
 import com.davils.kortex.network.api.controlplane.client.ControlPlaneEndpointsClient
@@ -44,7 +45,6 @@ import com.davils.kortex.network.api.controlplane.model.ControlPlaneLocality
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneMeshEndpoint
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
 import com.davils.kortex.network.client.ServiceClients
-import com.davils.kortex.network.enrollment.Enrolled
 import com.davils.kortex.network.enrollment.renew
 import com.davils.kortex.network.enrollment.renewal.Renewal
 import com.davils.kortex.network.enrollment.renewal.RenewalSchedule
@@ -97,9 +97,8 @@ internal fun AddonContext.agentOf(assembly: Assembly): MeshAgent {
     val material = settings.material()
     val credentials = material.credentials
     val subject = credentials.subject
-    check(serviceOf(subject, credentials.trustDomain) == host.name) {
-        "The certificate of the service is that of another service: $subject"
-    }
+    val isOwn = serviceOf(subject, credentials.trustDomain) == host.name
+    if (!isOwn) throw StartRefusedException("The certificate of the service is that of another service: $subject")
     val api = assembly.clients.api(settings.controlPlane)
     val discovery = settings.discovery
     discovery?.locate(settings.zone)
@@ -143,6 +142,7 @@ internal fun AddonContext.agentOf(assembly: Assembly): MeshAgent {
         tasks = tasks,
         certificateHealth = certificateHealth,
         registrationHealth = registration::health,
+        admissionHealth = registration::admission,
         tuning = tuning,
         flags = feed,
     )
@@ -171,22 +171,26 @@ private fun AddonContext.advertisedOf(settings: AgentConfiguration): Advertised 
     ttl = settings.instanceTtl,
 )
 
-private fun AddonContext.renewalOf(assembly: Assembly, material: Material): Renewal<Enrolled> {
+private fun AddonContext.renewalOf(assembly: Assembly, material: Material): Renewal<Fresh> {
     val settings = assembly.settings
     val credentials = material.credentials
     val validity = { validityOf(credentials) }
+    val acceptance = Acceptance(crypto = material.crypto, credentials = credentials, clock = clock)
     return Renewal(
         renewing = {
-            renew(
+            val renewed = renew(
                 clients = assembly.clients,
                 crypto = material.crypto,
                 service = settings.authority,
                 keyType = settings.keyType,
             )
+            acceptance.checked(issued = renewed, isRecovered = false)
         },
         validity = validity,
         rotate = credentials::rotate,
-        recovering = settings.recovery,
+        recovering = settings.recovery?.let { recover ->
+            { acceptance.checked(issued = recover(), isRecovered = true) }
+        },
         clock = clock,
         entropy = entropy,
         report = RenewalReports(events = events, meters = meters, validity = validity, clock = clock),
@@ -195,11 +199,14 @@ private fun AddonContext.renewalOf(assembly: Assembly, material: Material): Rene
 
 private fun AddonContext.refreshOf(assembly: Assembly, material: Material): BundleRefresh {
     val settings = assembly.settings
+    val agentEvents = Emitter(events, AgentEvent.TOPIC)
     return BundleRefresh(
         fetch = { trustBundle(clients = assembly.clients, crypto = material.crypto, service = settings.authority) },
         apply = material.credentials::refresh,
         interval = settings.bundleRefresh,
         entropy = entropy,
+        timeSource = timeSource,
+        report = { failure -> agentEvents.emit { AgentEvent.AnchorsNotRead(failure) } },
     )
 }
 

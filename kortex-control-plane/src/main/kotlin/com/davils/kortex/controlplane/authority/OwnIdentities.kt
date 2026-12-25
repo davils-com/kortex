@@ -14,11 +14,15 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kortex.controlplane.authority
 
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kortex.controlplane.authority.internal.issuance.OwnIssuance
 import com.davils.kortex.controlplane.authority.internal.state.Unrecorded
+import com.davils.kortex.network.enrollment.MeshKeyTypes
 import com.davils.krypt.authority.CertificateAuthority
 import com.davils.krypt.core.algorithm.KeyType
 import com.davils.krypt.keystore.Identity
@@ -40,9 +44,11 @@ import kotlin.time.Duration
  * @param signer the signer of its key.
  * @param subject the SPIFFE id of the member.
  * @param validity how long the certificate is valid, at most [AuthorityBuilder.MAX_VALIDITY].
- * @param keyType the type of the new key.
+ * @param keyType the type of the new key, one TLS has a signature scheme for: P-256, P-384, P-521, Ed25519, Ed448 or
+ *   RSA from 3072 bits on.
  * @return the key of the member and its certificate.
- * @throws IllegalArgumentException when [certificate] is no authority or [signer] does not hold its key.
+ * @throws IllegalArgumentException when [certificate] is no authority, [signer] does not hold its key or [keyType] is
+ *   another one.
  * @throws IllegalStateException when the authority refuses to issue, such as for a validity that is too long.
  * @since 1.0.0
  */
@@ -54,6 +60,7 @@ public suspend fun ownIdentity(
     validity: Duration = AuthorityBuilder.DEFAULT_VALIDITY,
     keyType: KeyType = KeyType.P256,
 ): Identity {
+    require(keyType in MeshKeyTypes.allowed) { "The type of the key ${MeshKeyTypes.message}" }
     val authority = CertificateAuthority(
         crypto = crypto,
         certificate = certificate,

@@ -40,6 +40,6 @@ internal class PaymentsApi(private val bookings: suspend () -> Bookings) : Payme
     private fun refusalOf(failure: BookingFailure): PaymentBookResponse = when (failure) {
         BookingFailure.Conflict, BookingFailure.Unresolved -> PaymentBookResponse.Conflict(failure.error)
         BookingFailure.Rejected -> PaymentBookResponse.UnprocessableContent(failure.error)
-        BookingFailure.Unavailable -> PaymentBookResponse.ServiceUnavailable(failure.error)
+        BookingFailure.Unavailable, BookingFailure.Undecided -> PaymentBookResponse.ServiceUnavailable(failure.error)
     }
 }

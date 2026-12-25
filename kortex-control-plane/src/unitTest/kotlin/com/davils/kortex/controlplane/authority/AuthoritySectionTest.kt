@@ -110,6 +110,7 @@ class AuthoritySectionTest : FunSpec({
                 ViolationCodes.OUT_OF_RANGE,
                 ViolationCodes.OUT_OF_RANGE,
                 ViolationCodes.OUT_OF_RANGE,
+                ViolationCodes.OUT_OF_RANGE,
             )
             val short = yamlOf(
                 DOMAIN_LINE,

@@ -29,7 +29,9 @@ import com.davils.kortex.controlplane.authority.fixture.value
 import com.davils.kortex.controlplane.authority.internal.issuance.Issuer
 import com.davils.kortex.controlplane.authority.internal.log
 import com.davils.kortex.controlplane.authority.internal.state.EtcdRepository
+import com.davils.kortex.controlplane.authority.internal.state.Paths
 import com.davils.kortex.controlplane.authority.internal.state.Tokens
+import com.davils.kortex.controlplane.authority.internal.state.tokenOf
 import com.davils.kortex.controlplane.fixture.Logs
 import com.davils.kortex.controlplane.fixture.OPERATOR
 import com.davils.kortex.controlplane.fixture.ORDERS
@@ -92,8 +94,10 @@ class TokensApiTest : FunSpec({
     context("the join tokens over the mesh") {
         test("are handed to an admin, enroll once, and are published without the token") {
             val seen = mutableListOf<AuthorityEvent>()
-            withTokens(seen) { api, tokens, _ ->
+            withTokens(seen) { api, tokens, client ->
                 val created = api.askedBy(OPERATOR).shouldBeInstanceOf<AuthorityCreateJoinTokenResponse.Ok>().body
+                val kept = client.kv.get(Paths.token(created.id)).kvs
+                tokenOf(kept.single().value).by shouldBe OPERATOR
                 created.subject shouldBe ORDERS_ID
                 created.toString() shouldNotContain created.token
                 val event = seen.single()
@@ -103,6 +107,21 @@ class TokensApiTest : FunSpec({
                 tokens.consume(created.token).failureOrNull() shouldBe AuthorityFailure.InvalidToken
                 val limited = api.askedBy(OPERATOR, ttlSeconds = DAY_SECONDS)
                 limited.shouldBeInstanceOf<AuthorityCreateJoinTokenResponse.Ok>()
+            }
+        }
+
+        test("enroll nobody with an id that is no lower-case hex or a secret that is cut short") {
+            withTokens { api, tokens, _ ->
+                val created = api.askedBy(OPERATOR).shouldBeInstanceOf<AuthorityCreateJoinTokenResponse.Ok>().body
+                val token = created.token
+                val id = token.substringBefore('.')
+                val secret = token.substringAfter('.')
+                val names = listOf("/", ":", "`", "g", "A").map { char -> char.repeat(id.length) }
+                val broken = names.map { name -> "$name.$secret" } + listOf(id, "$id.", "$id.${secret.drop(1)}")
+                broken.forEach { made ->
+                    tokens.consume(made).failureOrNull() shouldBe AuthorityFailure.InvalidToken
+                }
+                tokens.consume(token).value().text shouldBe ORDERS_ID
             }
         }
 

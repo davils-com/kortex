@@ -16,7 +16,10 @@
 
 package com.davils.kortex.core.launch.internal
 
+import com.davils.konfig.core.ConfigurationLimits
 import com.davils.kore.core.arguments.Parameters
+import com.davils.kore.core.naming.NameRule
+import com.davils.kore.core.naming.nameRule
 import com.davils.kore.core.validation.violation.Severity
 
 internal class LaunchParameters : Parameters(environmentPrefix = PREFIX, sensitiveOnCommandLine = Severity.Error) {
@@ -28,6 +31,7 @@ internal class LaunchParameters : Parameters(environmentPrefix = PREFIX, sensiti
     val profiles: List<String> by multiple("--profile", "-p") {
         describedAs("An active profile, such as production or mock; read from application.<profile>.yaml")
         split(",")
+        validate { name -> if (!PROFILE.matches(name)) fail("must be a lower-case kebab name, such as staging") }
     }
 
     val overrides: List<String> by multiple("--set") {
@@ -71,5 +75,9 @@ internal class LaunchParameters : Parameters(environmentPrefix = PREFIX, sensiti
 
     companion object {
         const val PREFIX: String = "KORTEX"
+        private val PROFILE: NameRule = nameRule {
+            maxLength = ConfigurationLimits.MAX_NAME_LENGTH
+            example = "staging"
+        }
     }
 }

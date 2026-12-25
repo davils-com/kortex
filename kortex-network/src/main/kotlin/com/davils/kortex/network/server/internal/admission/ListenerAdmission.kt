@@ -60,14 +60,9 @@ internal class ListenerAdmission(
     val isDegraded: Boolean get() = signals.shedding.isDegraded
 
     override suspend fun admit(operation: Operation, headers: Headers, peer: Peer): AdmissionDecision {
-        val isPermitted = isPermitted(operation.name)
+        val isPermitted = isPermittedBy(guards = guards, operation = operation.name, caller = currentPrincipal())
         if (!isPermitted) return AdmissionDecision.Rejected(status = FORBIDDEN)
         return governed(operation, headers)
-    }
-
-    private suspend fun isPermitted(operation: String): Boolean {
-        val caller = currentPrincipal()
-        return guards.all { guard -> attempted { guard.allows(operation, caller) }.getOrNull() == true }
     }
 
     private suspend fun governed(operation: Operation, headers: Headers): AdmissionDecision {

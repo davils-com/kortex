@@ -26,6 +26,7 @@ import com.davils.kore.core.validation.ValidationScope
 import com.davils.kortex.core.configuration.DurationText
 import com.davils.kortex.core.configuration.TlsMaterial
 import com.davils.kortex.core.configuration.isTrustDomain
+import com.davils.kortex.network.server.internal.checkHandshakeTimeout
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -49,8 +50,8 @@ private const val UNUSED_MESSAGE: String = "apply only to the key material of th
  *   trustDomains: [prod.example]
  * ```
  *
- * Every peer must present a certificate whose SPIFFE id lies in one of [trustDomains], anchored in the anchors of
- * [tls].
+ * Every peer must present a certificate whose SPIFFE id lies in one of [trustDomains], anchored in the anchors [tls]
+ * names for that trust domain; several trust domains with several authorities need `domainAnchors`.
  * Without [tls] the context comes from the code, such as the credentials of the agent, through [ServerBuilder.meshTls];
  * that context decides whom it trusts, so [trustDomains] are refused then.
  *
@@ -86,13 +87,15 @@ public class ServerMesh(
     private val facts: List<Any?> get() = listOf(host, port, tls, trustDomainNames, handshakeTimeout, admission)
 
     /**
-     * Requires an address, a port and trust domains with key material and only with it.
+     * Requires an address, a port, a time limit in range, limits of the admission in order, and trust domains with key
+     * material and only with it.
      *
      * @since 1.0.0
      */
     override fun ValidationScope.validate() {
         val admitting = admission
-        if (admitting != null) within(::admission) { with(admitting) { validate() } }
+        if (admitting != null) within(::admission) { with(admitting.over(Admission.MESH)) { validate() } }
+        checkHandshakeTimeout(::handshakeTimeout)
         if (host.isBlank()) fail(::host, "must name an address", ViolationCodes.INVALID_ADDRESS)
         if (port !in 1..MAX_PORT) fail(::port, "must be a port from 1 to $MAX_PORT", ViolationCodes.INVALID_PORT)
         val isTrusting = tls == null || trustDomains.isNotEmpty()

@@ -16,6 +16,7 @@
 
 package com.davils.kortex.network.enrollment
 
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.krypt.keystore.Identity
 import com.davils.krypt.spiffe.SpiffeId
 import com.davils.krypt.x509.Certificate
@@ -24,7 +25,7 @@ import com.davils.krypt.x509.Certificate
  * What a service holds once the authority issued it a certificate: its key with the certificate and its chain, the
  * SPIFFE id the certificate names and the authorities the mesh trusts.
  *
- * Its `toString` never shows the key.
+ * Its `toString` never shows the key. Only the modules of Kortex make one.
  *
  * @property identity the key and the certificate, for the TLS contexts of the service.
  * @property subject the SPIFFE id of the service.
@@ -32,7 +33,7 @@ import com.davils.krypt.x509.Certificate
  * @property sequence the version of [anchors], as the authority numbered them.
  * @since 1.0.0
  */
-public class Enrolled internal constructor(
+public class Enrolled @DavilsInternal constructor(
     public val identity: Identity,
     public val subject: SpiffeId,
     public val anchors: List<Certificate>,

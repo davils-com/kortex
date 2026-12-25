@@ -16,6 +16,7 @@
 
 package com.davils.kortex.core.fixture
 
+import com.davils.kaddon.core.StartFailure
 import com.davils.knot.failure.FailureHandler
 import com.davils.knot.shutdown.report.ShutdownReport
 import com.davils.kortex.core.process.ProcessContext
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.update
 internal class RecordingProcess(
     private val bindFailure: Throwable? = null,
     private val releaseFailure: Throwable? = null,
+    private val unstartedFailure: Throwable? = null,
 ) : ProcessProvider, ServiceProcess {
     private val recorded: MutableStateFlow<List<String>> = MutableStateFlow(emptyList())
 
@@ -53,6 +55,11 @@ internal class RecordingProcess(
     override fun report(failures: FailureHandler) {
         this.failures = failures
         record("report")
+    }
+
+    override fun unstarted(failure: StartFailure) {
+        record("unstarted")
+        unstartedFailure?.let { cause -> throw cause }
     }
 
     override suspend fun ended(report: ShutdownReport) {

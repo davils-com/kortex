@@ -134,6 +134,7 @@ class EventLogsTest : FunSpec({
             LoggingModel(LogLevel.Warn).toString() shouldBe "LoggingModel(level=Warn)"
             LoggingModel() shouldBe LoggingModel(LogLevel.Trace)
             LoggingModel() shouldNotBe Any()
+            checkRoundTrips(LoggingModel.serializer(), empty = LoggingModel(), full = LoggingModel(LogLevel.Warn))
             LoggingModel().hashCode() shouldBe LogLevel.Trace.hashCode()
             checkRoundTrips(LoggingModel.serializer(), empty = LoggingModel(), full = LoggingModel(LogLevel.Warn))
         }

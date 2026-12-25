@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+@file:OptIn(ExperimentalCoroutinesApi::class)
+
 package com.davils.kortex.example.payment
 
 import com.davils.kore.core.outcome.Outcome
@@ -28,11 +30,16 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 private const val KEY: String = "order-0001"
@@ -41,11 +48,17 @@ private val order: PaymentOrder =
     PaymentOrder(amount = 5_000L, currency = "EUR", debtor = "DE-DEBTOR", creditor = "DE-CREDITOR")
 private val other: PaymentOrder = order.copy(amount = 6_000L)
 
-private fun bookingsOf(
+private fun TestScope.bookingsOf(
     coordination: Coordination?,
     ledger: Ledger = CountingLedger(),
     risk: Risk = Risk.Accepted,
-): Bookings = Bookings(holder = "payment-1", ledger = ledger, risks = { risk }, coordination = { coordination })
+): Bookings = Bookings(
+    instance = "payment-1",
+    ledger = ledger,
+    risks = { risk },
+    scope = backgroundScope,
+    coordination = { coordination },
+)
 
 private suspend fun Bookings.refusalOf(payment: PaymentOrder): BookingFailure? {
     val outcome = book(KEY, payment)
@@ -104,14 +117,14 @@ class BookingsTest : FunSpec({
 
         test("met no coordination, or one that cannot answer") {
             runTest {
-                bookingsOf(coordination = null).refusalOf(order) shouldBe BookingFailure.Unavailable
+                bookingsOf(coordination = null).refusalOf(order) shouldBe BookingFailure.Undecided
                 val ledger = CountingLedger()
                 val silent = MemoryCoordination()
                 silent.isLoading = false
-                bookingsOf(coordination = silent, ledger = ledger).refusalOf(order) shouldBe BookingFailure.Unavailable
+                bookingsOf(coordination = silent, ledger = ledger).refusalOf(order) shouldBe BookingFailure.Undecided
                 val unsure = MemoryCoordination()
-                unsure.isClaiming = false
-                bookingsOf(coordination = unsure, ledger = ledger).refusalOf(order) shouldBe BookingFailure.Unavailable
+                unsure.unsaved = setOf(Journal.INTENT)
+                bookingsOf(coordination = unsure, ledger = ledger).refusalOf(order) shouldBe BookingFailure.Undecided
                 ledger.bookings shouldBe 0
             }
         }
@@ -120,10 +133,10 @@ class BookingsTest : FunSpec({
             runTest {
                 val shared = MemoryCoordination()
                 val holding = launch {
-                    shared.campaign(lease = Attempt.leaseOf(KEY), holder = "payment-2", ttl = 10.seconds).collect { }
+                    shared.campaign(lease = Journal.leaseOf(KEY), holder = "payment-2", ttl = 10.seconds).collect { }
                 }
                 testScheduler.runCurrent()
-                bookingsOf(shared).refusalOf(order) shouldBe BookingFailure.Unavailable
+                bookingsOf(shared).refusalOf(order) shouldBe BookingFailure.Undecided
                 holding.cancel()
             }
         }
@@ -146,21 +159,91 @@ class BookingsTest : FunSpec({
         test("is completed from the ledger when only its record is missing") {
             runTest {
                 val shared = MemoryCoordination()
-                shared.isSaving = false
+                shared.unsaved = setOf(Journal.RECORD)
                 val bookings = bookingsOf(shared)
                 val booked = bookings.book(KEY, order).getOrNull()
-                shared.isSaving = true
+                shared.unsaved = emptySet()
                 bookings.book(KEY, order).getOrNull() shouldBe booked
-                shared.records.size shouldBe 1
+                shared.records.size shouldBe 2
+            }
+        }
+
+        test("conflicts with another payment under its key even when its record is missing") {
+            runTest {
+                val shared = MemoryCoordination()
+                shared.unsaved = setOf(Journal.RECORD)
+                val bookings = bookingsOf(shared)
+                val booked = bookings.book(KEY, order).getOrNull()
+                shared.unsaved = emptySet()
+                bookings.refusalOf(other) shouldBe BookingFailure.Conflict
+                bookings.find(KEY) shouldBe Outcome.Success(booked)
+                bookings.book(KEY, order).getOrNull() shouldBe booked
+            }
+        }
+
+        test("is not known to be booked anywhere else and never booked again, however late it is repeated") {
+            runTest {
+                val shared = MemoryCoordination()
+                shared.unsaved = setOf(Journal.RECORD)
+                val booked = bookingsOf(shared).book(KEY, order)
+                booked.getOrNull() shouldNotBe null
+                shared.unsaved = emptySet()
+                val ledger = CountingLedger()
+                val elsewhere = bookingsOf(coordination = shared, ledger = ledger)
+                elsewhere.find(KEY).failureOrNull() shouldBe BookingFailure.Undecided
+                elsewhere.refusalOf(order) shouldBe BookingFailure.Unresolved
+                elsewhere.refusalOf(other) shouldBe BookingFailure.Conflict
+                ledger.bookings shouldBe 0
             }
         }
 
         test("is unresolved when its record cannot be read") {
             runTest {
                 val shared = MemoryCoordination()
-                shared.records[shared.placeOf(lease = Attempt.leaseOf(KEY), key = Attempt.RECORD)] = "{"
+                shared.records[shared.placeOf(lease = Journal.leaseOf(KEY), key = Journal.RECORD)] = "{"
                 val found = bookingsOf(shared).find(KEY)
                 found.failureOrNull() shouldBe BookingFailure.Unresolved
+            }
+        }
+    }
+
+    context("a ledger that takes its time") {
+        test("books to the end when the caller stops waiting, and the payment is found afterwards") {
+            runTest {
+                val ledger = CountingLedger()
+                ledger.latency = 1.5.seconds
+                val bookings = bookingsOf(coordination = MemoryCoordination(), ledger = ledger)
+                withTimeoutOrNull(1.seconds) { bookings.book(KEY, order) } shouldBe null
+                bookings.find(KEY).failureOrNull() shouldBe BookingFailure.Undecided
+                bookings.finish()
+                val found = bookings.find(KEY).getOrNull()
+                found?.order shouldBe order
+                ledger.bookings shouldBe 1
+            }
+        }
+
+        test("answers simultaneous calls to one instance with the same booking") {
+            runTest {
+                val ledger = CountingLedger()
+                ledger.latency = 300.milliseconds
+                val bookings = bookingsOf(coordination = MemoryCoordination(), ledger = ledger)
+                val calls = List(2) { async { bookings.book(KEY, order).getOrNull() } }
+                val booked = calls.awaitAll()
+                booked.toSet() shouldBe setOf(bookings.find(KEY).getOrNull())
+                booked.first() shouldNotBe null
+                ledger.bookings shouldBe 1
+            }
+        }
+
+        test("leaves the payment unresolved and lets go of its lease when it does not answer at all") {
+            runTest {
+                val shared = MemoryCoordination()
+                val ledger = CountingLedger()
+                ledger.latency = Duration.INFINITE
+                bookingsOf(coordination = shared, ledger = ledger).refusalOf(order) shouldBe BookingFailure.Unresolved
+                testScheduler.currentTime shouldBe Bookings.LEDGER_LIMIT.inWholeMilliseconds
+                bookingsOf(shared).refusalOf(order) shouldBe BookingFailure.Unresolved
+                testScheduler.currentTime shouldBe Bookings.LEDGER_LIMIT.inWholeMilliseconds
             }
         }
     }
@@ -170,7 +253,7 @@ class BookingsTest : FunSpec({
             runTest {
                 val shared = MemoryCoordination()
                 bookingsOf(shared).book(KEY, order)
-                val campaign = shared.campaign(lease = Attempt.leaseOf(KEY), holder = "payment-2", ttl = 10.seconds)
+                val campaign = shared.campaign(lease = Journal.leaseOf(KEY), holder = "payment-2", ttl = 10.seconds)
                 campaign.first { state -> state is Leadership.Leading } shouldNotBe null
             }
         }

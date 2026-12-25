@@ -204,6 +204,15 @@ class RenewalTest : FunSpec({
             logs.entries.map { entry -> entry.first } shouldBe listOf(LogLevel.Info)
         }
 
+        test("writes a refusal, a failed deregistration and anchors that were not read as warnings") {
+            val logs = Logs()
+            logs.log(AgentEvent.RegistrationRefused(instance = INSTANCE, status = 400, code = "invalid"))
+            logs.log(AgentEvent.DeregistrationFailed(INSTANCE))
+            logs.log(AgentEvent.AnchorsNotRead(EnrollmentFailure.Unusable))
+            logs.entries.map { entry -> entry.first } shouldBe List(logs.entries.size) { LogLevel.Warn }
+            AgentEvent.AnchorsNotRead(EnrollmentFailure.Unusable).toString() shouldBe "AnchorsNotRead(Unusable)"
+        }
+
         test("writes a lost registration as a warning and its return as information") {
             val logs = Logs()
             logs.log(AgentEvent.RegistrationLost(INSTANCE))

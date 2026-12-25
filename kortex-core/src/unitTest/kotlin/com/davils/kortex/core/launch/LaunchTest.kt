@@ -23,6 +23,10 @@ import com.davils.konfig.core.secret.SecretResolver
 import com.davils.kore.core.validation.report.ValidationException
 import com.davils.kore.core.version.SemanticVersion
 import com.davils.kortex.core.configuration.install
+import com.davils.kortex.core.extension.StartRefusedException
+import com.davils.kortex.core.extension.explained
+import com.davils.kortex.core.fixture.RecordingLogging
+import com.davils.kortex.core.fixture.loggingAddon
 import com.davils.kortex.core.launch.fixture.ANCHOR
 import com.davils.kortex.core.launch.fixture.CERTIFICATES
 import com.davils.kortex.core.launch.fixture.Greeted
@@ -43,7 +47,6 @@ import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldBeEmpty
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
-import io.kotest.matchers.string.shouldStartWith
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -54,6 +57,9 @@ private const val NAME: String = "greetings"
 private const val VERSION: String = "1.2.3"
 private const val FILE: String = "config-0://application.yaml"
 private const val SECOND_FILE: String = "config-1://application.yaml"
+private const val STAGED: String = "greeting: staging"
+private const val STAGING: String = "application.staging.yaml"
+private const val STAGING_FILE: String = "config-0://$STAGING"
 private const val PHRASE: String = "phrase-for-tests"
 private const val CONFIG: String = "--config=/etc/greetings"
 private const val SECOND_CONFIG: String = "--config=/etc/greetings.d"
@@ -62,7 +68,10 @@ private const val CHECK: String = "--check"
 private const val PRODUCTION: String = "--profile=production"
 private const val PRINT: String = "--print-config"
 private const val PHRASE_VARIABLE: String = "GREETER_PHRASE"
+private const val CLI_GREETING: String = "--set=greeter/greeting=cli"
 private const val DEFAULT_PORT: Int = 8080
+private const val SHA256_DIGITS: Int = 64
+private const val FINGERPRINT: String = "sha256:c3b9544313814d64acf35e361df49111978c87e915a58a23bb43918a87abb01c"
 private const val ENVIRONMENT_PORT: Int = 9001
 
 private fun testDispatcher(dispatcher: CoroutineDispatcher = Dispatchers.IO): CoroutineDispatcher = dispatcher
@@ -133,7 +142,7 @@ class LaunchTest : FunSpec({
         test("takes its options from the environment") {
             val ground = MemoryGround(mapOf("KORTEX_CONFIG" to "/etc/greetings", "KORTEX_PROFILE" to "staging"))
             ground.file(path = FILE, content = greeterOf("greeting: from-file"))
-            ground.file(path = "config-0://application.staging.yaml", content = greeterOf("greeting: from-staging"))
+            ground.file(path = STAGING_FILE, content = greeterOf("greeting: from-staging"))
             val (greeted, settings) = ground.started()
             greeted.settings.greeting shouldBe "from-staging"
             settings.profiles shouldBe listOf("staging")
@@ -182,17 +191,32 @@ class LaunchTest : FunSpec({
             val (greeted, settings) = MemoryGround().started()
             greeted.settings.greeting shouldBe "hello"
             greeted.settings.port shouldBe DEFAULT_PORT
-            settings.fingerprint shouldStartWith "sha256:"
+            settings.fingerprint shouldBe FINGERPRINT
+            settings.fingerprint.length shouldBe "sha256:".length + SHA256_DIGITS
         }
 
         test("overrides a file by a later directory, a profile, the environment and the command line in this order") {
             val ground = MemoryGround(mapOf("KORTEX_GREETER_PORT" to ENVIRONMENT_PORT.toString()))
             ground.file(path = FILE, content = greeterOf("greeting: first", "port: 1"))
             ground.file(path = SECOND_FILE, content = greeterOf("greeting: second"))
-            ground.file(path = "config-1://application.staging.yaml", content = greeterOf("greeting: staging"))
-            val (greeted, _) = ground.started(CONFIG, SECOND_CONFIG, "--profile=staging", "--set=greeter/greeting=cli")
+            ground.file(path = "config-1://$STAGING", content = greeterOf(STAGED))
+            val (greeted, _) = ground.started(CONFIG, SECOND_CONFIG, "--profile=staging", CLI_GREETING)
             greeted.settings.greeting shouldBe "cli"
             greeted.settings.port shouldBe ENVIRONMENT_PORT
+        }
+
+        test("overrides every directory by the file of a profile, wherever that file lies") {
+            val ground = MemoryGround()
+            ground.file(path = FILE, content = greeterOf("greeting: base"))
+            ground.file(path = "config-0://application.production.yaml", content = greeterOf("greeting: production"))
+            ground.file(path = SECOND_FILE, content = greeterOf("greeting: second"))
+            ground.file(path = "config-1://application.canary.yaml", content = greeterOf("greeting: canary"))
+            val (one, _) = ground.started(CONFIG, SECOND_CONFIG, PRODUCTION)
+            one.settings.greeting shouldBe "production"
+            val (last, _) = ground.started(CONFIG, SECOND_CONFIG, "--profile=canary,production")
+            last.settings.greeting shouldBe "production"
+            val (other, _) = ground.started(CONFIG, SECOND_CONFIG, "--profile=production,canary")
+            other.settings.greeting shouldBe "canary"
         }
 
         test("lets the code override the configuration") {
@@ -258,6 +282,36 @@ class LaunchTest : FunSpec({
             listOf(warned, refused).forEach { exit -> exit.output + exit.errors shouldNotContain PHRASE }
         }
 
+        test("warns of a secret on the command line and refuses it in production") {
+            val ground = MemoryGround()
+            val set = "--set=greeter/token=$PHRASE"
+            val warned = ground.ran(set, CHECK)
+            warned.code shouldBe LaunchExit.SUCCESS
+            warned.errors shouldContain "--set -> /greeter/token"
+            val refused = ground.ran(set, PRODUCTION, CHECK)
+            refused.code shouldBe LaunchExit.CONFIGURATION
+            refused.errors shouldContain "--set -> /greeter/token"
+            listOf(warned, refused).forEach { exit -> exit.output + exit.errors shouldNotContain PHRASE }
+            ground.ran(CLI_GREETING, PRODUCTION, CHECK).code shouldBe LaunchExit.SUCCESS
+        }
+
+        test("never shows what an override without a name or a place to explain may hold") {
+            val wrong = listOf("--set=greeter/token:$PHRASE", "--set=greeter/token:$PHRASE==", "--explain=$PHRASE")
+            val exits = wrong.map { argument -> MemoryGround().ran(argument, CHECK) }
+            exits.forEach { exit -> exit.output + exit.errors shouldNotContain PHRASE }
+            exits.first().errors shouldContain "--set #1 assigns no value of a section"
+            exits[1].errors shouldContain "--set #1: The key is not part of the configuration"
+            exits.last().errors shouldContain "--explain names no value of a section"
+        }
+
+        test("warns where the system does not tell who may read a secret file") {
+            val warned = MemoryGround(hasPermissions = false).ran(SEALED, CHECK)
+            warned.code shouldBe LaunchExit.SUCCESS
+            warned.errors shouldContain "--secrets: this system does not tell who may read a file"
+            val silent = MemoryGround().ran(SEALED, CHECK)
+            silent.errors.shouldBeEmpty()
+        }
+
         test("loads key material that only its owner may read and refuses a key others may read") {
             val pki = TestPki.create()
             val materials = MemoryMaterials()
@@ -298,6 +352,31 @@ class LaunchTest : FunSpec({
             exit.code shouldBe LaunchExit.CONFIGURATION
             exit.errors shouldContain "refuses the profile mock"
             exit.errors shouldContain "/greeter: turns TLS off"
+        }
+
+        test("is suggested for a profile without a file, whose warning a normal start logs") {
+            val ground = MemoryGround()
+            ground.file(path = STAGING_FILE, content = greeterOf(STAGED))
+            val mistyped = "--profile=prodution"
+            val checked = ground.ran(CONFIG, mistyped, "--profile=staging", CHECK)
+            val warning = "application.prodution.yaml, so prodution changes nothing; did you mean production?"
+            val lines = checked.errors.trim().lines()
+            lines.size shouldBe 1
+            checked.errors shouldContain warning
+            val logging = RecordingLogging()
+            val greeted = CompletableDeferred<Greeted>()
+            coroutineScope {
+                val running = async {
+                    ground.ran(CONFIG, mistyped) { settings ->
+                        install(loggingAddon(logging))
+                        install(greeter(greeted), settings[GreeterSection])
+                    }
+                }
+                val found = greeted.await()
+                found.shutdown.initiate()
+                running.await().code shouldBe LaunchExit.SUCCESS
+            }
+            logging.messages.count { message -> warning in message } shouldBe 1
         }
 
         test("tells the service which profiles are active") {
@@ -344,7 +423,7 @@ class LaunchTest : FunSpec({
             exit.code shouldBe LaunchExit.SUCCESS
             exit.output shouldContain "value: explained"
             exit.output shouldContain "origin: Document"
-            val overridden = ground.ran(CONFIG, "--set=greeter/greeting=cli", "--explain=/greeter/greeting")
+            val overridden = ground.ran(CONFIG, CLI_GREETING, "--explain=/greeter/greeting")
             overridden.output shouldContain "origin: Override"
             val unknown = ground.ran(CONFIG, "--explain=other/value")
             unknown.code shouldBe LaunchExit.CONFIGURATION
@@ -411,6 +490,24 @@ class LaunchTest : FunSpec({
             val exit = MemoryGround().ran { _ -> install(failing) }
             exit.code shouldBe LaunchExit.SOFTWARE
             exit.errors shouldContain "failing"
+        }
+
+        test("names the reason with which an addon refuses to start, and never the message of another failure") {
+            val refusing = createAddon(id = "com.acme.refusing") {
+                start { explained { throw StartRefusedException("the ledger is closed") } }
+            }
+            val refused = MemoryGround().ran { _ -> install(refusing) }
+            refused.code shouldBe LaunchExit.SOFTWARE
+            refused.errors shouldContain "cause=StartRefusedException): the ledger is closed"
+            val logging = RecordingLogging()
+            val failing = createAddon(id = "com.acme.failing") { start { explained { error(PHRASE) } } }
+            val failed = MemoryGround().ran { _ ->
+                install(loggingAddon(logging))
+                install(failing)
+            }
+            failed.code shouldBe LaunchExit.SOFTWARE
+            failed.errors shouldNotContain PHRASE
+            logging.logger.records.any { record -> "startup" in record.fields.toString() } shouldBe true
         }
     }
 })

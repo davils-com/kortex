@@ -19,6 +19,7 @@ package com.davils.kortex.network.server
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
 import com.davils.kortex.core.configuration.DurationText
+import com.davils.kortex.network.server.internal.checkDraining
 import kotlinx.serialization.Serializable
 import kotlin.time.Duration
 
@@ -73,6 +74,9 @@ public class ServerModel(
      * @since 1.0.0
      */
     override fun ValidationScope.validate() {
+        checkDraining(drain = ::drainTimeout, minimumDeadline = ::minimumDeadline)
+        val isListening = listOf(http, mesh, ipc, bootstrap).any { listener -> listener != null }
+        if (!isListening) warn("declares no listener, so the code must", ViolationCodes.NO_LISTENER)
         val public = http
         if (public != null) within(::http) { with(public) { validate() } }
         val meshed = mesh

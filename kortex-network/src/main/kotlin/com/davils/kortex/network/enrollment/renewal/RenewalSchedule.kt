@@ -105,7 +105,8 @@ public object RenewalSchedule {
      */
     public fun stepOf(failure: EnrollmentFailure): Int = when (failure) {
         EnrollmentFailure.Refused, EnrollmentFailure.Denied -> PERMANENT_STEP
-        EnrollmentFailure.Unreachable, EnrollmentFailure.Unavailable, EnrollmentFailure.Malformed -> 1
+        EnrollmentFailure.Unreachable, EnrollmentFailure.Unavailable -> 1
+        EnrollmentFailure.Malformed, EnrollmentFailure.Unusable -> 1
     }
 
     /**

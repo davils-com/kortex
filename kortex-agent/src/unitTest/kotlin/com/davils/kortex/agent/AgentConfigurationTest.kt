@@ -14,10 +14,14 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kortex.agent
 
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.validation.report.ValidationException
 import com.davils.kore.core.validation.violation.ViolationCode
+import com.davils.kortex.network.enrollment.MeshKeyTypes
 import com.davils.krypt.core.algorithm.KeyType
 import com.davils.krypt.primitive.Crypto
 import io.kotest.assertions.throwables.shouldThrow
@@ -80,6 +84,22 @@ class AgentConfigurationTest : FunSpec({
             }.count { code -> code == ViolationCodes.OUT_OF_RANGE } shouldBe 2
         }
 
+        test("refuses a type of key TLS has no signature scheme for and names the allowed ones") {
+            val builder = AgentBuilder()
+            builder.host = HOST
+            builder.keyType = KeyType.MlDsa65
+            val refusal = shouldThrow<ValidationException> { builder.build() }
+            val refused = refusal.report.errors.single { violation -> violation.code == ViolationCodes.INVALID }
+            refused.message shouldContain "P256, P384, P521, Ed25519, Ed448, Rsa3072, Rsa4096"
+            KeyType.entries.forEach { type ->
+                val isRefused = codesOf {
+                    host = HOST
+                    keyType = type
+                }.contains(ViolationCodes.INVALID)
+                isRefused shouldBe (type !in MeshKeyTypes.allowed)
+            }
+        }
+
         test("reads the anchors at most every second and at least every hour") {
             codesOf {
                 host = HOST
@@ -115,11 +135,11 @@ class AgentConfigurationTest : FunSpec({
             codesOf {
                 host = HOST
                 heartbeat = 2.seconds
-                instanceTtl = 1.seconds
+                instanceTtl = 2.seconds
             }.count { code -> code == ViolationCodes.OUT_OF_RANGE } shouldBe 1
             codesOf {
                 host = HOST
-                heartbeat = 1.seconds
+                heartbeat = 500.milliseconds
                 instanceTtl = 1_500.milliseconds
             }.count { code -> code == ViolationCodes.OUT_OF_RANGE } shouldBe 1
             codesOf {
@@ -181,7 +201,7 @@ class AgentConfigurationTest : FunSpec({
             builder.instanceTtl shouldBe AgentBuilder.DEFAULT_INSTANCE_TTL
             builder.isAccessEnforced shouldBe false
             builder.host shouldBe HOST
-            AgentBuilder.MIN_INSTANCE_TTL shouldBe 1.seconds
+            AgentBuilder.MIN_INSTANCE_TTL shouldBe 2.seconds
             builder.controlPlane shouldBe AgentBuilder.DEFAULT_CONTROL_PLANE
             builder.authority shouldBe AgentBuilder.DEFAULT_AUTHORITY
             val refusal = shouldThrow<ValidationException> { builder.build() }

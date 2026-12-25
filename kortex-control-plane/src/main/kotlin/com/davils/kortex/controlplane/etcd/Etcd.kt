@@ -25,14 +25,24 @@ import com.davils.kollect.core.health.HealthIndicator
 import com.davils.kollect.core.health.HealthStatus
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.failureOrNull
+import com.davils.kortex.core.extension.StartRefusedException
+import com.davils.kortex.core.extension.explained
 import com.davils.kortex.core.health.HealthIndicators
 import com.davils.kortex.core.health.IndicatorContribution
 import com.davils.kvant.core.EtcdClient
 import com.davils.kvant.core.failure.attempt
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.bytestring.encodeToByteString
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 private const val ID: String = "com.davils.kortex.etcd"
+
+private val PATIENCE: Duration = 20.seconds
+
+private val UNANSWERED: String = "etcd did not answer within $PATIENCE; a closed port, a wrong address and a " +
+    "certificate one side does not trust end like this, and the log of kvant.core tells them apart"
 
 /**
  * The etcd of a service through kvant: a client over mutual TLS in the scope of the service, resolving and
@@ -63,16 +73,20 @@ public val Etcd: Addon<EtcdBuilder, EtcdConfiguration, EtcdClient> =
         )
         stop { instance -> instance.shutdown() }
         start {
-            val opened = clientOf(this, settings)
-            refuseInsecure(opened)
-            client.complete(opened)
-            if (settings.isConnectedOnStart) connect(opened, settings.probe)
-            opened
+            explained {
+                val opened = clientOf(this, settings)
+                refuseInsecure(opened)
+                client.complete(opened)
+                if (settings.isConnectedOnStart) connect(opened, settings.probe)
+                opened
+            }
         }
     }
 
 private fun clientOf(context: AddonContext, settings: EtcdConfiguration): EtcdClient =
     settings.connector.connect(context.scope, context.dispatcher) {
+        logger = context.logger
+        failures = context.failures
         settings.description(this)
         tls(settings.tls)
         authentication = settings.authentication
@@ -86,10 +100,17 @@ private fun clientOf(context: AddonContext, settings: EtcdConfiguration): EtcdCl
 private fun refuseInsecure(client: EtcdClient) {
     if (!client.configuration.isInsecureTransportAllowed) return
     client.close()
-    error("The description of etcd switches plaintext on, which Kortex refuses")
+    throw StartRefusedException("The description of etcd switches plaintext on, which Kortex refuses")
 }
 
 private suspend fun connect(client: EtcdClient, probe: String) {
+    val refusal = withTimeoutOrNull(PATIENCE) { refusalOf(client, probe).orEmpty() } ?: UNANSWERED
+    if (refusal.isEmpty()) return
+    client.close()
+    throw StartRefusedException(refusal)
+}
+
+private suspend fun refusalOf(client: EtcdClient, probe: String): String? {
     val health = client.healthIndicator().check()
     val read = attempt {
         client.kv.get(probe.encodeToByteString()) {
@@ -99,8 +120,6 @@ private suspend fun connect(client: EtcdClient, probe: String) {
     }
     val failure = read.failureOrNull()
     val isAdmitted = health.status == HealthStatus.Up && failure == null
-    if (isAdmitted) return
-    client.close()
     val reasons = listOfNotNull<Any>(health, failure)
-    error("etcd could not be reached or refused the service: ${reasons.joinToString()}")
+    return "etcd could not be reached or refused the service: ${reasons.joinToString()}".takeUnless { isAdmitted }
 }

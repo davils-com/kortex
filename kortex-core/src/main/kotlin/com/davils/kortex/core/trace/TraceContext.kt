@@ -111,7 +111,7 @@ public class TraceContext private constructor(
         private const val FIELDS: Int = 4
 
         private val hex: Regex = Regex("[0-9a-f]+")
-        private val member: Regex = Regex("""[a-z0-9][_0-9a-z*/@-]{0,255}=[\x20-\x2b\x2d-\x3c\x3e-\x7e]{0,255}""")
+        private val member: Regex = Regex("""[a-z0-9][_0-9a-z*/@-]{0,255}=[\x20-\x2b\x2d-\x3c\x3e-\x7e]{1,256}""")
 
         /**
          * Starts a new trace.

@@ -27,51 +27,86 @@ private const val INSTANCE: String = "instance"
 private const val FAILURE: String = "failure"
 private const val ATTEMPT: String = "attempt"
 private const val REMAINING: String = "remaining"
+private const val STATUS: String = "status"
+private const val CODE: String = "code"
 
 internal fun Logger.log(event: AgentEvent) {
     when (event) {
-        is AgentEvent.CertificateRenewed -> {
-            info {
-                field(name = NOT_AFTER, value = event.notAfter.toString())
-                "The certificate of the service was renewed"
-            }
-        }
+        is AgentEvent.CertificateRenewed -> logRenewed(event)
+        is AgentEvent.CertificateRenewalFailed -> logRenewalFailed(event)
+        is AgentEvent.AnchorsNotRead -> logNotRead(event)
+        is AgentEvent.RegistrationRefused -> logRefused(event)
+        is AgentEvent.DeregistrationFailed -> logStranded(event)
+        is AgentEvent.RegistrationLost -> logLost(event)
+        is AgentEvent.RegistrationRestored -> logRestored(event)
+        is AgentEvent.DrainOrdered -> logDrain(event)
+        is AgentEvent.CertificateExpired -> logExpired(event)
+    }
+}
 
-        is AgentEvent.CertificateRenewalFailed -> {
-            warn {
-                field(name = FAILURE, value = event.failure.toString())
-                field(name = ATTEMPT, value = event.attempt.toString())
-                field(name = REMAINING, value = event.remaining.toString())
-                "The certificate of the service could not be renewed"
-            }
-        }
+private fun Logger.logRenewed(event: AgentEvent.CertificateRenewed) {
+    info {
+        field(name = NOT_AFTER, value = event.notAfter.toString())
+        "The certificate of the service was renewed"
+    }
+}
 
-        is AgentEvent.RegistrationLost -> {
-            warn {
-                field(name = INSTANCE, value = event.instance)
-                "The control plane no longer confirms the instance of the service"
-            }
-        }
+private fun Logger.logRenewalFailed(event: AgentEvent.CertificateRenewalFailed) {
+    warn {
+        field(name = FAILURE, value = event.failure.toString())
+        field(name = ATTEMPT, value = event.attempt.toString())
+        field(name = REMAINING, value = event.remaining.toString())
+        "The certificate of the service could not be renewed"
+    }
+}
 
-        is AgentEvent.RegistrationRestored -> {
-            info {
-                field(name = INSTANCE, value = event.instance)
-                "The control plane confirms the instance of the service again"
-            }
-        }
+private fun Logger.logNotRead(event: AgentEvent.AnchorsNotRead) {
+    warn {
+        field(name = FAILURE, value = event.failure.toString())
+        "The anchors of the mesh could not be read or were not taken"
+    }
+}
 
-        is AgentEvent.DrainOrdered -> {
-            info {
-                field(name = INSTANCE, value = event.instance)
-                "The control plane ordered the instance to stop in an orderly way"
-            }
-        }
+private fun Logger.logRefused(event: AgentEvent.RegistrationRefused) {
+    warn {
+        field(name = INSTANCE, value = event.instance)
+        field(name = STATUS, value = event.status.toString())
+        field(name = CODE, value = event.code)
+        "The control plane refused the instance of the service"
+    }
+}
 
-        is AgentEvent.CertificateExpired -> {
-            error {
-                field(name = NOT_AFTER, value = event.notAfter.toString())
-                "The certificate of the service expired"
-            }
-        }
+private fun Logger.logStranded(event: AgentEvent.DeregistrationFailed) {
+    warn {
+        field(name = INSTANCE, value = event.instance)
+        "The instance of the service could not be taken off the control plane"
+    }
+}
+
+private fun Logger.logLost(event: AgentEvent.RegistrationLost) {
+    warn {
+        field(name = INSTANCE, value = event.instance)
+        "The control plane does not confirm the instance of the service"
+    }
+}
+
+private fun Logger.logRestored(event: AgentEvent.RegistrationRestored) {
+    info {
+        field(name = INSTANCE, value = event.instance)
+        "The control plane confirms the instance of the service again"
+    }
+}
+
+private fun Logger.logDrain(event: AgentEvent.DrainOrdered) {
+    info {
+        field(name = INSTANCE, value = event.instance)
+        "The control plane ordered the instance to stop in an orderly way"
+    }
+}
+
+private fun Logger.logExpired(event: AgentEvent.CertificateExpired) {
+    error {
+        field(name = NOT_AFTER, value = event.notAfter.toString())
+        "The certificate of the service expired"
     }
 }

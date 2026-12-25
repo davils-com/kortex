@@ -46,7 +46,10 @@ public class ServiceExtensions internal constructor(
     private val flags: Extensions<FlagSource>,
     private val coordinations: Extensions<Coordination>,
     private val health: suspend () -> HealthStatus,
+    private val stopping: () -> Boolean,
 ) {
+    internal val isStopping: Boolean get() = stopping()
+
     /**
      * The health indicators of the addons.
      *

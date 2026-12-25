@@ -18,6 +18,7 @@ package com.davils.kortex.network.server
 
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
+import com.davils.kortex.network.server.internal.checkDraining
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -51,14 +52,7 @@ public class ServerConfiguration internal constructor(
 ) : Validatable {
     override fun ValidationScope.validate() {
         if (!isListenerDeclared) fail("declares no listener", ViolationCodes.NO_LISTENER)
-        val isDrainValid = drainTimeout.isPositive() && drainTimeout <= ServerBuilder.MAX_DRAIN_TIMEOUT
-        if (!isDrainValid) {
-            fail(::drainTimeout, "must be positive and at most five minutes", ViolationCodes.INVALID_DURATION)
-        }
-        val isMinimumValid = !minimumDeadline.isNegative() && minimumDeadline <= ServerBuilder.MAX_MINIMUM_DEADLINE
-        if (!isMinimumValid) {
-            fail(::minimumDeadline, "must be between zero and ten seconds", ViolationCodes.INVALID_DURATION)
-        }
+        checkDraining(drain = ::drainTimeout, minimumDeadline = ::minimumDeadline)
         validateArrival()
     }
 

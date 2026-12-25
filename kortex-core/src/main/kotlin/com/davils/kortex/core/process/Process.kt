@@ -29,7 +29,7 @@ private const val ID: String = "com.davils.kortex.process"
  * - **On the JVM** a shutdown hook runs the shutdown when the process ends, such as on `SIGTERM`, a watchdog halts a
  *   shutdown that overruns its grace period, every exception that no thread handled is reported to the failure handler
  *   and, once a fatal failure was reported and the service shut down, the process ends with the exit code of the
- *   shutdown. `install(Process) { jvm { … } }` tunes it.
+ *   shutdown, as it does when `Service.run` could not start the service. `install(Process) { jvm { … } }` tunes it.
  *
  * The service makes the tie as soon as its host is described, before any addon starts, whatever the order of the
  * addons is, and gives it back once its shutdown ended, when its description is refused or when the addon is unloaded.

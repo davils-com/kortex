@@ -16,11 +16,10 @@
 
 package com.davils.kortex.controlplane
 
-import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
+import com.davils.kortex.controlplane.internal.areMembers
 import com.davils.krypt.primitive.Crypto
-import com.davils.krypt.spiffe.SpiffeId
 import com.davils.krypt.spiffe.TrustDomain
 import com.davils.krypt.x509.Certificate
 import kotlin.time.Duration
@@ -54,9 +53,8 @@ public class ControlPlaneConfiguration internal constructor(
 ) : Validatable {
     override fun ValidationScope.validate() {
         if (trustDomain == null) fail(::trustDomain, "must name a valid trust domain", ViolationCodes.INVALID)
-        val domain = trustDomain
-        val areAdminsMembers = domain == null || admins.all { admin -> isMember(admin, domain) }
-        if (!areAdminsMembers) fail(::admins, "must be SPIFFE ids of the trust domain", ViolationCodes.INVALID)
+        val areIdentified = areMembers(ids = admins, domain = trustDomain)
+        if (!areIdentified) fail(::admins, "must be SPIFFE ids of the trust domain", ViolationCodes.INVALID)
         val isTtlFitting = instanceTtl in ControlPlaneBuilder.MIN_INSTANCE_TTL..ControlPlaneBuilder.MAX_INSTANCE_TTL
         if (!isTtlFitting) fail(::instanceTtl, RANGE, ViolationCodes.OUT_OF_RANGE)
         val isLeadershipFitting = leadership in ControlPlaneBuilder.MIN_LEADERSHIP..ControlPlaneBuilder.MAX_LEADERSHIP
@@ -84,11 +82,6 @@ public class ControlPlaneConfiguration internal constructor(
     ) { "Only a valid description is handed out" }
 
     override fun toString(): String = "ControlPlaneConfiguration(${trustDomain?.name.orEmpty()}, admins=${admins.size})"
-
-    private fun isMember(admin: String, domain: TrustDomain): Boolean {
-        val parsed = SpiffeId.parse(admin)
-        return parsed.getOrNull()?.memberOf(domain) == true
-    }
 
     private companion object {
         private const val RANGE: String = "is out of its range"

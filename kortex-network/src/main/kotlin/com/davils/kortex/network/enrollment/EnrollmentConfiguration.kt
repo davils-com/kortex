@@ -14,9 +14,12 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kortex.network.enrollment
 
 import com.davils.konnect.core.port.Port
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
 import com.davils.kortex.network.internal.HostAddress
@@ -58,6 +61,7 @@ public class EnrollmentConfiguration internal constructor(
         if (trustDomain == null) fail(::trustDomain, "must name a valid trust domain", ViolationCodes.MISSING)
         if (anchors.isEmpty()) fail(::anchors, "must name the authorities to trust", ViolationCodes.MISSING)
         if (token == null) fail(::token, "must hold the join token", ViolationCodes.MISSING)
+        if (keyType !in MeshKeyTypes.allowed) fail(::keyType, MeshKeyTypes.message, ViolationCodes.INVALID_KEY_TYPE)
     }
 
     override fun toString(): String =

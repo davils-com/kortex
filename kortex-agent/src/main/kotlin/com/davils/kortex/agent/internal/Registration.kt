@@ -27,18 +27,23 @@ import com.davils.kore.core.random.nextFraction
 import com.davils.kortex.agent.AgentEvent
 import com.davils.kortex.network.api.controlplane.client.ControlPlaneInstancesClient
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstance
-import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneSignals
 import com.davils.kortex.network.api.controlplane.operation.ControlPlaneGetInstanceResult
 import com.davils.kortex.network.api.controlplane.operation.ControlPlaneHeartbeatInstanceResult
 import com.davils.kortex.network.api.controlplane.operation.ControlPlanePutInstanceResult
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
 import kotlin.time.TimeSource
+
+private const val LEAST: Double = 0.8
+private const val SPREAD: Double = 0.4
+
+internal const val LONGEST_PAUSE: Double = LEAST + SPREAD
 
 internal class Registration(
     private val client: ControlPlaneInstancesClient,
@@ -58,8 +63,14 @@ internal class Registration(
     private val lost: AtomicBoolean = AtomicBoolean(false)
     private val missed: AtomicBoolean = AtomicBoolean(false)
     private val leaving: AtomicBoolean = AtomicBoolean(false)
+    private val begun: AtomicReference<ComparableTimeMark?> = AtomicReference(null)
+    private val refusals: Throttled<Refusal> = Throttled(timeSource) { refusal ->
+        report(AgentEvent.RegistrationRefused(instance = name, status = refusal.status, code = refusal.code))
+    }
 
     val isConfirmed: Boolean get() = confirmed.load()?.let { mark -> mark.elapsedNow() < interval * LOST_AFTER } == true
+
+    private val isRefused: Boolean get() = confirmed.load() == null && refusals.current?.isDefinitive == true
 
     val isRegistered: Boolean get() = version.load() != null
 
@@ -75,6 +86,7 @@ internal class Registration(
 
     suspend fun tried() {
         val before = confirmed.load()
+        val _ = begun.compareAndSet(expectedValue = null, newValue = timeSource.markNow())
         attempted { step() }
         missed.store(confirmed.load() == before)
     }
@@ -87,8 +99,11 @@ internal class Registration(
 
     fun health(): Health = Health.Up.takeIf { isConfirmed } ?: Health.degraded(ReasonCode.Reported)
 
+    fun admission(): Health = Health.down(ReasonCode.Reported).takeIf { isRefused } ?: Health.Up
+
     fun noticed() {
-        val isLost = confirmed.load() != null && !isConfirmed
+        val since = confirmed.load() ?: begun.load()
+        val isLost = since != null && since.elapsedNow() >= interval * LOST_AFTER
         if (isLost && lost.compareAndSet(expectedValue = false, newValue = true)) {
             report(AgentEvent.RegistrationLost(name))
         }
@@ -104,16 +119,25 @@ internal class Registration(
         put(isReady = isReady, known = known)
     }
 
-    suspend fun deregister() {
+    suspend fun leave(limit: Duration) {
+        val isLeft = withTimeoutOrNull(limit) { attempted { deregister() }.getOrDefault(false) }
+        if (isLeft != true) report(AgentEvent.DeregistrationFailed(name))
+    }
+
+    suspend fun deregister(): Boolean {
         val known = version.load()
         version.store(null)
         reported.store(null)
         val first = terminated(known)
-        val result = first.takeUnless { found -> found is ControlPlanePutInstanceResult.Conflict }
-            ?: current()?.run { terminated(resourceVersion) }
-        val isKept = result != null && result !is ControlPlanePutInstanceResult.Ok
-        if (isKept) client.deleteInstance(name)
+        if (first !is ControlPlanePutInstanceResult.Conflict) return isLeft(first)
+        val found = client.getInstance(name)
+        val present = (found as? ControlPlaneGetInstanceResult.Ok)?.body
+        val isGone = found is ControlPlaneGetInstanceResult.NotFound
+        return present?.let { instance -> isLeft(terminated(instance.metadata.resourceVersion)) } ?: isGone
     }
+
+    private suspend fun isLeft(result: ControlPlanePutInstanceResult): Boolean =
+        result is ControlPlanePutInstanceResult.Ok || isRemoved(client.deleteInstance(name))
 
     private suspend fun terminated(known: Long?): ControlPlanePutInstanceResult {
         val described = describe(false)
@@ -122,17 +146,14 @@ internal class Registration(
         return client.putInstance(name, terminating)
     }
 
-    private suspend fun current(): ControlPlaneMetadata? {
-        val found = client.getInstance(name) as? ControlPlaneGetInstanceResult.Ok
-        return found?.run { body.metadata }
-    }
-
     private suspend fun put(isReady: Boolean, known: Long?) {
         val desired = describe(isReady)
         val body = desired.copy(metadata = desired.metadata.copy(resourceVersion = known))
         val result = client.putInstance(name, body)
         val written = (result as? ControlPlanePutInstanceResult.Ok)?.body
+        refusalOf(result)?.let(refusals::noted)
         written?.let { found ->
+            refusals.cleared()
             record(version = found.metadata.resourceVersion, isReady = isReady)
             confirmed.store(timeSource.markNow())
             orders.placed(found.status.locality)
@@ -142,13 +163,15 @@ internal class Registration(
     }
 
     private suspend fun refresh() {
-        val metadata = current()
-        record(version = metadata?.resourceVersion, isReady = null)
+        val found = client.getInstance(name) as? ControlPlaneGetInstanceResult.Ok
+        record(version = found?.run { body.metadata.resourceVersion }, isReady = null)
     }
 
     private suspend fun beat() {
         val result = client.heartbeatInstance(name, signals())
         val answer = (result as? ControlPlaneHeartbeatInstanceResult.Ok)?.body
+        refusalOf(result)?.let(refusals::noted)
+        if (answer != null) refusals.cleared()
         if (answer != null) confirmed.store(timeSource.markNow())
         if (answer?.draining == true) ordered()
         if (result is ControlPlaneHeartbeatInstanceResult.NotFound) record(version = null, isReady = null)
@@ -168,7 +191,5 @@ internal class Registration(
     private companion object {
         private const val LOST_AFTER: Int = 3
         private const val HURRY: Int = 6
-        private const val LEAST: Double = 0.8
-        private const val SPREAD: Double = 0.4
     }
 }

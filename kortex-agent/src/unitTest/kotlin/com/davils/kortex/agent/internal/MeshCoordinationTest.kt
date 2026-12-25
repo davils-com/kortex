@@ -41,6 +41,7 @@ import kotlin.time.TimeSource
 
 private const val SPEC_TIMEOUT: Long = 60_000L
 private const val LEASE: String = "kron.default"
+private const val UNDERSCORED: String = "daily_report"
 private const val KEY: String = "key"
 private const val VALUE: String = "value"
 private const val PATIENCE: Long = 10_000L
@@ -65,11 +66,51 @@ private suspend fun campaignUntilAsked(coordination: MeshCoordination, fake: Fak
 class MeshCoordinationTest : FunSpec({
     timeout = SPEC_TIMEOUT
 
+    context("a name the control plane never accepts") {
+        test("fails a campaign at once instead of waiting forever") {
+            withFakes { api ->
+                val client = ControlPlaneCoordinationClient(api)
+                val coordination = MeshCoordination(client = client, writes = client, timeSource = TimeSource.Monotonic)
+                listOf(UNDERSCORED, "Report", "report.", "-report").forEach { lease ->
+                    shouldThrow<IllegalArgumentException> {
+                        coordination.campaign(lease = lease, holder = "a", ttl = 3.seconds)
+                    }
+                }
+                shouldThrow<IllegalArgumentException> {
+                    coordination.campaign(lease = LEASE, holder = "a b", ttl = 3.seconds)
+                }
+            }
+        }
+
+        test("fails the flow when only the control plane refuses it") {
+            val fake = FakeCoordination()
+            withFakes(coordination = fake) { api ->
+                val client = ControlPlaneCoordinationClient(api)
+                val coordination = MeshCoordination(client = client, writes = client, timeSource = TimeSource.Monotonic)
+                fake.code = ControlPlaneErrorCode.INVALID
+                shouldThrow<IllegalArgumentException> {
+                    coordination.campaign(lease = LEASE, holder = "a", ttl = 3.seconds).collect { }
+                }
+            }
+        }
+
+        test("is invalid for a record and not a disruption") {
+            withFakes { api ->
+                val client = ControlPlaneCoordinationClient(api)
+                val coordination = MeshCoordination(client = client, writes = client, timeSource = TimeSource.Monotonic)
+                val invalid = Outcome.Failure(CoordinationFailure.Invalid)
+                coordination.load(lease = UNDERSCORED, key = KEY) shouldBe invalid
+                coordination.remove(lease = UNDERSCORED, fence = Fence(1L), key = KEY) shouldBe invalid
+            }
+        }
+    }
+
     context("the coordination of a service over the control plane") {
         test("campaigns, claims and keeps records and names every answer of the control plane") {
             val fake = FakeCoordination()
             withFakes(coordination = fake) { api ->
-                val coordination = MeshCoordination(ControlPlaneCoordinationClient(api), TimeSource.Monotonic)
+                val client = ControlPlaneCoordinationClient(api)
+                val coordination = MeshCoordination(client = client, writes = client, timeSource = TimeSource.Monotonic)
                 coordination.toString() shouldBe "MeshCoordination"
                 shouldThrow<IllegalArgumentException> {
                     coordination.campaign(

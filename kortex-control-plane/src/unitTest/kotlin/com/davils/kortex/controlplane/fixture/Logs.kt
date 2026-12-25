@@ -19,9 +19,10 @@ import com.davils.kore.kheck.LogLevel
 import com.davils.kore.kheck.Logger
 import com.davils.kore.kheck.LoggerName
 import com.davils.kore.kheck.record.LogEvent
+import java.util.concurrent.CopyOnWriteArrayList
 
 internal class Logs : Logger {
-    private val written: MutableList<Pair<LogLevel, String>> = mutableListOf()
+    private val written: MutableList<Pair<LogLevel, String>> = CopyOnWriteArrayList()
 
     val entries: List<Pair<LogLevel, String>> get() = written.toList()
 

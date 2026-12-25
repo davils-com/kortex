@@ -16,9 +16,7 @@
 
 package com.davils.kortex.core.internal
 
-import com.davils.knot.failure.failures
 import com.davils.knot.shutdown.ShutdownPhase
-import com.davils.knot.shutdown.eventBus
 import com.davils.kore.core.validation.violation.ViolationPath
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -33,17 +31,39 @@ internal class ShutdownTasks(private val name: String, private val wiring: Wirin
 
     private fun registerSignals() {
         val signals = wiring.signals
+        val stopping = tasksOf(ShutdownPhase.Stop) + "kaddon.$name.stop"
         val registration = wiring.shutdown.register {
-            if (signals.isOwningEvents) eventBus(bus = signals.events, name = "kortex.$name.events")
-            failures(handler = wiring.failures, name = "kortex.$name.failures")
+            stop {
+                if (signals.isOwningEvents) {
+                    task("kortex.$name.events-drain") {
+                        timeout = DRAIN
+                        stopping.forEach { task -> after(task) }
+                        action { signals.events.drain(remaining - MARGIN) }
+                    }
+                }
+                task("kortex.$name.failures-drain") {
+                    timeout = DRAIN
+                    stopping.forEach { task -> after(task) }
+                    action { wiring.failures.drain() }
+                }
+            }
+            release {
+                if (signals.isOwningEvents) task("kortex.$name.events-close") { action { signals.events.close() } }
+                task("kortex.$name.failures-close") { action { wiring.failures.close() } }
+            }
         }
         val _ = registration.getOrThrow()
     }
 
+    private fun tasksOf(phase: ShutdownPhase): List<String> {
+        val configuration = wiring.shutdown.configuration
+        val tasks = configuration.tasks.filter { task -> task.phase == phase }
+        return tasks.map { task -> task.name.value }
+    }
+
     private fun registerLogging(logging: LoggingSlot) {
         val configuration = wiring.shutdown.configuration
-        val flushing = configuration.tasks.filter { task -> task.phase == ShutdownPhase.Flush }
-        val earlier = flushing.map { task -> task.name.value } + "kaddon.$name.finish"
+        val earlier = tasksOf(ShutdownPhase.Flush) + "kaddon.$name.finish"
         val registration = wiring.shutdown.register {
             flush {
                 task("kortex.$name.logging") {
@@ -58,5 +78,6 @@ internal class ShutdownTasks(private val name: String, private val wiring: Wirin
 
     private companion object {
         val MARGIN: Duration = 1.seconds
+        val DRAIN: Duration = 7.seconds
     }
 }

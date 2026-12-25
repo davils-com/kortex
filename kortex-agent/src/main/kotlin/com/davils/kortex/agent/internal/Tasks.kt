@@ -26,7 +26,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.time.Duration
@@ -53,7 +52,7 @@ internal class Tasks(
     suspend fun withdraw(limit: Duration, settle: Duration) {
         val running = registering.load()
         running?.cancelAndJoin()
-        withTimeoutOrNull(limit) { registration.deregister() }
+        registration.leave(limit)
         if (running != null) delay(settle)
     }
 

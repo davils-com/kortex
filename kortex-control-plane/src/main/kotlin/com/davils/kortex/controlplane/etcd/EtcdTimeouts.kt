@@ -16,9 +16,12 @@
 
 package com.davils.kortex.controlplane.etcd
 
+import com.davils.kore.core.validation.Validatable
+import com.davils.kore.core.validation.ValidationScope
 import com.davils.kortex.core.configuration.DurationText
 import com.davils.kvant.core.config.TimeoutsBuilder
 import kotlinx.serialization.Serializable
+import kotlin.reflect.KProperty0
 import kotlin.time.Duration
 
 /**
@@ -31,7 +34,7 @@ import kotlin.time.Duration
  *   attempt: 1s
  * ```
  *
- * kvant checks the range of every timeout when the addon is installed.
+ * Every timeout must be positive and finite, which `--check` refuses already.
  *
  * Immutable and thread-safe.
  *
@@ -51,8 +54,20 @@ public class EtcdTimeouts(
     public val attempt: Duration = TimeoutsBuilder.DEFAULT_ATTEMPT,
     @Serializable(with = DurationText::class)
     public val streamProbe: Duration = TimeoutsBuilder.DEFAULT_STREAM_PROBE,
-) {
+) : Validatable {
     private val facts: List<Duration> get() = listOf(connect, call, attempt, streamProbe)
+
+    /**
+     * Requires every duration to be positive and finite, as the client of etcd does.
+     *
+     * @since 1.0.0
+     */
+    override fun ValidationScope.validate() {
+        val timeouts = listOf(::connect, ::call, ::attempt, ::streamProbe)
+        timeouts.filterNot(::isFitting).forEach { property ->
+            fail(property, "must be positive and finite", ViolationCodes.INVALID_TIMEOUT)
+        }
+    }
 
     /**
      * Compares the timeouts.
@@ -80,3 +95,5 @@ public class EtcdTimeouts(
     override fun toString(): String =
         "EtcdTimeouts(connect=$connect, call=$call, attempt=$attempt, streamProbe=$streamProbe)"
 }
+
+private fun isFitting(timeout: KProperty0<Duration>): Boolean = timeout.get().isPositive() && timeout.get().isFinite()

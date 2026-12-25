@@ -41,7 +41,7 @@ private fun counting(): Entropy {
 }
 
 private const val TRACEPARENT_LENGTH: Int = 55
-private const val MEMBER_VALUE: Int = 255
+private const val MEMBER_VALUE: Int = 256
 private const val SECOND_KEY: String = ",c="
 private const val ZEROED_DRAWS: Int = 2
 
@@ -83,6 +83,8 @@ class TraceContextTest : FunSpec({
                 "00-$ZERO_TRACE-$SPAN-01",
                 "00-$TRACE-0000000000000000-01",
                 "00-$TRACE-$SPAN-zz",
+                "00-${"z".repeat(TRACE.length)}-$SPAN-01",
+                "00-$TRACE-${"z".repeat(SPAN.length)}-01",
                 "zz-$TRACE-$SPAN-01",
                 "000-$TRACE-$SPAN-01",
                 "00-$TRACE$TRACE-$SPAN-01",
@@ -121,6 +123,7 @@ class TraceContextTest : FunSpec({
                 "Upper=value",
                 "key=va,lue=x=y",
                 "key",
+                "key=,other=1",
             ).forEach { state ->
                 val context = checkNotNull(TraceContext.parse(traceparent = SAMPLED, tracestate = state))
                 context.state shouldBe ""

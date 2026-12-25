@@ -16,6 +16,7 @@
 
 package com.davils.kortex.core.process
 
+import com.davils.kaddon.core.StartFailure
 import com.davils.knot.failure.FailureHandler
 import com.davils.knot.shutdown.report.ShutdownReport
 
@@ -34,9 +35,21 @@ public interface ServiceProcess {
     public fun report(failures: FailureHandler)
 
     /**
+     * Learns that [Service.run][com.davils.kortex.core.Service.run] could not start the service, before the shutdown
+     * that follows, such as to end the process once [ended] is called. The exit code of that shutdown is 70, or that of
+     * a shutdown that failed. A service that `launch` runs does not call it, because `launch` returns the exit code.
+     * Nothing happens by default.
+     *
+     * @param failure why the service did not start.
+     * @since 1.0.0
+     */
+    public fun unstarted(failure: StartFailure): Unit = Unit
+
+    /**
      * Learns that the shutdown of the service ended, before [release], such as to end the process after a fatal
-     * failure; it may never return. A fatal failure runs the shutdown only after its crash report was written. Nothing
-     * happens by default.
+     * failure; it may never return. A fatal failure runs the shutdown only after its crash report was written.
+     * [Service.run][com.davils.kortex.core.Service.run] and [Service.stop][com.davils.kortex.core.Service.stop] return
+     * only after it, so it must not call them. Nothing happens by default.
      *
      * @param report how the shutdown ended and why it ran.
      * @since 1.0.0

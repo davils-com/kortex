@@ -16,19 +16,12 @@
 
 package com.davils.kortex.example.operator
 
-import com.davils.kapi.runtime.client.stream.StreamEvent
 import com.davils.kortex.example.AI
 import com.davils.kortex.example.PAYMENT
 import com.davils.kortex.example.ai.api.client.AiAnswersClient
-import com.davils.kortex.example.ai.api.model.AiPiece
 import com.davils.kortex.example.ai.api.model.AiQuestion
 import com.davils.kortex.example.payment.api.client.PaymentPaymentsClient
 import com.davils.kortex.example.payment.api.model.PaymentOrder
-import com.davils.kortex.example.payment.api.operation.PaymentBookResult
-import kotlinx.coroutines.flow.filterIsInstance
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.takeWhile
-import kotlinx.coroutines.flow.toList
 
 private const val DEBTOR: String = "DE02100100109307118603"
 private const val CREDITOR: String = "DE91100000000123456789"
@@ -40,16 +33,10 @@ internal suspend fun book(mesh: Mesh, words: List<String>) {
     )
     val order = PaymentOrder(amount = amount, currency = "EUR", debtor = DEBTOR, creditor = CREDITOR)
     val result = PaymentPaymentsClient(mesh.api(PAYMENT)).book(key, order)
-    val booking = (result as? PaymentBookResult.Ok)?.body
-    booking?.let { booked -> mesh.notes.note("$key booked as ${booked.entry} at ${booked.bookedAt}") }
-    booking ?: mesh.notes.refuse("$key not booked: ${result.javaClass.simpleName}")
+    mesh.notes.booking(key, result)
 }
 
 internal suspend fun ask(mesh: Mesh, words: List<String>) {
     val question = words.joinToString(separator = " ")
-    val events = AiAnswersClient(mesh.api(AI)).answerStream(AiQuestion(question))
-    val items = events.takeWhile { event -> event is StreamEvent.Item }.filterIsInstance<StreamEvent.Item<AiPiece>>()
-    val answer = items.map { item -> item.value.text }.toList()
-    if (answer.isEmpty()) return mesh.notes.refuse("no answer")
-    mesh.notes.note(answer.joinToString(separator = " "))
+    mesh.notes.answer(AiAnswersClient(mesh.api(AI)).answerStream(AiQuestion(question)))
 }

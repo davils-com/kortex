@@ -147,7 +147,7 @@ public class IssuingAuthority internal constructor(
 
     private suspend fun created(subject: SpiffeId, ttl: Duration): Outcome<JoinToken, AuthorityFailure> {
         val by = currentPrincipal()?.id
-        val created = tokens.create(subject = subject, ttl = ttl)
+        val created = tokens.create(subject = subject, ttl = ttl, by = by)
         val token = created.getOrNull()
         if (token != null) report(AuthorityEvent.JoinTokenCreated(id = token.id, subject = subject, by = by))
         return created

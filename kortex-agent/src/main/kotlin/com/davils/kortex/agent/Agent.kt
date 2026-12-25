@@ -34,6 +34,7 @@ import com.davils.kortex.agent.internal.log
 import com.davils.kortex.core.coordination.Coordination
 import com.davils.kortex.core.coordination.Coordinations
 import com.davils.kortex.core.coordination.DeferredCoordination
+import com.davils.kortex.core.extension.explained
 import com.davils.kortex.core.flags.FlagSource
 import com.davils.kortex.core.flags.FlagSources
 import com.davils.kortex.core.health.HealthIndicators
@@ -55,6 +56,7 @@ import com.davils.kortex.network.server.standard.Health as HealthAddon
 private const val INDICATOR: String = "mesh_agent"
 private const val CERTIFICATE_INDICATOR: String = "mesh_certificate"
 private const val CONTROL_PLANE_INDICATOR: String = "mesh_control_plane"
+private const val REGISTRATION_INDICATOR: String = "mesh_registration"
 private const val WITHDRAW_TASK: String = "agent.withdraw"
 private const val WITHDRAW_MARGIN_SECONDS: Int = 1
 
@@ -71,7 +73,8 @@ private val unsynced: Health = Health.down(ReasonCode.Reported)
  * - it lists and watches the access policies and lets a caller through the mesh listener only when it is an instance
  *   of the same service or a policy for this service names its service among the sources; a policy that names
  *   operations lets its sources call exactly those operations, refused with 403 before the body of any other call is
- *   read, and every other caller is denied until the policies are listed;
+ *   read, and every other caller is denied until the policies are listed; a route or a WebSocket channel is opened to
+ *   such a source by its name, see [com.davils.kortex.network.server.RouteContribution];
  * - it renews the certificate of the service through the authority at half of its lifetime, give or take a tenth
  *   drawn from the entropy of the service so that a fleet does not renew at once, and hands the new one with the
  *   anchors that came with it to the [MeshCredentials], without a restart; a failed attempt is tried again after a
@@ -85,11 +88,14 @@ private val unsynced: Health = Health.down(ReasonCode.Reported)
  * It reaches the control plane and the authority through the targets [AgentConfiguration.controlPlane] and
  * [AgentConfiguration.authority] of [Clients], whose TLS context is [MeshCredentials.client]; the mesh listener of
  * [Server] uses [MeshCredentials.server]. It contributes the readiness indicators `mesh_agent`, `mesh_control_plane`,
- * degraded while the control plane has not confirmed the instance for three heartbeats and never down, and
- * `mesh_certificate`, which is degraded once a quarter of the life of the certificate remains and down once it
- * expired. Its heartbeats are spread by a fifth of their interval either way. It publishes
- * [AgentEvent]s, which the addon `Logging` writes, and counts the renewals in `kortex.agent.certificate.renewals`
- * with the remaining life in `kortex.agent.certificate.remaining`.
+ * degraded while the control plane has not confirmed the instance for three heartbeats and never down,
+ * `mesh_registration`, down while the control plane refuses an instance with 400 or 403 that it never confirmed, so
+ * that a rollout of instances nobody can reach stops, and `mesh_certificate`, which is degraded once a quarter of the
+ * life of the certificate remains and down once it expired. An instance that was confirmed once stays ready whatever
+ * the control plane answers, and so does every instance while the control plane does not answer. Its heartbeats are
+ * spread by a fifth of their interval either way. It publishes [AgentEvent]s, which the addon `Logging` writes, and
+ * counts the renewals in `kortex.agent.certificate.renewals` with the remaining life in
+ * `kortex.agent.certificate.remaining`.
  *
  * ```kotlin
  * val enrolled = enroll(crypto) {
@@ -152,6 +158,8 @@ public val Agent: Addon<AgentBuilder, AgentConfiguration, MeshAgent> =
             impact = Impact.Degrading,
         )
         extend(HealthIndicators, controlPlane)
+        val admitted = HealthIndicator { held.await().admissionHealth() }
+        extend(HealthIndicators, IndicatorContribution(name = REGISTRATION_INDICATOR, indicator = admitted))
         extend(EventLogs, EventLog(AgentEvent.TOPIC) { event -> log(event) })
         extend(TuningSources, AgentTuning(held))
         extend(FlagSources, FlagSource { flow { emitAll(held.await().flagDefinitions()) } })
@@ -172,9 +180,14 @@ public val Agent: Addon<AgentBuilder, AgentConfiguration, MeshAgent> =
                 health = health::get,
                 access = access,
             )
-            val agent = agentOf(assembly)
-            val api = clients.get().api(settings.controlPlane)
-            coordination.complete(MeshCoordination(ControlPlaneCoordinationClient(api), timeSource))
+            val agent = explained { agentOf(assembly) }
+            val reached = MeshCoordination(
+                client = ControlPlaneCoordinationClient(clients.get().api(settings.controlPlane)),
+                writes = ControlPlaneCoordinationClient(clients.get().apiOnce(settings.controlPlane)),
+                timeSource = timeSource,
+                clock = clock,
+            )
+            coordination.complete(reached)
             held.complete(agent)
             agent
         }

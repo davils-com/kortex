@@ -14,9 +14,12 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kortex.agent
 
 import com.davils.konfig.core.resolve.Resolution
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kortex.core.configuration.Configured
 import com.davils.kortex.fixture.configuration.MemoryMaterials
@@ -24,6 +27,7 @@ import com.davils.kortex.fixture.configuration.checkRoundTrips
 import com.davils.kortex.fixture.configuration.resolutionOf
 import com.davils.kortex.fixture.configuration.valueOf
 import com.davils.kortex.fixture.configuration.yamlOf
+import com.davils.kortex.network.enrollment.MeshKeyTypes
 import com.davils.krypt.core.algorithm.KeyType
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
@@ -87,6 +91,15 @@ class AgentSectionTest : FunSpec({
                 val slow = yamlOf(HOST_LINE, "bundleRefresh: $refresh")
                 val outOfRange = AgentSection.definition.resolutionOf(slow).shouldBeInstanceOf<Resolution.Rejected>()
                 outOfRange.diagnostics.count { diagnostic -> diagnostic.isError } shouldBe 1
+            }
+        }
+    }
+
+    context("the type of key of the section") {
+        test("is refused when TLS has no signature scheme for it") {
+            KeyType.entries.forEach { type ->
+                val resolved = AgentSection.definition.resolutionOf(yamlOf(HOST_LINE, "keyType: ${type.name}"))
+                (resolved is Resolution.Rejected) shouldBe (type !in MeshKeyTypes.allowed)
             }
         }
     }

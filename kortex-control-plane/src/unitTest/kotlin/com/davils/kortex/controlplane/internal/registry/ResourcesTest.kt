@@ -156,7 +156,7 @@ class ResourcesTest : FunSpec({
 
         test("name the failures of etcd") {
             val code = StatusCode.entries.first()
-            failureOf(EtcdFailure.Server(ServerError.NO_SPACE, code)) shouldBe ControlPlaneFailure.Invalid
+            failureOf(EtcdFailure.Server(ServerError.NO_SPACE, code)) shouldBe ControlPlaneFailure.Unavailable
             failureOf(EtcdFailure.Server(ServerError.REQUEST_TOO_LARGE, code)) shouldBe ControlPlaneFailure.Invalid
             failureOf(EtcdFailure.Server(ServerError.LEASE_NOT_FOUND, code)) shouldBe ControlPlaneFailure.Missing
             failureOf(EtcdFailure.Server(ServerError.NO_LEADER, code)) shouldBe ControlPlaneFailure.Unavailable

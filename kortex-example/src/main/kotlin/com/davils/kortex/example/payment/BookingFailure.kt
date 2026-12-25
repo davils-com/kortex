@@ -23,6 +23,7 @@ internal enum class BookingFailure(private val code: String, private val message
     Rejected("rejected", "The payment was assessed as too risky"),
     Unresolved("unresolved", "An earlier attempt ended without an answer, an operator has to look at it"),
     Unavailable("unavailable", "Nothing was booked, a later attempt may succeed"),
+    Undecided("undecided", "Whether the payment was booked is not known, repeat the call under the same key"),
     ;
 
     val error: PaymentError get() = PaymentError(code = code, message = message)

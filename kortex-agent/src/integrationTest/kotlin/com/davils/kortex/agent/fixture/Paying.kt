@@ -26,12 +26,19 @@ import com.davils.kortex.network.server.Routes
 import com.davils.kortex.network.server.Server
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
+import io.ktor.server.routing.post
 
 internal const val PAY_PATH: String = "/pay"
+internal const val REFUND_PATH: String = "/refunds"
+internal const val REFUND: String = "refund"
 
 internal fun paying(): Addon<UnconfiguredBuilder, Unconfigured, String> = createAddon(id = "com.acme.paying") {
     requires(Server)
     val instance = host.instance.toString()
     extend(Routes, RouteContribution(setOf(Exposure.Mesh)) { get(PAY_PATH) { call.respondText(instance) } })
+    val refunds = RouteContribution(setOf(Exposure.Mesh), operation = REFUND) {
+        post(REFUND_PATH) { call.respondText(instance) }
+    }
+    extend(Routes, refunds)
     start { instance }
 }
