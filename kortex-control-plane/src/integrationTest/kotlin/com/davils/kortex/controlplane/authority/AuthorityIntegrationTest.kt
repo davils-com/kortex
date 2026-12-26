@@ -117,13 +117,13 @@ private suspend fun TestAuthority.enrolled(listeners: Listeners, token: SecretTe
 
 private suspend fun <R> TestAuthority.withOrders(
     identity: Identity,
-    port: Int?,
+    port: Int,
     block: suspend (ServiceClients) -> R,
 ): R = withTestService(name = ORDERS, configure = {
     kaddon {
         install(Clients) {
             tls = meshClient(identity)
-            target(AUTHORITY) { mesh(host = LOOPBACK, port = Port(checkNotNull(port))) }
+            target(AUTHORITY) { mesh(host = LOOPBACK, port = Port(port)) }
         }
     }
 }) { tested -> block(checkNotNull(tested.addon(Clients))) }
@@ -162,7 +162,7 @@ class AuthorityIntegrationTest : FunSpec({
                 val enrolled = ca.enrolled(listeners, token.text).value()
                 enrolled.subject shouldBe ca.idOf(ORDERS)
                 ca.enrolled(listeners, token.text).failureOrNull() shouldBe EnrollmentFailure.Refused
-                ca.withOrders(enrolled.identity, listeners.meshPort) { clients ->
+                ca.withOrders(enrolled.identity, checkNotNull(listeners.meshPort)) { clients ->
                     val renewed = renew(clients, ca.crypto).value()
                     renewed.subject shouldBe enrolled.subject
                     renewed.identity.certificate.serialNumber shouldNotBe enrolled.identity.certificate.serialNumber
@@ -174,7 +174,7 @@ class AuthorityIntegrationTest : FunSpec({
                         while (!clients.isRevoked(ca, enrolled.identity)) delay(poll)
                     }
                 }
-                ca.withOrders(enrolled.identity, listeners.bootstrapPort) { clients ->
+                ca.withOrders(enrolled.identity, checkNotNull(listeners.bootstrapPort)) { clients ->
                     val trust = AuthorityTrustClient(clients.api(AUTHORITY))
                     trust.bundle().shouldBeInstanceOf<AuthorityBundleResult.Ok>()
                     clients.isRevoked(ca, enrolled.identity) shouldBe false

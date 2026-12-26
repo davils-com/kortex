@@ -115,7 +115,7 @@ internal class Watchers(
     private fun refused(service: String) {
         val last = reportedAt.load()
         val isDue = last == null || last.elapsedNow() >= REPORT_INTERVAL
-        val isFirst = isDue && reportedAt.compareAndSet(last, timeSource.markNow())
+        val isFirst = isDue && reportedAt.compareAndSet(expectedValue = last, newValue = timeSource.markNow())
         if (isFirst) report(ControlPlaneEvent.WatchLimitReached(service = service, limit = maxWatches))
     }
 

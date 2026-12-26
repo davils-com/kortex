@@ -45,7 +45,7 @@ public final class com/davils/kortex/controlplane/ControlPlaneBuilder$Companion 
 }
 
 public final class com/davils/kortex/controlplane/ControlPlaneConfiguration : com/davils/kore/core/validation/Validatable {
-	public synthetic fun <init> (Lcom/davils/krypt/spiffe/TrustDomain;Ljava/util/Set;JJLjava/lang/String;Ljava/lang/String;Ljava/util/Set;Ljava/util/List;Lcom/davils/krypt/primitive/Crypto;IIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lcom/davils/krypt/spiffe/TrustDomain;Ljava/util/Set;JJLjava/lang/String;Ljava/lang/String;Ljava/util/Set;Ljava/util/List;Lcom/davils/krypt/primitive/Crypto;Lcom/davils/kortex/controlplane/ControlPlaneConfiguration$Limits;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAdmins ()Ljava/util/Set;
 	public final fun getCell ()Ljava/lang/String;
 	public final fun getCrypto ()Lcom/davils/krypt/primitive/Crypto;

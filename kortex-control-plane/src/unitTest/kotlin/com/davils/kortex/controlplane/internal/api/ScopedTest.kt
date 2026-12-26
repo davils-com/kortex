@@ -78,9 +78,9 @@ class ScopedTest : FunSpec({
                 parts.flags.put(flagOf(name = FIRST, service = PAYMENTS))
                 parts.flags.put(flagOf(name = SECOND, service = ORDERS))
                 val configs = asOrders { parts.configDesk.list() }.getOrNull()
-                configs?.items?.map { config -> config.metadata.name } shouldBe listOf(SECOND)
+                configs?.run { items.map { config -> config.metadata.name } } shouldBe listOf(SECOND)
                 val flags = asOrders { parts.flagDesk.list() }.getOrNull()
-                flags?.items?.map { flag -> flag.metadata.name } shouldBe listOf(SECOND)
+                flags?.run { items.map { flag -> flag.metadata.name } } shouldBe listOf(SECOND)
                 val hidden = Outcome.Failure(ControlPlaneFailure.Missing)
                 asOrders { parts.configDesk.get(FIRST) } shouldBe hidden
                 asOrders { parts.flagDesk.get(FIRST) } shouldBe hidden

@@ -50,7 +50,6 @@ import com.davils.kvant.core.EtcdClient
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -129,13 +128,10 @@ private suspend fun BrokenEtcd.published(root: Root): RevocationList? {
     return found.firstOrNull()?.let { kept -> lists.decode(kept.value).value() }
 }
 
-private suspend fun CoroutineScope.running(publisher: Publisher, block: suspend () -> Unit) {
+private suspend fun running(publisher: Publisher, block: suspend () -> Unit) = coroutineScope {
     val job = launch { publisher.run() }
-    try {
-        block()
-    } finally {
-        job.cancelAndJoin()
-    }
+    block()
+    job.cancelAndJoin()
 }
 
 class PublisherTest : FunSpec({
@@ -150,7 +146,7 @@ class PublisherTest : FunSpec({
                     client.revoke(serials = (1..REVOKED).map(::serialOf), at = now, notAfter = now + 1.hours)
                     coroutineScope {
                         running(publisherOf(root, client)) {
-                            awaitThat { client.published(root)?.entries?.size == REVOKED }
+                            awaitThat { client.published(root)?.run { entries.size } == REVOKED }
                         }
                     }
                 }
@@ -172,7 +168,8 @@ class PublisherTest : FunSpec({
                     }
                     val published = events.filterIsInstance<AuthorityEvent.RevocationListPublished>()
                     published.map { event -> event.entries } shouldBe listOf(2, 1)
-                    client.published(root)?.find(serialOf(2)) shouldBe client.published(root)?.entries?.single()
+                    val list = checkNotNull(client.published(root))
+                    list.find(serialOf(2)) shouldBe list.entries.single()
                 }
             }
         }
@@ -190,7 +187,8 @@ class PublisherTest : FunSpec({
                     }
                     val published = events.first().shouldBeInstanceOf<AuthorityEvent.RevocationListPublished>()
                     listOf(published.entries, published.unreadable) shouldBe listOf(1, 2)
-                    client.published(root)?.entries?.map { entry -> entry.serialNumber } shouldBe listOf(serialOf(1))
+                    val list = checkNotNull(client.published(root))
+                    list.entries.map { entry -> entry.serialNumber } shouldBe listOf(serialOf(1))
                 }
             }
         }

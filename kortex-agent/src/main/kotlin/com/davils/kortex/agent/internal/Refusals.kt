@@ -27,8 +27,8 @@ private const val RETRY_AFTER: String = "Retry-After"
 private val longestRefusal: Duration = 5.minutes
 
 internal fun retryAfterOf(headers: Headers): Duration {
-    val asked = headers[RETRY_AFTER]?.trim()?.toLongOrNull()
-    return (asked ?: 0L).seconds.coerceIn(Duration.ZERO, longestRefusal)
+    val asked = headers[RETRY_AFTER]?.run { trim().toLongOrNull() }
+    return (asked ?: 0L).seconds.coerceIn(minimumValue = Duration.ZERO, maximumValue = longestRefusal)
 }
 
 internal fun retryAfterOf(exchange: Exchange): Duration = when (exchange) {

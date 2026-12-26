@@ -115,12 +115,12 @@ internal class Cache<T>(
     private suspend fun confirm(): Nothing {
         var unconfirmed = 0
         while (true) {
-            delay(limits.confirmInterval)
-            val confirmed = attempted { withTimeoutOrNull(limits.confirmWait) { caughtUp() } }
+            delay(limits.confirming.interval)
+            val confirmed = attempted { withTimeoutOrNull(limits.confirming.patience) { caughtUp() } }
             val isConfirmed = confirmed.getOrNull() == true
             unconfirmed = (unconfirmed + 1).takeUnless { isConfirmed } ?: 0
             if (isConfirmed) lock.withLock { recovered() }
-            if (unconfirmed >= limits.maxUnconfirmed) lock.withLock { outdated() }
+            if (unconfirmed >= limits.confirming.maxMissed) lock.withLock { outdated() }
         }
     }
 

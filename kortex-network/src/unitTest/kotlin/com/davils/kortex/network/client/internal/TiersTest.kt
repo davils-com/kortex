@@ -24,9 +24,12 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
 private const val PORT: Int = 9443
+private const val PAYMENTS: String = "payments"
 private const val ZONE: String = "zone-a"
 private const val CELL: String = "cell-a"
 private const val REGION: String = "eu"
+private const val OTHER_ZONE: String = "zone-b"
+private const val OTHER_REGION: String = "us"
 private const val OTHER_CELL: String = "cell-b"
 private const val OVERPROVISIONING: Double = 1.4
 private const val HALF: Double = 0.5
@@ -40,27 +43,27 @@ private fun meshOf(zone: String? = null, cell: String? = null, region: String? =
 class TiersTest : FunSpec({
     context("the tier of an endpoint") {
         test("is its zone, its cell, its region or far, and counts what it does not name as the own one") {
-            tierOf(Endpoint.Ipc(IpcAddress.Named(IpcName("payments"))), here) shouldBe ZONE_TIER
+            tierOf(Endpoint.Ipc(IpcAddress.Named(IpcName(PAYMENTS))), here) shouldBe ZONE_TIER
             tierOf(meshOf(zone = ZONE, cell = CELL, region = REGION), here) shouldBe ZONE_TIER
-            tierOf(meshOf(zone = "zone-b", cell = CELL), here) shouldBe CELL_TIER
+            tierOf(meshOf(zone = OTHER_ZONE, cell = CELL), here) shouldBe CELL_TIER
             tierOf(meshOf(zone = ZONE, cell = OTHER_CELL, region = REGION), here) shouldBe REGION_TIER
             tierOf(meshOf(cell = OTHER_CELL), here) shouldBe REGION_TIER
-            tierOf(meshOf(cell = OTHER_CELL, region = "us"), here) shouldBe FAR_TIER
+            tierOf(meshOf(cell = OTHER_CELL, region = OTHER_REGION), here) shouldBe FAR_TIER
             tierOf(meshOf(zone = ZONE), Place(zone = null, cell = null, region = null)) shouldBe CELL_TIER
-            weightOf(Endpoint.Ipc(IpcAddress.Named(IpcName("payments")))) shouldBe 1
+            weightOf(Endpoint.Ipc(IpcAddress.Named(IpcName(PAYMENTS)))) shouldBe 1
         }
     }
 
     context("an endpoint offered again") {
         test("is another one for the balancer once its zone, its cell or its region changed") {
             val held = meshOf(zone = ZONE, cell = CELL, region = REGION)
-            val ipc = Endpoint.Ipc(IpcAddress.Named(IpcName("payments")))
+            val ipc = Endpoint.Ipc(IpcAddress.Named(IpcName(PAYMENTS)))
             isSteeredAlike(one = held, other = meshOf(zone = ZONE, cell = CELL, region = REGION)) shouldBe true
             isSteeredAlike(one = ipc, other = ipc) shouldBe true
             val moved = listOf(
-                meshOf(zone = "zone-b", cell = CELL, region = REGION),
+                meshOf(zone = OTHER_ZONE, cell = CELL, region = REGION),
                 meshOf(zone = ZONE, cell = OTHER_CELL, region = REGION),
-                meshOf(zone = ZONE, cell = CELL, region = "us"),
+                meshOf(zone = ZONE, cell = CELL, region = OTHER_REGION),
             )
             moved.map { endpoint -> isSteeredAlike(one = endpoint, other = held) }.toSet() shouldBe setOf(false)
         }
@@ -78,7 +81,7 @@ class TiersTest : FunSpec({
             tierAt(loadsOf(doubleArrayOf(0.0, QUARTER)), draw = HALF) shouldBe 1
             tierAt(loadsOf(doubleArrayOf(0.0, 0.0)), draw = HALF) shouldBe null
             tierAt(loadsOf(doubleArrayOf(QUARTER)), draw = 1.0) shouldBe null
-            tierOf(meshOf(region = "us"), Place(zone = null, cell = null, region = REGION)) shouldBe CELL_TIER
+            tierOf(meshOf(region = OTHER_REGION), Place(zone = null, cell = null, region = REGION)) shouldBe CELL_TIER
         }
     }
 })
