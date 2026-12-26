@@ -1,3 +1,28 @@
+public final class com/davils/kortex/testing/TestIssuer {
+	public static final field Companion Lcom/davils/kortex/testing/TestIssuer$Companion;
+	public static final field NAME Ljava/lang/String;
+	public static final field TENANT Ljava/lang/String;
+	public final fun getPort ()I
+	public final fun give (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public static synthetic fun give$default (Lcom/davils/kortex/testing/TestIssuer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)V
+	public final fun isUnavailable ()Z
+	public final fun role (Ljava/lang/String;Ljava/util/Set;Ljava/util/List;)V
+	public static synthetic fun role$default (Lcom/davils/kortex/testing/TestIssuer;Ljava/lang/String;Ljava/util/Set;Ljava/util/List;ILjava/lang/Object;)V
+	public final fun setUnavailable (Z)V
+	public final fun signOut (Ljava/lang/String;)V
+	public final fun take (Ljava/lang/String;Ljava/lang/String;)V
+	public fun toString ()Ljava/lang/String;
+	public final fun token-gwCluXo (Ljava/lang/String;Ljava/lang/String;Lcom/davils/kortex/addon/authguard/Assurance;JLjava/util/Set;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun token-gwCluXo$default (Lcom/davils/kortex/testing/TestIssuer;Ljava/lang/String;Ljava/lang/String;Lcom/davils/kortex/addon/authguard/Assurance;JLjava/util/Set;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class com/davils/kortex/testing/TestIssuer$Companion {
+}
+
+public final class com/davils/kortex/testing/TestIssuersKt {
+	public static final fun withTestIssuer (Lcom/davils/krypt/tls/TlsContext;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public final class com/davils/kortex/testing/TestServiceDefaults {
 	public static final field INSTANCE Lcom/davils/kortex/testing/TestServiceDefaults;
 	public static final field NAME Ljava/lang/String;

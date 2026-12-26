@@ -21,14 +21,22 @@ plugins {
 kreate {
     project {
         description = "Test support for services of Kortex: a service started for one test with a deterministic " +
-            "instance and stopped afterwards, in the manner of testApplication of Ktor."
+            "instance and stopped afterwards, in the manner of testApplication of Ktor, and an auth service that " +
+            "signs tokens of users nobody had to register."
     }
 }
 
 dependencies {
+    api(project(":kortex-addon:kortex-addon-auth-guard"))
     api(project(":kortex-core"))
+    api(libs.krypt.tls)
+    implementation(project(":kortex-network"))
 }
 
-configurations.matching { configuration -> configuration.name == "unitTestImplementation" }.configureEach {
+val testConfigurations: Set<String> = setOf("unitTestImplementation", "integrationTestImplementation")
+
+configurations.matching { configuration -> configuration.name in testConfigurations }.configureEach {
+    dependencies.add(project.dependencies.project(mapOf("path" to ":kortex-fixture")))
     dependencies.add(project.dependencies.create(libs.kotlinx.coroutines.test.get()))
+    dependencies.add(project.dependencies.create(libs.ktor.client.java.get()))
 }

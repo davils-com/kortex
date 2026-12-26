@@ -20,7 +20,15 @@
 @SuppressWarnings({"module", "requires-automatic", "requires-transitive-automatic"})
 module com.davils.kortex.testing {
     requires transitive kotlin.stdlib;
+    requires transitive com.davils.kortex.addon.authguard;
     requires transitive com.davils.kortex.core;
+    requires transitive com.davils.krypt.tls;
+    requires com.davils.kaddon.core;
+    requires com.davils.kapi.runtime.server;
+    requires com.davils.konnect.core;
+    requires com.davils.kortex.network;
+    requires com.davils.krypt.jose;
+    requires com.davils.krypt.primitive;
 
     exports com.davils.kortex.testing;
 }
