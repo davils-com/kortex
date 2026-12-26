@@ -29,7 +29,7 @@ critical infrastructure, with security and correctness first.
 | `kortex-addon-redis` | `com.davils:kortex-addon-redis` | The addon `Redis` on kredis: a server, a cluster or Sentinel with every module of kredis but `kredis-environment`; the only published module with kredis |
 | `kortex-addon-job` | `com.davils:kortex-addon-job` | The addon `Jobs` on kron: jobs per instance and exclusive ones, whose lane lives for one tenure of a lease of the `Coordination` or of a lock on a mount, claims before every run, `JobBoard`, and tuning at runtime |
 | `kortex-benchmark` | - | Throughput benchmarks with JMH: the registry of the control plane on the etcd in memory and calls between two services over mutual TLS and IPC; never published |
-| `kortex-example` | - | A mesh to run and to copy from: three control planes, three agents that assess payments and three that book them, an operator that prepares the material and the resources, a `deploy/compose.yaml` and end-to-end tests that kill and drain its processes; the one module that is an application, writes files through katalog and prints; never published |
+| `kortex-example` | - | A mesh to run and to copy from: three control planes, three agents that assess payments and three that book them in Postgres with an outbox, receipts in Redis and an exclusive job, an operator that prepares the material and the resources, a `deploy/compose.yaml` and end-to-end tests that kill and drain its processes; the one module that is an application, writes files through katalog and prints; never published |
 | `kortex-bom` | `com.davils:kortex-bom` | The bill of materials: one version for every published Kortex module |
 | `build-logic` | - | One convention plugin per Kreate concern, composed by `kortex.jvm-library` for a library module, `kortex.fixture` for the harness, `kortex.benchmark` for the benchmarks, `kortex.example` for the example, `kortex.bom` for the BOM and `kortex.root` for the root project; they hold nothing but `plugins { }` and `kreate { }` |
 
@@ -39,16 +39,18 @@ the commit that creates its folder; the modules that are never published, `korte
 packages; a new module needs a reason a package cannot give, such as a dependency its neighbours must not carry.
 
 Every module builds on `kortex-core`. Kore, Kaddon, the shutdown and the failure handling of Knot, konfig, katalog,
-konfetti, kollect, kheck, kontext and the TLS of krypt are direct dependencies of the core, never optional ones.
-Kortex reaches kontext only through the addon `Kontext` of the core: no `GlobalContainer`, no `ContainerHolder`, and
-nothing of Kortex resolves with the blocking `get` of a container. The state of a mesh lives in etcd alone, reached
-only through the addon `Etcd`, and only the control plane and the authority require it; every other service reaches
-that state through the API of the control plane. The dependency policy of the build denies kvant and gRPC to every
-published module but `kortex-control-plane`. The control plane never starts or stops a process: it says what is
-missing, and the platform acts.
+konfetti, kollect, kheck, kontext and the TLS of krypt are direct dependencies of the core, never optional ones. Kortex
+reaches kontext only through the addon `Kontext` of the core: no `GlobalContainer`, no `ContainerHolder`, and nothing
+of Kortex resolves with the blocking `get` of a container. The state of a mesh lives in etcd alone, reached only
+through the addon `Etcd`, and only the control plane and the authority require it; every other service reaches that
+state through the API of the control plane. A database is reached only through the addon `Postgres` and Redis only
+through the addon `Redis`; the policy denies their libraries to every other published module. The dependency policy of
+the build denies kvant and gRPC to every published module but `kortex-control-plane`. The control plane never starts or
+stops a process: it says what is missing, and the platform acts.
 
 The root package of a module is `com.davils.kortex.<module without kortex- and without hyphens>`, such as
-`com.davils.kortex.core` or `com.davils.kortex.controlplane`. Its Java module, declared in
+`com.davils.kortex.core` or `com.davils.kortex.controlplane`; that of `kortex-addon-<name>`, which lies in
+`kortex-addon/`, is `com.davils.kortex.addon.<name>`. Its Java module, declared in
 `src/main/java/module-info.java`, has the same name and exports only packages with public API, never an `internal`
 package.
 
@@ -159,13 +161,14 @@ the answers of other services. Kortex is built so that a mistake of a caller fai
 - **Nothing is read from the file system and nothing is written to it.** No file, no trust store or key store of the
   JDK, no system property and no environment variable. A TLS configuration that includes the system trust is refused,
   because it would read the `cacerts` of the JDK. Material comes from memory or through an interface the application
-  implements, such as krypt's signers and material sources. The exceptions are the socket of a named IPC address,
-  which Konnect places in the directory it manages, and `launch` of `kortex-core`, the entry point that stands in for
-  the application: it reads the command line and the environment, and reads the disk only through the file system of
-  katalog, below the directories its command line names. Configuration directories are mounted read-only, links are
-  followed only inside a mount, a secret file and a private key that others may read are refused, every read is
-  bounded, and the only directory it writes to is the one `--schema` names. It never logs and never prints: what it
-  has to say is returned in `LaunchExit`.
+  implements, such as krypt's signers and material sources. The exceptions are the socket of a named IPC address, which
+  Konnect places in the directory it manages, the addon `FileSystem`, which opens the directories its section names as
+  confined mounts of katalog and which every other addon requires to reach a file, and `launch` of `kortex-core`, the
+  entry point that stands in for the application: it reads the command line and the environment, and reads the disk
+  only through the file system of katalog, below the directories its command line names. Configuration directories are
+  mounted read-only, links are followed only inside a mount, a secret file and a private key that others may read are
+  refused, every read is bounded, and the only directory it writes to is the one `--schema` names. It never logs and
+  never prints: what it has to say is returned in `LaunchExit`.
 - **TLS is on and verified.** Every network listener and client speaks TLS 1.3 through a krypt `TlsContext`. The
   mesh requires client certificates and authorizes every peer by its SPIFFE identity; a public listener verifies what
   its configuration asks for. Turning TLS off needs an explicit opt-in, is refused for the mesh and the bootstrap

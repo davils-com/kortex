@@ -9,9 +9,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Four modules.** `kortex-core`, `kortex-network`, `kortex-control-plane` and `kortex-agent`, with `kortex-testing`
-  and `kortex-bom`. A service on the mesh carries neither kvant nor gRPC; only `kortex-control-plane` does. Postgres,
-  Redis and scheduled jobs have no addon yet; an application builds their clients in an addon of its own.
+- **Nine modules.** `kortex-core`, `kortex-network`, `kortex-control-plane` and `kortex-agent`, the addons
+  `kortex-addon-filesystem`, `kortex-addon-config`, `kortex-addon-postgres`, `kortex-addon-redis` and
+  `kortex-addon-job`, with `kortex-testing` and `kortex-bom`. A service on the mesh carries neither kvant nor gRPC; only
+  `kortex-control-plane` does. A database driver comes only with its addon.
+- **`kortex-addon-filesystem`.** The addon `FileSystem` opens directories as mounts of katalog: confined, bounded,
+  read-only by default, with health, meters and events. The start is refused for a directory that is missing, writable
+  by too many accounts, left by a link or shared with `--secrets`.
+- **`kortex-addon-config`.** The addon `Config` hands changed files of `launch` to the sections that take changes while
+  they run, keeps the last good values when a file is invalid, reports what waits for a restart, and opens typed
+  configurations of the application live from a mount.
+- **`kortex-addon-postgres`.** The addon `Postgres` on kostgres 2.0.0 with the whole DSL and a section: failover,
+  replicas, pools, tenancy and PgBouncer, migrations from a mount, the classpath or the code as the owner of the schema,
+  notifications, the outbox with publishers of other addons, Exposed, and passwords and certificates that rotate while
+  the service runs. `coordination { }` elects leaders and keeps claims and records in the database, with a fence checked
+  in the transaction of every write. `postgres(name)` describes further databases.
+- **`kortex-addon-redis`.** The addon `Redis` on kredis 2.0.0 for a server, a cluster or Sentinel, with caches, near
+  caches, subscriptions, queues, locks, rate limits, idempotency, scripts, JSON, search, time series and probabilistic
+  types. `redis(name)` describes further ones.
+- **`kortex-addon-job`.** The addon `Jobs` on kron 2.1.0: cron, interval and single jobs with overlap, misfire, jitter,
+  retries and a timeout for every run. An exclusive job runs on one instance, elected through the coordination of the
+  agent, of `Postgres` or a lock on a file, and claims each run before it begins. `JobBoard` operates the jobs, and the
+  section changes them while the service runs.
 - **The platform.** Kotlin 2.5 at language and API version 2.5 on JDK 25, so an application needs Kotlin 2.5 or newer;
   Kaddon 1.1.0, Kore 3.4.1, konfetti 2.1.1, kollect 3.0.0, kontinuity 3.0.0, Konnect 2.1.0, Knot 4.0.0, katalog 2.0.1,
   konfig 2.1.0, kheck 3.0.0, kontext 2.0.0, krypt 2.0.0, kapi 2.1.0, kvant 2.0.0, Ktor 3.6.3 and Netty 4.2.22.

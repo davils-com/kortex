@@ -17,7 +17,8 @@ Kortex is built on [Kore](https://github.com/davils-com/kore), [Kaddon](https://
 [kontext](https://github.com/davils-com/kontext), [konfetti](https://github.com/davils-com/konfetti) and
 [kontinuity](https://github.com/davils-com/kontinuity), and it is built for critical infrastructure: TLS 1.3 is on,
 the mesh authenticates every peer, nothing blocks a thread and nothing is read from or written to the file system,
-except by `launch`, the optional entry point of a process, which reads the configuration from directories it confines.
+except by `launch`, the optional entry point of a process, which reads the configuration from directories it confines,
+and by the addon `FileSystem` below the directories its configuration names.
 It is published under the [Apache License 2.0](LICENSE).
 
 | Module | Artifact | What it holds |
@@ -508,6 +509,102 @@ the caller, which no other service sees. A service on its own has none. An addon
 never happen twice needs a record. The payments of the example book under one lease per idempotency key and write down
 their intention before and the booking after, so that three instances that get the same call at once book it once.
 
+Outside of a mesh the addon `Postgres` brings a coordination in its database, and `Jobs` can agree through files alone.
+
+## Files, databases and jobs
+
+Five addons connect a service to what it needs besides other services. Each is an artifact of its own, has a section for
+`launch` and contributes its health, its meters and its log. Add what the service uses:
+
+```kotlin
+dependencies {
+    implementation(platform("com.davils:kortex-bom:<version>"))
+    implementation("com.davils:kortex-addon-filesystem")
+    implementation("com.davils:kortex-addon-postgres")
+    implementation("com.davils:kortex-addon-job")
+}
+```
+
+```kotlin
+kaddon {
+    install(FileSystem, settings[FileSystemSection])
+    install(Config, settings[ConfigSection]) { follow(settings) }
+    install(Postgres, settings[PostgresSection])
+    install(Redis, settings[RedisSection]) { impact = Impact.Degrading }
+    install(Jobs, settings[JobsSection]) {
+        uses(Postgres)
+        job(JobId("ledger.close"), every(1.hours)) {
+            action { checkNotNull(addon(Postgres)).database.closeLedger(scheduledAt) }
+        }
+    }
+}
+```
+
+```yaml
+filesystem:
+  mounts:
+    migrations: { directory: /etc/orders/migrations }
+postgres:
+  applicationName: orders
+  endpoint: { host: postgres.internal, database: orders }
+  credentials: { user: orders, passwordFile: postgres }
+  owner: { user: orders_owner, passwordFile: postgres-owner }
+  tls: { anchors: [store-ca.pem] }
+  migrations: { mode: Migrate, mount: migrations }
+  outbox: { enabled: true }
+redis:
+  addresses: ["redis.internal:6379"]
+  credentials: { user: orders, passwordFile: redis }
+  tls: { anchors: [store-ca.pem] }
+  caches: { receipts: { near: true } }
+jobs:
+  jobs: { ledger.close: { cron: "0 * * * *", timeout: 10m } }
+```
+
+### Files
+
+`FileSystem` opens the directories it is told as mounts of [katalog](https://github.com/davils-com/katalog), and its
+instance is the `FileSystem` of katalog. A path such as `migrations://V1__create.sql` never leaves its mount, also not
+through a link. The start is refused when a directory is missing, may be written by more accounts than expected or
+overlaps with `--secrets`. The other addons reach files only through it.
+
+### Configuration at runtime
+
+`Config` reads the files of `launch` again in an interval and hands a valid change to the sections that take one while
+they run. A file that is not valid any more is refused as a whole, the last good values stay, and the health is
+degraded until it is repaired. What is only read at the start is reported as waiting for a restart, and so is a value
+that was removed from a file: write the value you want instead of deleting it. A config of the control plane wins over
+a file. In a mesh leave out the section with the join token, which serves only once: `follow(settings, except =
+setOf(EnrollmentSection))`. The application opens its own typed configurations from a mount with
+`configuration(definition)`.
+
+### Postgres
+
+`Postgres` opens a `PostgresSession` with the database, the migrator, the notifier, the outbox and Exposed, each only
+when it is switched on. TLS is on and trusts only the anchors of the configuration; passwords and certificates are read
+again while the service runs. Migrations come from a mount, the classpath or the code and run as the owner of the
+schema, so that the account of the service needs no right to change it. The outbox publishes a message at least once,
+and the application or another addon brings the publisher. `postgres("reporting")` describes a second database.
+
+`coordination { }` lets the instances of a service agree through the database, without a mesh. It needs synchronous
+standbys, because a failover to an asynchronous one can forget the last lease; the start is refused with asynchronous
+ones unless the configuration allows them. In a mesh the agent brings the coordination, and a service has only one.
+
+### Redis
+
+`Redis` opens a `RedisSession` for exactly one of a server, a cluster or a primary behind Sentinel. Caches,
+subscriptions and queues need a single server, and the configuration refuses them otherwise. A lock or a leader of Redis
+saves work but protects no data: after a failover it can have two holders. Use the coordination for that.
+
+### Jobs
+
+A job of `Jobs` is exclusive unless it says otherwise: one instance of the service runs it, elected through the
+coordination of the agent, the one of `Postgres`, or a lock on a mount with `exclusivity: Files`. The instance claims
+every run before it begins, so a run happens at most once; when the instance dies right after the claim, that run is
+lost, and the next one takes place on another instance. A service with exclusive jobs and nothing to agree through does
+not start. `JobBoard` lists, schedules, pauses, resumes, starts and cancels jobs, and a tuning of the section `jobs`
+switches a job off or changes its cron expression and its timeout on every instance without a restart.
+
 ## Configuration
 
 A service is configured in code, or from files through `launch`, the entry point of a process. Every addon has a
@@ -620,8 +717,14 @@ docker compose -f kortex-example/deploy/compose.yaml run --rm operator fleets
 unless the fleet needs it. `up -d ai-4` starts a fourth agent, which takes calls at once and turns the fleet into
 `surplus`. `docker compose kill` shows how the mesh goes on without an agent, a member of etcd or every control plane.
 
-The model of the ai agents is a rule and the ledger of the payments lives in memory: `ModelProvider` and `Ledger` are
-the interfaces a real one implements. A `Ledger` refuses a key it booked before, finds the entry of a key it booked,
+The payments live in Postgres. A booking and its message in the outbox are one transaction; the relay hands the message
+to a publisher that keeps the receipt in Redis, where a later question finds it. An exclusive job closes the period
+every minute, on one payment agent at a time. `docker compose kill redis` shows that the bookings go on without the
+receipts. A changed `deploy/config/payment/application.yaml`, such as another `cron` of `payment.closing`, takes effect
+within seconds.
+
+The model of the ai agents is a rule: `ModelProvider` and `Ledger` are the interfaces a real one implements. A `Ledger`
+refuses a key it booked before, finds the entry of a key it booked,
 and stops when it is cancelled: a call to it ends after 30 seconds, and the payment stays unresolved until the ledger
 finds it. The operator keeps the key of the root in a volume, which only an example may; a mesh in production keeps it
 in an HSM behind a `Signer` and lets its platform hand out the join tokens.

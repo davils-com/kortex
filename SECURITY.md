@@ -166,9 +166,24 @@ The following are **not** vulnerabilities in Kortex:
   may suffer.
 - **The signer of the authority stays with the application.** Kortex never holds the private key of the certificate
   authority; keeping it safe is up to the signer the application hands in.
-- **The configuration is read once.** `launch` reads and validates the configuration when it starts; a
-  changed file takes effect with the next start, and rotated key material reaches an addon only where the addon
-  itself reloads it.
+- **The configuration is read once unless `Config` is installed.** `launch` reads and validates the configuration when
+  it starts. A changed file takes effect with the next start; with the addon `Config` that follows the settings, it
+  reaches the sections that take changes while they run. Rotated key material reaches an addon only where the addon
+  itself reloads it, as `Postgres` and `Redis` do.
+- **A failed read of a mount is only in its result.** katalog 2.0 refuses a read that would leave its mount or exceeds a
+  limit, but reports it neither as an event nor in a meter. Log such a result where the path comes from outside.
+- **The coordination of `Postgres` is as durable as its replication.** A failover to an asynchronous standby can forget
+  the last lease, claim or record. The addon refuses to start with asynchronous standbys, but does not notice one that
+  is added later. Restoring a backup takes the fences back; stop the service first.
+- **A run of an exclusive job can be lost.** It is claimed before it begins and never repeated, so an instance that dies
+  in between takes it along. A paused process may wake up after another instance took over; the action has to fence its
+  writes with `JobScope.fence` or a unique key.
+- **A shared connection to Redis keeps its certificate.** kredis replaces the shared connections only when they break,
+  so a rotated client certificate is used by new connections alone.
+- **The health of a database is known by its connections.** `Postgres` and `Redis` report an outage once opening a
+  connection fails; a service that sends nothing may stay `Up` for a while.
+- **Two clients of one kind share a registry only partly.** With kostgres 2.0.0 and kredis 2.0.0 the gauges of the
+  connections show the first database or the first Redis of a service only.
 - **The permissions of files are not checked on Windows.** The file system of katalog does not read the access list of a
   file there, so `launch` cannot refuse a secret file or a private key that others may read. It warns once `--secrets`
   is given; restrict that directory to the account of the service.
