@@ -20,7 +20,6 @@ import com.davils.kaddon.core.addon.Addon
 import com.davils.kaddon.core.addon.Unconfigured
 import com.davils.kaddon.core.addon.UnconfiguredBuilder
 import com.davils.kaddon.core.addon.createAddon
-import com.davils.kapi.runtime.server.mount
 import com.davils.kortex.agent.Agent
 import com.davils.kortex.core.extension.serviceExtensions
 import com.davils.kortex.example.AI
@@ -43,16 +42,18 @@ internal fun payment(ledger: Ledger): Addon<UnconfiguredBuilder, Unconfigured, B
         requires(Agent)
         val clients = requires(Clients)
         val extensions = serviceExtensions()
-        val holder = host.instance.toString()
+        val instance = host.instance.toString()
         val opened = CompletableDeferred<Bookings>()
         val routes = PaymentPaymentsRoutes(PaymentsApi { opened.await() })
-        extend(Routes, RouteContribution(setOf(Exposure.Mesh)) { mount(routes) })
+        extend(Routes, RouteContribution(setOf(Exposure.Mesh), listOf(routes)))
+        stop { bookings -> bookings.finish() }
         start {
             val points = extensions.get()
             val bookings = Bookings(
-                holder = holder,
+                instance = instance,
                 ledger = ledger,
                 risks = assessedBy(AiAssessmentsClient(clients.get().api(AI))),
+                scope = scope,
                 coordination = { points.coordination },
             )
             opened.complete(bookings)

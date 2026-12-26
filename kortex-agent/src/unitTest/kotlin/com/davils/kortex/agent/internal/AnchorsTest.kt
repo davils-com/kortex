@@ -140,16 +140,26 @@ class AnchorsTest : FunSpec({
                     { Outcome.Success(TrustAnchors(listOf(root), SEQUENCE)) },
                     { Outcome.Failure(EnrollmentFailure.Unreachable) },
                     { error("unreachable") },
+                    { Outcome.Success(TrustAnchors(listOf(root), SEQUENCE - 1)) },
+                    { Outcome.Failure(EnrollmentFailure.Unreachable) },
+                    { Outcome.Failure(EnrollmentFailure.Unreachable) },
                 ),
             )
+            val reported = mutableListOf<EnrollmentFailure>()
             val refresh = BundleRefresh(
                 fetch = { answers.removeFirst().invoke() },
-                apply = { anchors -> applied += anchors.sequence },
+                apply = { anchors ->
+                    applied += anchors.sequence
+                    anchors.sequence == SEQUENCE
+                },
                 interval = 10.minutes,
                 entropy = Entropy { 0L },
+                report = { failure -> reported += failure },
             )
             repeat(answers.size) { refresh.refresh() }
-            applied shouldBe listOf(SEQUENCE)
+            applied shouldBe listOf(SEQUENCE, SEQUENCE - 1)
+            reported shouldBe
+                listOf(EnrollmentFailure.Unreachable, EnrollmentFailure.Unusable, EnrollmentFailure.Unreachable)
             refresh.pause() shouldBe 9.minutes
             TrustAnchors(emptyList(), 1L).toString() shouldBe "TrustAnchors(0, sequence=1)"
         }
@@ -161,7 +171,7 @@ class AnchorsTest : FunSpec({
                     reads.value += 1
                     Outcome.Failure(EnrollmentFailure.Unavailable)
                 },
-                apply = { },
+                apply = { true },
                 interval = 10.milliseconds,
                 entropy = Entropy { 0L },
             )

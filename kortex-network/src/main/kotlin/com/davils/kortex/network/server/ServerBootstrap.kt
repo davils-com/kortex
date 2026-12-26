@@ -24,6 +24,7 @@ import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
 import com.davils.kortex.core.configuration.DurationText
 import com.davils.kortex.core.configuration.TlsMaterial
+import com.davils.kortex.network.server.internal.checkHandshakeTimeout
 import kotlinx.serialization.Serializable
 import kotlin.time.Duration
 
@@ -63,11 +64,12 @@ public class ServerBootstrap(
     private val facts: List<Any?> get() = listOf(host, port, tls, handshakeTimeout)
 
     /**
-     * Requires an address and a port, and no anchors, because callers present no certificate.
+     * Requires an address, a port and a time limit in range, and no anchors, because callers present no certificate.
      *
      * @since 1.0.0
      */
     override fun ValidationScope.validate() {
+        checkHandshakeTimeout(::handshakeTimeout)
         if (host.isBlank()) fail(::host, "must name an address", ViolationCodes.INVALID_ADDRESS)
         if (port !in 1..MAX_PORT) fail(::port, "must be a port from 1 to $MAX_PORT", ViolationCodes.INVALID_PORT)
         val material = tls

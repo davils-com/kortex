@@ -21,7 +21,7 @@ info:
   description: >-
     The agents book payments. The key of a payment is chosen by the caller and makes the call idempotent: however often
     and at however many instances it arrives, the payment is booked at most once. An instance that cannot tell whether
-    a payment was booked says so and never books it again.
+    a payment was booked says so and never books it again; repeating the call under the same key is always safe.
   license:
     name: Apache License 2.0
     identifier: Apache-2.0
@@ -80,7 +80,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Booking'
         '404':
-          description: No payment was booked under this key.
+          description: No payment was booked under this key, and no attempt to book one began.
           content:
             application/json:
               schema:
@@ -99,7 +99,10 @@ components:
         pattern: '^[a-z0-9][a-z0-9-]{6,61}[a-z0-9]$'
   responses:
     Unavailable:
-      description: Nothing was booked, because the assessment or the coordination cannot be reached.
+      description: >-
+        The code `unavailable` says that this call booked nothing, because the payment could not be assessed. The code
+        `undecided` says that nobody knows whether the payment is booked, because the coordination cannot be reached or
+        another attempt has not ended; only a call under the same key finds out, a new key may pay twice.
       content:
         application/json:
           schema:

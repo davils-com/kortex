@@ -37,6 +37,7 @@ internal const val SHARED: Int = 0x1A4
 internal class MemoryGround(
     override val variables: Map<String, String> = emptyMap(),
     private val isMountable: Boolean = true,
+    override val hasPermissions: Boolean = true,
 ) : Ground {
     private val files: MutableMap<String, Pair<ByteString, Int>> = linkedMapOf()
 

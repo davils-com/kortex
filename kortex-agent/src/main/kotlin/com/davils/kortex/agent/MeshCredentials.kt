@@ -19,6 +19,8 @@
 package com.davils.kortex.agent
 
 import com.davils.kortex.agent.internal.Anchored
+import com.davils.kortex.agent.internal.Fresh
+import com.davils.kortex.agent.internal.MeshContexts
 import com.davils.kortex.agent.internal.anchoredAfter
 import com.davils.kortex.network.enrollment.Enrolled
 import com.davils.kortex.network.enrollment.TrustAnchors
@@ -26,22 +28,14 @@ import com.davils.krypt.primitive.Crypto
 import com.davils.krypt.spiffe.SpiffeId
 import com.davils.krypt.spiffe.TrustDomain
 import com.davils.krypt.spiffe.source.BundleSource
-import com.davils.krypt.tls.ClientAuthentication
-import com.davils.krypt.tls.TlsConfigurationBuilder
 import com.davils.krypt.tls.TlsContext
-import com.davils.krypt.tls.TlsRole
 import com.davils.krypt.tls.peer.SpiffeAuthorizer
-import com.davils.krypt.tls.tls
-import com.davils.krypt.tls.trust.RevocationMode
 import com.davils.krypt.x509.Certificate
 import com.davils.krypt.x509.path.TrustAnchor
+import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.minutes
-
-private val SESSION_TIMEOUT: Duration = 10.minutes
-private val protocols: List<String> = listOf("h2", "http/1.1")
+import kotlin.concurrent.withLock
 
 /**
  * The certificate of a service on the mesh with the TLS contexts of krypt that use it: [server] for the mesh listener
@@ -52,8 +46,15 @@ private val protocols: List<String> = listOf("h2", "http/1.1")
  * without dropping a connection. The anchors that come with a renewal, and those the agent reads from the authority,
  * replace the anchors of both contexts and the bundle their peers are checked against, so that the authority of a mesh
  * can rotate its certificate. Anchors are taken only when there are one to eight of them and their version is at
- * least the highest seen; anchors read without a new certificate must also keep one of the anchors in use. Neither
- * context checks revocation: the certificates of the mesh live briefly.
+ * least the highest seen and at most [AgentBuilder.MAX_SEQUENCE_STEP] above it, so that no version locks out every
+ * later one; anchors read without a new certificate must also keep one of the anchors in use. The anchors of a new
+ * enrollment through [AgentBuilder.recovery] are taken whatever their version. Neither context checks revocation: the
+ * certificates of the mesh live briefly.
+ *
+ * A new certificate replaces the one in use only when it names the same SPIFFE id, is valid by the clock of the
+ * service and a handshake with it leads to one of the anchors that came with it; one that is not valid yet is held
+ * until it is. The [client] refuses the control plane and the authority of a federated mesh, because only those of
+ * the own [trustDomain] decide about the service.
  *
  * @property trustDomain the trust domain of the mesh.
  * @property server the context of the mesh listener, which requires the certificate of the caller.
@@ -68,6 +69,8 @@ public class MeshCredentials private constructor(
     private val trust: AtomicReference<Anchored>,
 ) {
     private val held: AtomicReference<Enrolled> = AtomicReference(enrolled)
+
+    private val lock: ReentrantLock = ReentrantLock()
 
     /**
      * The certificate the contexts present now, with its key.
@@ -87,37 +90,37 @@ public class MeshCredentials private constructor(
 
     internal val peers: Set<TrustDomain> get() = trust.load().peers.keys
 
-    internal fun rotate(enrolled: Enrolled) {
-        val current = trust.load()
-        val next = anchoredAfter(
-            current = current,
-            trustDomain = trustDomain,
-            offered = enrolled.anchors,
-            sequence = enrolled.sequence,
-            isOverlapRequired = false,
-        )
-        val anchors = next.trusted.map(TrustAnchor::of)
-        val identities = listOf(enrolled.identity)
-        server.rotate(identities = identities, anchors = anchors)
-        client.rotate(identities = identities, anchors = anchors)
-        trust.store(next)
-        held.store(enrolled)
+    internal fun anchorsWith(fresh: Fresh): List<Certificate> = anchoredAfter(trust.load(), fresh).anchors
+
+    internal fun rotate(fresh: Fresh) {
+        lock.withLock {
+            val next = anchoredAfter(trust.load(), fresh)
+            val anchors = next.trusted.map(TrustAnchor::of)
+            val identities = listOf(fresh.enrolled.identity)
+            server.rotate(identities = identities, anchors = anchors)
+            client.rotate(identities = identities, anchors = anchors)
+            trust.store(next)
+            held.store(fresh.enrolled)
+        }
     }
 
-    internal fun refresh(offered: TrustAnchors) {
-        val current = trust.load()
-        val next = anchoredAfter(
-            current = current,
-            trustDomain = trustDomain,
-            offered = offered.anchors,
-            sequence = offered.sequence,
-            isOverlapRequired = true,
-        )
-        rotated(next)
+    internal fun refresh(offered: TrustAnchors): Boolean {
+        lock.withLock {
+            val current = trust.load()
+            val next = anchoredAfter(
+                current = current,
+                trustDomain = trustDomain,
+                offered = offered.anchors,
+                sequence = offered.sequence,
+                isOverlapRequired = true,
+            )
+            if (next !== current) rotated(next)
+            return next !== current
+        }
     }
 
     internal fun federate(peers: Map<TrustDomain, List<Certificate>>) {
-        rotated(trust.load().federated(peers))
+        lock.withLock { rotated(trust.load().federated(peers)) }
     }
 
     private fun rotated(next: Anchored) {
@@ -147,43 +150,14 @@ public class MeshCredentials private constructor(
             val trustDomain = enrolled.subject.trustDomain
             val trust = AtomicReference(Anchored.of(trustDomain, enrolled.anchors, enrolled.sequence))
             val source = BundleSource { domain -> trust.load().bundles[domain] }
-            val anchors = enrolled.anchors.map(TrustAnchor::of)
-            val server = contextOf(crypto = crypto, role = TlsRole.Server, enrolled = enrolled, anchors = anchors) {
-                clientAuthentication = ClientAuthentication.Required
-                authorizer = SpiffeAuthorizer.matching(source) { id -> trust.load().trusts(id) }
-            }
-            val client = contextOf(crypto = crypto, role = TlsRole.Client, enrolled = enrolled, anchors = anchors) {
-                isHostnameVerified = false
-                authorizer = SpiffeAuthorizer.matching(source) { id -> trust.load().trusts(id) }
-            }
+            val contexts = MeshContexts(crypto = crypto, identity = enrolled.identity, trusted = enrolled.anchors)
             return MeshCredentials(
                 trustDomain = trustDomain,
-                server = server,
-                client = client,
+                server = contexts.server(SpiffeAuthorizer.matching(source) { id -> trust.load().trusts(id) }),
+                client = contexts.client(SpiffeAuthorizer.matching(source) { id -> trust.load().reaches(id) }),
                 enrolled = enrolled,
                 trust = trust,
             )
-        }
-
-        private fun contextOf(
-            crypto: Crypto,
-            role: TlsRole,
-            enrolled: Enrolled,
-            anchors: List<TrustAnchor>,
-            configure: TlsConfigurationBuilder.() -> Unit,
-        ): TlsContext {
-            val configuration = tls(role, crypto) {
-                trust {
-                    this.anchors = anchors
-                    revocation = RevocationMode.Off
-                    isSystemIncluded = false
-                }
-                identities = listOf(enrolled.identity)
-                applicationProtocols = protocols
-                sessionTimeout = SESSION_TIMEOUT
-                configure()
-            }
-            return TlsContext(configuration)
         }
     }
 }

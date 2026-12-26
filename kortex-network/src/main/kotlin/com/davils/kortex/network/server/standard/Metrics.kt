@@ -18,7 +18,6 @@ package com.davils.kortex.network.server.standard
 
 import com.davils.kaddon.core.addon.Addon
 import com.davils.kaddon.core.addon.createAddon
-import com.davils.kapi.runtime.server.mount
 import com.davils.kollect.core.MeterRegistry
 import com.davils.kortex.network.api.system.server.SystemMetricsRoutes
 import com.davils.kortex.network.server.Exposure
@@ -45,7 +44,7 @@ public val Metrics: Addon<EndpointBuilder, EndpointConfiguration, MeterRegistry>
         requires(Server)
         val registry = CompletableDeferred<MeterRegistry>()
         val routes = SystemMetricsRoutes(MeterService(registry))
-        extend(Routes, RouteContribution(configuration.exposures) { mount(routes) })
+        extend(Routes, RouteContribution(configuration.exposures, listOf(routes)))
         start {
             registry.complete(meters)
             meters

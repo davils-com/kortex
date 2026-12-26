@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kortex.core.launch.internal
 
 import com.davils.katalog.core.FileSystem
@@ -21,45 +23,56 @@ import com.davils.katalog.core.fileSystem
 import com.davils.katalog.core.memory.memory
 import com.davils.katalog.core.mount.MountBuilder
 import com.davils.katalog.directories.HostPath
+import com.davils.katalog.local.LocalProvider
 import com.davils.katalog.local.SymbolicLinkPolicy
 import com.davils.katalog.local.local
 import com.davils.knot.environment.Environment
+import com.davils.kore.core.annotation.DavilsInternal
+import com.davils.kore.core.platform.HostPlatform
+import com.davils.kore.core.platform.OperatingSystem
 import com.davils.kore.core.processEnvironment
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlin.io.path.Path
-import kotlin.io.path.absolute
 
 internal object LocalGround : Ground {
     override val environment: Environment get() = Environment.SYSTEM
 
     override val variables: Map<String, String> get() = processEnvironment()
 
+    override val hasPermissions: Boolean get() = tellsReaders(HostPlatform.current())
+
     override suspend fun fileSystem(
         scope: CoroutineScope,
         dispatcher: CoroutineDispatcher,
         layout: Layout,
     ): FileSystem = fileSystem(scope) {
-        layout.layers.zip(layout.configs).forEach { (scheme, directory) ->
-            mount(scheme) { confined(directory = directory, dispatcher = dispatcher, isWritable = false) }
+        layout.configs.forEachIndexed { index, directory ->
+            val host = hostPathOf(option = "--config #${index + 1}", directory = directory)
+            mount(layout.layers[index]) { confined(host = host, dispatcher = dispatcher, isWritable = false) }
         }
         layout.secrets?.let { directory ->
-            mount(Layout.SECRETS) { confined(directory = directory, dispatcher = dispatcher, isWritable = false) }
+            val host = hostPathOf(option = "--secrets", directory = directory)
+            mount(Layout.SECRETS) { confined(host = host, dispatcher = dispatcher, isWritable = false) }
         }
         layout.schema?.let { directory ->
-            mount(Layout.SCHEMA) { confined(directory = directory, dispatcher = dispatcher, isWritable = true) }
+            val host = hostPathOf(option = "--schema", directory = directory)
+            mount(Layout.SCHEMA) { confined(host = host, dispatcher = dispatcher, isWritable = true) }
         }
         mount(Layout.STATE) { memory() }
     }
 
-    private fun MountBuilder.confined(directory: String, dispatcher: CoroutineDispatcher, isWritable: Boolean) {
-        val absolute = Path(directory).absolute()
+    fun tellsReaders(platform: HostPlatform?): Boolean = platform?.operatingSystem != OperatingSystem.Windows
+
+    private fun MountBuilder.confined(host: HostPath, dispatcher: CoroutineDispatcher, isWritable: Boolean) {
         isReadOnly = !isWritable
         local {
-            root = HostPath.parse(absolute.toString())
+            root = host
             symbolicLinks = SymbolicLinkPolicy.FollowInsideRoot
             isRootCreated = isWritable
             context = dispatcher
         }
+        val disk = provider
+        if (isWritable || disk !is LocalProvider) return
+        provider = FollowingProvider(disk = disk, root = host)
     }
 }

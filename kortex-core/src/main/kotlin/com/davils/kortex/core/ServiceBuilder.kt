@@ -46,7 +46,9 @@ public class ServiceBuilder internal constructor() : ValidatingBuilder<ServiceCo
 
     /**
      * How much of a failure the shutdown and the failure handler show in the log; [FailureLogging.Type] by default,
-     * because the message of a failure may hold secrets or personal data.
+     * because the message of a failure may hold secrets or personal data. It also decides what the text of the crash
+     * reports of [com.davils.kortex.core.extension.ServiceFailureSinks] shows, but neither the cause in such a report
+     * nor the sinks the service declares in `failure { sinks { } }`, whose renderers decide for themselves.
      *
      * @since 1.0.0
      */
@@ -106,6 +108,10 @@ public class ServiceBuilder internal constructor() : ValidatingBuilder<ServiceCo
      * Describes the host of the service: the addons it starts with, among them the logging and the tie to the
      * process, their settings, the services it offers them and its timeouts and limits. Its identity, its telemetry,
      * its logger and its shutdown are those of the service and cannot be changed here.
+     *
+     * Unless the block declares `timeouts { }`, the stop of one addon may take two fifths of the grace period of the
+     * shutdown, at most 30 seconds, so that one that hangs leaves time for the other addons, for the tasks that follow
+     * and for closing the logging. A block that declares its own timeouts keeps `stop` well below the grace period.
      *
      * @param block the host.
      * @since 1.0.0

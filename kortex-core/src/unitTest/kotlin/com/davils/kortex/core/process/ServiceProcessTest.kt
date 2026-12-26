@@ -16,7 +16,9 @@
 
 package com.davils.kortex.core.process
 
+import com.davils.kaddon.core.StartFailure
 import com.davils.kaddon.core.addon.AddonId
+import com.davils.kaddon.core.addon.createAddon
 import com.davils.kaddon.testing.testHost
 import com.davils.knot.failure.FailureOrigin
 import com.davils.knot.shutdown.ShutdownReason
@@ -51,6 +53,8 @@ private const val REPORT: String = "report"
 
 private const val RELEASE: String = "release"
 
+private const val BROKEN: String = "broken"
+
 private const val SECRET: String = "s3cr3t"
 
 private fun RecordingLogging.processField(): String {
@@ -72,8 +76,6 @@ class ServiceProcessTest : FunSpec({
                 process.failures shouldBeSameInstanceAs service.failures
                 process.steps.value shouldBe listOf(BIND, REPORT)
                 val report = service.stop()
-                val own = service.host.scope.ownJob
-                own.join()
                 process.steps.value shouldBe listOf(BIND, REPORT, "last", "ended", RELEASE)
                 process.report shouldBeSameInstanceAs report
                 service.process shouldBe null
@@ -87,7 +89,7 @@ class ServiceProcessTest : FunSpec({
                     kaddon { install(processAddon(process)) }
                     failure { classify { fatal<IllegalStateException>() } }
                 }
-                service.failures.submit(IllegalStateException("broken"), FailureOrigin.Job("import"))
+                service.failures.submit(IllegalStateException(BROKEN), FailureOrigin.Job("import"))
                 val own = service.host.scope.ownJob
                 own.join()
                 process.report?.reason.shouldBeInstanceOf<ShutdownReason.FatalError>()
@@ -113,6 +115,25 @@ class ServiceProcessTest : FunSpec({
                     "${failed.fields["cause"]}" shouldBe "\"IllegalStateException\""
                 }
                 service.stop().isClean shouldBe true
+                logging.logger.records.none { record -> "$record".contains(SECRET) } shouldBe true
+            }
+        }
+
+        test("cannot hide a failed start when it fails while it learns of it") {
+            withScope { scope ->
+                val logging = RecordingLogging()
+                val process = RecordingProcess(unstartedFailure = IllegalStateException(SECRET))
+                val failing = createAddon(id = "com.acme.failing") { start { error(BROKEN) } }
+                val service = described(scope) {
+                    kaddon {
+                        install(loggingAddon(logging))
+                        install(processAddon(process))
+                        install(failing)
+                    }
+                }
+                val outcome = service.run()
+                outcome.failureOrNull().shouldBeInstanceOf<StartFailure.AddonFailed>()
+                process.steps.value shouldContain "unstarted"
                 logging.logger.records.none { record -> "$record".contains(SECRET) } shouldBe true
             }
         }
@@ -237,7 +258,7 @@ class ServiceProcessTest : FunSpec({
             withScope { scope ->
                 val service = described(scope)
                 service.start().failureOrNull() shouldBe null
-                val broken = RecordingProcess(bindFailure = IllegalStateException("broken"))
+                val broken = RecordingProcess(bindFailure = IllegalStateException(BROKEN))
                 val _ = service.host.load(processAddon(broken))
                 service.process shouldBe null
                 service.stop().isClean shouldBe true

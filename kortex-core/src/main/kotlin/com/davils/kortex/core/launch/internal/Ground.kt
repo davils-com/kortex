@@ -26,5 +26,7 @@ internal interface Ground {
 
     val variables: Map<String, String>
 
+    val hasPermissions: Boolean
+
     suspend fun fileSystem(scope: CoroutineScope, dispatcher: CoroutineDispatcher, layout: Layout): FileSystem
 }

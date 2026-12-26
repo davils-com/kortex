@@ -22,6 +22,8 @@ import com.davils.kollect.core.health.Impact
 import com.davils.kontinuity.core.backoff.fixed
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.validation.violation.ViolationCode
+import com.davils.kortex.controlplane.fixture.Logs
+import com.davils.kortex.controlplane.fixture.loggingOf
 import com.davils.kortex.core.extension.serviceExtensions
 import com.davils.kortex.core.health.IndicatorContribution
 import com.davils.kortex.fixture.etcd.MemoryEtcd
@@ -34,10 +36,14 @@ import com.davils.krypt.tls.TlsContext
 import com.davils.krypt.tls.TlsRole
 import com.davils.krypt.tls.peer.SpiffeAuthorizer
 import com.davils.kvant.core.failure.ServerError
+import com.davils.kvant.core.failure.attempt
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.encodeToByteString
 import kotlin.time.Duration.Companion.seconds
 
@@ -245,12 +251,40 @@ class EtcdTest : FunSpec({
             }
         }
 
-        test("fails the start when etcd does not let the service read its probe") {
+        test("fails the start when etcd does not let the service read its probe, and says why in the log") {
             withMemoryEtcd { etcd ->
                 etcd.faults.fail(ServerError.PERMISSION_DENIED, times = 1, method = "etcdserverpb.KV/Range")
+                val logs = Logs()
                 shouldThrow<IllegalStateException> {
-                    withTestService(configure = { kaddon { install(Etcd) { memory(etcd) } } }) { }
+                    withTestService(configure = {
+                        kaddon {
+                            install(loggingOf(logs))
+                            install(Etcd) { memory(etcd) }
+                        }
+                    }) { }
                 }
+                val told = logs.entries.single { (_, message) -> message.startsWith("The addon cannot start") }
+                told.second shouldContain "etcd could not be reached or refused the service"
+                told.second shouldContain "PERMISSION_DENIED"
+            }
+        }
+
+        test("hands kvant the logger of the service, so that a write with an unknown outcome is logged") {
+            withMemoryEtcd { etcd ->
+                val logs = Logs()
+                withTestService(configure = {
+                    kaddon {
+                        install(loggingOf(logs))
+                        install(Etcd) { memory(etcd) }
+                    }
+                }) { tested ->
+                    val client = checkNotNull(tested.addon(Etcd))
+                    etcd.members.forEach { member -> member.down() }
+                    val probe = EtcdBuilder.DEFAULT_PROBE.encodeToByteString()
+                    val _ = attempt { client.kv.put(key = probe, value = ByteString()) }
+                }
+                logs.entries.map { (_, message) -> message } shouldContain
+                    "A write to etcd may have been applied, its outcome is unknown"
             }
         }
 

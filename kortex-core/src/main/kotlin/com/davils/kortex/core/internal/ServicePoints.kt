@@ -34,7 +34,7 @@ import com.davils.kortex.core.process.ProcessProvider
 import com.davils.kortex.core.process.ServiceProcesses
 import com.davils.kortex.core.tuning.TuningSources
 
-internal class ServicePoints(health: suspend () -> HealthStatus) {
+internal class ServicePoints(isStopping: () -> Boolean, health: suspend () -> HealthStatus) {
     private var points: Points? = null
 
     private val declared: Points get() = checkNotNull(points) { UNDECLARED }
@@ -58,6 +58,7 @@ internal class ServicePoints(health: suspend () -> HealthStatus) {
             flags = declare(FlagSources),
             coordinations = declare(Coordinations),
             health = health,
+            stopping = isStopping,
         )
         start { extensions }
     }

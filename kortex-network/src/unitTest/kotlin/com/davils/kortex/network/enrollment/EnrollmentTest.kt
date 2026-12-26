@@ -14,9 +14,12 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kortex.network.enrollment
 
 import com.davils.konnect.core.port.Port
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.validation.violation.ViolationCode
 import com.davils.kortex.fixture.pki.TestFederation
 import com.davils.krypt.core.SecretText
@@ -61,6 +64,21 @@ class EnrollmentTest : FunSpec({
             }
             described(EnrollmentBuilder.MAX_HOSTS) shouldBe emptyList()
             described(EnrollmentBuilder.MAX_HOSTS + 1) shouldBe listOf(ViolationCodes.OUT_OF_RANGE)
+        }
+
+        test("refuses a type of key TLS has no signature scheme for") {
+            val root = TestFederation.create()
+            KeyType.entries.forEach { type ->
+                val builder = EnrollmentBuilder()
+                builder.hosts = listOf("authority")
+                builder.trustDomain = TRUST_DOMAIN
+                builder.anchors = listOf(root.certificate)
+                builder.token = SecretText.of(HANDED_OVER)
+                builder.keyType = type
+                val codes = builder.validate().errors.map { violation -> violation.code }
+                val refused = listOf(ViolationCodes.INVALID_KEY_TYPE)
+                codes shouldBe refused.filter { type !in MeshKeyTypes.allowed }
+            }
         }
 
         test("hands out what it describes, never its token in its text, and refuses every change once evaluated") {
@@ -115,9 +133,10 @@ class EnrollmentTest : FunSpec({
                 EnrollmentFailure.Unreachable,
                 EnrollmentFailure.Unavailable,
                 EnrollmentFailure.Malformed,
+                EnrollmentFailure.Unusable,
             )
             failures.map(EnrollmentFailure::toString) shouldBe
-                listOf("Refused", "Denied", "Unreachable", "Unavailable", "Malformed")
+                listOf("Refused", "Denied", "Unreachable", "Unavailable", "Malformed", "Unusable")
         }
     }
 })

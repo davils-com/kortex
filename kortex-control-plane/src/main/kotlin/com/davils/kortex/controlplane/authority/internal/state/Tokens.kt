@@ -49,14 +49,14 @@ private val encoding: Base64 = Base64.UrlSafe.withPadding(Base64.PaddingOption.A
 private fun isHex(char: Char): Boolean = char in '0'..'9' || char in 'a'..'f'
 
 internal class Tokens(private val client: EtcdClient, private val crypto: Crypto, private val entropy: Entropy) {
-    suspend fun create(subject: SpiffeId, ttl: Duration): Outcome<JoinToken, AuthorityFailure> {
+    suspend fun create(subject: SpiffeId, ttl: Duration, by: String? = null): Outcome<JoinToken, AuthorityFailure> {
         val id = entropy.nextBytes(ID_BYTES).toHexString()
         val secret = entropy.nextBytes(SECRET_BYTES)
         val digest = crypto.digests.digest(ByteString(secret))
         val encoded = encoding.encodeToByteArray(secret)
         val text = (id + SEPARATOR).toCharArray() + encoded.map { byte -> byte.toInt().toChar() }
         secret.fill(0)
-        val record = encoded(WireToken(digest = digest.toByteArray(), id = subject.text))
+        val record = encoded(WireToken(digest = digest.toByteArray(), id = subject.text, by = by))
         val isKept = kept(key = Paths.token(id), record = record, ttl = ttl)
         val token = JoinToken(id = id, subject = subject, text = SecretText.adopt(text))
         if (!isKept) token.text.destroy()

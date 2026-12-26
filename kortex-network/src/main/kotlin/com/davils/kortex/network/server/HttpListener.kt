@@ -19,6 +19,7 @@ package com.davils.kortex.network.server
 import com.davils.konnect.core.port.Port
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
+import com.davils.kortex.network.server.internal.checkHandshakeTimeout
 import com.davils.krypt.tls.TlsContext
 import com.davils.krypt.tls.TlsRole
 import kotlin.time.Duration
@@ -46,9 +47,7 @@ public class HttpListener internal constructor(
 ) : Validatable {
     override fun ValidationScope.validate() {
         if (host.isBlank()) fail(::host, "must name an address", ViolationCodes.INVALID_ADDRESS)
-        val limits = HttpListenerBuilder.MIN_HANDSHAKE_TIMEOUT..HttpListenerBuilder.MAX_HANDSHAKE_TIMEOUT
-        val isTimeoutValid = handshakeTimeout in limits
-        if (!isTimeoutValid) fail(::handshakeTimeout, TIMEOUT_MESSAGE, ViolationCodes.INVALID_DURATION)
+        checkHandshakeTimeout(::handshakeTimeout)
         if (isTlsDisabled) checkDisabled()
         if (!isTlsDisabled) checkEnabled()
     }
@@ -69,7 +68,6 @@ public class HttpListener internal constructor(
     }
 
     private companion object {
-        private const val TIMEOUT_MESSAGE: String = "must be at least a millisecond and at most a minute"
         private const val SYSTEM_TRUST_MESSAGE: String =
             "must not trust the trust store of the JDK, which is read from the file system"
     }

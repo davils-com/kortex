@@ -25,6 +25,8 @@ import com.davils.knot.shutdown.Shutdown
 import com.davils.knot.shutdown.log.FailureLogging
 import com.davils.kore.core.validation.violation.ViolationPath
 import kotlinx.coroutines.CoroutineScope
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 internal class Reporting(
     private val plan: Plan,
@@ -54,6 +56,7 @@ internal class Reporting(
             sink(name = ADDONS, sink = relay) {
                 val hasMessages = plan.failureDetail != FailureLogging.Type
                 renderer = CrashReportRenderer.text(RenderOptions(hasMessages = hasMessages))
+                timeout = SinkRelay.LIMIT + MARGIN
             }
         }
         refusals.reserve(
@@ -71,5 +74,6 @@ internal class Reporting(
 
     private companion object {
         const val ADDONS: String = "kortex-addons"
+        val MARGIN: Duration = 1.seconds
     }
 }

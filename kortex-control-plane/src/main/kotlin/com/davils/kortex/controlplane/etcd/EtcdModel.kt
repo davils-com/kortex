@@ -30,6 +30,10 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
+private const val HOSTNAME_MESSAGE: String = "must verify the host names of the members"
+private const val IDENTITY_MESSAGE: String =
+    "needs an identity whose certificate authenticates the service, or a password"
+
 /**
  * The section `etcd` of the configuration of a service: the members, the key material, the authentication and the
  * timeouts of its client of etcd, turned into the configuration of [Etcd] by [EtcdSection].
@@ -82,14 +86,19 @@ public class EtcdModel(
     private val facts: List<Any?> get() = listOf(endpointUrls, tls, user, password, timeouts, isConnectedOnStart)
 
     /**
-     * Requires at least one member, every member as a URL, and a user for a password.
+     * Requires at least one member, every member as an `https` URL, verified host names, a user for a password, an
+     * identity without one, and timeouts in range.
      *
      * @since 1.0.0
      */
     override fun ValidationScope.validate() {
         if (endpoints.isEmpty()) fail(::endpoints, "must name at least one member", ViolationCodes.MISSING_ENDPOINTS)
-        val isParsed = endpoints.all { url -> Endpoint.parseOrNull(url) != null }
-        if (!isParsed) fail(::endpoints, "must name members by their URLs", ViolationCodes.INVALID_ENDPOINT)
+        val isSecure = endpoints.all { url -> Endpoint.parseOrNull(url)?.isSecure == true }
+        if (!isSecure) fail(::endpoints, "must name members by their https URLs", ViolationCodes.INVALID_ENDPOINT)
+        if (!tls.isHostnameVerified) fail(::tls, HOSTNAME_MESSAGE, ViolationCodes.TLS_MISMATCH)
+        val isIdentified = tls.identity != null || password != null
+        if (!isIdentified) fail(::tls, IDENTITY_MESSAGE, ViolationCodes.TLS_MISMATCH)
+        within(::timeouts) { with(timeouts) { validate() } }
         if (password != null && user == null) fail(::user, "must be set with a password", ViolationCodes.MISSING_USER)
     }
 

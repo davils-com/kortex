@@ -148,6 +148,7 @@ internal class ServerRuntime(private val configuration: ServerConfiguration) {
                 routes = routes,
                 isSecure = true,
                 authorizers = authorizers,
+                guards = guards,
             ),
             endpoint = NetworkEndpoint(
                 host = listener.host,

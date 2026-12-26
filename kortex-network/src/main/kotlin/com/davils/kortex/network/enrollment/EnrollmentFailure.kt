@@ -66,4 +66,14 @@ public sealed interface EnrollmentFailure {
     public object Malformed : EnrollmentFailure {
         override fun toString(): String = "Malformed"
     }
+
+    /**
+     * The certificate the authority issued cannot replace the one in use: it names another service, does not lead to
+     * the authorities that came with it, is not valid by the clock of the service or no handshake succeeds with it.
+     *
+     * @since 1.0.0
+     */
+    public object Unusable : EnrollmentFailure {
+        override fun toString(): String = "Unusable"
+    }
 }

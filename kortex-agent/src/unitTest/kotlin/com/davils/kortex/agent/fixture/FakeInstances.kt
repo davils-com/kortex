@@ -31,6 +31,7 @@ import com.davils.kortex.network.api.controlplane.operation.ControlPlaneWatchIns
 import com.davils.kortex.network.api.controlplane.server.ControlPlaneInstancesService
 
 private val denied: ControlPlaneError = ControlPlaneError(ControlPlaneErrorCode.DENIED)
+private val invalid: ControlPlaneError = ControlPlaneError(ControlPlaneErrorCode.INVALID)
 private val missing: ControlPlaneError = ControlPlaneError(ControlPlaneErrorCode.MISSING)
 private val conflict: ControlPlaneError = ControlPlaneError(ControlPlaneErrorCode.CONFLICT)
 
@@ -53,6 +54,12 @@ internal class FakeInstances : ControlPlaneInstancesService {
     var isUnavailable: Boolean = false
 
     @Volatile
+    var isZoneUnknown: Boolean = false
+
+    @Volatile
+    var isUndeletable: Boolean = false
+
+    @Volatile
     var deletes: Int = 0
 
     private var next: Long = 0L
@@ -68,8 +75,9 @@ internal class FakeInstances : ControlPlaneInstancesService {
         val known = stored?.metadata
         val isFitting = known?.resourceVersion == body.metadata.resourceVersion
         val refusal = ControlPlanePutInstanceResponse.Forbidden(denied).takeIf { isUnavailable }
+        val invalidity = ControlPlanePutInstanceResponse.BadRequest(invalid).takeIf { isZoneUnknown }
         val conflicting = ControlPlanePutInstanceResponse.Conflict(conflict).takeUnless { isFitting }
-        return refusal ?: conflicting ?: written(body)
+        return refusal ?: invalidity ?: conflicting ?: written(body)
     }
 
     private fun written(body: ControlPlaneInstance): ControlPlanePutInstanceResponse {
@@ -102,6 +110,7 @@ internal class FakeInstances : ControlPlaneInstancesService {
 
     override suspend fun deleteInstance(name: String, resourceVersion: Long?): ControlPlaneDeleteInstanceResponse {
         deletes += 1
+        if (isUndeletable) return ControlPlaneDeleteInstanceResponse.Forbidden(denied)
         stored = null
         return ControlPlaneDeleteInstanceResponse.NoContent
     }

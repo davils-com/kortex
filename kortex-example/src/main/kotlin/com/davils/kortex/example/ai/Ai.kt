@@ -20,7 +20,6 @@ import com.davils.kaddon.core.addon.Addon
 import com.davils.kaddon.core.addon.Unconfigured
 import com.davils.kaddon.core.addon.UnconfiguredBuilder
 import com.davils.kaddon.core.addon.createAddon
-import com.davils.kapi.runtime.server.mount
 import com.davils.kortex.example.AI
 import com.davils.kortex.example.agent.AgentRole
 import com.davils.kortex.example.ai.api.server.AiAnswersRoutes
@@ -35,12 +34,7 @@ internal fun aiRole(model: ModelProvider = LocalModel): AgentRole = AgentRole(AI
 internal fun ai(model: ModelProvider): Addon<UnconfiguredBuilder, Unconfigured, ModelProvider> =
     createAddon(id = "com.davils.kortex.example.ai") {
         requires(Server)
-        extend(
-            Routes,
-            RouteContribution(setOf(Exposure.Mesh)) {
-                mount(AiAssessmentsRoutes(AssessmentsApi(model)))
-                mount(AiAnswersRoutes(AnswersApi(model)))
-            },
-        )
+        val routes = listOf(AiAssessmentsRoutes(AssessmentsApi(model)), AiAnswersRoutes(AnswersApi(model)))
+        extend(Routes, RouteContribution(setOf(Exposure.Mesh), routes))
         start { model }
     }

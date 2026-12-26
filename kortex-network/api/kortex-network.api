@@ -12705,6 +12705,8 @@ public final class com/davils/kortex/network/client/ResilienceBuilder$Companion 
 public final class com/davils/kortex/network/client/ServiceClients {
 	public final fun api (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/davils/kapi/runtime/client/ApiClient;
 	public static synthetic fun api$default (Lcom/davils/kortex/network/client/ServiceClients;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/kapi/runtime/client/ApiClient;
+	public final fun apiOnce (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/davils/kapi/runtime/client/ApiClient;
+	public static synthetic fun apiOnce$default (Lcom/davils/kortex/network/client/ServiceClients;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/kapi/runtime/client/ApiClient;
 	public final fun getConfiguration ()Lcom/davils/kortex/network/client/ClientsConfiguration;
 	public final fun http (Ljava/lang/String;)Lio/ktor/client/HttpClient;
 	public fun toString ()Ljava/lang/String;
@@ -12784,6 +12786,7 @@ public final class com/davils/kortex/network/client/ViolationCodes {
 }
 
 public final class com/davils/kortex/network/enrollment/Enrolled {
+	public fun <init> (Lcom/davils/krypt/keystore/Identity;Lcom/davils/krypt/spiffe/SpiffeId;Ljava/util/List;J)V
 	public final fun getAnchors ()Ljava/util/List;
 	public final fun getIdentity ()Lcom/davils/krypt/keystore/Identity;
 	public final fun getSequence ()J
@@ -12857,6 +12860,11 @@ public final class com/davils/kortex/network/enrollment/EnrollmentFailure$Unreac
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/davils/kortex/network/enrollment/EnrollmentFailure$Unusable : com/davils/kortex/network/enrollment/EnrollmentFailure {
+	public static final field INSTANCE Lcom/davils/kortex/network/enrollment/EnrollmentFailure$Unusable;
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/davils/kortex/network/enrollment/EnrollmentModel : com/davils/kore/core/validation/Validatable {
 	public static final field Companion Lcom/davils/kortex/network/enrollment/EnrollmentModel$Companion;
 	public fun <init> ()V
@@ -12890,6 +12898,17 @@ public final class com/davils/kortex/network/enrollment/EnrollmentsKt {
 	public static synthetic fun trustBundle$default (Lcom/davils/kortex/network/client/ServiceClients;Lcom/davils/krypt/primitive/Crypto;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
+public final class com/davils/kortex/network/enrollment/MeshHandshake {
+	public static final field INSTANCE Lcom/davils/kortex/network/enrollment/MeshHandshake;
+	public final fun succeeds (Lcom/davils/krypt/tls/TlsContext;Lcom/davils/krypt/tls/TlsContext;)Z
+}
+
+public final class com/davils/kortex/network/enrollment/MeshKeyTypes {
+	public static final field INSTANCE Lcom/davils/kortex/network/enrollment/MeshKeyTypes;
+	public final fun getAllowed ()Ljava/util/Set;
+	public final fun getMessage ()Ljava/lang/String;
+}
+
 public final class com/davils/kortex/network/enrollment/TrustAnchors {
 	public fun <init> (Ljava/util/List;J)V
 	public final fun getAnchors ()Ljava/util/List;
@@ -12899,6 +12918,7 @@ public final class com/davils/kortex/network/enrollment/TrustAnchors {
 
 public final class com/davils/kortex/network/enrollment/ViolationCodes {
 	public static final field INSTANCE Lcom/davils/kortex/network/enrollment/ViolationCodes;
+	public final fun getINVALID_KEY_TYPE-J_S2PC0 ()Ljava/lang/String;
 	public final fun getINVALID_PORT-J_S2PC0 ()Ljava/lang/String;
 	public final fun getINVALID_TRUST_DOMAIN-J_S2PC0 ()Ljava/lang/String;
 	public final fun getMISSING-J_S2PC0 ()Ljava/lang/String;
@@ -13184,9 +13204,12 @@ public final class com/davils/kortex/network/server/PeerCertificate {
 }
 
 public final class com/davils/kortex/network/server/RouteContribution {
-	public fun <init> (Ljava/util/Set;Lkotlin/jvm/functions/Function1;)V
+	public fun <init> (Ljava/util/Set;Ljava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Ljava/util/Set;Ljava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getExposures ()Ljava/util/Set;
+	public final fun getGenerated ()Ljava/util/List;
 	public final fun getMount ()Lkotlin/jvm/functions/Function1;
+	public final fun getOperation ()Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
 }
 

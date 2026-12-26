@@ -14,13 +14,18 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kortex.core.launch.internal
 
 import com.davils.katalog.core.FileSystem
 import com.davils.katalog.core.file.FileFailure
 import com.davils.katalog.core.file.FileResult
+import com.davils.katalog.core.file.getOrNull
 import com.davils.katalog.core.path.Path
 import com.davils.katalog.core.readBytes
+import com.davils.kore.core.annotation.DavilsInternal
+import com.davils.kore.core.text.SafeText
 import com.davils.krypt.keystore.material.MaterialRead
 import com.davils.krypt.keystore.material.MaterialRef
 import com.davils.krypt.keystore.material.MaterialSource
@@ -29,22 +34,34 @@ import kotlinx.io.bytestring.decodeToString
 
 private const val PRIVATE_KEY: String = "PRIVATE KEY"
 
-internal class ConfinedMaterials(private val fileSystem: FileSystem, private val root: Path?) : MaterialSource {
+internal class ConfinedMaterials(
+    private val fileSystem: FileSystem,
+    private val root: Path?,
+    private val findings: Findings,
+) : MaterialSource {
     override suspend fun read(ref: MaterialRef, maximumBytes: Int): MaterialRead {
         val path = root?.below(ref.name) ?: return MaterialRead.Missing
-        return when (val read = fileSystem.readBytes(path = path, length = maximumBytes + 1L)) {
-            is FileResult.Success -> guarded(path = path, bytes = read.value, maximumBytes = maximumBytes)
-            is FileResult.Failure -> missingOrUnavailable(read.failure)
-        }
+        val problem = fileSystem.linkProblemOf(path)
+        problem?.let { found -> refused(ref, found) }
+        return MaterialRead.Unavailable.takeIf { problem != null } ?: opened(ref, path, maximumBytes)
     }
 
-    private suspend fun guarded(path: Path, bytes: ByteString, maximumBytes: Int): MaterialRead {
+    private suspend fun opened(ref: MaterialRef, path: Path, maximumBytes: Int): MaterialRead {
+        val read = fileSystem.readBytes(path = path, length = maximumBytes + 1L)
+        val isMissing = (read as? FileResult.Failure)?.failure == FileFailure.NotFound
+        val fitting = read.getOrNull()?.takeIf { content -> content.size <= maximumBytes }
+        val found = fitting?.let { content -> guarded(ref, path, content) }
+        return found ?: MaterialRead.Missing.takeIf { isMissing } ?: MaterialRead.Unavailable
+    }
+
+    private suspend fun guarded(ref: MaterialRef, path: Path, bytes: ByteString): MaterialRead {
         val isKey = PRIVATE_KEY in bytes.decodeToString()
-        val isExposed = isKey && !fileSystem.isOwnerOnly(path)
-        val isRefused = bytes.size > maximumBytes || isExposed
-        return MaterialRead.Unavailable.takeIf { isRefused } ?: MaterialRead.Found(bytes)
+        val problem = fileSystem.privacyProblemOf(path).takeIf { isKey }
+        problem?.let { found -> refused(ref, found) }
+        return MaterialRead.Unavailable.takeIf { problem != null } ?: MaterialRead.Found(bytes)
     }
 
-    private fun missingOrUnavailable(failure: FileFailure): MaterialRead =
-        MaterialRead.Missing.takeIf { failure == FileFailure.NotFound } ?: MaterialRead.Unavailable
+    private fun refused(ref: MaterialRef, problem: String) {
+        findings.error("the key material ${SafeText.quoted(ref.name)} $problem")
+    }
 }

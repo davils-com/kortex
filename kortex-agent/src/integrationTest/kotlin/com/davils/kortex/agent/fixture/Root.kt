@@ -67,6 +67,7 @@ internal const val TRUST_DOMAIN: String = "kortex.test"
 internal const val CONTROL_PLANE: String = "control-plane"
 internal const val AUTHORITY: String = "authority"
 internal const val LOOPBACK: String = "127.0.0.1"
+internal const val ZONE: String = "a"
 internal const val OPERATOR: String = "operator"
 
 private const val OPERATOR_ID: String = "spiffe://$TRUST_DOMAIN/service/$OPERATOR"
@@ -246,6 +247,7 @@ internal class Root private constructor(val crypto: Crypto, val certificate: Cer
             trustDomain = TRUST_DOMAIN
             admin(OPERATOR_ID)
             leadership = 2.seconds
+            zone(ZONE)
         }
     }
 
@@ -287,7 +289,8 @@ internal class Root private constructor(val crypto: Crypto, val certificate: Cer
                 install(Clients) {
                     tls = credentials.client
                     discovery = found
-                    target(CONTROL_PLANE) { ports.forEach { port -> mesh(host = LOOPBACK, port = port) } }
+                    val reached = listOfNotNull(member.controlPlane).ifEmpty { ports }
+                    target(CONTROL_PLANE) { reached.forEach { port -> mesh(host = LOOPBACK, port = port) } }
                     target(AUTHORITY) {
                         identity = CONTROL_PLANE
                         ports.forEach { port -> mesh(host = LOOPBACK, port = port) }

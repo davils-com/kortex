@@ -59,12 +59,13 @@ public class TestPki internal constructor(
 
     public fun idOf(service: String): SpiffeId = trustDomain.idOf(SERVICE_SEGMENT, service)
 
-    public suspend fun svid(service: String): Identity {
+    public suspend fun svid(service: String, keyType: KeyType = KeyType.P256): Identity {
         val id = idOf(service)
         return issued(
             profile = CertificateProfile.SpiffeSvid,
             subject = distinguishedName { },
             names = listOf(id.toGeneralName()),
+            keyType = keyType,
         )
     }
 
@@ -114,8 +115,9 @@ public class TestPki internal constructor(
         profile: CertificateProfile,
         subject: DistinguishedName,
         names: List<GeneralName>,
+        keyType: KeyType = KeyType.P256,
     ): Identity {
-        val pair = crypto.keys.generate(KeyType.P256)
+        val pair = crypto.keys.generate(keyType)
         val certificate = signed(publicKey = pair.publicKey, profile = profile, subject = subject, names = names)
         val identity = Identities(crypto).of(pair.privateKey, listOf(certificate))
         return checkNotNull(identity.getOrNull()) { "The issued key does not fit its certificate" }

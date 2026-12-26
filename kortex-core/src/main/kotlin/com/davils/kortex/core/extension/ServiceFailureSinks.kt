@@ -26,9 +26,14 @@ import com.davils.knot.failure.sink.FailureSink
  *
  * The service declares it, so an addon that extends it is refused in a host that `kortex { }` did not describe. Every
  * sink gets every report from the moment the host is described, also before its addon started and, while the
- * service shuts down, after it stopped, so that the report of the failure that ended the service is kept too. A
- * report holds the messages of failures only when the service shows them with `failureDetail`. One sink that fails
- * never keeps a report from the others.
+ * service shuts down, after it stopped, so that the report of the failure that ended the service is kept too. The sinks
+ * write at the same time and each may take 5 seconds, so one that fails or hangs never keeps a report from the others;
+ * the log of the service names its addon.
+ *
+ * Only the text of a report follows `failureDetail`: it holds the messages of failures only when the service shows
+ * them. The failure of a report, `report.failure.cause`, is the exception itself, whose message and causes may hold
+ * secrets or personal data whatever the service chose. A sink that hands a report to another system sends its text and
+ * never the cause.
  *
  * @since 1.0.0
  */

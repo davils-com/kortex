@@ -16,7 +16,30 @@
 
 package com.davils.kortex.core.launch.internal
 
+import com.davils.katalog.core.FileSystem
+import com.davils.katalog.core.exists
+import com.davils.katalog.core.file.getOrNull
+import com.davils.katalog.core.path.Path
+import com.davils.kore.core.text.closestMatch
 import com.davils.kortex.core.launch.ProfileNames
+
+private val WITHOUT_FILE: Set<String> = setOf(ProfileNames.PRODUCTION, ProfileNames.MOCK)
+
+internal suspend fun warnOfProfiles(
+    fileSystem: FileSystem,
+    layout: Layout,
+    profiles: List<String>,
+    findings: Findings,
+) {
+    profiles.filter { profile -> profile !in WITHOUT_FILE }.forEach { profile ->
+        val file = Layout.fileOf(profile)
+        val paths = layout.configs.indices.map { index -> Path.parse("${Layout.CONFIG}$index://$file") }
+        val isPresent = paths.any { path -> fileSystem.exists(path).getOrNull() != false }
+        val meant = closestMatch(token = profile, candidates = WITHOUT_FILE)
+        val hint = meant?.let { found -> "; did you mean $found?" }.orEmpty()
+        if (!isPresent) findings.warning("--profile: no directory holds $file, so $profile changes nothing$hint")
+    }
+}
 
 internal fun guard(profiles: List<String>, opened: List<Opened<*, *>>, findings: Findings) {
     if (ProfileNames.PRODUCTION !in profiles) return

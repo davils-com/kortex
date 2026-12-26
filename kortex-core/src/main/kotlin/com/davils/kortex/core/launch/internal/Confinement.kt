@@ -17,11 +17,28 @@
 package com.davils.kortex.core.launch.internal
 
 import com.davils.katalog.core.FileSystem
+import com.davils.katalog.core.file.FileFailure
+import com.davils.katalog.core.file.FileResult
 import com.davils.katalog.core.file.fold
+import com.davils.katalog.core.file.getOrNull
 import com.davils.katalog.core.path.Path
 import com.davils.katalog.core.path.RelativePath
 
 private const val GROUP_AND_OTHERS: Int = 0x3F
+private const val LEAVES: String = "is a link that leads out of its directory"
+private const val DANGLES: String = "is a link whose target is missing"
+private const val SHOWS: String = "may be read by others than its owner"
+
+internal suspend fun FileSystem.linkProblemOf(path: Path): String? {
+    val failure = (stat(path) as? FileResult.Failure)?.failure
+    val isDangling = failure is FileFailure.Unavailable && failure.reason == FollowingProvider.MISSING_TARGET
+    return LEAVES.takeIf { failure == FileFailure.ConfinementBreach } ?: DANGLES.takeIf { isDangling }
+}
+
+internal suspend fun FileSystem.privacyProblemOf(path: Path): String? {
+    val isExposed = stat(path).getOrNull() != null && !isOwnerOnly(path)
+    return SHOWS.takeIf { isExposed }
+}
 
 internal suspend fun FileSystem.isOwnerOnly(path: Path): Boolean = permissions(path).fold(
     onSuccess = { permissions -> permissions.bits and GROUP_AND_OTHERS == 0 },

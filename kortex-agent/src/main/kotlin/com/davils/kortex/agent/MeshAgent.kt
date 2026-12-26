@@ -40,6 +40,7 @@ public class MeshAgent internal constructor(
     private val tasks: Tasks,
     private val certificateHealth: () -> Health,
     private val registrationHealth: () -> Health = { Health.Up },
+    private val admissionHealth: () -> Health = { Health.Up },
     private val tuning: ConfigTuning = ConfigTuning(""),
     private val flags: FlagFeed = FlagFeed(""),
 ) {
@@ -69,6 +70,8 @@ public class MeshAgent internal constructor(
     internal fun certificateHealth(): Health = certificateHealth.invoke()
 
     internal fun registrationHealth(): Health = registrationHealth.invoke()
+
+    internal fun admissionHealth(): Health = admissionHealth.invoke()
 
     internal fun patchesOf(section: String): Flow<RemotePatch?> = tuning.patchesOf(section)
 

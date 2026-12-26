@@ -27,6 +27,7 @@ import com.davils.kapi.runtime.client.pipeline.CallPhase
 import com.davils.kapi.runtime.core.destination.destinationPolicy
 import com.davils.kollect.core.Family
 import com.davils.kollect.core.meter.Counter
+import com.davils.kontinuity.policy.Policy
 import com.davils.kortex.core.tuning.Tunable
 import com.davils.kortex.network.client.internal.Balancer
 import com.davils.kortex.network.client.internal.Ejection
@@ -120,7 +121,33 @@ public class ServiceClients internal constructor(
      * @throws com.davils.kore.core.validation.ValidationException when the settings are invalid.
      * @since 1.0.0
      */
-    public fun api(service: String, configure: ClientSettingsBuilder.() -> Unit = {}): ApiClient {
+    public fun api(service: String, configure: ClientSettingsBuilder.() -> Unit = {}): ApiClient =
+        clientOf(service = service, policy = ServiceResilience::resilience, configure = configure)
+
+    /**
+     * Returns a client like [api] for writes that must not be handled twice, even when their method is idempotent,
+     * such as a `PUT` that takes a claim and refuses the second one.
+     *
+     * A call is sent again only when it provably reached no handler: no connection came about, or it was refused with
+     * `kortex-rejection: overload` or `drain`. When a connection breaks before the answer, the call fails and its
+     * outcome is unknown.
+     *
+     * @param service the name of the service.
+     * @param configure changes the settings, such as the timeout of the client.
+     * @return a new client on the HTTP client of [service].
+     * @throws IllegalArgumentException when [service] is not the name of a service.
+     * @throws IllegalStateException when the clients were closed by the shutdown of the service.
+     * @throws com.davils.kore.core.validation.ValidationException when the settings are invalid.
+     * @since 1.0.0
+     */
+    public fun apiOnce(service: String, configure: ClientSettingsBuilder.() -> Unit = {}): ApiClient =
+        clientOf(service = service, policy = ServiceResilience::handledOnce, configure = configure)
+
+    private fun clientOf(
+        service: String,
+        policy: (ServiceResilience) -> Policy,
+        configure: ClientSettingsBuilder.() -> Unit,
+    ): ApiClient {
         val http = http(service)
         val shared = resiliences.computeIfAbsent(service) { name ->
             ServiceResilience(service = name, settings = configuration.resilienceOf(name), context = context)
@@ -133,7 +160,7 @@ public class ServiceClients internal constructor(
             tracer = context.tracer
             events = context.events
             timeSource = context.timeSource
-            resilience = shared.resilience
+            resilience = policy(shared)
             protection = shared.protection
             unserved = ::isUnserved
             timeout = Timeout(request = CALL_TIMEOUT)

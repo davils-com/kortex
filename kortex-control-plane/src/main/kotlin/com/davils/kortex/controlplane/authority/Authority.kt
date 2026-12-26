@@ -20,9 +20,7 @@ package com.davils.kortex.controlplane.authority
 
 import com.davils.kaddon.core.addon.Addon
 import com.davils.kaddon.core.addon.createAddon
-import com.davils.kapi.runtime.server.mount
 import com.davils.kollect.core.health.HealthIndicator
-import com.davils.konfetti.core.publish.Emitter
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kortex.controlplane.authority.internal.api.CertificatesApi
 import com.davils.kortex.controlplane.authority.internal.api.EnrollmentApi
@@ -33,11 +31,14 @@ import com.davils.kortex.controlplane.authority.internal.issuance.Issuer
 import com.davils.kortex.controlplane.authority.internal.issuance.Publisher
 import com.davils.kortex.controlplane.authority.internal.issuance.ownRenewal
 import com.davils.kortex.controlplane.authority.internal.log
+import com.davils.kortex.controlplane.authority.internal.reportOf
 import com.davils.kortex.controlplane.authority.internal.state.EtcdRepository
 import com.davils.kortex.controlplane.authority.internal.state.JournaledRepository
 import com.davils.kortex.controlplane.authority.internal.state.Recording
 import com.davils.kortex.controlplane.authority.internal.state.Tokens
 import com.davils.kortex.controlplane.etcd.Etcd
+import com.davils.kortex.core.extension.StartRefusedException
+import com.davils.kortex.core.extension.explained
 import com.davils.kortex.core.health.HealthIndicators
 import com.davils.kortex.core.health.IndicatorContribution
 import com.davils.kortex.core.logging.EventLog
@@ -59,6 +60,7 @@ import kotlinx.coroutines.launch
 import kotlin.time.Clock
 
 private const val CERTIFICATE_INDICATOR: String = "authority_certificate"
+private const val UNROOTED: String = "The certificate of the authority does not validate against the federation root"
 
 /**
  * The authority of a mesh: it issues the X.509-SVIDs of the services of its trust domain with a certificate authority
@@ -89,19 +91,14 @@ public val Authority: Addon<AuthorityBuilder, AuthorityConfiguration, IssuingAut
         val issuing: suspend () -> IssuingAuthority = { started.await() }
         extend(
             Routes,
-            RouteContribution(setOf(Exposure.Bootstrap)) { mount(AuthorityEnrollmentRoutes(EnrollmentApi(issuing))) },
+            RouteContribution(setOf(Exposure.Bootstrap), listOf(AuthorityEnrollmentRoutes(EnrollmentApi(issuing)))),
         )
-        extend(
-            Routes,
-            RouteContribution(setOf(Exposure.Mesh)) { mount(AuthorityCertificatesRoutes(CertificatesApi(issuing))) },
-        )
-        extend(
-            Routes,
-            RouteContribution(setOf(Exposure.Mesh, Exposure.Bootstrap)) {
-                mount(AuthorityTrustRoutes(TrustApi(authority = issuing, etcd = { etcd.get() })))
-            },
-        )
-        extend(Routes, RouteContribution(setOf(Exposure.Mesh)) { mount(AuthorityTokensRoutes(TokensApi(issuing))) })
+        val certificates = AuthorityCertificatesRoutes(CertificatesApi(issuing))
+        extend(Routes, RouteContribution(setOf(Exposure.Mesh), listOf(certificates)))
+        val trust = AuthorityTrustRoutes(TrustApi(authority = issuing, etcd = { etcd.get() }))
+        extend(Routes, RouteContribution(setOf(Exposure.Mesh, Exposure.Bootstrap), listOf(trust)))
+        val tokens = AuthorityTokensRoutes(TokensApi(issuing))
+        extend(Routes, RouteContribution(setOf(Exposure.Mesh), listOf(tokens)))
         extend(EventLogs, EventLog(AuthorityEvent.TOPIC) { event -> log(event) })
         val own = settings.own
         val time = CompletableDeferred<Clock>()
@@ -113,14 +110,14 @@ public val Authority: Addon<AuthorityBuilder, AuthorityConfiguration, IssuingAut
         }
         start {
             time.complete(clock)
-            val emitter = Emitter(events, AuthorityEvent.TOPIC)
+            val report = reportOf(events, logger)
             val material = settings.material()
             val crypto = material.crypto
             val certificate = material.certificate
             val trustDomain = material.trustDomain
             val root = settings.federationRoot
             val isRooted = root == null || isRootedIn(crypto = crypto, certificate = certificate, root = root)
-            check(isRooted) { "The certificate of the authority does not validate against the federation root" }
+            explained { if (!isRooted) throw StartRefusedException(UNROOTED) }
             val client = etcd.get()
             val repository = JournaledRepository(
                 inner = EtcdRepository(client = client, crypto = crypto),
@@ -149,7 +146,7 @@ public val Authority: Addon<AuthorityBuilder, AuthorityConfiguration, IssuingAut
                 authority = authority,
                 issuer = issuer,
                 tokens = Tokens(client = client, crypto = crypto, entropy = entropy),
-                report = { event -> emitter.send(event) },
+                report = report,
             )
             val publisher = Publisher(
                 client = client,

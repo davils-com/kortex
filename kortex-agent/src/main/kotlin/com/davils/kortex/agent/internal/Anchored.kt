@@ -16,6 +16,7 @@
 
 package com.davils.kortex.agent.internal
 
+import com.davils.kortex.agent.AgentBuilder
 import com.davils.krypt.spiffe.SpiffeId
 import com.davils.krypt.spiffe.TrustDomain
 import com.davils.krypt.spiffe.bundle.BundleSet
@@ -44,6 +45,15 @@ internal class Anchored(
 
     fun trusts(id: SpiffeId): Boolean = id.trustDomain == trustDomain || id.trustDomain in peers
 
+    fun reaches(id: SpiffeId): Boolean {
+        val deciding = DECIDING.map { service -> id.trustDomain.idOf(SERVICE_SEGMENT, service) }
+        val isForeign = id.trustDomain != trustDomain
+        return trusts(id) && !(isForeign && id in deciding)
+    }
+
+    fun at(sequence: Long): Anchored =
+        Anchored(trustDomain = trustDomain, anchors = anchors, sequence = sequence, peers = peers)
+
     fun federated(offered: Map<TrustDomain, List<Certificate>>): Anchored {
         val foreign = offered.filter { (domain, authorities) ->
             domain != trustDomain && authorities.isNotEmpty() && authorities.size <= MAX_ANCHORS
@@ -54,6 +64,9 @@ internal class Anchored(
 
     companion object {
         const val MAX_PEERS: Int = 64
+        private const val SERVICE_SEGMENT: String = "service"
+        private val DECIDING: List<String> =
+            listOf(AgentBuilder.DEFAULT_CONTROL_PLANE, AgentBuilder.DEFAULT_AUTHORITY)
 
         fun of(trustDomain: TrustDomain, anchors: List<Certificate>, sequence: Long): Anchored =
             Anchored(trustDomain = trustDomain, anchors = anchors, sequence = sequence)

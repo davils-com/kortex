@@ -16,6 +16,8 @@
 
 package com.davils.kortex.controlplane.authority.internal
 
+import com.davils.konfetti.core.EventBus
+import com.davils.konfetti.core.publish.Emitter
 import com.davils.kore.kheck.Logger
 import com.davils.kore.kheck.error
 import com.davils.kore.kheck.info
@@ -63,4 +65,9 @@ internal fun Logger.log(event: AuthorityEvent) {
             }
         }
     }
+}
+
+internal fun reportOf(events: EventBus, logger: Logger): (AuthorityEvent) -> Unit {
+    val emitter = Emitter(events, AuthorityEvent.TOPIC)
+    return { event -> if (!emitter.send(event)) logger.log(event) }
 }

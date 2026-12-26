@@ -14,8 +14,11 @@
  * limitations under the License.
  */
 
+@file:OptIn(ExperimentalAtomicApi::class)
+
 package com.davils.kortex.core.process.internal
 
+import com.davils.kaddon.core.StartFailure
 import com.davils.knot.failure.FailureHandler
 import com.davils.knot.failure.installUncaughtHandler
 import com.davils.knot.shutdown.ShutdownReason
@@ -23,17 +26,25 @@ import com.davils.knot.shutdown.process.ProcessInstallation
 import com.davils.knot.shutdown.process.ShutdownRuntime
 import com.davils.knot.shutdown.report.ShutdownReport
 import com.davils.kortex.core.process.ServiceProcess
+import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 internal class InstalledProcess(val installation: ProcessInstallation, private val runtime: ShutdownRuntime) :
     ServiceProcess {
     private var reporting: AutoCloseable? = null
+    private val failed: AtomicBoolean = AtomicBoolean(false)
 
     override fun report(failures: FailureHandler) {
         reporting = failures.installUncaughtHandler(runtime)
     }
 
+    override fun unstarted(failure: StartFailure) {
+        failed.store(true)
+    }
+
     override suspend fun ended(report: ShutdownReport) {
-        if (report.reason is ShutdownReason.FatalError) installation.exit()
+        val isFailed = report.reason is ShutdownReason.FatalError || failed.load()
+        if (isFailed) installation.exit()
     }
 
     override fun release() {

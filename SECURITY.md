@@ -41,10 +41,13 @@ Kortex guarantees:
   store of the JDK is refused. A listener with TLS never upgrades a connection to h2c, so that a request to upgrade
   cannot carry other requests past a proxy in front of it.
 - **Every peer of the mesh is authenticated and authorized.** A connection without a certificate of the trust domain
-  is refused during the handshake, and every operation is checked against the role bindings of the control plane.
-- **A client of the mesh authorizes the server it reaches.** The addon `Clients` speaks TLS 1.3 with a client context
-  of krypt that must authorize the server, such as by its SPIFFE id; a context without an authorizer or with the trust
-  store of the JDK is refused. A call leaves the process only for an instance of the service it names: the
+  is refused during the handshake, and every operation is checked against the role bindings of the control plane. An
+  authority vouches only for the trust domain it is named for: the sections `server` and `clients` name the anchors of
+  another trust domain in `tls.domainAnchors`, and `launch` refuses several authorities that several trust domains
+  would share.
+- **A client of the mesh authorizes the server it reaches.** The addon `Clients` speaks TLS 1.3 with a client
+  context of krypt that must authorize the server, such as by its SPIFFE id; a context without an authorizer or with
+  the trust store of the JDK is refused. A call leaves the process only for an instance of the service it names: the
   destinations of its kapi client allow that service alone, and its host is replaced by an endpoint of the
   configuration or the discovery. An endpoint is a host name or an IP address with a port and nothing else, checked by
   the control plane and again by the client, and it must identify itself as that service: by the SPIFFE id
@@ -83,11 +86,13 @@ Kortex guarantees:
   call through only when its caller is an instance of the same service or an access policy for this service names
   the service of the caller; until the policies are listed, every other caller is denied, and an authorizer that fails
   denies. A policy that names operations lets its sources call exactly those, checked before the body of the call is
-  read. Certificates are renewed at half of their remaining life,
+  read and before the handshake of a WebSocket channel is answered; a route an addon writes itself is open to them only
+  under the `operation` its `RouteContribution` names. Certificates are renewed at half of their remaining life,
   so that a service keeps working through an outage of the authority for about half of its validity.
 - **Only a named operator acts on the life of a mesh.** Writing a fleet, ordering an instance to drain and drawing a
   join token need an admin of the configuration or, on the control plane, a role with that very verb; no service has
-  them by default, and an event names who gave an order. A drain that would leave a fleet fewer ready instances than
+  them by default, and an event names who gave an order, also while the instance that takes it shuts down; an order the
+  event bus no longer takes is logged directly, and etcd keeps with a join token who drew it. A drain that would leave a fleet fewer ready instances than
   it needs is refused, also when two are ordered at once, so that a mistaken order cannot take a service down. An
   agent follows an order only from the control plane it authenticated.
 - **A join token is worth one instance.** It is drawn for one service, expires after an hour by default and a day at
@@ -104,9 +109,10 @@ Kortex guarantees:
   property and no environment variable. The only path it touches is the socket of a named IPC address in the directory
   Konnect manages. The exception is `launch`, the optional entry point of `kortex-core`: it reads the command line and
   the environment, mounts the directories of `--config` and `--secrets` read-only through the file system of katalog,
-  follows no link out of them, bounds every read, refuses a secret file or a private key that others may read and
-  writes only below the directory of `--schema`. A secret is a reference that is resolved in memory; the profile
-  `production` refuses one written as plain text.
+  follows a link only within them, bounds every read, refuses a secret file or a private key that others may read,
+  judged by the file a link leads to, and writes only below the directory of `--schema`. A secret is a reference that is
+  resolved in memory; the profile `production` refuses one written as plain text in a file or on the command line. A
+  variable of a section may hold a secret itself: it is no more exposed than the variable a reference names.
 - **Nothing blocks a thread.** Every operation suspends; the delegated work of TLS and the reads and accepts of IPC
   sockets run on the dispatcher the application hands in, never on an event loop. That dispatcher must grow with
   blocking work, as `Dispatchers.IO` does: on one with a fixed number of threads, open IPC connections can take every
@@ -156,12 +162,21 @@ The following are **not** vulnerabilities in Kortex:
 - **The configuration is read once.** `launch` reads and validates the configuration when it starts; a
   changed file takes effect with the next start, and rotated key material reaches an addon only where the addon
   itself reloads it.
+- **The permissions of files are not checked on Windows.** The file system of katalog does not read the access list of a
+  file there, so `launch` cannot refuse a secret file or a private key that others may read. It warns once `--secrets` is
+  given; restrict that directory to the account of the service.
 - **A private key is recognised by its PEM label.** `launch` refuses key material that others may read
   when it is a PEM text with a `PRIVATE KEY` block; a key in another encoding is not recognised as one.
 - **A policy without operations grants every operation.** Name the operations wherever a caller needs only some.
 - **The authority decides which anchors the mesh trusts.** The agent starts with the anchors of its enrollment and
   follows the bundle of the authority from then on, never back to an older one, so that a root can be rotated without
-  a restart; whoever holds the signer of the authority can therefore move the trust of the mesh.
+  a restart; whoever holds the signer of the authority can therefore move the trust of the mesh. The version of the
+  anchors rises by at most 2^32 at once, so that a wrong one never locks out every later one, and a new enrollment
+  through `recovery` takes the anchors whatever their version.
+- **A renewed certificate is tried before it is used.** The agent keeps its certificate when the renewed one names
+  another service, does not lead to the anchors that came with it, is not valid by the clock of the service or when no
+  handshake succeeds with it, and reports `CertificateRenewalFailed`. Certificates of the mesh use P-256, P-384, P-521,
+  Ed25519, Ed448 or RSA from 3072 bits on, because the TLS of the JDK has no signature scheme for ML-DSA yet.
 - **A service without a fleet has no floor.** Any of its instances may be drained; describe a fleet for every service
   that matters.
 - **The mesh does not check revocation.** X.509-SVIDs are short-lived, twelve hours by default, and the mesh relies on

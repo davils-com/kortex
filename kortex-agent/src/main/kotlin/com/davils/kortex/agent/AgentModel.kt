@@ -22,13 +22,15 @@ import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.text.SafeText
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
+import com.davils.kortex.agent.internal.checkKeyType
+import com.davils.kortex.agent.internal.checkPlace
+import com.davils.kortex.agent.internal.checkServices
+import com.davils.kortex.agent.internal.checkTimes
 import com.davils.kortex.core.configuration.DurationText
 import com.davils.krypt.core.algorithm.KeyType
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.time.Duration
-
-private const val RANGE: String = "must lie within the range of the agent"
 
 /**
  * The section `agent` of the configuration of a service: how its instance registers with the control plane of the
@@ -49,11 +51,12 @@ private const val RANGE: String = "must lie within the range of the agent"
  * @property zone the zone this instance runs in, or `null` when the mesh has no zones.
  * @property controlPlane the name of the service of the control plane.
  * @property authority the name of the service of the authority.
- * @property heartbeat how often the instance tells the control plane that it lives.
+ * @property heartbeat how often, give or take a fifth, the instance tells the control plane that it lives; it fits
+ *   twice into [instanceTtl] even when it comes late.
  * @property instanceTtl how long the instance stays registered without a heartbeat.
  * @property bundleRefresh how often the agent reads the authorities the mesh trusts.
  * @property isAccessEnforced whether the access policies guard the mesh listener, written as `enforceAccess`.
- * @property keyType the type of the keys of the certificates of the instance.
+ * @property keyType the type of the keys of the certificates of the instance, one TLS works with.
  * @since 1.0.0
  */
 @Serializable
@@ -88,20 +91,16 @@ public class AgentModel(
         )
 
     /**
-     * Requires a host, the names of the control plane and the authority, and durations in range.
+     * Requires what [AgentConfiguration] requires: a host, a zone and services with valid names, a type of key TLS
+     * works with and durations in range, the heartbeat fitting twice into the time to live.
      *
      * @since 1.0.0
      */
     override fun ValidationScope.validate() {
-        if (host.isBlank()) fail(::host, "must name the host of the instance", ViolationCodes.MISSING)
-        val isNamed = controlPlane.isNotBlank() && authority.isNotBlank()
-        if (!isNamed) fail(::controlPlane, "must name the control plane and the authority", ViolationCodes.INVALID)
-        val isBeating = heartbeat in AgentBuilder.MIN_HEARTBEAT..AgentBuilder.MAX_HEARTBEAT
-        if (!isBeating) fail(::heartbeat, RANGE, ViolationCodes.OUT_OF_RANGE)
-        val isLiving = instanceTtl in AgentBuilder.MIN_INSTANCE_TTL..AgentBuilder.MAX_INSTANCE_TTL
-        if (!isLiving) fail(::instanceTtl, RANGE, ViolationCodes.OUT_OF_RANGE)
-        val isRefreshing = bundleRefresh in AgentBuilder.MIN_BUNDLE_REFRESH..AgentBuilder.MAX_BUNDLE_REFRESH
-        if (!isRefreshing) fail(::bundleRefresh, RANGE, ViolationCodes.OUT_OF_RANGE)
+        checkPlace(host = ::host, hostId = ::hostId, zone = ::zone)
+        checkServices(::controlPlane, ::authority)
+        checkKeyType(::keyType)
+        checkTimes(heartbeat = ::heartbeat, instanceTtl = ::instanceTtl, bundleRefresh = ::bundleRefresh)
     }
 
     /**

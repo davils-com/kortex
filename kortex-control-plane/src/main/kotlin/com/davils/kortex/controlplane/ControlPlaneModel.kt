@@ -20,13 +20,14 @@ package com.davils.kortex.controlplane
 
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.collection.immutableList
-import com.davils.kore.core.outcome.Outcome
+import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.text.SafeText
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
+import com.davils.kortex.controlplane.internal.areMembers
 import com.davils.kortex.core.configuration.DurationText
 import com.davils.kortex.core.configuration.isTrustDomain
-import com.davils.krypt.spiffe.SpiffeId
+import com.davils.krypt.spiffe.TrustDomain
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -51,7 +52,8 @@ private const val ROOTS: String = "must name at most ${ControlPlaneBuilder.MAX_F
  * Immutable and thread-safe.
  *
  * @property trustDomain the trust domain of the mesh, such as `prod.example`; required.
- * @property instanceTtl how long an instance stays registered without a heartbeat.
+ * @property instanceTtl how long an instance stays registered without a heartbeat unless it names a time of its own,
+ *   which the agent always does.
  * @property leadership the term of the lead of the endpoint controller.
  * @param adminIds the SPIFFE ids that may do everything, written as `admins`.
  * @property cell the cell this control plane governs.
@@ -104,14 +106,14 @@ public class ControlPlaneModel(
     )
 
     /**
-     * Requires a trust domain, ids of SPIFFE and durations within the ranges of [ControlPlaneBuilder].
+     * Requires a trust domain, ids of SPIFFE within it and durations within the ranges of [ControlPlaneBuilder].
      *
      * @since 1.0.0
      */
     override fun ValidationScope.validate() {
         if (!isTrustDomain(trustDomain)) fail(::trustDomain, "must be a trust domain", ViolationCodes.INVALID)
-        val isIdentified = admins.all { id -> SpiffeId.parse(id) is Outcome.Success }
-        if (!isIdentified) fail(::admins, "must be SPIFFE ids", ViolationCodes.INVALID)
+        val isIdentified = areMembers(ids = admins, domain = TrustDomain.parse(trustDomain).getOrNull())
+        if (!isIdentified) fail(::admins, "must be SPIFFE ids of the trust domain", ViolationCodes.INVALID)
         val isLiving = instanceTtl in ControlPlaneBuilder.MIN_INSTANCE_TTL..ControlPlaneBuilder.MAX_INSTANCE_TTL
         if (!isLiving) fail(::instanceTtl, RANGE, ViolationCodes.OUT_OF_RANGE)
         val isLeading = leadership in ControlPlaneBuilder.MIN_LEADERSHIP..ControlPlaneBuilder.MAX_LEADERSHIP

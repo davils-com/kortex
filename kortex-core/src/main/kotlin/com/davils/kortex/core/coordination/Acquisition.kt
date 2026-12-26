@@ -45,6 +45,15 @@ public sealed interface Acquisition {
     }
 
     /**
+     * The attempt can never succeed, such as for a name the coordination does not accept; the campaign fails.
+     *
+     * @since 1.0.0
+     */
+    public object Rejected : Acquisition {
+        override fun toString(): String = "Rejected"
+    }
+
+    /**
      * The attempt failed; whether the holder still holds the lease is unknown.
      *
      * @since 1.0.0

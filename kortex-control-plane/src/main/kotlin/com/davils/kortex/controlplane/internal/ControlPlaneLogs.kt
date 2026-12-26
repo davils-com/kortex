@@ -15,6 +15,8 @@
  */
 package com.davils.kortex.controlplane.internal
 
+import com.davils.konfetti.core.EventBus
+import com.davils.konfetti.core.publish.Emitter
 import com.davils.kore.kheck.LogLevel
 import com.davils.kore.kheck.Logger
 import com.davils.kore.kheck.info
@@ -200,3 +202,8 @@ private fun levelOf(condition: ControlPlaneFleetCondition): LogLevel =
     LogLevel.Info.takeIf { condition == ControlPlaneFleetCondition.MET }
         ?: LogLevel.Error.takeIf { condition == ControlPlaneFleetCondition.UNAVAILABLE }
         ?: LogLevel.Warn
+
+internal fun reportOf(events: EventBus, logger: Logger): (ControlPlaneEvent) -> Unit {
+    val emitter = Emitter(events, ControlPlaneEvent.TOPIC)
+    return { event -> if (!emitter.send(event)) logger.log(event) }
+}

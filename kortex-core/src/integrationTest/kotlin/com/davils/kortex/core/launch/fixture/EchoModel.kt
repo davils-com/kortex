@@ -17,7 +17,12 @@
 package com.davils.kortex.core.launch.fixture
 
 import com.davils.konfig.core.secret.Secret
+import com.davils.kortex.core.configuration.TlsMaterial
 import kotlinx.serialization.Serializable
 
 @Serializable
-internal data class EchoModel(val greeting: String = "hello", val token: Secret? = null)
+internal data class EchoModel(
+    val greeting: String = "hello",
+    val token: Secret? = null,
+    val tls: TlsMaterial = TlsMaterial(),
+)

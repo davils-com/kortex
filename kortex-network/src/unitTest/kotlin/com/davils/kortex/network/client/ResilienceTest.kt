@@ -16,6 +16,7 @@
 
 package com.davils.kortex.network.client
 
+import com.davils.kapi.runtime.client.call.CallFailure
 import com.davils.kapi.runtime.client.call.Exchange
 import com.davils.kapi.runtime.client.call.apiCall
 import com.davils.kapi.runtime.client.pipeline.CallPhase
@@ -40,6 +41,7 @@ private const val UNAVAILABLE: Int = 503
 private const val GATEWAY_TIMEOUT: Int = 504
 private const val GET: String = "GET"
 private const val POST: String = "POST"
+private const val PUT: String = "PUT"
 private const val SUBJECT: String = "resilience"
 private const val WARMUPS: Int = 8
 private const val FEW_ATTEMPTS: Int = 2
@@ -53,9 +55,10 @@ private fun answerOf(status: Int, rejection: Rejection? = null): Exchange.Answer
 
 private suspend fun attemptsOf(
     method: String,
-    answers: List<Exchange.Answered>,
+    answers: List<Exchange>,
     calls: Int = 1,
     warmups: Int = WARMUPS,
+    isHandledOnce: Boolean = false,
     configure: ResilienceBuilder.() -> Unit = {},
 ): Int = withTestService(configure = {
     kaddon {
@@ -68,7 +71,8 @@ private suspend fun attemptsOf(
     val clients = checkNotNull(tested.addon(Clients))
     val script = List(warmups) { answerOf(OK) } + answers
     var sent = 0
-    val client = clients.api(PAYMENTS) {
+    val described = mapOf(false to clients::api, true to clients::apiOnce).getValue(isHandledOnce)
+    val client = described(PAYMENTS) {
         intercept(CallPhase.Send, "answer") { trip ->
             val answer = script[minOf(a = sent, b = script.lastIndex)]
             if (trip.exchange == null) sent += 1
@@ -110,6 +114,29 @@ class ResilienceTest : FunSpec({
                 minRetriesPerSecond = 0.0
             }
             attemptsOf(GET, listOf(answerOf(UNAVAILABLE), answerOf(OK)), configure = spent) shouldBe 1
+        }
+    }
+
+    context("a call that must not be handled twice") {
+        test("is retried only when it provably reached no handler") {
+            val unsent = listOf(
+                answerOf(UNAVAILABLE, Rejection.Overload),
+                answerOf(UNAVAILABLE, Rejection.Drain),
+                Exchange.Failed(CallFailure.Unreachable("ConnectException")),
+                Exchange.Failed(CallFailure.Unreachable("UnreachableServiceException")),
+            )
+            val unknown = listOf(
+                answerOf(UNAVAILABLE),
+                answerOf(GATEWAY_TIMEOUT, Rejection.Deadline),
+                Exchange.Failed(CallFailure.Unreachable("IOException")),
+                Exchange.Failed(CallFailure.TimedOut),
+            )
+            val attempts = { exchange: Exchange -> listOf(exchange, answerOf(OK)) }
+            unsent.map { exchange -> attemptsOf(PUT, attempts(exchange), isHandledOnce = true) } shouldBe
+                List(unsent.size) { 2 }
+            unknown.map { exchange -> attemptsOf(PUT, attempts(exchange), isHandledOnce = true) } shouldBe
+                List(unknown.size) { 1 }
+            attemptsOf(PUT, attempts(unknown.first())) shouldBe 2
         }
     }
 

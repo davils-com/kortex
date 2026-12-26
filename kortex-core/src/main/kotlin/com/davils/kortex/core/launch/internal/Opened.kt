@@ -16,13 +16,16 @@
 
 package com.davils.kortex.core.launch.internal
 
+import com.davils.kaml.document.pointer.JsonPointer
 import com.davils.konfig.core.diagnostic.ConfigDiagnostic
+import com.davils.konfig.core.secret.Secret
 import com.davils.konfig.store.Config
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kortex.core.configuration.Configured
 import com.davils.kortex.core.configuration.Materials
 import com.davils.kortex.core.configuration.Section
 import com.davils.kortex.core.configuration.SectionFailure
+import com.davils.kortex.core.configuration.internal.SecretWalk
 
 internal class Opened<M, B>(val section: Section<M, B>, val config: Config<M>, val warnings: List<ConfigDiagnostic>) {
     val id: String get() = section.id
@@ -30,6 +33,9 @@ internal class Opened<M, B>(val section: Section<M, B>, val config: Config<M>, v
     val isPlaintext: Boolean get() = section.isPlaintext(config.value.value)
 
     val text: String get() = config.inspect().text
+
+    val secrets: Map<JsonPointer, Secret>
+        get() = SecretWalk.secretsOf(section.definition.serializer, config.value.value)
 
     suspend fun prepared(materials: Materials): Outcome<Configured<B>, SectionFailure> =
         section.prepare(config.value.value, materials)

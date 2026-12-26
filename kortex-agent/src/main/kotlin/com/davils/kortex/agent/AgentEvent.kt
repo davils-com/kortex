@@ -14,10 +14,14 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kortex.agent
 
 import com.davils.konfetti.core.Event
 import com.davils.konfetti.core.TopicKey
+import com.davils.kore.core.annotation.DavilsInternal
+import com.davils.kore.core.text.SafeText
 import com.davils.kortex.network.enrollment.EnrollmentFailure
 import kotlin.time.Duration
 import kotlin.time.Instant
@@ -67,8 +71,50 @@ public sealed interface AgentEvent : Event {
     }
 
     /**
-     * The control plane has not confirmed the instance of this service for three heartbeats; the agent keeps trying,
-     * and the service keeps serving with what it knows.
+     * The anchors of the mesh could not be read from the authority, or the ones it handed out were not taken: they
+     * keep none of the anchors in use, or their version is older or far above the one in use. The agent keeps the
+     * anchors in use and tries again; the same failure is told at most every five minutes.
+     *
+     * @property failure why, [EnrollmentFailure.Unusable] when the anchors were not taken.
+     * @since 1.0.0
+     */
+    public class AnchorsNotRead internal constructor(public val failure: EnrollmentFailure) : AgentEvent {
+        override fun toString(): String = "AnchorsNotRead($failure)"
+    }
+
+    /**
+     * The control plane answered the registration or a heartbeat of the instance of this service with a refusal, such
+     * as 400 for a zone it does not know or 403 for a caller that may not register it. The agent keeps trying; the same
+     * refusal is told at most every five minutes. An instance that was never confirmed is not ready after 400 or 403.
+     *
+     * @property instance the name of the instance.
+     * @property status the status of the answer.
+     * @property code the code of the error the control plane named, such as `invalid` or `denied`; `unexpected` or
+     *   `malformed` for an answer outside the contract.
+     * @since 1.0.0
+     */
+    public class RegistrationRefused internal constructor(
+        public val instance: String,
+        public val status: Int,
+        public val code: String,
+    ) : AgentEvent {
+        override fun toString(): String = "RegistrationRefused($instance, status=$status, code=${SafeText.text(code)})"
+    }
+
+    /**
+     * The instance of this service could not be taken off the control plane during the shutdown; its endpoint
+     * disappears only with the time to live of the instance.
+     *
+     * @property instance the name of the instance.
+     * @since 1.0.0
+     */
+    public class DeregistrationFailed internal constructor(public val instance: String) : AgentEvent {
+        override fun toString(): String = "DeregistrationFailed($instance)"
+    }
+
+    /**
+     * The control plane has not confirmed the instance of this service for three heartbeats, or never did since the
+     * start; the agent keeps trying, and the service keeps serving with what it knows.
      *
      * @property instance the name of the instance.
      * @since 1.0.0

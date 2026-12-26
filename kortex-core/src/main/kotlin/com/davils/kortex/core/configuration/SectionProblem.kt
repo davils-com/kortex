@@ -119,6 +119,43 @@ public sealed interface SectionProblem {
     }
 
     /**
+     * Several trust domains share the several authorities at [at], so that each of these authorities could vouch for
+     * the services of every one of these trust domains. The material names the anchors of each trust domain in
+     * [TlsMaterial.domainAnchors] instead.
+     *
+     * @property at the place of the shared anchors in the section.
+     * @since 1.0.0
+     */
+    public class SharedAnchors(override val at: String) : SectionProblem {
+        private val facts: List<Any> get() = listOf(at)
+
+        /**
+         * Compares the place.
+         *
+         * @param other the other object.
+         * @return `true` if [other] is the same problem.
+         * @since 1.0.0
+         */
+        override fun equals(other: Any?): Boolean = other is SharedAnchors && facts == other.facts
+
+        /**
+         * Hashes the place.
+         *
+         * @return the hash code.
+         * @since 1.0.0
+         */
+        override fun hashCode(): Int = facts.hashCode()
+
+        /**
+         * Shows the place, escaped.
+         *
+         * @return the problem as text.
+         * @since 1.0.0
+         */
+        override fun toString(): String = "SharedAnchors(at=${SafeText.quoted(at)})"
+    }
+
+    /**
      * The section names something at [at] that the code did not bind, such as a job without an action.
      *
      * @property at the place in the section.

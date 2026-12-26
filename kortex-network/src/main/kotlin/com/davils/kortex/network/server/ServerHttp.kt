@@ -24,6 +24,7 @@ import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
 import com.davils.kortex.core.configuration.DurationText
 import com.davils.kortex.core.configuration.TlsMaterial
+import com.davils.kortex.network.server.internal.checkHandshakeTimeout
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.time.Duration
@@ -79,13 +80,15 @@ public class ServerHttp(
         get() = listOf(host, port, tls, isPlaintext, handshakeTimeout, admission, isClientCertificateRequired)
 
     /**
-     * Requires an address and a port, and anchors with a required client certificate and only with it.
+     * Requires an address, a port, a time limit in range, limits of the admission in order, and anchors with a required
+     * client certificate and only with it.
      *
      * @since 1.0.0
      */
     override fun ValidationScope.validate() {
         val admitting = admission
-        if (admitting != null) within(::admission) { with(admitting) { validate() } }
+        if (admitting != null) within(::admission) { with(admitting.over(Admission.PUBLIC)) { validate() } }
+        checkHandshakeTimeout(::handshakeTimeout)
         if (host.isBlank()) fail(::host, "must name an address", ViolationCodes.INVALID_ADDRESS)
         if (port !in 1..MAX_PORT) fail(::port, "must be a port from 1 to $MAX_PORT", ViolationCodes.INVALID_PORT)
         val isContradicting = isPlaintext && isClientCertificateRequired

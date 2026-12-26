@@ -576,7 +576,7 @@ public final class com/davils/kortex/controlplane/etcd/EtcdSectionKt {
 	public static final fun getEtcdSection ()Lcom/davils/kortex/core/configuration/Section;
 }
 
-public final class com/davils/kortex/controlplane/etcd/EtcdTimeouts {
+public final class com/davils/kortex/controlplane/etcd/EtcdTimeouts : com/davils/kore/core/validation/Validatable {
 	public static final field Companion Lcom/davils/kortex/controlplane/etcd/EtcdTimeouts$Companion;
 	public fun <init> ()V
 	public synthetic fun <init> (JJJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -588,6 +588,7 @@ public final class com/davils/kortex/controlplane/etcd/EtcdTimeouts {
 	public final fun getStreamProbe-UwyO8pc ()J
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
 }
 
 public final class com/davils/kortex/controlplane/etcd/EtcdTimeouts$Companion {
@@ -599,6 +600,7 @@ public final class com/davils/kortex/controlplane/etcd/ViolationCodes {
 	public final fun getINVALID_ENDPOINT-J_S2PC0 ()Ljava/lang/String;
 	public final fun getINVALID_NAME-J_S2PC0 ()Ljava/lang/String;
 	public final fun getINVALID_PROBE-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_TIMEOUT-J_S2PC0 ()Ljava/lang/String;
 	public final fun getMISSING_CLIENT-J_S2PC0 ()Ljava/lang/String;
 	public final fun getMISSING_ENDPOINTS-J_S2PC0 ()Ljava/lang/String;
 	public final fun getMISSING_USER-J_S2PC0 ()Ljava/lang/String;

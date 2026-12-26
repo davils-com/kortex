@@ -17,35 +17,22 @@
 package com.davils.kortex.example.payment
 
 import com.davils.kore.core.outcome.Outcome
-import com.davils.kortex.core.coordination.Claim
-import com.davils.kortex.core.coordination.Coordination
 import com.davils.kortex.core.coordination.CoordinationFailure
 import com.davils.kortex.core.coordination.Fence
+import com.davils.kortex.example.payment.api.model.PaymentBooking
 import com.davils.kortex.example.payment.api.model.PaymentOrder
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.days
-
-private const val CLAIM: String = "booked"
-private val retention: Duration = 30.days
 
 internal class Attempt(
-    private val coordination: Coordination,
+    private val journal: Journal,
     private val fence: Fence,
     val key: String,
     val order: PaymentOrder,
 ) {
-    suspend fun claim(): Outcome<Claim, CoordinationFailure> =
-        coordination.claim(lease = leaseOf(key), fence = fence, key = CLAIM, retention = retention)
+    suspend fun standing(): Standing = journal.standing()
 
-    suspend fun record(booking: String) {
-        val _ = coordination.save(lease = leaseOf(key), fence = fence, key = RECORD, value = booking)
-    }
+    suspend fun begin(): Outcome<Unit, CoordinationFailure> = journal.begin(fence, order)
+
+    suspend fun record(booking: PaymentBooking): Outcome<Unit, CoordinationFailure> = journal.record(fence, booking)
 
     override fun toString(): String = "Attempt($fence)"
-
-    companion object {
-        const val RECORD: String = "booking"
-
-        fun leaseOf(key: String): String = "payment-$key"
-    }
 }

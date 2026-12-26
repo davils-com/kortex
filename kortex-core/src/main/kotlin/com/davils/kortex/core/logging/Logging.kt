@@ -19,9 +19,14 @@ package com.davils.kortex.core.logging
 import com.davils.kaddon.core.addon.Addon
 import com.davils.kaddon.core.addon.createAddon
 import com.davils.kaddon.core.health.HealthStatus
+import com.davils.konfetti.core.consume.Consumer
+import com.davils.konfetti.core.consume.Consumption
 import com.davils.kortex.core.extension.serviceExtensions
 import com.davils.kortex.core.logging.internal.KheckLoggingProvider
+import com.davils.kortex.core.logging.internal.log
+import com.davils.kortex.core.tuning.TuningEvent
 import com.davils.kortex.core.tuning.tunable
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import com.davils.kheck.core.Logging as KheckLogging
 import com.davils.kheck.core.health.HealthStatus as KheckStatus
@@ -40,8 +45,10 @@ private const val ID: String = "com.davils.kortex.logging"
  * ```
  *
  * The service, its shutdown, its failure handler, its event bus, its host and every addon write through it, and the
- * events of every topic contributed under [EventLogs] become records from the moment the addon starts until it stops.
- * Installed first, it stops last and logs what the other addons report while they stop.
+ * events of every topic contributed under [EventLogs] become records from the moment the addon starts. During the
+ * shutdown they do so until every addon stopped, so that a request that ends while the listeners drain still leaves
+ * its event; a service hands its own bus over to [com.davils.kortex.core.ServiceBuilder.telemetry] and then drains it
+ * itself.
  *
  * The service opens it as soon as its host is described, before any addon starts, whatever the order of the addons is,
  * and hands it the few records written until then. It closes as the last task of the shutdown, after the host and every
@@ -64,7 +71,13 @@ public val Logging: Addon<LoggingBuilder, LoggingConfiguration, KheckLogging> =
         val provider = KheckLoggingProvider(settings)
         val extensions = serviceExtensions()
         extend(ServiceLoggings, provider)
+        extend(EventLogs, EventLog(TuningEvent.TOPIC) { event -> log(event) })
+        val followed = CompletableDeferred<List<Consumer>>()
         health { logging -> statusOf(logging) }
+        stop {
+            val isUnloaded = !extensions.get().isStopping
+            if (isUnloaded) followed.await().forEach { consumer -> consumer.detach() }
+        }
         start {
             val logging = provider.opened()
             val contributed = extensions.get()
@@ -72,10 +85,11 @@ public val Logging: Addon<LoggingBuilder, LoggingConfiguration, KheckLogging> =
                 definition = LoggingSection.definition,
                 baseline = LoggingModel(level = settings.level),
                 sources = contributed.tuningSources,
-                scope = scope,
             )
             scope.launch { tuned.value.collect { model -> provider.limitTo(model.level) } }
-            contributed.eventLogs.forEach { log -> log.follow(bus = events, logger = logger, owner = scope) }
+            val consumptions = contributed.eventLogs.map { log -> log.follow(bus = events, logger = logger) }
+            val attached = consumptions.filterIsInstance<Consumption.Attached>()
+            val _ = followed.complete(attached.map { consumption -> consumption.consumer })
             logging
         }
     }

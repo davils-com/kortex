@@ -17,6 +17,8 @@
 package com.davils.kortex.core.process
 
 import com.davils.kaddon.core.HostState
+import com.davils.kaddon.core.StartFailure
+import com.davils.kaddon.core.addon.createAddon
 import com.davils.knot.shutdown.ShutdownReason
 import com.davils.knot.shutdown.exit.ExitCode
 import com.davils.knot.shutdown.process.Escalation
@@ -39,6 +41,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.job
@@ -149,6 +152,36 @@ class InstalledServicesTest : FunSpec({
                 eventually(5.seconds) { runtime.exits shouldBe listOf(ExitCode.SOFTWARE) }
                 sink.reports.size shouldBe 1
                 service.host.state.value shouldBe HostState.Stopped
+            }
+        }
+
+        test("ends the process with the fatal exit code when its start failed") {
+            withScope { scope ->
+                val runtime = RecordingShutdownRuntime()
+                val broken = createAddon<Unit>(id = "com.acme.broken") { start { error(BROKEN) } }
+                val service = kortex(scope) {
+                    named()
+                    kaddon {
+                        install(Process) { jvm(runtime) }
+                        install(broken)
+                    }
+                }
+                val failure = service.run().failureOrNull()
+                failure.shouldBeInstanceOf<StartFailure.AddonFailed>()
+                runtime.exits shouldBe listOf(ExitCode.SOFTWARE)
+            }
+        }
+
+        test("does not end the process of a service that was stopped before it started") {
+            withScope { scope ->
+                val runtime = RecordingShutdownRuntime()
+                val service = kortex(scope) {
+                    named()
+                    kaddon { install(Process) { jvm(runtime) } }
+                }
+                service.stop().isClean shouldBe true
+                service.run().failureOrNull() shouldBe StartFailure.ShuttingDown
+                runtime.exits shouldBe emptyList()
             }
         }
 

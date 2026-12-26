@@ -52,6 +52,14 @@ internal class ServiceLog(root: Logger) {
         }
     }
 
+    fun sinkFailed(addon: String, cause: String) {
+        write(LogLevel.Warn) {
+            field(name = "addon", value = addon)
+            field(name = "cause", value = cause)
+            "The failure sink of an addon did not write a crash report"
+        }
+    }
+
     private inline fun write(level: LogLevel, crossinline event: LogEventBuilder.() -> String) {
         val _ = isolated { logger.log(level) { event() } }
     }

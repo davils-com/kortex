@@ -16,6 +16,7 @@
 
 package com.davils.kortex.core.internal
 
+import com.davils.kaddon.core.StartFailure
 import com.davils.knot.failure.FailureHandler
 import com.davils.knot.shutdown.report.ShutdownReport
 import com.davils.kore.core.failure.attempted
@@ -46,6 +47,11 @@ internal class ProcessSlot(
         release()
         val bound = attempted { provider?.let(::bind) }
         if (bound.isFailure) release()
+    }
+
+    fun unstarted(failure: StartFailure) {
+        val told = isolated { process?.unstarted(failure) }
+        told.onFailure(log::processFailed)
     }
 
     suspend fun ended(report: ShutdownReport) {

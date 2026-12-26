@@ -20,6 +20,7 @@ package com.davils.kortex.core.configuration
 
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.collection.immutableList
+import com.davils.kore.core.collection.immutableMap
 import com.davils.kore.core.text.SafeText
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -37,8 +38,19 @@ import kotlinx.serialization.Transient
  *   serverName: etcd.internal
  * ```
  *
- * The trust store of the JDK is never part of the trust: only the [anchors] named here are trusted. A context built
- * from this material can be rotated in place when the material changes.
+ * The trust store of the JDK is never part of the trust: only the [anchors] and [domainAnchors] named here are
+ * trusted. A context built from this material can be rotated in place when the material changes.
+ *
+ * An endpoint of the mesh that trusts several trust domains with authorities of their own names the anchors of each,
+ * so that the authority of one can never vouch for a service of another:
+ *
+ * ```yaml
+ * tls:
+ *   identity: { certificates: mesh/svid.pem, key: mesh/svid.key }
+ *   anchors: [prod-ca.pem]
+ *   domainAnchors:
+ *     partner.example: [partner-ca.pem, partner-ca-next.pem]
+ * ```
  *
  * Immutable and thread-safe.
  *
@@ -46,6 +58,8 @@ import kotlinx.serialization.Transient
  * @param anchorNames the names of the certificates of the anchors the endpoint trusts, written as `anchors`.
  * @property serverName the name the peer must present, or `null` for the host name of its address.
  * @property isHostnameVerified whether the name of the peer is checked; `true` by default.
+ * @param domainAnchorNames the names of the certificates of the anchors by the trust domain they vouch for, written
+ *   as `domainAnchors`.
  * @since 1.0.0
  */
 @Serializable
@@ -56,6 +70,8 @@ public class TlsMaterial(
     public val serverName: String? = null,
     @SerialName("verifyHostnames")
     public val isHostnameVerified: Boolean = true,
+    @SerialName("domainAnchors")
+    private val domainAnchorNames: Map<String, List<String>> = emptyMap(),
 ) {
     /**
      * The names of the certificates of the anchors the endpoint trusts.
@@ -65,7 +81,19 @@ public class TlsMaterial(
     @Transient
     public val anchors: List<String> = anchorNames.immutableList()
 
-    private val facts: List<Any?> get() = listOf(identity, anchorNames, serverName, isHostnameVerified)
+    /**
+     * The names of the certificates of the anchors by the trust domain they vouch for, such as `partner.example`; the
+     * trust domains of the mesh that are not named here are vouched for by [anchors]. Only the endpoints of the mesh
+     * know trust domains, so every other one refuses it.
+     *
+     * @since 1.0.0
+     */
+    @Transient
+    public val domainAnchors: Map<String, List<String>> =
+        domainAnchorNames.mapValues { (_, names) -> names.immutableList() }.immutableMap()
+
+    private val facts: List<Any?>
+        get() = listOf(identity, anchorNames, serverName, isHostnameVerified, domainAnchorNames)
 
     /**
      * Compares the material.
@@ -91,11 +119,16 @@ public class TlsMaterial(
      * @since 1.0.0
      */
     override fun toString(): String {
-        val shownAnchors = anchors.joinToString(prefix = "[", postfix = "]") { name -> SafeText.quoted(name) }
         val shownServer = shown(serverName)
-        return "TlsMaterial(identity=${identity ?: "none"}, anchors=$shownAnchors, serverName=$shownServer, " +
-            "isHostnameVerified=$isHostnameVerified)"
+        val shownDomains = domainAnchors.entries.joinToString(prefix = "{", postfix = "}") { (domain, names) ->
+            "${SafeText.quoted(domain)}=${shown(names)}"
+        }
+        return "TlsMaterial(identity=${identity ?: "none"}, anchors=${shown(anchors)}, serverName=$shownServer, " +
+            "isHostnameVerified=$isHostnameVerified, domainAnchors=$shownDomains)"
     }
+
+    private fun shown(names: List<String>): String =
+        names.joinToString(prefix = "[", postfix = "]") { name -> SafeText.quoted(name) }
 
     private fun shown(name: String?): String {
         if (name == null) return "none"

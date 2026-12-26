@@ -53,17 +53,23 @@ internal class Reports(
         appendLine("${INDENT}pending restart: ${pointer.inner in pending}")
     }
 
-    fun checked(opened: List<Opened<*, *>>, fingerprint: String, findings: Findings): String = buildString {
-        header(fingerprint)
+    fun checked(opened: List<Opened<*, *>>, fingerprint: String, findings: Findings, origins: Origins): String =
+        buildString {
+            header(fingerprint)
+            sources(opened, origins)
+            findings.warnings.forEach { warning -> appendLine("# warning $warning") }
+            val verdict = "ready".takeIf { findings.isClean } ?: "refused"
+            appendLine("# $verdict")
+        }
+
+    private fun StringBuilder.sources(opened: List<Opened<*, *>>, origins: Origins) {
         opened.forEach { section ->
             val inspection = section.config.inspect()
             val present = inspection.resources.filter(InspectedResource::isPresent)
-            val sources = present.joinToString { resource -> "${resource.name} (${resource.role})" }
+            val resources = present.map { resource -> "${resource.name} (${resource.role})" }
+            val sources = (resources + origins.sourcesOf(section.id)).joinToString()
             appendLine("# section ${section.id}: ${sources.ifEmpty { "defaults" }}")
         }
-        findings.warnings.forEach { warning -> appendLine("# warning $warning") }
-        val verdict = "ready".takeIf { findings.isClean } ?: "refused"
-        appendLine("# $verdict")
     }
 
     fun problems(findings: Findings): String = buildString {

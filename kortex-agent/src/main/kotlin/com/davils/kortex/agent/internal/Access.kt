@@ -78,9 +78,10 @@ internal class Access(
         return isWhole(peer) || peer in scoped.load()
     }
 
-    override suspend fun allows(operation: String, caller: Principal?): Boolean {
+    override suspend fun allows(operation: String?, caller: Principal?): Boolean {
         val peer = caller?.let(::peerOf) ?: return false
-        return isWhole(peer) || operation in scoped.load()[peer].orEmpty()
+        val isNamed = operation != null && operation in scoped.load()[peer].orEmpty()
+        return isNamed || isWhole(peer)
     }
 
     private fun sourcesOf(policy: ControlPlaneAccessPolicy): List<AccessSource> {

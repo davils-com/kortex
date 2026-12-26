@@ -16,8 +16,9 @@
 
 package com.davils.kortex.example.payment
 
+import com.davils.kortex.example.payment.api.model.PaymentOrder
 import kotlin.time.Instant
 
-internal class Entry(val id: String, val bookedAt: Instant) {
+internal class Entry(val id: String, val order: PaymentOrder, val bookedAt: Instant) {
     override fun toString(): String = "Entry($id, $bookedAt)"
 }

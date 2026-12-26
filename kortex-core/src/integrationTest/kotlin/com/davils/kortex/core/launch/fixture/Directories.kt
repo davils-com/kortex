@@ -32,6 +32,8 @@ import kotlin.io.path.createTempDirectory
 internal const val SHARED: Int = 0x1A4
 internal const val OWNER_ONLY: Int = 0x180
 
+private const val REVISION: String = "..2026_12_24_10_00_00.000000001"
+
 private val TEST: Scheme = Scheme.of("test")
 
 internal fun directory(): String = createTempDirectory("kortex-application").absolutePathString()
@@ -39,6 +41,7 @@ internal fun directory(): String = createTempDirectory("kortex-application").abs
 internal suspend fun written(directory: String, name: String, text: String, permissions: Int = SHARED) {
     onDisk(directory) { files ->
         val path = pathOf(name)
+        path.parent?.takeUnless(Path::isRoot)?.let { parent -> files.createDirectory(parent) }
         files.writeText(path, text)
         files.setPermissions(path, FilePermissions(permissions))
     }
@@ -46,6 +49,12 @@ internal suspend fun written(directory: String, name: String, text: String, perm
 
 internal suspend fun linked(directory: String, name: String, target: String) {
     onDisk(directory) { files -> files.createSymbolicLink(pathOf(name), target) }
+}
+
+internal suspend fun mounted(directory: String, name: String, text: String, permissions: Int = SHARED) {
+    written(directory = directory, name = "$REVISION/$name", text = text, permissions = permissions)
+    linked(directory = directory, name = "..data", target = REVISION)
+    linked(directory = directory, name = name, target = "..data/$name")
 }
 
 internal suspend fun isPresent(directory: String, name: String): Boolean =

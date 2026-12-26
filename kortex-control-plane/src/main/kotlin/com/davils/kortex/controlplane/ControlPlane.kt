@@ -20,11 +20,8 @@ package com.davils.kortex.controlplane
 
 import com.davils.kaddon.core.addon.Addon
 import com.davils.kaddon.core.addon.createAddon
-import com.davils.kapi.runtime.server.mount
 import com.davils.kollect.core.health.HealthIndicator
 import com.davils.kollect.core.health.Impact
-import com.davils.konfetti.core.EventBus
-import com.davils.konfetti.core.publish.Emitter
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kortex.controlplane.etcd.Etcd
 import com.davils.kortex.controlplane.internal.api.AccessApi
@@ -56,6 +53,7 @@ import com.davils.kortex.controlplane.internal.federation.leaderTasks
 import com.davils.kortex.controlplane.internal.fleet.FleetController
 import com.davils.kortex.controlplane.internal.fleet.observeFleets
 import com.davils.kortex.controlplane.internal.log
+import com.davils.kortex.controlplane.internal.reportOf
 import com.davils.kortex.controlplane.internal.rollout.RolloutJudge
 import com.davils.kortex.controlplane.internal.rollout.observeRollouts
 import com.davils.kortex.controlplane.internal.staged.StagedController
@@ -157,20 +155,18 @@ public val ControlPlane: Addon<ControlPlaneBuilder, ControlPlaneConfiguration, R
             IndicatorContribution(name = FEDERATION_INDICATOR, indicator = federated, impact = Impact.Degrading),
         )
         extend(EventLogs, EventLog(ControlPlaneEvent.TOPIC) { event -> log(event) })
-        extend(
-            Routes,
-            RouteContribution(setOf(Exposure.Mesh)) {
-                mount(ControlPlaneInstancesRoutes(InstancesApi(parts)))
-                mount(ControlPlaneEndpointsRoutes(EndpointsApi(parts)))
-                mount(ControlPlaneAccessRoutes(AccessApi(parts)))
-                mount(ControlPlaneCoordinationRoutes(CoordinationApi(parts)))
-                mount(ControlPlaneFleetsRoutes(FleetsApi(parts)))
-                mount(ControlPlaneRolloutsRoutes(RolloutsApi(parts)))
-                mount(ControlPlaneConfigsRoutes(ConfigsApi(parts)))
-                mount(ControlPlaneFlagsRoutes(FlagsApi(parts)))
-                mount(ControlPlaneFederationRoutes(FederationApi(parts)))
-            },
+        val routes = listOf(
+            ControlPlaneInstancesRoutes(InstancesApi(parts)),
+            ControlPlaneEndpointsRoutes(EndpointsApi(parts)),
+            ControlPlaneAccessRoutes(AccessApi(parts)),
+            ControlPlaneCoordinationRoutes(CoordinationApi(parts)),
+            ControlPlaneFleetsRoutes(FleetsApi(parts)),
+            ControlPlaneRolloutsRoutes(RolloutsApi(parts)),
+            ControlPlaneConfigsRoutes(ConfigsApi(parts)),
+            ControlPlaneFlagsRoutes(FlagsApi(parts)),
+            ControlPlaneFederationRoutes(FederationApi(parts)),
         )
+        extend(Routes, RouteContribution(setOf(Exposure.Mesh), routes))
         shutdown {
             drain {
                 task(WATCHES_TASK) {
@@ -189,7 +185,7 @@ public val ControlPlane: Addon<ControlPlaneBuilder, ControlPlaneConfiguration, R
                     BundleCheck(crypto = crypto, roots = settings.federationRoots, own = settings.trustDomainOrThrow())
                 },
                 timeSource = timeSource,
-                report = reportOf(events),
+                report = reportOf(events, logger),
             )
             built.caches.forEach { cache -> scope.launch(dispatcher) { cache.run() } }
             meters.observe(built.caches)
@@ -204,7 +200,7 @@ public val ControlPlane: Addon<ControlPlaneBuilder, ControlPlaneConfiguration, R
         }
         started {
             val built = started.await()
-            val report = reportOf(events)
+            val report = reportOf(events, logger)
             val faults = Faults(report)
             val peers = clients.get()?.let { found ->
                 built.federation?.let { check -> MeshPeers(found, check.crypto) }
@@ -264,8 +260,3 @@ public val ControlPlane: Addon<ControlPlaneBuilder, ControlPlaneConfiguration, R
             scope.launch(dispatcher) { controller.run() }
         }
     }
-
-private fun reportOf(events: EventBus): (ControlPlaneEvent) -> Unit {
-    val emitter = Emitter(events, ControlPlaneEvent.TOPIC)
-    return { event -> emitter.send(event) }
-}

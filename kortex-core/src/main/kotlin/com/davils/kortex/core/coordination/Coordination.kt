@@ -28,21 +28,34 @@ import kotlin.time.Duration
  * A mesh provides it through the agent, which speaks to the control plane, and the control plane provides it to its
  * own service directly on etcd; an addon finds it under [Coordinations]. Every call that reaches the network returns
  * an [Outcome]; a write whose outcome is unknown is reported as [CoordinationFailure.Indeterminate] and never sent
- * twice. Implementations are thread-safe.
+ * twice, so that a holder never finds its own claim taken by a repetition of the same call. Implementations are
+ * thread-safe.
  *
  * @since 1.0.0
  */
 public interface Coordination {
     /**
      * Campaigns for [lease] as [holder] while the flow is collected: it emits [Leadership.Leading] with the fence of
-     * the tenure once the holder holds the lease and [Leadership.Following] while another holder holds it or once the
-     * holder can no longer prove within two thirds of [ttl] that it still does. Cancelling the collection releases a
-     * lease the holder holds.
+     * the tenure once the holder holds the lease and [Leadership.Following] while another holder holds it or once two
+     * thirds of [ttl] passed since the start of the last attempt that proved the tenure, even while an attempt hangs
+     * and after the machine was suspended. Cancelling the collection releases a lease the holder holds.
      *
-     * @param lease the name of the lease: lower-case letters, digits, `.` and `-`, at most 128 characters.
-     * @param holder who campaigns, such as the id of an instance: letters, digits, `.`, `_`, `:` and `-`.
+     * Two campaigns with the same [holder] share one tenure: both lead with the same fence, and the first one that
+     * ends releases the lease for both. Work that runs more than once at a time in an instance, such as one call per
+     * request, therefore needs a holder of its own for every campaign, such as the id of the instance followed by a
+     * random part. The campaign must also last as long as the work it guards, because a record is written only while
+     * the fence holds the lease.
+     *
+     * An invalid name, holder or [ttl] fails at once, and a lease the coordination refuses for good fails the flow; a
+     * disruption never does, the campaign goes on.
+     *
+     * @param lease the name of the lease: lower-case letters, digits, `.` and `-`, with a letter or a digit at the
+     * start and the end, at most 128 characters; an underscore is not allowed, unlike in the key of a claim.
+     * @param holder who campaigns, such as the id of an instance with one campaign for [lease]: letters, digits, `.`,
+     * `_`, `:` and `-`, at most 128 characters.
      * @param ttl how long the lease outlives a holder that stopped renewing it, between 2 seconds and 5 minutes.
      * @return the leadership of the holder as it changes, starting with [Leadership.Following].
+     * @throws IllegalArgumentException if [lease], [holder] or [ttl] is invalid.
      * @since 1.0.0
      */
     public fun campaign(lease: String, holder: String, ttl: Duration): Flow<Leadership>
@@ -53,7 +66,8 @@ public interface Coordination {
      *
      * @param lease the name of the lease.
      * @param fence the fence of the tenure.
-     * @param key the key of the work: lower-case letters, digits, `.`, `_` and `-`, at most 128 characters.
+     * @param key the key of the work: lower-case letters, digits, `.`, `_` and `-`, with a letter or a digit at the
+     * start and the end, at most 128 characters; another one is refused as [CoordinationFailure.Invalid].
      * @param retention how long the claim is kept, between 1 second and 30 days.
      * @return whether the key was claimed now or before, or why the claim was refused.
      * @since 1.0.0

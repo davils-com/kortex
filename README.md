@@ -65,7 +65,7 @@ val Greeter = createAddon<Greetings>(id = "com.acme.greeter") {
     requires(Server)
     val greetings = CompletableDeferred<Greetings>()
     val routes = GreeterRoutes(GreeterApi { greetings.await() })
-    extend(Routes, RouteContribution(setOf(Exposure.Public)) { mount(routes) })
+    extend(Routes, RouteContribution(setOf(Exposure.Public), listOf(routes)))
     start { Greetings(clock).also(greetings::complete) }
     stop { opened -> opened.close() }
 }
@@ -84,7 +84,8 @@ suspend fun main() {
             install(Greeter)
         }
     }
-    service.run()
+    val ended = service.run()
+    exitProcess(ended.fold(onSuccess = { report -> report.exitCode.value }, onFailure = { 70 }))
 }
 ```
 
@@ -95,9 +96,16 @@ cyclic dependency, an extension of a point nobody declares. Every service has th
 handler of Knot, which can be tuned but not switched off. What reaches outside comes from an addon: `Logging` writes
 the log, `Process` ties the service to the signals and the uncaught exceptions of the JVM. `start()` starts the addons
 in the order in which they require each other and hands each one its scope, the dispatcher, the events, the meters, the
-clock, the randomness and the shutdown through its context. When one fails, every addon that started is stopped again.
+clock, the randomness and the shutdown through its context. When one fails, every addon that started is stopped again;
+a start that is cancelled stops none of them, so let it end instead of putting a time limit around it.
 `stop()` runs the shutdown phase by phase and stops the addons in reverse, and `run()` starts the service and returns
-once it stopped. `addon(Greeter)` answers the instance of an addon that runs.
+once it stopped. The stop of one addon may take two fifths of the grace period, at most 30 seconds, so that one that
+hangs keeps neither the others from stopping nor the log from closing; `timeouts { stop = … }` in `kaddon { }` changes
+that limit. With `Process`, the process ends with 70 after a fatal failure and after a start that failed; every
+other end is told by the exit code of the report, which `main` hands on. An addon of your own that wraps its start in
+`explained { }` says in the log and in the exit text of `launch` why it failed, when it throws a
+`StartRefusedException`; without it, only the class of the exception is known. `addon(Greeter)` answers the instance of
+an addon that runs.
 
 ## A monolith
 
@@ -363,14 +371,20 @@ instance id, with its mesh listener and, when it names its host, its IPC listene
 seconds, registers again when the control plane lost the instance and reports it ready once its watches are synced and
 the readiness of `Health` is not down. It lists and watches the endpoint slices and fills the `MeshDiscovery` of the
 clients. It lists and watches the access policies and lets a caller through the mesh listener only when it is an
-instance of the same service or a policy for this service names its service as a source; every other call is answered
-with 403. It renews the certificate of the service at half of its lifetime, give or take a tenth, tries again with
-pauses that grow up to five minutes, also after the certificate expired, and hands the new one with its anchors to the
-TLS contexts of `MeshCredentials` without a restart; it reads the anchors of the mesh every five minutes, so that the
-authority can rotate its certificate, and reports `mesh_certificate`. It marks the instance as terminating while the
-service announces its shutdown, and it starts that shutdown itself when the control plane orders the instance to
-drain. The instance then keeps serving for `settle`, two seconds by default, before its listeners drain, so that a
-caller that has not read the change yet loses no call; the grace period of the shutdown must grant that time.
+instance of the same service or a policy for this service names its service as a source; every other call is
+answered with 403. A policy that names operations opens exactly those: the operations and WebSocket channels of the
+generated routes a `RouteContribution` carries by their names, and routes an addon writes itself by the `operation` of
+their contribution. A route without a name stays closed to the sources of such a policy. It renews the certificate of
+the service at half of its lifetime, give or take a tenth, tries again with pauses that grow up to five minutes, also
+after the certificate expired, and hands the new one with its anchors to the TLS contexts of `MeshCredentials` without a restart; it reads the anchors of the mesh every five
+minutes, so that the authority can rotate its certificate, and reports `mesh_certificate`. When the control plane
+refuses the instance, such as for a zone it does not know, the agent publishes `AgentEvent.RegistrationRefused` with the
+status and the code, and an instance that was never confirmed does not get ready, so that a rollout stops before it
+replaces the instances that work; an instance that was confirmed once, and every instance while the control plane does
+not answer, stays ready. It marks the instance as terminating while the service announces its shutdown, and it starts
+that shutdown itself when the control plane orders the instance to drain. The instance then keeps serving for `settle`,
+two seconds by default, before its listeners drain, so that a caller that has not read the change yet loses no call; the
+grace period of the shutdown must grant that time.
 
 The control plane runs no agent; the other services reach it and the authority through static targets of their
 clients. Any number of kinds of services share one mesh: each enrolls with tokens for its own SPIFFE id and is
@@ -425,8 +439,9 @@ most once, and records keep small texts that only the holder of a fence writes. 
 under `Coordinations`, served by the control plane on etcd through the API `coordination` of `control-plane.yaml`, and
 the control plane contributes one to its own service directly; leases, claims and records belong to the service of
 the caller, which no other service sees. A service on its own has none. An addon reaches it through
-`serviceExtensions()`, once the service started. The payments of the example book with one lease, claim and record per
-idempotency key, so that three instances that get the same call at once book it once.
+`serviceExtensions()`, once the service started. A claim is forgotten after its retention, at most 30 days; what must
+never happen twice needs a record. The payments of the example book under one lease per idempotency key and write down
+their intention before and the booking after, so that three instances that get the same call at once book it once.
 
 ## Configuration
 
@@ -469,18 +484,34 @@ orders --config /etc/orders --config /etc/orders.d --profile production --secret
 ```
 
 Each layer overrides the one before: `application.yaml` of every `--config` directory in order, then
-`application.<profile>.yaml` of every `--profile`, then the environment, such as `KORTEX_ETCD_TIMEOUTS__CALL`, then
-`--set etcd/timeouts/call=2s`; what the code sets on an addon overrides them all. A secret is a reference,
-`${env:NAME}` or `${file:name}` below `--secrets`, never a value; key material lies there as well, and a secret file or
-a private key that others may read is refused. The profile `production` refuses the profile `mock`, a section that
-turns TLS off and a secret written as plain text. `--check` validates everything and ends, `--print-config` shows the
-effective configuration with every secret masked and its fingerprint, `--explain etcd/timeouts/call` shows a value and
-where it came from, and `--schema <directory>` writes the schema and documentation of every section. The exit codes are
-0 after an orderly shutdown, 64 for a wrong command line, 70 for a failure and 78 for a refused configuration.
+`application.<profile>.yaml` of every directory for every `--profile` in order, at most 16 files together, then the
+environment, such as `KORTEX_ETCD_TIMEOUTS__CALL`, then `--set etcd/timeouts/call=2s`; what the code sets on an addon
+overrides them all. A secret is a reference, `${env:NAME}` or `${file:name}` below `--secrets`, never a value; key
+material lies there as well, and a secret file or a private key that others may read is refused. The files of a volume
+of Kubernetes, links within the volume, are read, and the permissions of the file a link leads to count: a volume of a
+Secret needs `defaultMode: 0400` and a process that owns the files. The profile `production` refuses the profile `mock`,
+a section that turns TLS off and a secret written as plain text, in a file or with `--set`, where the list of processes
+and the shell history show it; other profiles warn about both. The environment may hold a secret itself, such as
+`KORTEX_ETCD_PASSWORD`, because `${env:NAME}` reads it from the same place. A profile without a file, apart from
+`production` and `mock`, is reported as a warning, since it may be a mistyped name; a start writes its warnings to the
+log of the service. Windows does not tell `launch` who may read a file: there it warns instead of refusing, and keeping
+the directory of `--secrets` private is up to its access list. `--check` validates everything and ends,
+`--print-config` shows the effective configuration with every secret masked and its fingerprint, `--explain
+etcd/timeouts/call` shows a value and where it came from, and `--schema <directory>` writes the schema and documentation
+of every section and needs no configuration. The exit codes are 0 after an orderly shutdown, 64 for a wrong command
+line, 70 for a failure and 78 for a refused configuration.
+
+A directory of `--config` or `--secrets` that is missing is refused. A top-level key of a file that is no section of the
+application and a variable that starts like one of a section but sets nothing are warnings that name the likely
+spelling; a key that starts with `x-` or `$` is left alone. Kubernetes gives every pod variables for the services of its
+namespace, and those of a service named `kortex-enrollment` look like the section `enrollment`: `KORTEX_ENROLLMENT_PORT`
+holds `tcp://…` instead of a port, and the start is refused with a message that names the variable. Give the service
+another name or set `enableServiceLinks: false` in the pod.
 
 While a service runs, the control plane can change a section through a `config`, a JSON merge patch that `tunable`
-applies over the configuration the service started with and refuses when the result is invalid, reaches a secret,
-names a key the section does not have or changes a field that is only read at the start.
+applies over the configuration the service started with and refuses when the result is invalid, sets or removes a
+secret, names a key the section does not have or changes a field that is only read at the start; the instance then logs
+the places it refused, and `kortex.tuning.refusals` counts it.
 A config with `staged` reaches one canary instance first and then the shares of its steps; it moves on only when
 every instance it covers is ready and applied the patch. It falls back to the patch before as soon as one refuses it,
 and when an instance it reached fails or vanishes without having said that it stops, after the interval of the steps
@@ -524,8 +555,10 @@ unless the fleet needs it. `up -d ai-4` starts a fourth agent, which takes calls
 `surplus`. `docker compose kill` shows how the mesh goes on without an agent, a member of etcd or every control plane.
 
 The model of the ai agents is a rule and the ledger of the payments lives in memory: `ModelProvider` and `Ledger` are
-the interfaces a real one implements. The operator keeps the key of the root in a volume, which only an example may; a
-mesh in production keeps it in an HSM behind a `Signer` and lets its platform hand out the join tokens.
+the interfaces a real one implements. A `Ledger` refuses a key it booked before, finds the entry of a key it booked,
+and stops when it is cancelled: a call to it ends after 30 seconds, and the payment stays unresolved until the ledger
+finds it. The operator keeps the key of the root in a volume, which only an example may; a mesh in production keeps it
+in an HSM behind a `Signer` and lets its platform hand out the join tokens.
 
 ## Security
 

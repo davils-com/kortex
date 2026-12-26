@@ -23,6 +23,7 @@ import com.davils.kore.core.annotation.DavilsExperimental
 import com.davils.kore.core.concurrency.AdmissionGate
 import com.davils.kortex.network.server.Exposure
 import com.davils.kortex.network.server.MeshAuthorizer
+import com.davils.kortex.network.server.OperationGuard
 import com.davils.kortex.network.server.RouteContribution
 import kotlin.time.Duration
 
@@ -35,4 +36,5 @@ internal class Serving(
     val routes: List<RouteContribution>,
     val isSecure: Boolean,
     val authorizers: List<MeshAuthorizer> = emptyList(),
+    val guards: List<OperationGuard> = emptyList(),
 )

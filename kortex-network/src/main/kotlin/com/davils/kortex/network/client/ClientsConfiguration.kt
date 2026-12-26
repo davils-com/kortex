@@ -18,6 +18,7 @@ package com.davils.kortex.network.client
 
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
+import com.davils.kortex.network.client.internal.checkEjection
 import com.davils.krypt.tls.TlsContext
 import com.davils.krypt.tls.TlsRole
 import kotlin.time.Duration
@@ -54,11 +55,7 @@ public class ClientsConfiguration internal constructor(
     override fun ValidationScope.validate() {
         each(::targets, targets) { target -> checkTarget(target) }
         tls?.let { context -> within(::tls) { checkContext(context) } }
-        if (ejectionFailures !in 1..ClientsBuilder.MAX_FAILURES) {
-            fail(::ejectionFailures, FAILURES_MESSAGE, ViolationCodes.OUT_OF_RANGE)
-        }
-        if (ejection.isPositive() && ejection <= ClientsBuilder.MAX_EJECTION) return
-        fail(::ejection, "must be positive and at most ten minutes", ViolationCodes.OUT_OF_RANGE)
+        checkEjection(failures = ::ejectionFailures, ejection = ::ejection)
     }
 
     internal fun tlsOf(service: String): TlsContext? = targets[service]?.tls ?: tls
@@ -87,7 +84,6 @@ public class ClientsConfiguration internal constructor(
     }
 
     private companion object {
-        private const val FAILURES_MESSAGE: String = "must be between 1 and ${ClientsBuilder.MAX_FAILURES}"
         private const val ROLE_MESSAGE: String = "must be a context of the client role"
         private const val NO_ENDPOINT_MESSAGE: String = "names no endpoint, and the clients have no discovery"
         private const val TLS_MESSAGE: String = "has endpoints on the mesh, but no TLS context reaches them"

@@ -16,20 +16,50 @@
 
 package com.davils.kortex.core.internal
 
+import com.davils.kaddon.core.extension.Extension
+import com.davils.knot.failure.FailureOrigin
 import com.davils.knot.failure.sink.CrashReport
 import com.davils.knot.failure.sink.FailureSink
 import com.davils.kore.core.failure.attempted
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
-internal class SinkRelay : FailureSink {
-    private val sinks: MutableStateFlow<List<FailureSink>> = MutableStateFlow(emptyList())
+internal class SinkRelay(private val log: ServiceLog) : FailureSink {
+    private val sinks: MutableStateFlow<List<Extension<FailureSink>>> = MutableStateFlow(emptyList())
+    private val refused: MutableStateFlow<String?> = MutableStateFlow(null)
 
-    fun use(found: List<FailureSink>) {
+    val startReason: String? get() = refused.value
+
+    fun use(found: List<Extension<FailureSink>>) {
         sinks.value = found
     }
 
     override suspend fun write(report: CrashReport) {
-        val results = sinks.value.map { sink -> attempted { sink.write(report) } }
-        results.forEach { result -> result.getOrThrow() }
+        val isStarting = report.failure.origin is FailureOrigin.Startup
+        if (isStarting) refused.value = startReasonOf(report.failure.cause)
+        val results = coroutineScope {
+            val writes = sinks.value.map { sink -> async { written(sink, report) } }
+            writes.awaitAll()
+        }
+        val missed = results.count { isWritten -> !isWritten }
+        if (missed > 0) throw UnwrittenReport("$missed of ${results.size} sinks of addons did not write the report")
+    }
+
+    private suspend fun written(sink: Extension<FailureSink>, report: CrashReport): Boolean {
+        val result = attempted { withTimeoutOrNull(LIMIT) { sink.value.write(report) } }
+        val cause = result.exceptionOrNull()?.run { javaClass.simpleName } ?: TIMED_OUT
+        val isWritten = result.getOrNull() != null
+        if (!isWritten) log.sinkFailed(addon = sink.addon.value, cause = cause)
+        return isWritten
+    }
+
+    companion object {
+        val LIMIT: Duration = 5.seconds
+        private const val TIMED_OUT: String = "TimedOut"
     }
 }

@@ -28,6 +28,8 @@ private const val CHAIN: String = "chain.pem"
 private const val KEY: String = "chain.key"
 private const val ANCHOR: String = "ca.pem"
 private const val SERVER: String = "etcd.internal"
+private const val PARTNER: String = "partner.example"
+private const val PARTNER_ANCHOR: String = "partner-ca.pem"
 
 private val format = yamlFormat { isDefaultEncoded = false }
 
@@ -61,6 +63,7 @@ class MaterialSerializationTest : FunSpec({
                 "anchors: [$ANCHOR]",
                 "serverName: $SERVER",
                 "verifyHostnames: false",
+                "domainAnchors: {$PARTNER: [$PARTNER_ANCHOR]}",
             )
             val full = format.decodeFromString(TlsMaterial.serializer(), text.joinToString(separator = "\n"))
             val expected = TlsMaterial(
@@ -68,8 +71,11 @@ class MaterialSerializationTest : FunSpec({
                 anchorNames = listOf(ANCHOR),
                 serverName = SERVER,
                 isHostnameVerified = false,
+                domainAnchorNames = mapOf(PARTNER to listOf(PARTNER_ANCHOR)),
             )
             full shouldBe expected
+            full.domainAnchors shouldBe mapOf(PARTNER to listOf(PARTNER_ANCHOR))
+            full.toString() shouldContain """domainAnchors={"$PARTNER"=["$PARTNER_ANCHOR"]}"""
             full.anchors shouldBe listOf(ANCHOR)
             format.encodeToString(TlsMaterial.serializer(), empty).trim() shouldBe "{}"
             format.encodeToString(TlsMaterial.serializer(), full) shouldContain "verifyHostnames: false"

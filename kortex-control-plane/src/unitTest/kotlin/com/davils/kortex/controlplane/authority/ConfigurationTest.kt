@@ -23,6 +23,7 @@ import com.davils.kortex.controlplane.authority.fixture.SERVICE
 import com.davils.kortex.controlplane.authority.fixture.TRUST_DOMAIN
 import com.davils.kortex.controlplane.authority.fixture.intermediateOf
 import com.davils.kortex.controlplane.authority.fixture.rootOf
+import com.davils.krypt.core.algorithm.KeyType
 import com.davils.krypt.spiffe.TrustDomain
 import com.davils.krypt.x509.name.GeneralName
 import io.kotest.assertions.throwables.shouldThrow
@@ -220,6 +221,15 @@ class ConfigurationTest : FunSpec({
                     signer = root.signer,
                     subject = subject,
                     validity = 2.days,
+                )
+            }
+            shouldThrow<IllegalArgumentException> {
+                ownIdentity(
+                    crypto = root.crypto,
+                    certificate = root.certificate,
+                    signer = root.signer,
+                    subject = subject,
+                    keyType = KeyType.MlDsa65,
                 )
             }
         }

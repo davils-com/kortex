@@ -19,7 +19,6 @@ package com.davils.kortex.network.server.standard
 import com.davils.kaddon.core.addon.Addon
 import com.davils.kaddon.core.addon.createAddon
 import com.davils.kaddon.core.health.HealthStatus
-import com.davils.kapi.runtime.server.mount
 import com.davils.kollect.core.health.ReasonCode
 import com.davils.kortex.core.extension.ServiceExtensions
 import com.davils.kortex.core.extension.serviceExtensions
@@ -52,7 +51,7 @@ public val Health: Addon<HealthBuilder, HealthConfiguration, HealthReports> =
         val extensions = serviceExtensions()
         val reports = CompletableDeferred<HealthReports>()
         val routes = SystemHealthRoutes(ProbeService(host, reports, configuration.isDetailed))
-        extend(Routes, RouteContribution(configuration.exposures) { mount(routes) })
+        extend(Routes, RouteContribution(configuration.exposures, listOf(routes)))
         start {
             val contributed = extensions.get()
             val built = HealthReports(this, contributed.healthIndicators + addonHealthOf(contributed))

@@ -94,7 +94,7 @@ class TasksTest : FunSpec({
                 )
                 val refresh = BundleRefresh(
                     fetch = { Outcome.Failure(EnrollmentFailure.Unavailable) },
-                    apply = { },
+                    apply = { true },
                     interval = 1.hours,
                     entropy = SecureEntropy,
                 )

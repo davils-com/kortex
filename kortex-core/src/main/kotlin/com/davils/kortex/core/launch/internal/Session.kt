@@ -28,7 +28,6 @@ import com.davils.konfig.store.storage.fileStorage
 import com.davils.konfig.store.storage.memoryStorage
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
-import com.davils.kore.core.text.SafeText
 import com.davils.kortex.core.configuration.Configured
 import com.davils.kortex.core.configuration.Materials
 import com.davils.kortex.core.configuration.Section
@@ -63,7 +62,10 @@ internal class Session(
         isWatching = false
         secrets {
             resolver(environmentSecrets(launch.ground.environment))
-            if (layout.secrets != null) resolver(OwnerOnlySecrets(fileSystem = fileSystem, root = Layout.SECRETS_ROOT))
+            if (layout.secrets != null) {
+                val root = Layout.SECRETS_ROOT
+                resolver(OwnerOnlySecrets(fileSystem = fileSystem, root = root, findings = findings))
+            }
             configuration.resolvers.forEach(::resolver)
         }
     }
@@ -75,19 +77,35 @@ internal class Session(
     }
 
     private suspend fun loaded(store: ConfigStore): LaunchExit {
+        written()?.let { exit -> return exit }
         val ids = configuration.sections.map(Section<*, *>::id)
         val overrides = Overrides(texts = parameters.overrides, sections = ids.toSet(), findings = findings)
+        val variables = Variables(sections = configuration.sections, environment = launch.ground.environment)
+        val files = ConfigFiles.read(fileSystem = fileSystem, layout = layout, profiles = profiles)
+        val origins = Origins(files = files, variables = variables, overrides = overrides)
         val loader = SectionLoader(
             store = store,
             layout = layout,
             profiles = profiles,
             overrides = overrides,
+            origins = origins,
             findings = findings,
+            fileSystem = fileSystem,
         )
+        checkDirectories(fileSystem = fileSystem, layout = layout, findings = findings)
         val opened = configuration.sections.mapNotNull { section -> loader.open(section) }
         guard(profiles = profiles, opened = opened, findings = findings)
+        warned(files = files, variables = variables)
         val fingerprint = fingerprintOf(configuration.crypto, opened)
-        return printed(opened, fingerprint) ?: explained(opened) ?: written() ?: prepared(opened, fingerprint)
+        return printed(opened, fingerprint) ?: explained(opened) ?: prepared(opened, fingerprint, origins)
+    }
+
+    private suspend fun warned(files: ConfigFiles, variables: Variables) {
+        files.warnOfUnknown(configuration.sections.map(Section<*, *>::id), findings)
+        warnOfProfiles(fileSystem = fileSystem, layout = layout, profiles = profiles, findings = findings)
+        variables.warnOfUnused(findings)
+        val isUnchecked = layout.secrets != null && !launch.ground.hasPermissions
+        if (isUnchecked) findings.warning(UNCHECKED)
     }
 
     private fun printed(opened: List<Opened<*, *>>, fingerprint: String): LaunchExit? {
@@ -100,7 +118,7 @@ internal class Session(
         val pointer = Pointer.parseOrNull(text)
         val section = opened.firstOrNull { found -> found.id == pointer?.section }
         val output = explanationOf(pointer, section)
-        if (output == null) findings.error("--explain ${SafeText.quoted(text)} names no section")
+        if (output == null) findings.error("--explain names no value of a section, such as etcd/timeouts/call")
         return concluded(output = output.orEmpty())
     }
 
@@ -114,9 +132,9 @@ internal class Session(
         return concluded(output = writeSchemas(configuration, fileSystem, findings))
     }
 
-    private suspend fun prepared(opened: List<Opened<*, *>>, fingerprint: String): LaunchExit {
+    private suspend fun prepared(opened: List<Opened<*, *>>, fingerprint: String, origins: Origins): LaunchExit {
         val secrets = Layout.SECRETS_ROOT.takeIf { layout.secrets != null }
-        val source = ConfinedMaterials(fileSystem = fileSystem, root = secrets)
+        val source = ConfinedMaterials(fileSystem = fileSystem, root = secrets, findings = findings)
         val materials = Materials(crypto = configuration.crypto, source = source)
         val configured = linkedMapOf<Section<*, *>, Configured<*>>()
         opened.forEach { section ->
@@ -126,14 +144,15 @@ internal class Session(
             )?.let { found -> configured[section.section] = found }
         }
         val isChecked = parameters.isChecking || !findings.isClean
-        if (isChecked) return concluded(output = reports.checked(opened, fingerprint, findings))
+        val report = reports.checked(opened = opened, fingerprint = fingerprint, findings = findings, origins = origins)
+        if (isChecked) return concluded(output = report)
         val settings = Settings(
             profiles = profiles,
             fingerprint = fingerprint,
             materials = materials,
             configured = configured,
         )
-        return Run(launch).started(settings)
+        return Run(launch = launch, warnings = findings.warnings).started(settings)
     }
 
     private suspend fun <M, B> preparedOf(section: Opened<M, B>, materials: Materials): Configured<B>? =
@@ -145,5 +164,10 @@ internal class Session(
     private fun concluded(output: String): LaunchExit {
         val code = LaunchExit.SUCCESS.takeIf { findings.isClean } ?: LaunchExit.CONFIGURATION
         return exit(code = code, output = output, errors = reports.problems(findings))
+    }
+
+    private companion object {
+        const val UNCHECKED: String = "--secrets: this system does not tell who may read a file, so launch cannot " +
+            "refuse a secret or a private key that others may read"
     }
 }

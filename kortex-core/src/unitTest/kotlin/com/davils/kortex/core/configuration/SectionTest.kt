@@ -50,6 +50,10 @@ private const val SECTION: String = "gateway"
 private const val IDENTITY_AT: String = "/tls/identity"
 private const val JOB_AT: String = "/jobs/cleanup"
 private const val ANCHORS_AT: String = "/tls/anchors"
+private const val DOMAIN_ANCHORS_AT: String = "/tls/domainAnchors"
+private const val PARTNER: String = "partner.example"
+private const val PARTNER_ANCHOR: String = "partner-ca.pem"
+private const val NEXT_ANCHOR: String = "partner-ca-next.pem"
 private const val LONG_NAME: Int = 4_097
 private const val HOST_LINE: String = "host: $HOST"
 private const val TLS_LINE: String = "tls:"
@@ -77,6 +81,13 @@ private fun locked(): IdentityMaterial =
 private fun served(identity: IdentityMaterial): TlsMaterial =
     TlsMaterial(identity = identity, anchorNames = listOf(ANCHOR), serverName = HOST)
 
+private fun meshOf(
+    material: TlsMaterial,
+    vararg trustDomains: String = arrayOf(TestPki.TRUST_DOMAIN, PARTNER),
+): Section<GatewayModel, GatewayBuilder> = section(GatewaySection.definition) { _ ->
+    meshContext(role = TlsRole.Server, material = material, trustDomains = trustDomains.toList(), at = TLS)
+}
+
 private suspend fun gatewayOf(text: String, environment: Environment = Environment.EMPTY): GatewayModel =
     GatewaySection.definition.valueOf(text, environment)
 
@@ -88,6 +99,11 @@ private suspend fun prepared(): Pair<MemoryMaterials, GatewayModel> {
     val model = gatewayOf(text, environment { variable(name = "GATEWAY_PASSWORD", value = PHRASE) })
     return source to model
 }
+
+private suspend fun preparedBy(
+    source: MemoryMaterials,
+    section: Section<GatewayModel, GatewayBuilder>,
+): Outcome<Configured<GatewayBuilder>, SectionFailure> = section.prepare(gatewayOf(HOST_LINE), source.materials())
 
 private fun <B> Outcome<Configured<B>, SectionFailure>.configured(): Configured<B> =
     shouldBeInstanceOf<Outcome.Success<Configured<B>>>().value
@@ -216,6 +232,54 @@ class SectionTest : FunSpec({
             isTrustDomain(TestPki.TRUST_DOMAIN) shouldBe true
             isTrustDomain("Not A Domain") shouldBe false
         }
+
+        test("trusts for every trust domain only its own authorities") {
+            val (source, model) = prepared()
+            source.anchor(name = PARTNER_ANCHOR, anchor = TestPki.create(PARTNER).anchor)
+            source.anchor(name = NEXT_ANCHOR, anchor = TestPki.create(PARTNER).anchor)
+            val material = TlsMaterial(
+                identity = locked(),
+                anchorNames = listOf(ANCHOR),
+                domainAnchorNames = mapOf(PARTNER to listOf(PARTNER_ANCHOR, NEXT_ANCHOR)),
+            )
+            preparedBy(source, meshOf(material)).configured()
+            val gateway = section<GatewayModel, GatewayBuilder>(GatewaySection.definition) { _ ->
+                context(role = TlsRole.Client, material = material, at = TLS) shouldBe null
+            }
+            gateway.prepare(model, source.materials()).problems() shouldBe listOf(
+                SectionProblem.Unbound(at = DOMAIN_ANCHORS_AT),
+            )
+        }
+
+        test("refuses several authorities that several trust domains would share") {
+            val (source, _) = prepared()
+            source.anchor(name = PARTNER_ANCHOR, anchor = TestPki.create(PARTNER).anchor)
+            val shared = TlsMaterial(identity = locked(), anchorNames = listOf(ANCHOR, PARTNER_ANCHOR))
+            val problem = SectionProblem.SharedAnchors(at = ANCHORS_AT)
+            val problems = preparedBy(source, meshOf(shared)).problems()
+            problems shouldBe listOf(problem)
+            problems.first().hashCode() shouldBe problem.hashCode()
+            problem shouldNotBe SectionProblem.Unbound(at = ANCHORS_AT)
+            problem.toString() shouldBe """SharedAnchors(at="/tls/anchors")"""
+            val single = TlsMaterial(identity = locked(), anchorNames = listOf(ANCHOR, ANCHOR))
+            preparedBy(source, meshOf(single)).configured()
+            val rotating = TlsMaterial(identity = locked(), anchorNames = listOf(ANCHOR, PARTNER_ANCHOR))
+            preparedBy(source, meshOf(rotating, TestPki.TRUST_DOMAIN)).configured()
+        }
+
+        test("reports the anchors of an unknown trust domain and a missing anchor of a known one") {
+            val (source, _) = prepared()
+            val material = TlsMaterial(
+                identity = locked(),
+                anchorNames = listOf(ANCHOR),
+                domainAnchorNames = mapOf(PARTNER to listOf("missing.pem"), "other.example" to listOf(ANCHOR)),
+            )
+            val problems = preparedBy(source, meshOf(material)).problems()
+            problems shouldBe listOf(
+                SectionProblem.Material(at = "$DOMAIN_ANCHORS_AT/$PARTNER", failure = MaterialFailure.Missing),
+                SectionProblem.Unbound(at = "$DOMAIN_ANCHORS_AT/other.example"),
+            )
+        }
     }
 
     context("the certificates of a section") {
@@ -277,7 +341,7 @@ class SectionTest : FunSpec({
             tls shouldNotBe TlsMaterial()
             tls.toString() shouldNotContain PHRASE
             TlsMaterial().toString() shouldBe
-                "TlsMaterial(identity=none, anchors=[], serverName=none, isHostnameVerified=true)"
+                "TlsMaterial(identity=none, anchors=[], serverName=none, isHostnameVerified=true, domainAnchors={})"
             val material = SectionProblem.Material(at = TLS, failure = MaterialFailure.Missing)
             material shouldNotBe TLS
             tls shouldNotBe TLS

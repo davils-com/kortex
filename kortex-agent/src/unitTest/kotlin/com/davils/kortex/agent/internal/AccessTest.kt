@@ -105,6 +105,19 @@ class AccessTest : FunSpec({
             access.allows(REFUND, null) shouldBe false
         }
 
+        test("keeps a route without a name from the source of a policy with operations") {
+            val access = Access(service = PAYMENTS, trustDomain = TrustDomain.of(DOMAIN))
+            val policies = listOf(
+                policyOf(target = PAYMENTS, source = ORDERS),
+                policyOf(target = PAYMENTS, source = AUDIT, operations = listOf(LIST)),
+            )
+            access.update(policies.associateBy { policy -> policy.metadata.name })
+            access.allows(null, principal(idOf(AUDIT))) shouldBe false
+            access.allows(null, principal(idOf(ORDERS))) shouldBe true
+            access.allows(null, principal(idOf(PAYMENTS))) shouldBe true
+            access.allows(null, null) shouldBe false
+        }
+
         test("reaches the instances of another cell only when a policy names that cell and the cell is federated") {
             val access = Access(service = PAYMENTS, trustDomain = TrustDomain.of(DOMAIN))
             val wide = policyOf(target = PAYMENTS, source = ORDERS).copy(cells = listOf(PEER_CELL))
