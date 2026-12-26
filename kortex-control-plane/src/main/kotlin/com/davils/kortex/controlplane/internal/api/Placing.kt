@@ -35,8 +35,12 @@ internal class Placing(val cell: String, val region: String, val zones: Set<Stri
         val seen = origin?.let { found ->
             ControlPlaneLocality(cell = found.cell, region = found.region, zone = instance.spec.zone)
         }
-        return seen ?: instance.status.locality
+        val placed = placed(instance).status.locality.takeIf { slices.values.any(::isOwn) }
+        return seen ?: placed ?: instance.status.locality
     }
+
+    private fun isOwn(slice: ControlPlaneEndpointSlice): Boolean =
+        slice.origin.cell == cell && slice.origin.region == region
 
     private fun isListed(slice: ControlPlaneEndpointSlice, instance: ControlPlaneInstance): Boolean =
         slice.service == instance.spec.service &&

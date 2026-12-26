@@ -20,13 +20,18 @@ import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.outcome.map
 import com.davils.kortex.controlplane.ControlPlaneFailure
+import com.davils.kortex.controlplane.internal.api.Desk
+import com.davils.kortex.controlplane.internal.api.Pages
 import com.davils.kortex.controlplane.internal.cache.Cache
+import com.davils.kortex.controlplane.internal.registry.Kinds
 import com.davils.kortex.controlplane.internal.registry.Listed
+import com.davils.kortex.controlplane.internal.registry.encoded
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
 import com.davils.kortex.network.api.controlplane.model.ControlPlanePeering
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneSliceEndpoint
 import com.davils.krypt.spiffe.SpiffeId
 import com.davils.krypt.spiffe.TrustDomain
+import kotlin.time.TimeSource
 
 private const val SERVICE_SEGMENT: String = "service"
 
@@ -37,16 +42,34 @@ internal class Exports(
     private val own: TrustDomain,
     private val cell: String,
     private val peerings: Cache<ControlPlanePeering>,
-    private val slices: suspend () -> Outcome<Listed<ControlPlaneEndpointSlice>, ControlPlaneFailure>,
+    private val slices: Desk<ControlPlaneEndpointSlice>,
+    timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
 ) {
+    private val pages: Pages<ControlPlaneEndpointSlice> = Pages(
+        nameOf = Kinds.endpointSlices.nameOf,
+        sizeOf = { slice -> Kinds.endpointSlices.encoded(slice).size },
+        timeSource = timeSource,
+    )
+
     fun foreignOf(principal: String?): SpiffeId? {
         val id = principal?.let { text -> SpiffeId.parse(text).getOrNull() }
         return id?.takeUnless { found -> found.memberOf(own) }
     }
 
-    suspend fun exported(id: SpiffeId): Outcome<Listed<ControlPlaneEndpointSlice>, ControlPlaneFailure> {
+    suspend fun exported(
+        id: SpiffeId,
+        limit: Int? = null,
+        token: String? = null,
+    ): Outcome<Listed<ControlPlaneEndpointSlice>, ControlPlaneFailure> {
         val peering = peeringOf(id) ?: return Outcome.Failure(ControlPlaneFailure.Denied)
-        return slices().map { listed -> offeredTo(peering, listed) }
+        val next = token?.let { place ->
+            pages.next(token = place, limit = limit, scope = id.text) { revision ->
+                slices.wholeAt(revision).map { listed -> offeredTo(peering, listed) }
+            }
+        }
+        return next ?: slices.whole().map { listed ->
+            pages.first(listed = offeredTo(peering, listed), limit = limit, scope = id.text)
+        }
     }
 
     private fun offeredTo(

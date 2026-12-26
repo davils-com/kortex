@@ -37,7 +37,13 @@ import kotlin.time.Duration
 private const val ABSENT: Long = 0L
 private const val MAX_RECORDS: Int = 1_000
 
-internal class Coordinator(private val client: EtcdClient, private val maxRecords: Int = MAX_RECORDS) {
+private const val MAX_CLAIMS: Int = 100_000
+
+internal class Coordinator(
+    private val client: EtcdClient,
+    private val maxRecords: Int = MAX_RECORDS,
+    private val maxClaims: Int = MAX_CLAIMS,
+) {
     suspend fun acquire(scope: Scope, holder: String, ttl: Duration): Outcome<Tenure, CoordinationFailure> {
         if (!Coordinates.isValid(scope, holder = holder, ttl = ttl)) return Outcome.Failure(CoordinationFailure.Invalid)
         val key = scope.leaseKey
@@ -69,6 +75,19 @@ internal class Coordinator(private val client: EtcdClient, private val maxRecord
     ): Outcome<Claim, CoordinationFailure> {
         val isValid = Coordinates.isValid(scope, key = key) && retention in Coordinates.retentions
         if (!isValid) return Outcome.Failure(CoordinationFailure.Invalid)
+        val room = attempt { isRoomFor(key = scope.claimKey(key), all = scope.serviceClaims, most = maxClaims) }
+        return room.coordinated { hasRoom ->
+            Outcome.Failure(CoordinationFailure.Unavailable).takeUnless { hasRoom }
+                ?: leased(scope = scope, fence = fence, key = key, retention = retention)
+        }
+    }
+
+    private suspend fun leased(
+        scope: Scope,
+        fence: Fence,
+        key: String,
+        retention: Duration,
+    ): Outcome<Claim, CoordinationFailure> {
         val granted = attempt { client.leases.grant(retention) }
         return granted.coordinated { lease -> claimed(scope = scope, fence = fence, key = key, lease = lease.id) }
     }
@@ -87,7 +106,9 @@ internal class Coordinator(private val client: EtcdClient, private val maxRecord
     suspend fun save(scope: Scope, fence: Fence, key: String, value: String): Outcome<Unit, CoordinationFailure> {
         val isValid = Coordinates.isValid(scope, key = key) && value.length <= Coordinates.MAX_VALUE_LENGTH
         if (!isValid) return Outcome.Failure(CoordinationFailure.Invalid)
-        return attempt { isRoomFor(scope, key) }.coordinated { hasRoom ->
+        return attempt {
+            isRoomFor(key = scope.recordKey(key), all = scope.serviceRecords, most = maxRecords)
+        }.coordinated { hasRoom ->
             val written = attempt { savedOf(scope = scope, fence = fence, key = key, value = value, hasRoom = hasRoom) }
             written.coordinated(::savedOrRefused)
         }
@@ -104,13 +125,12 @@ internal class Coordinator(private val client: EtcdClient, private val maxRecord
         return removed.coordinated(::fenced)
     }
 
-    private suspend fun isRoomFor(scope: Scope, key: String): Boolean {
-        val kept = client.kv.get(scope.recordKey(key)) { isCountOnly = true }
-        val counted = client.kv.get(scope.serviceRecords) {
+    private suspend fun isRoomFor(key: ByteString, all: ByteString, most: Int): Boolean {
+        val counted = client.kv.get(all) {
             prefix()
             isCountOnly = true
         }
-        return kept.count > 0L || counted.count < maxRecords
+        return counted.count < most || client.kv.get(key) { isCountOnly = true }.count > 0L
     }
 
     private suspend fun savedOf(scope: Scope, fence: Fence, key: String, value: String, hasRoom: Boolean): TxnResult =

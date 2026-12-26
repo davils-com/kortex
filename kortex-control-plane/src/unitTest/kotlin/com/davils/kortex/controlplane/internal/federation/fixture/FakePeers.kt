@@ -16,6 +16,8 @@
 
 package com.davils.kortex.controlplane.internal.federation.fixture
 
+import com.davils.kore.core.outcome.Outcome
+import com.davils.kortex.controlplane.TrustBundleRefusal
 import com.davils.kortex.controlplane.internal.federation.Peers
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
 import com.davils.kortex.network.api.controlplane.model.ControlPlanePeering
@@ -27,11 +29,13 @@ internal class FakePeers(
     var slices: List<ControlPlaneEndpointSlice>? = null,
     var isBroken: Boolean = false,
     var silent: Set<String> = emptySet(),
+    var refusal: TrustBundleRefusal = TrustBundleRefusal.Unreachable,
 ) : Peers {
-    override suspend fun bundleOf(peering: ControlPlanePeering): ControlPlaneTrustBundle? {
+    override suspend fun bundleOf(peering: ControlPlanePeering): Outcome<ControlPlaneTrustBundle, TrustBundleRefusal> {
         check(!isBroken) { "The peer broke" }
         if (peering.cell in silent) awaitCancellation()
-        return bundle?.takeIf { found -> found.cell == peering.cell }
+        val offered = bundle?.takeIf { found -> found.cell == peering.cell }
+        return offered?.let { found -> Outcome.Success(found) } ?: Outcome.Failure(refusal)
     }
 
     override suspend fun slicesOf(peering: ControlPlanePeering): List<ControlPlaneEndpointSlice>? {

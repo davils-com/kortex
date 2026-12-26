@@ -32,12 +32,16 @@ import com.davils.kortex.controlplane.internal.cache.fixture.restarted
 import com.davils.kortex.controlplane.internal.cache.fixture.stored
 import com.davils.kortex.controlplane.internal.registry.Change
 import com.davils.kortex.controlplane.internal.registry.Kinds
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRole
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
@@ -200,6 +204,23 @@ class CacheTest : FunSpec({
                 watched.cancel()
                 val first = received.first { change -> change.revision >= written }
                 first.shouldBeInstanceOf<Change.Put<*>>().revision shouldBe written
+            }
+        }
+
+        test("gets no change up to the revision it starts after when the cache is still behind that one") {
+            cached { given ->
+                val cache = given.cache
+                awaitThat { cache.isSynced }
+                val behind = cache.snapshot.revision
+                val received = async(start = CoroutineStart.UNDISPATCHED) {
+                    val changes = cache.watch(after = behind + 2L)
+                    changes.filterIsInstance<Change.Put<ControlPlaneRole>>().first()
+                }
+                val names = listOf(FIRST, SECOND, THIRD)
+                names.forEach { name -> given.roles.put(named(name)) }
+                val put = withTimeout(5.seconds) { received.await() }
+                put.resource.metadata.name shouldBe THIRD
+                put.revision - behind shouldBe names.size.toLong()
             }
         }
 

@@ -28,6 +28,8 @@ private val invalidErrors: Set<ServerError> = setOf(
     ServerError.LEASE_TTL_TOO_LARGE,
 )
 
+private val goneErrors: Set<ServerError> = setOf(ServerError.COMPACTED, ServerError.FUTURE_REVISION)
+
 internal inline fun <T, R> Outcome<T, EtcdFailure>.then(
     next: (T) -> Outcome<R, ControlPlaneFailure>,
 ): Outcome<R, ControlPlaneFailure> = when (this) {
@@ -45,6 +47,11 @@ internal fun failureOf(failure: EtcdFailure): ControlPlaneFailure = when (failur
     is EtcdFailure.Compacted, is EtcdFailure.Transport, EtcdFailure.Unreachable, EtcdFailure.DeadlineExceeded,
     EtcdFailure.Closed,
     -> ControlPlaneFailure.Unavailable
+}
+
+internal fun isGone(failure: EtcdFailure): Boolean {
+    val refused = failure as? EtcdFailure.Server
+    return failure is EtcdFailure.Compacted || refused?.error in goneErrors
 }
 
 private fun serverFailureOf(error: ServerError): ControlPlaneFailure {

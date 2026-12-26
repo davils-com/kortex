@@ -96,6 +96,14 @@ internal fun validityOf(credentials: MeshCredentials): Validity = Validity(crede
 
 internal fun isReadyOf(isSynced: Boolean, status: HealthStatus?): Boolean = isSynced && status != HealthStatus.Down
 
+private fun decidingOf(assembly: Assembly): Set<String> {
+    val settings = assembly.settings
+    val targets = assembly.clients.configuration.targets
+    return setOf(settings.controlPlane, settings.authority).mapTo(mutableSetOf()) { name ->
+        targets[name]?.identity ?: name
+    }
+}
+
 internal fun AddonContext.agentOf(assembly: Assembly): MeshAgent {
     val settings = assembly.settings
     val material = settings.material()
@@ -103,6 +111,7 @@ internal fun AddonContext.agentOf(assembly: Assembly): MeshAgent {
     val subject = credentials.subject
     val isOwn = serviceOf(subject, credentials.trustDomain) == host.name
     if (!isOwn) throw StartRefusedException("The certificate of the service is that of another service: $subject")
+    credentials.decideBy(decidingOf(assembly))
     val api = assembly.clients.api(settings.controlPlane)
     val discovery = settings.discovery
     discovery?.locate(settings.zone)
@@ -144,12 +153,11 @@ internal fun AddonContext.agentOf(assembly: Assembly): MeshAgent {
     val renewal = renewalOf(assembly, material)
     val refresh = refreshOf(assembly, material)
     val tasks = Tasks(registration = registration, informers = informers, renewal = renewal, refresh = refresh)
-    val certificateHealth = { RenewalSchedule.healthOf(validityOf(credentials), clock.now()) }
     return MeshAgent(
         credentials = credentials,
         discovery = discovery,
         tasks = tasks,
-        certificateHealth = certificateHealth,
+        certificateHealth = { RenewalSchedule.healthOf(validityOf(credentials), clock.now()) },
         registrationHealth = registration::health,
         admissionHealth = registration::admission,
         tuning = tuning,

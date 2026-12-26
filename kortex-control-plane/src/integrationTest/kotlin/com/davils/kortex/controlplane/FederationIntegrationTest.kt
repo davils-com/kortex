@@ -17,6 +17,7 @@
 package com.davils.kortex.controlplane
 
 import com.davils.konnect.core.port.Port
+import com.davils.kore.core.outcome.Outcome
 import com.davils.kortex.controlplane.etcd.Etcd
 import com.davils.kortex.controlplane.fixture.CONTROL_PLANE
 import com.davils.kortex.controlplane.fixture.LOOPBACK
@@ -170,7 +171,7 @@ class FederationIntegrationTest : FunSpec({
                     val peers = MeshPeers(clients = checkNotNull(tested.addon(Clients)), crypto = federation.crypto)
                     val peering = peeringOf(b, imports = listOf(ORDERS), exports = emptyList())
                     peers.slicesOf(peering).shouldBeNull()
-                    peers.bundleOf(peering).shouldBeNull()
+                    peers.bundleOf(peering) shouldBe Outcome.Failure(TrustBundleRefusal.Unreachable)
                 }
                 withCell(own = a, peer = b, federation = federation, peerPort = portB) { portA, _ ->
                     a.withCaller(OPERATOR, portA) { clients ->

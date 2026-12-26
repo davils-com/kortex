@@ -214,6 +214,20 @@ class RolloutJudgeTest : FunSpec({
         }
     }
 
+    context("a judge that cannot read the signals of the instances") {
+        test("tells it once and goes on when it can") {
+            judged { given ->
+                val events = mutableListOf<ControlPlaneEvent>()
+                val judge = given.successor(report = { event -> events += event })
+                given.etcd.isBroken = true
+                repeat(2) { judge.tick(given.fence) }
+                given.etcd.isBroken = false
+                judge.tick(given.fence)
+                events.map(Any::toString) shouldBe listOf("LeaderWorkFailed(${RolloutJudge.WORK})")
+            }
+        }
+    }
+
     context("a rollout the judge cannot decide on yet") {
         test("is kept while too few calls reached its canary, after a restart and while etcd fails") {
             judged { given ->

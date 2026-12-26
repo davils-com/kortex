@@ -272,6 +272,23 @@ class CoordinatorTest : FunSpec({
             }
         }
 
+        test("are limited in number for every service, while those it has are still told as taken") {
+            withParts { _, broken ->
+                val coordinator = Coordinator(client = broken, maxClaims = 1)
+                val scope = Scope(service = ORDERS, lease = LEASE)
+                val fence = coordinator.acquire(scope = scope, holder = FIRST, ttl = ttl).fence()
+                val claimed = listOf(JOB, JOB, OTHER_JOB).map { key ->
+                    coordinator.claim(scope = scope, fence = fence, key = key, retention = 1.minutes)
+                }
+                val refused = Outcome.Failure(CoordinationFailure.Unavailable)
+                claimed shouldBe listOf(Outcome.Success(Claim.CLAIMED), Outcome.Success(Claim.TAKEN), refused)
+                val other = Scope(service = OTHER_SERVICE, lease = LEASE)
+                val held = coordinator.acquire(scope = other, holder = FIRST, ttl = ttl).fence()
+                coordinator.claim(scope = other, fence = held, key = JOB, retention = 1.minutes) shouldBe
+                    Outcome.Success(Claim.CLAIMED)
+            }
+        }
+
         test("report a claim whose outcome is unknown") {
             withEtcdParts { parts, _, etcd ->
                 val coordinator = parts.coordinator

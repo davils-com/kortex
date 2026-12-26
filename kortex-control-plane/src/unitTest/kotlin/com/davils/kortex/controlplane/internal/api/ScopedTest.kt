@@ -95,8 +95,9 @@ class ScopedTest : FunSpec({
                 parts.configs.put(configOf(name = SECOND, service = PAYMENTS))
                 val page = checkNotNull(asOperator { parts.configDesk.list(limit = PAGE) }.getOrNull())
                 val next = checkNotNull(page.next)
-                asOrders { parts.configDesk.list(limit = PAGE, token = next) } shouldBe
-                    Outcome.Failure(ControlPlaneFailure.Expired)
+                val foreign = checkNotNull(asOrders { parts.configDesk.list(limit = PAGE, token = next) }.getOrNull())
+                foreign.items shouldBe emptyList()
+                foreign.next shouldBe null
                 asOperator { parts.configDesk.list(limit = PAGE, token = next) }
                     .shouldBeInstanceOf<Outcome.Success<*>>()
             }

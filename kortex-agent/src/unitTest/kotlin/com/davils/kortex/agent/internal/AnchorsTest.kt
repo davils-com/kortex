@@ -18,6 +18,7 @@ package com.davils.kortex.agent.internal
 
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.random.Entropy
+import com.davils.kortex.agent.AgentBuilder
 import com.davils.kortex.fixture.pki.TestPki
 import com.davils.kortex.network.enrollment.EnrollmentFailure
 import com.davils.kortex.network.enrollment.TrustAnchors
@@ -53,6 +54,8 @@ private suspend fun anchoredOf(sequence: Long = SEQUENCE): Anchored {
 private fun Anchored.takes(offered: List<Certificate>, sequence: Long, isOverlapRequired: Boolean): Boolean =
     isAccepted(current = this, offered = offered, sequence = sequence, isOverlapRequired = isOverlapRequired)
 
+private const val RENAMED: String = "ca"
+
 class AnchorsTest : FunSpec({
     context("the anchors of other cells") {
         test("are kept for foreign trust domains with one to eight authorities, at most for sixty-four cells") {
@@ -76,6 +79,21 @@ class AnchorsTest : FunSpec({
             federated.trusts(TrustDomain.of("cell-0.test").idOf(SERVICE, ORDERS)) shouldBe true
             federated.trusts(TrustDomain.of("stranger.test").idOf(SERVICE, ORDERS)) shouldBe false
             federated.bundles.bundles.size shouldBe Anchored.MAX_PEERS + 1
+        }
+    }
+
+    context("the services that decide on the trust of a service") {
+        test("are those of its own trust domain alone, also under names of their own") {
+            val current = anchoredOf()
+            val foreign = TrustDomain.of("cell-b.test")
+            val federated = current.decidedBy(setOf(RENAMED)).federated(mapOf(foreign to listOf(rootOf())))
+            val names = listOf(AgentBuilder.DEFAULT_CONTROL_PLANE, AgentBuilder.DEFAULT_AUTHORITY, RENAMED)
+            names.map { name -> federated.reaches(foreign.idOf(SERVICE, name)) } shouldBe List(names.size) { false }
+            names.map { name -> federated.reaches(current.trustDomain.idOf(SERVICE, name)) } shouldBe
+                List(names.size) { true }
+            federated.reaches(foreign.idOf(SERVICE, ORDERS)) shouldBe true
+            val renewed = federated.with(anchors = listOf(rootOf()), sequence = SEQUENCE + 1)
+            renewed.reaches(foreign.idOf(SERVICE, RENAMED)) shouldBe false
         }
     }
 
@@ -110,10 +128,8 @@ class AnchorsTest : FunSpec({
         test("are the offered ones when they are taken and the current ones otherwise") {
             val current = anchoredOf()
             val offered = current.anchors + rootOf()
-            val pki = TestPki.create()
             val taken = anchoredAfter(
                 current = current,
-                trustDomain = pki.trustDomain,
                 offered = offered,
                 sequence = SEQUENCE + 1,
                 isOverlapRequired = true,
@@ -122,7 +138,6 @@ class AnchorsTest : FunSpec({
             taken.sequence shouldBe SEQUENCE + 1
             val kept = anchoredAfter(
                 current = current,
-                trustDomain = pki.trustDomain,
                 offered = offered,
                 sequence = SEQUENCE - 1,
                 isOverlapRequired = true,

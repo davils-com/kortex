@@ -252,6 +252,23 @@ public sealed interface ControlPlaneEvent : Event {
     }
 
     /**
+     * An instance did not apply a config, such as one whose patch does not fit the section, and goes on with what it
+     * had. Reported once for every version of a config by every instance of the control plane that hears of it.
+     *
+     * @property config the name of the config.
+     * @property service the name of the service the config is for.
+     * @property instance the first instance that refused it.
+     * @since 1.0.0
+     */
+    public class ConfigRefused internal constructor(
+        public val config: String,
+        public val service: String,
+        public val instance: String,
+    ) : ControlPlaneEvent {
+        override fun toString(): String = "ConfigRefused($config, $service/$instance)"
+    }
+
+    /**
      * The control plane of a peered cell answers again, or for the first time.
      *
      * @property cell the name of the peered cell.

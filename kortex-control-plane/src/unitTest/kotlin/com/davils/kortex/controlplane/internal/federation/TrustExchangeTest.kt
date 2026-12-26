@@ -70,6 +70,18 @@ class TrustExchangeTest : FunSpec({
             }
         }
 
+        test("is told as refused when the authority of the peer answered and handed none out") {
+            val federation = TestFederation.create()
+            val events = mutableListOf<ControlPlaneEvent>()
+            withFederatedParts(federation, report = { event -> events += event }) { parts, _ ->
+                parts.peered(peeringOf())
+                val peers = FakePeers(bundle = null, slices = emptyList(), refusal = TrustBundleRefusal.Refused)
+                val given = Federating(parts, peers)
+                given.controller.tick(fenceOf(parts))
+                reasonsOf(events) shouldBe listOf(TrustBundleRefusal.Refused)
+            }
+        }
+
         test("is removed once the peering names another trust domain, and taken anew from there") {
             val federation = TestFederation.create()
             val bundle = federation.bundleOf(federation.cell(PEER_DOMAIN), sequence = 2L)

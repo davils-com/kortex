@@ -17,8 +17,10 @@
 package com.davils.kortex.controlplane.internal.fleet
 
 import com.davils.kore.core.outcome.Outcome
+import com.davils.kore.core.outcome.failureOrNull
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kortex.controlplane.ControlPlaneEvent
+import com.davils.kortex.controlplane.ControlPlaneFailure
 import com.davils.kortex.controlplane.internal.api.Parts
 import com.davils.kortex.controlplane.internal.controller.Faults
 import com.davils.kortex.controlplane.internal.registry.Fence
@@ -64,6 +66,7 @@ internal class FleetController(
         val status = statusOf(fleet = fleet, members = members, slices = slices, now = now)
         if (status == fleet.status) return
         val written = parts.fleets.put(resource = fleet.copy(status = status), fence = fence)
+        check(written.failureOrNull() != ControlPlaneFailure.Invalid) { "The registry refuses the status of a fleet" }
         val isMovedOn = written is Outcome.Success && status.condition != fleet.status?.condition
         if (isMovedOn) parts.report(ControlPlaneEvent.FleetTransitioned(fleet = name, condition = status.condition))
     }

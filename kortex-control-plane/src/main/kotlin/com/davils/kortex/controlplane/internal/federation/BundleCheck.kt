@@ -17,6 +17,7 @@
 package com.davils.kortex.controlplane.internal.federation
 
 import com.davils.kore.core.annotation.DavilsInternal
+import com.davils.kore.core.failure.isolated
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kortex.controlplane.TrustBundleRefusal
 import com.davils.kortex.controlplane.authority.isCellAuthority
@@ -47,7 +48,7 @@ internal class BundleCheck(val crypto: Crypto, roots: List<Certificate>, private
         val isForeign = bundle.trustDomain != own.name
         val areConstrained = authorities.all { authority -> isCellAuthority(authority, bundle.trustDomain) }
         return TrustBundleRefusal.MissingRoots.takeUnless { isFederated }
-            ?: TrustBundleRefusal.Unreadable.takeIf { authorities.isEmpty() }
+            ?: TrustBundleRefusal.Unreadable.takeUnless { areUsable(authorities) }
             ?: TrustBundleRefusal.TrustDomain.takeUnless { isForeign && areConstrained }
             ?: TrustBundleRefusal.Chain.takeUnless { authorities.all { authority -> isRooted(authority) } }
     }
@@ -60,6 +61,9 @@ internal class BundleCheck(val crypto: Crypto, roots: List<Certificate>, private
         }
         return decoded.filterNotNull().takeIf { found -> found.size == decoded.size && found.isNotEmpty() }
     }
+
+    private fun areUsable(authorities: List<Certificate>): Boolean =
+        authorities.isNotEmpty() && isolated { authorities.map(TrustAnchor::of) }.isSuccess
 
     private suspend fun isRooted(authority: Certificate): Boolean {
         val parameters = ValidationParameters(isRevocationRequired = false)

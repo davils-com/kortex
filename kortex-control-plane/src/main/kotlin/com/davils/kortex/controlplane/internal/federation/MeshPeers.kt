@@ -16,8 +16,10 @@
 
 package com.davils.kortex.controlplane.internal.federation
 
-import com.davils.kore.core.outcome.getOrNull
+import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.map
+import com.davils.kore.core.outcome.mapFailure
+import com.davils.kortex.controlplane.TrustBundleRefusal
 import com.davils.kortex.controlplane.internal.registry.RegistryLimits
 import com.davils.kortex.network.api.controlplane.client.ControlPlaneEndpointsClient
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
@@ -27,6 +29,7 @@ import com.davils.kortex.network.api.controlplane.model.ControlPlanePeering
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneTrustBundle
 import com.davils.kortex.network.api.controlplane.operation.ControlPlaneListEndpointSlicesResult
 import com.davils.kortex.network.client.ServiceClients
+import com.davils.kortex.network.enrollment.EnrollmentFailure
 import com.davils.kortex.network.enrollment.trustBundle
 import com.davils.krypt.primitive.Crypto
 import com.davils.krypt.x509.Certificates
@@ -34,7 +37,7 @@ import com.davils.krypt.x509.Certificates
 internal class MeshPeers(private val clients: ServiceClients, private val crypto: Crypto) : Peers {
     private val pem: Certificates = Certificates(crypto)
 
-    override suspend fun bundleOf(peering: ControlPlanePeering): ControlPlaneTrustBundle? {
+    override suspend fun bundleOf(peering: ControlPlanePeering): Outcome<ControlPlaneTrustBundle, TrustBundleRefusal> {
         val offered = trustBundle(clients = clients, crypto = crypto, service = peering.authority)
         val bundle = offered.map { found ->
             ControlPlaneTrustBundle(
@@ -46,7 +49,13 @@ internal class MeshPeers(private val clients: ServiceClients, private val crypto
                 sequence = found.sequence,
             )
         }
-        return bundle.getOrNull()
+        return bundle.mapFailure(::refusalOf)
+    }
+
+    private fun refusalOf(failure: EnrollmentFailure): TrustBundleRefusal = when (failure) {
+        EnrollmentFailure.Refused, EnrollmentFailure.Denied -> TrustBundleRefusal.Refused
+        EnrollmentFailure.Malformed, EnrollmentFailure.Unusable -> TrustBundleRefusal.Unreadable
+        EnrollmentFailure.Unreachable, EnrollmentFailure.Unavailable -> TrustBundleRefusal.Unreachable
     }
 
     override suspend fun slicesOf(peering: ControlPlanePeering): List<ControlPlaneEndpointSlice>? {

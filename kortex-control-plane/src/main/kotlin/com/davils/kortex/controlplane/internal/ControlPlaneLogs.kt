@@ -31,7 +31,6 @@ private const val REVISION: String = "revision"
 private const val READY: String = "ready"
 private const val PREVIOUS: String = "previous"
 private const val ROLLOUT: String = "rollout"
-private const val CONFIG: String = "config"
 private const val FLEET: String = "fleet"
 private const val CONDITION: String = "condition"
 private const val INSTANCE: String = "instance"
@@ -59,6 +58,7 @@ internal fun Logger.log(event: ControlPlaneEvent) {
         is ControlPlaneEvent.DrainOrdered -> logDrainOrdered(event)
         is ControlPlaneEvent.RolloutTransitioned -> logRolloutTransitioned(event)
         is ControlPlaneEvent.StagingTransitioned -> logStagingTransitioned(event)
+        is ControlPlaneEvent.ConfigRefused -> logConfigRefused(event)
         is ControlPlaneEvent.PeerConnected -> logPeerConnected(event)
         is ControlPlaneEvent.PeerLost -> logPeerLost(event)
         is ControlPlaneEvent.TrustBundleRefused -> logTrustBundleRefused(event)
@@ -169,14 +169,6 @@ private fun Logger.logRolloutTransitioned(event: ControlPlaneEvent.RolloutTransi
         field(name = ROLLOUT, value = event.rollout)
         field(name = PHASE, value = event.phase.toString())
         "A rollout moved to another phase"
-    }
-}
-
-private fun Logger.logStagingTransitioned(event: ControlPlaneEvent.StagingTransitioned) {
-    info {
-        field(name = CONFIG, value = event.config)
-        field(name = PHASE, value = event.phase.toString())
-        "A staged config moved to another phase"
     }
 }
 

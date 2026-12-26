@@ -16,12 +16,14 @@
 
 package com.davils.kortex.agent.internal
 
+import com.davils.kore.core.failure.isolated
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneTrustBundle
 import com.davils.krypt.primitive.Crypto
 import com.davils.krypt.spiffe.TrustDomain
 import com.davils.krypt.x509.Certificate
 import com.davils.krypt.x509.Certificates
+import com.davils.krypt.x509.path.TrustAnchor
 
 internal fun peersOf(
     crypto: Crypto,
@@ -53,5 +55,6 @@ internal fun cellsOf(bundles: Collection<ControlPlaneTrustBundle>): Map<TrustDom
 
 private fun Certificates.singleOf(text: String): Certificate? {
     val decoded = decodePem(text).getOrNull()
-    return decoded?.singleOrNull()
+    val authority = decoded?.singleOrNull()
+    return authority?.takeIf { found -> isolated { TrustAnchor.of(found) }.isSuccess }
 }

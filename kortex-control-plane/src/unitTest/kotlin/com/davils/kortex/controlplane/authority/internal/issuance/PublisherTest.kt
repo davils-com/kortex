@@ -221,6 +221,22 @@ class PublisherTest : FunSpec({
             }
         }
 
+        test("that no instance may publish is told, since etcd refuses every one of them the leadership") {
+            val root = rootOf()
+            withMemoryEtcd { etcd ->
+                etcd.withClient { client ->
+                    val events = CopyOnWriteArrayList<AuthorityEvent>()
+                    client.failing = setOf("txn")
+                    running(publisherOf(root, client, report = events::add)) {
+                        awaitThat { events.isNotEmpty() }
+                        client.failing = emptySet()
+                        awaitThat { client.published(root) != null }
+                    }
+                    events.first().toString() shouldBe "RevocationListFailed(not-written, attempt=1)"
+                }
+            }
+        }
+
         test("that cannot be signed is told with every attempt") {
             val root = rootOf()
             withMemoryEtcd { etcd ->

@@ -94,6 +94,13 @@ public final class com/davils/kortex/controlplane/ControlPlaneEvent$Companion {
 	public final fun getTOPIC ()Lcom/davils/konfetti/core/TopicKey;
 }
 
+public final class com/davils/kortex/controlplane/ControlPlaneEvent$ConfigRefused : com/davils/kortex/controlplane/ControlPlaneEvent {
+	public final fun getConfig ()Ljava/lang/String;
+	public final fun getInstance ()Ljava/lang/String;
+	public final fun getService ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/davils/kortex/controlplane/ControlPlaneEvent$DrainOrdered : com/davils/kortex/controlplane/ControlPlaneEvent {
 	public final fun getBy ()Ljava/lang/String;
 	public final fun getInstance ()Ljava/lang/String;
@@ -307,6 +314,7 @@ public final class com/davils/kortex/controlplane/TrustBundleRefusal : java/lang
 	public static final field MissingClients Lcom/davils/kortex/controlplane/TrustBundleRefusal;
 	public static final field MissingRoots Lcom/davils/kortex/controlplane/TrustBundleRefusal;
 	public static final field Outdated Lcom/davils/kortex/controlplane/TrustBundleRefusal;
+	public static final field Refused Lcom/davils/kortex/controlplane/TrustBundleRefusal;
 	public static final field TrustDomain Lcom/davils/kortex/controlplane/TrustBundleRefusal;
 	public static final field Unreachable Lcom/davils/kortex/controlplane/TrustBundleRefusal;
 	public static final field Unreadable Lcom/davils/kortex/controlplane/TrustBundleRefusal;

@@ -17,8 +17,10 @@
 package com.davils.kortex.controlplane.internal.rollout
 
 import com.davils.kore.core.outcome.Outcome
+import com.davils.kore.core.outcome.failureOrNull
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kortex.controlplane.ControlPlaneEvent
+import com.davils.kortex.controlplane.ControlPlaneFailure
 import com.davils.kortex.controlplane.internal.cache.Cache
 import com.davils.kortex.controlplane.internal.controller.Faults
 import com.davils.kortex.controlplane.internal.registry.Fence
@@ -51,7 +53,9 @@ internal class RolloutJudge(
         val active = rolloutCache.snapshot.items.values
             .filter(::isProgressing)
         windows.keys.retainAll(active.map(::releaseOf).toSet())
-        val sampled = signals.samples().getOrNull() ?: return
+        val read = signals.samples()
+        val isRead = faults.contained(work = WORK) { check(read is Outcome.Success) { UNREAD } }
+        val sampled = read.getOrNull()?.takeIf { isRead } ?: return
         val now = timeSource.markNow()
         active.forEach { rollout ->
             faults.contained(work = WORK, subject = rollout.metadata.name) {
@@ -93,6 +97,7 @@ internal class RolloutJudge(
         )
         windows[release] = window.next(now = now, isMoved = isMoved).seen(sampled)
         val written = rollouts.put(rollout.copy(status = recorded(next, result)), fence = fence)
+        check(written.failureOrNull() != ControlPlaneFailure.Invalid) { "The registry refuses the status of a rollout" }
         val isMovedOn = written is Outcome.Success && next.phase != current.phase
         if (isMovedOn) report(ControlPlaneEvent.RolloutTransitioned(rollout = release.name, phase = next.phase))
     }
@@ -123,6 +128,7 @@ internal class RolloutJudge(
     private data class Release(val name: String, val service: String, val canary: String)
 
     companion object {
+        private const val UNREAD: String = "The signals of the instances could not be read"
         const val WORK: String = "rollouts"
     }
 }

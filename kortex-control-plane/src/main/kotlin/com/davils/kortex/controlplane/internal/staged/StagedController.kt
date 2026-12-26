@@ -17,8 +17,10 @@
 package com.davils.kortex.controlplane.internal.staged
 
 import com.davils.kore.core.outcome.Outcome
+import com.davils.kore.core.outcome.failureOrNull
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kortex.controlplane.ControlPlaneEvent
+import com.davils.kortex.controlplane.ControlPlaneFailure
 import com.davils.kortex.controlplane.internal.api.Parts
 import com.davils.kortex.controlplane.internal.controller.Faults
 import com.davils.kortex.controlplane.internal.registry.Fence
@@ -76,6 +78,7 @@ internal class StagedController(
         )
         val next = fresh.copy(status = nextOf(fresh, view) ?: return)
         val written = parts.configs.put(resource = next, fence = fence)
+        check(written.failureOrNull() != ControlPlaneFailure.Invalid) { "The registry refuses the status of a config" }
         if (written is Outcome.Success) moved(from = fresh, to = next, instances = instances)
     }
 

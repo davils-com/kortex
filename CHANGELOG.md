@@ -217,13 +217,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   plane and the authority away from etcd for a minute after it ended, because kvant counted every refusal without a
   leader against the circuit breaker of its member; Kortex now builds on kvant 1.2.1, which no longer counts those
   refusals and keeps a breaker open for five seconds instead of a minute.
-- **Pages and limits of the control plane.** Every list takes `limit` (1 to 10 000) and `continue`: the first page
-  holds a snapshot of the list for a minute (at most 16 per kind), the next pages read it at the same revision, and a
-  token the control plane no longer holds answers 410 with `expired`, so that the caller lists again. An instance of
-  a service, told by its certificate, holds at most 16 watches on one instance of the control plane and its whole
-  service at most 512, so that a service grows without losing watches; the next one answers 429 with `exhausted` and
-  `Retry-After: 5`. A watch whose caller left before it began frees its place after thirty seconds. The authorizer answers from an index of the rights of every subject, rebuilt only when the roles or bindings
-  change, and the endpoint controller groups the instances and slices by service once per pass.
+- **Pages and limits of the control plane.** Every list takes `limit` (1 to 10 000) and `continue`: the first page holds
+  a snapshot of the list for a minute (at most 16 per kind), the next pages read it at the same revision, and a token
+  the control plane no longer holds answers 410 with `expired`, so that the caller lists again. An instance of a
+  service, told by its certificate, holds at most 16 watches on one instance of the control plane and its whole service
+  at most 512, so that a service grows without losing watches; the next one answers 429 with `exhausted` and
+  `Retry-After: 5`. A watch whose caller left before it began frees its place after thirty seconds. The authorizer
+  answers from an index of the rights of every subject, rebuilt only when the roles or bindings change, and the endpoint
+  controller groups the instances and slices by service once per pass.
 - **Handshakes under load.** A listener with TLS runs at most 256 handshakes at once and closes every further
   connection before its handshake starts, so that a storm of reconnects cannot exhaust it.
 - **Meters of the watch cache.** `kortex.controlplane.cache.items`, `.revision` and `.resyncs` and
@@ -380,6 +381,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`kortex-core`, a refused patch of a tunable section is reported.** The section publishes `TuningEvent.PatchRefused`
   with the places it refused and without values, `Logging` writes it to the log, and the meter `kortex.tuning.refusals`
   counts it by section. An addon calls `tunable` on its context, without a scope.
+- **`kortex-control-plane`, a config its service refuses is told.** `ControlPlaneEvent.ConfigRefused` names the config,
+  the service and the first instance that refused it, once for every version of the config, also for one without a
+  staging. Before, only the instance itself knew.
 - **`kortex-core`, `explained` and `StartRefusedException`.** An addon of your own that starts within `explained { }`
   reports a failed start in the same way.
 - **`kortex-control-plane`, limits in the configuration.** The section `control-plane` takes `maxInstances` and
@@ -423,6 +427,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`kortex-control-plane`, latencies survive one instance with other bounds.** The latencies of a version are summed
   over the largest group of instances with the same bounds. Before, a single instance with other bounds switched the
   latency comparison of its rollout off. Behaviour change: a rollout now compares latencies in this case.
+- **`kortex-control-plane`, a status that cannot be stored is told.** A rollout, a config or a fleet whose status etcd
+  can never take, such as one at the size limit of an entry, is a `LeaderWorkFailed`. Signals that cannot be read are
+  one as well.
 - **`kortex-agent`, a rollout stays in its cell.** The discovery evaluates the split of a rollout and the state of the
   endpoints per cell of origin, so the choice of the cell comes before the choice of the version. A rollout in a peered
   cell now only divides the calls that go to that cell; before, it took calls away from the healthy instances of the
@@ -458,6 +465,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with the exit code 1 and names the text as incomplete.
 - **`kortex-core`, the contract of `Coordination.campaign` names the holder.** Two campaigns with the same holder share
   one tenure, and the first one that ends releases the lease for both.
+- **`kortex-example`, the operator does not call an unresolved payment free.** A 409 of a payment that may have been
+  booked tells not to repeat it under another key.
 - **`kortex-control-plane`, the indicator `federation` no longer passes without trust.** It is degraded in every replica
   while a peering has no valid trust bundle, also without `federationRoots` or `Clients`, and on the leader while a
   bundle is refused. Before, a typo in the trust domain of a peering only showed when calls had to move to the other
@@ -465,8 +474,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`kortex-control-plane`, `kortex-agent`, a new cell or region no longer cuts off running services.** An agent learned
   its place only when it registered, so that after a rename every target was in another region for it. The answer to a
   heartbeat now carries the locality under which the endpoint slices list the instance, and the agent follows it. The
-  leader rewrites a slice whose origin changed, drops the instances that are gone from the slices of a former cell at
-  once and the slices themselves after two minutes, also without a federation.
+  leader rewrites a slice whose origin changed, drops an instance that is gone or no longer ready from the slices of a
+  former cell at once and the slices themselves after two minutes, also without a federation.
+- **`kortex-agent`, no failed calls while a cell is renamed.** The agent learns the new name before the endpoint slices
+  carry it, and for that moment counted every instance of its own cell as one of a foreign region. It counts them as its
+  own until the slices of the new cell have arrived.
 - **`kortex-core`, `--check` refuses what the start refuses.** The models of the sections `server`, `clients`, `agent`,
   `control-plane`, `authority` and `etcd` now check the limits of their builders, through the same code where a builder
   has them: the drain timeout, the smallest deadline, the time limits of handshakes, the connections over IPC and the
@@ -481,6 +493,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   are refused before the start and name their field. Until now the start failed with 70 and named only the addon.
 - **`kortex-network`, a section `server` without a listener warns.** The listeners may come from the code, so the check
   does not refuse the section, but it says that no listener is declared.
+- **`kortex-network`, the section `server` checks what the arrival of a request may take.** `maxHandshakes`,
+  `headersTimeout` and `bodyTimeout` outside of the bounds of the builder are refused by `--check`.
 - **`kortex-agent`, a claim is never answered by its own repetition.** The writes of the `Coordination`, which are
   `claim`, `save`, `remove` and the renewal of a lease, are no longer repeated when the connection breaks before the
   answer. Their outcome is reported as `CoordinationFailure.Indeterminate`, as documented; before, a claim that was
@@ -709,6 +723,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   elliptic curves, Ed25519, Ed448 and RSA of at most 4,096 bits.
 - **`kortex-control-plane`, the records of a coordination are limited.** Behaviour change: a service keeps at most
   1,000 records over all its leases; a new one past that is refused as `Invalid`, one it has can still be written.
+- **`kortex-control-plane`, the claims of a coordination are limited.** A service keeps at most 100,000 claims over all
+  its leases. A new one past that is refused as `Unavailable`; a key that is claimed is still told as taken.
 - **`kortex-network`, a call reaches only the service it names.** The host of an endpoint is a host name or an IP
   address and nothing else: the contract of the control plane refuses an instance whose host carries a port, a path, a
   query, a fragment, a user or a space with 400, and `Endpoint.Mesh` refuses it again, so that the clients discard such
@@ -743,6 +759,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`kortex-agent`, lists are read in pages.** The agent, and the control plane that reads the slices of a peer cell,
   ask for pages instead of one answer that grows with the mesh. A list that cannot be read is reported as
   `AgentEvent.ListFailed` with the kind of the failure.
+- **`kortex-control-plane`, the pages of a list do not depend on the instance that answers.** Any instance of the
+  control plane serves the next page of a list at the revision of its first one, read from etcd when it does not hold
+  it. The token ends with 410 only once etcd compacted that revision. The slices a peer cell reads are paged the same
+  way.
 - **`kortex-control-plane`, the authority keeps publishing its revocation list.** A list takes up to 1.5 MB instead of
   64 KiB, which is more than 20,000 certificates, and drops a revoked certificate after the first list that named it
   past its expiry. A revocation that cannot be read no longer stops the list: its certificate is listed by the serial
@@ -754,6 +774,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   fails or does not answer gives up the leadership, so that another one publishes.
 - **`kortex-control-plane`, `crlValidity` has an upper bound.** Behaviour change: more than 30 days is refused when the
   configuration is validated; a longer one started an authority that never published a list.
+- **`kortex-control-plane`, `--check` refuses the limits of the authority.** The section `authority` refuses a
+  `crlValidity` above 30 days and more than eight anchors through the code the builder uses, so the start is not the
+  first to tell.
+- **`kortex-control-plane`, a list etcd refuses to store is told.** When the authority may not write to etcd at all,
+  every attempt is a `RevocationListFailed`; before, only the leadership was refused, silently.
 - **`kortex-control-plane`, an instance that lost etcd no longer passes for a current one.** It went on sending
   bookmarks and taking watches, so its agents stayed on an old state and a withdrawn access policy stayed in force for
   them. Every cache now asks etcd every three seconds whether it is current. Without a confirmation twice in a row, at
@@ -810,6 +835,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   region although the peer keeps its sequence, and removes a bundle whose trust domain the peering no longer names or
   that no longer chains to a root. The cleanup also runs without `federationRoots` and without `Clients` and then
   removes the trust bundles and the endpoint slices of all other cells; before, the agents kept trusting them.
+- **`kortex-control-plane`, a refused trust bundle is no outage.** `TrustBundleRefusal.Refused` tells that the authority
+  of the peer answered and handed out no bundle; `Unreachable` remains for one that does not answer.
 - **`kortex-control-plane`, an entry that cannot be read is no longer taken for a missing one.** While etcd did not
   answer, an instance could be registered over the entry of another service, a paused rollout could start again, a
   staged config could lose its stable patch, the sequence of a trust bundle was not compared, and a rollout under way
@@ -825,6 +852,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   replaces the anchors whatever their version, so a service gets back into its mesh without a restart.
 - **`kortex-agent`, a federated mesh never answers for the own authority.** The client context of `MeshCredentials`
   refuses `service/control-plane` and `service/authority` of every other trust domain.
+- **`kortex-agent`, the own authority may have any name.** The refusal of a control plane and an authority of another
+  trust domain follows the services the targets of the agent name, not only the two default names.
 - **`kortex-core`, an authority vouches only for its own trust domain.** `TlsMaterial` names the anchors of a trust
   domain in the new `domainAnchors`, such as `domainAnchors: { partner.example: [partner-ca.pem] }`, and the mesh
   listener of the section `server` and the clients of the section `clients` accept a SPIFFE id only from the
@@ -870,6 +899,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   no more of it still counts as failed.
 - **`kortex-agent`, a withdrawn policy stays withdrawn.** Access policies and federated cells that change at the same
   time no longer overwrite each other.
+- **`kortex-control-plane`, `kortex-agent`, an unusable key in a trust bundle stays out.** The control plane refuses the
+  bundle of a peer whose authority has a key that cannot anchor a certificate as `Unreadable`, and an agent that is
+  offered one leaves that authority out and keeps the others.
 - **`kortex-control-plane`, a peered cell lists the endpoint slices from the cache.** Its lists are answered from the
   watch cache like those of the own services, and read etcd only while the cache is not loaded, within the same bound
   of four reads at a time. The federation of the leader reads the slices through the cache as well. Before, every list

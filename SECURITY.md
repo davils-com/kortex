@@ -69,16 +69,18 @@ Kortex guarantees:
   transaction, so that an instance that lost its session can no longer write. The leases of the coordination give
   every tenure a larger fence, and every claim and record write compares it in the same transaction.
 - **Coordination stays within a service.** A caller of the coordination API reaches only the leases, claims and
-  records of the service its SPIFFE id names; a claim is taken at most once.
+  records of the service its SPIFFE id names; a claim is taken at most once. A service holds a limited number of claims
+  and of records, so that none fills etcd for the others.
 - **Enrollment trusts only the authority it is handed.** A service enrolls over TLS verified against the certificates
   that come with its join token, to the SPIFFE id of the authority only. The authority keeps a join token only as a
-  digest with the time it expires at, which no change in etcd extends, compares it in constant time, consumes it in the same transaction that checks it and
-  never tells which part of a token failed; a token whose consumption etcd may or may not have applied counts as used.
-  It issues only for a certification request whose signature verifies, for a SPIFFE id of its trust domain that the
-  token or the caller names, never one the request names; renewals are served only on the mesh and enrollment only on
-  the bootstrap listener. One instance publishes the revocation lists, fenced by the revision of its mutex of etcd.
-  A SPIFFE id holds at most as many valid certificates as `maxCertificates` allows, and what the authority keeps of a
-  certificate leaves etcd after it expired, so that no service can use up the quota of etcd by renewing.
+  digest with the time it expires at, which no change in etcd extends, compares it in constant time, consumes it in the
+  same transaction that checks it and never tells which part of a token failed; a token whose consumption etcd may or
+  may not have applied counts as used. It issues only for a certification request whose signature verifies, for a SPIFFE
+  id of its trust domain that the token or the caller names, never one the request names; renewals are served only on
+  the mesh and enrollment only on the bootstrap listener. One instance publishes the revocation lists, fenced by the
+  revision of its mutex of etcd. A SPIFFE id holds at most as many valid certificates as `maxCertificates` allows, and
+  what the authority keeps of a certificate leaves etcd after it expired, so that no service can use up the quota of
+  etcd by renewing.
 - **The control plane denies by default.** Every call is authorized for the SPIFFE id of its caller: an instance is
   written, renewed and removed only by the service it names, every service of the trust domain may read the endpoints,
   the access policies and the trust bundles of other cells, and the configs and flags that name it, though it may learn
@@ -96,9 +98,9 @@ Kortex guarantees:
 - **Only a named operator acts on the life of a mesh.** Writing a fleet, ordering an instance to drain and drawing a
   join token need an admin of the configuration or, on the control plane, a role with that very verb; no service has
   them by default, and an event names who gave an order, also while the instance that takes it shuts down; an order the
-  event bus no longer takes is logged directly, and etcd keeps with a join token who drew it. A drain that would leave a fleet fewer ready instances than
-  it needs is refused, also when two are ordered at once, so that a mistaken order cannot take a service down. An
-  agent follows an order only from the control plane it authenticated.
+  event bus no longer takes is logged directly, and etcd keeps with a join token who drew it. A drain that would leave a
+  fleet fewer ready instances than it needs is refused, also when two are ordered at once, so that a mistaken order
+  cannot take a service down. An agent follows an order only from the control plane it authenticated.
 - **A join token is worth one instance.** It is drawn for one service, expires after an hour by default and a day at
   most, enrolls once and appears in no event, log or `toString`. Whoever holds one before it is used can enroll as
   that service: hand it over a channel only the instance can read, such as a file its platform mounts for it alone.
@@ -168,8 +170,8 @@ The following are **not** vulnerabilities in Kortex:
   changed file takes effect with the next start, and rotated key material reaches an addon only where the addon
   itself reloads it.
 - **The permissions of files are not checked on Windows.** The file system of katalog does not read the access list of a
-  file there, so `launch` cannot refuse a secret file or a private key that others may read. It warns once `--secrets` is
-  given; restrict that directory to the account of the service.
+  file there, so `launch` cannot refuse a secret file or a private key that others may read. It warns once `--secrets`
+  is given; restrict that directory to the account of the service.
 - **A private key is recognised by its PEM label.** `launch` refuses key material that others may read
   when it is a PEM text with a `PRIVATE KEY` block; a key in another encoding is not recognised as one.
 - **A policy without operations grants every operation.** Name the operations wherever a caller needs only some.
@@ -189,9 +191,9 @@ The following are **not** vulnerabilities in Kortex:
   takes effect at once: a listener checks the certificate of a caller with every call, also on an open connection and in
   a resumed TLS session, answers 401 from its expiry on and closes the connection, and ends a call or a stream that
   still runs then. A client opens new connections as soon as its own certificate was renewed.
-- **Revocations end with the key of the authority.** The authority revokes only certificates of the key it has now. After
-  a change of the key, certificates of the old key are trusted until they expire or its anchor is taken away, also those
-  that were revoked before.
+- **Revocations end with the key of the authority.** The authority revokes only certificates of the key it has now.
+  After a change of the key, certificates of the old key are trusted until they expire or its anchor is taken away, also
+  those that were revoked before.
 - **A certificate issued during an outage of etcd may have no record.** The authority records it once etcd is back. When
   the authority ends before that, the certificate can only be revoked with the certificate itself, not with its serial
   number.
