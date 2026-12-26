@@ -54,11 +54,15 @@ internal class Opening(
 ) {
     private val database: Database = databases.application
     private val mode: MigrationMode = settings.migrations?.mode ?: MigrationMode.Off
+    private val schemas: Schemas = Schemas(
+        databases = databases,
+        ownership = settings.steps.ownership,
+        announced = announced,
+    )
 
     suspend fun open(): OpenPostgres {
         refusePooled()
-        val provider = settings.steps.ownership?.credentials
-        val owner = provider?.credentials()
+        val owner = schemas.owner()
         val tables = settings.coordination?.let { described -> CoordinationTables(Identifier(described.schema)) }
         val outbox = settings.outbox?.let { described ->
             databases.system?.outbox { described.steps.forEach { step -> step() } }
@@ -72,6 +76,7 @@ internal class Opening(
             notifier = notifierOf(settings.steps.notifiers),
             outbox = outbox,
             exposed = exposedOf(settings.steps.queries),
+            schemas = schemas,
         )
         return OpenPostgres(
             session = session,
@@ -133,44 +138,18 @@ internal class Opening(
             "outbox" to outbox?.migrator { this.owner = owner },
             "coordination" to tables?.migrator(database = database, owner = owner),
         )
-        parts.forEach { (part, found) -> found?.let { known -> migrated(part, known) } }
+        parts.forEach { (part, found) ->
+            if (found != null) schemas.migrated(part = part, migrator = found, mode = mode)
+        }
         if (mode == MigrationMode.Migrate) grant(outbox = outbox, tables = tables)
     }
 
     private suspend fun grant(outbox: Outbox?, tables: CoordinationTables?) {
-        val ownership = settings.steps.ownership ?: return
-        databases.asOwner(ownership) { owned ->
-            val rights = Rights(database = owned, grantee = ownership.grantee)
+        if (outbox == null && tables == null) return
+        schemas.granted { rights ->
             if (outbox != null) rights.outbox(outbox.configuration.schema)
             if (tables != null) rights.coordination(tables)
         }
-    }
-
-    private suspend fun migrated(part: String, migrator: Migrator) {
-        when (mode) {
-            MigrationMode.Migrate -> run(part, migrator)
-            MigrationMode.Validate -> validate(part, migrator)
-            MigrationMode.Off -> Unit
-        }
-    }
-
-    private suspend fun run(part: String, migrator: Migrator) {
-        val outcome = migrator.migrate()
-        val done = outcome.orRefuse(part)
-        report(part = part, applied = done.applied.size, version = done.version)
-    }
-
-    private suspend fun validate(part: String, migrator: Migrator) {
-        val plan = migrator.plan().orRefuse(part)
-        val reason = "The schema of the $part is not the one the service needs: ${plan.pending.size} migrations are " +
-            "pending and ${plan.drifts.size} were changed or removed"
-        if (!plan.isCurrent) throw StartRefusedException(reason)
-        report(part = part, applied = 0, version = plan.version)
-    }
-
-    private fun report(part: String, applied: Int, version: String?) {
-        val name = database.configuration.name
-        announced.send(PostgresEvent.Migrated(database = name, part = part, applied = applied, version = version))
     }
 
     private suspend fun coordinationOf(tables: CoordinationTables): SqlCoordination? {

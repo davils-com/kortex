@@ -17,9 +17,11 @@
 package com.davils.kortex.addon.postgres.internal
 
 import com.davils.kore.core.outcome.Outcome
+import com.davils.kortex.addon.postgres.SchemaPart
 import com.davils.kortex.core.extension.StartRefusedException
 import com.davils.kostgres.core.Database
 import com.davils.kostgres.core.name.Identifier
+import com.davils.kostgres.core.name.QualifiedName
 import com.davils.kostgres.core.statement.statement
 
 internal class Rights(private val database: Database, private val grantee: Identifier) {
@@ -35,6 +37,15 @@ internal class Rights(private val database: Database, private val grantee: Ident
             "$WRITE on ${tables.leases.quoted}, ${tables.claims.quoted}, ${tables.records.quoted}",
         )
         grant(part = "coordination", rights = rights)
+    }
+
+    suspend fun part(part: SchemaPart) {
+        val schema = part.schema
+        val rights = part.rights.map { (table, granted) ->
+            val names = granted.joinToString { right -> right.name.lowercase() }
+            "$names on ${QualifiedName(schema, table).quoted}"
+        }
+        grant(part = part.name, rights = listOf("usage on schema ${schema.quoted}") + rights)
     }
 
     private suspend fun grant(part: String, rights: List<String>) {

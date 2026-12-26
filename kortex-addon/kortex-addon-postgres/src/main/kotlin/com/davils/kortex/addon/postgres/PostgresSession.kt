@@ -16,6 +16,7 @@
 
 package com.davils.kortex.addon.postgres
 
+import com.davils.kortex.addon.postgres.internal.Schemas
 import com.davils.kostgres.core.Database
 import com.davils.kostgres.exposed.ExposedDatabase
 import com.davils.kostgres.migration.Migrator
@@ -42,7 +43,26 @@ public class PostgresSession internal constructor(
     public val notifier: Notifier?,
     public val outbox: Outbox?,
     public val exposed: ExposedDatabase?,
+    private val schemas: Schemas,
 ) {
+    /**
+     * Creates or checks the schema of another addon, as the addon does with the schemas of the outbox and the
+     * coordination. The addon that owns [part] calls it in its `start`, after it required [Postgres].
+     *
+     * The migrations run as the owner of [PostgresBuilder.owner], when one is named, and the account of the service
+     * gets the rights of [part] afterwards; without an owner the service creates the schema itself and may do
+     * everything with it. One instance migrates while the others wait.
+     *
+     * @param part the schema.
+     * @param mode whether the migrations run, are only checked or are left alone.
+     * @throws com.davils.kortex.core.extension.StartRefusedException if the database cannot be reached, a migration
+     * fails, is pending although nothing may run, or was changed after it ran.
+     * @since 1.0.0
+     */
+    public suspend fun migrate(part: SchemaPart, mode: MigrationMode = MigrationMode.Migrate) {
+        schemas.migrate(part, mode)
+    }
+
     /**
      * Shows the name of the database and what is switched on.
      *

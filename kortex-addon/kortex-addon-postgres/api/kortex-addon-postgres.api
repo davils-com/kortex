@@ -448,6 +448,8 @@ public final class com/davils/kortex/addon/postgres/PostgresSession {
 	public final fun getMigrator ()Lcom/davils/kostgres/migration/Migrator;
 	public final fun getNotifier ()Lcom/davils/kostgres/notification/Notifier;
 	public final fun getOutbox ()Lcom/davils/kostgres/outbox/Outbox;
+	public final fun migrate (Lcom/davils/kortex/addon/postgres/SchemaPart;Lcom/davils/kortex/addon/postgres/MigrationMode;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun migrate$default (Lcom/davils/kortex/addon/postgres/PostgresSession;Lcom/davils/kortex/addon/postgres/SchemaPart;Lcom/davils/kortex/addon/postgres/MigrationMode;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -507,6 +509,25 @@ public final class com/davils/kortex/addon/postgres/PostgresTransactionModel : c
 
 public final class com/davils/kortex/addon/postgres/PostgresTransactionModel$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/postgres/SchemaPart {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lcom/davils/kostgres/migration/MigrationSource;Ljava/util/Map;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getName ()Ljava/lang/String;
+	public final fun getRights ()Ljava/util/Map;
+	public final fun getSchema-Q6ycpEs ()Ljava/lang/String;
+	public final fun getSource ()Lcom/davils/kostgres/migration/MigrationSource;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/postgres/TableRight : java/lang/Enum {
+	public static final field Delete Lcom/davils/kortex/addon/postgres/TableRight;
+	public static final field Insert Lcom/davils/kortex/addon/postgres/TableRight;
+	public static final field Select Lcom/davils/kortex/addon/postgres/TableRight;
+	public static final field Update Lcom/davils/kortex/addon/postgres/TableRight;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kortex/addon/postgres/TableRight;
+	public static fun values ()[Lcom/davils/kortex/addon/postgres/TableRight;
 }
 
 public final class com/davils/kortex/addon/postgres/ViolationCodes {
