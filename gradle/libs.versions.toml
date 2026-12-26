@@ -21,6 +21,7 @@ kvant = "2.0.0"
 kostgres = "2.0.0"
 kredis = "2.0.0"
 kron = "2.1.0"
+kourier = "2.0.1"
 
 # kotlinx
 coroutines = "1.11.0"
@@ -116,6 +117,9 @@ krypt-tls = { module = "com.davils:krypt-tls", version.ref = "krypt" }
 krypt-x509 = { module = "com.davils:krypt-x509", version.ref = "krypt" }
 krypt-authority = { module = "com.davils:krypt-authority", version.ref = "krypt" }
 krypt-keystore = { module = "com.davils:krypt-keystore", version.ref = "krypt" }
+krypt-jose = { module = "com.davils:krypt-jose", version.ref = "krypt" }
+krypt-keyset = { module = "com.davils:krypt-keyset", version.ref = "krypt" }
+krypt-cose = { module = "com.davils:krypt-cose", version.ref = "krypt" }
 krypt-spiffe = { module = "com.davils:krypt-spiffe", version.ref = "krypt" }
 
 # kaddon: the addon system the addons of a service are built on, and the test hosts of their tests
@@ -163,6 +167,8 @@ kredis-patterns = { module = "com.davils:kredis-patterns", version.ref = "kredis
 kron-core = { module = "com.davils:kron-core", version.ref = "kron" }
 kron-kaml = { module = "com.davils:kron-kaml", version.ref = "kron" }
 kron-testing = { module = "com.davils:kron-testing", version.ref = "kron" }
+kourier-smtp = { module = "com.davils:kourier-smtp", version.ref = "kourier" }
+kourier-testing = { module = "com.davils:kourier-testing", version.ref = "kourier" }
 
 # coroutines
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }

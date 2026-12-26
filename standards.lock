@@ -28,6 +28,41 @@
             }
         },
         {
+            "id": "rfc:10070",
+            "reviewedOn": "2026-12-26",
+            "note": "RFC 10070 replaces the audience of client statements: Auth takes the issuer of the tenant as the sole audience and refuses the address of an endpoint or a second audience. An explicit type is not demanded, as the RFC recommends.",
+            "snapshot": {
+                "title": "Updates to OAuth 2.0 JSON Web Token (JWT) Client Authentication and Assertion-Based Authorization Grants",
+                "status": "PROPOSED STANDARD",
+                "published": "November 2026",
+                "withdrawn": false,
+                "replacedBy": [],
+                "updatedBy": [],
+                "errata": {}
+            }
+        },
+        {
+            "id": "rfc:4648",
+            "reviewedOn": "2026-12-26",
+            "note": "The errata are editorial or concern examples; nothing changes for the secrets and tokens of Auth, which are written without padding.",
+            "snapshot": {
+                "title": "The Base16, Base32, and Base64 Data Encodings",
+                "status": "PROPOSED STANDARD",
+                "published": "October 2006",
+                "withdrawn": false,
+                "replacedBy": [],
+                "updatedBy": [],
+                "errata": {
+                    "2837": "VERIFIED",
+                    "4889": "REPORTED",
+                    "5855": "VERIFIED",
+                    "7514": "VERIFIED",
+                    "8669": "REPORTED",
+                    "9030": "VERIFIED"
+                }
+            }
+        },
+        {
             "id": "rfc:5280",
             "reviewedOn": "2026-11-28",
             "note": "Erratum 9259 noted. Kortex never parses or validates X.509 itself: certificates, paths and revocation come from krypt, which owns that review; kortex only issues through krypt-authority and verifies through krypt-tls.",
@@ -100,6 +135,97 @@
             }
         },
         {
+            "id": "rfc:6238",
+            "reviewedOn": "2026-12-26",
+            "note": "Errata 2866 and 5132: the secret has the length of the digest, 20 or 32 bytes. Erratum 8672: the step is a 64-bit integer. A code counts once, so the padding of erratum 7271 tells nothing of use.",
+            "snapshot": {
+                "title": "TOTP: Time-Based One-Time Password Algorithm",
+                "status": "INFORMATIONAL",
+                "published": "May 2011",
+                "withdrawn": false,
+                "replacedBy": [],
+                "updatedBy": [],
+                "errata": {
+                    "2866": "VERIFIED",
+                    "3338": "HELD",
+                    "3339": "HELD",
+                    "4249": "REPORTED",
+                    "4530": "REPORTED",
+                    "4678": "VERIFIED",
+                    "4881": "REPORTED",
+                    "5132": "REPORTED",
+                    "7271": "REPORTED",
+                    "8672": "REPORTED"
+                }
+            }
+        },
+        {
+            "id": "rfc:6749",
+            "reviewedOn": "2026-12-26",
+            "note": "RFC 9700 and RFC 8252 are followed: PKCE with S256, redirects compared exactly but for the port of a loopback address, the issuer in every answer, refresh tokens that work once, no implicit and no password grant; TLS 1.3 only, so RFC 8996 holds. Errata 8790 and 8791: only audience and resource may be repeated.",
+            "snapshot": {
+                "title": "The OAuth 2.0 Authorization Framework",
+                "status": "PROPOSED STANDARD",
+                "published": "October 2012",
+                "withdrawn": false,
+                "replacedBy": [],
+                "updatedBy": [
+                    "RFC8252",
+                    "RFC8996",
+                    "RFC9700"
+                ],
+                "errata": {
+                    "3446": "VERIFIED",
+                    "3500": "VERIFIED",
+                    "3780": "HELD",
+                    "3880": "REJECTED",
+                    "3904": "VERIFIED",
+                    "4206": "HELD",
+                    "4679": "REPORTED",
+                    "4697": "REPORTED",
+                    "4745": "REPORTED",
+                    "4749": "REPORTED",
+                    "4819": "REPORTED",
+                    "4945": "REPORTED",
+                    "5234": "REPORTED",
+                    "5332": "REPORTED",
+                    "5379": "REPORTED",
+                    "5708": "VERIFIED",
+                    "5793": "REPORTED",
+                    "5873": "REPORTED",
+                    "6017": "REPORTED",
+                    "6613": "VERIFIED",
+                    "6614": "REPORTED",
+                    "6615": "REPORTED",
+                    "7429": "REPORTED",
+                    "7631": "REPORTED",
+                    "7642": "REPORTED",
+                    "7715": "REPORTED",
+                    "7716": "REPORTED",
+                    "7823": "REPORTED",
+                    "8722": "REPORTED",
+                    "8790": "REPORTED",
+                    "8791": "REPORTED"
+                }
+            }
+        },
+        {
+            "id": "rfc:7009",
+            "reviewedOn": "2026-12-26",
+            "note": "Erratum 6663 rewords the request. A refresh token can be given back; an access token ends with its grant, its session or after five minutes.",
+            "snapshot": {
+                "title": "OAuth 2.0 Token Revocation",
+                "status": "PROPOSED STANDARD",
+                "published": "August 2013",
+                "withdrawn": false,
+                "replacedBy": [],
+                "updatedBy": [],
+                "errata": {
+                    "6663": "REPORTED"
+                }
+            }
+        },
+        {
             "id": "rfc:7301",
             "reviewedOn": "2026-11-28",
             "note": "Declared when the repository of kortex was set up, before any implementation; reviewed again by the milestone that first implements each standard.",
@@ -129,6 +255,90 @@
                 "replacedBy": [],
                 "updatedBy": [],
                 "errata": {}
+            }
+        },
+        {
+            "id": "rfc:7517",
+            "reviewedOn": "2026-12-26",
+            "note": "The errata concern an example, encrypted keys, which Auth does not publish, or were rejected; nothing changes.",
+            "snapshot": {
+                "title": "JSON Web Key (JWK)",
+                "status": "PROPOSED STANDARD",
+                "published": "May 2015",
+                "withdrawn": false,
+                "replacedBy": [],
+                "updatedBy": [],
+                "errata": {
+                    "6907": "REPORTED"
+                }
+            }
+        },
+        {
+            "id": "rfc:7523",
+            "reviewedOn": "2026-12-26",
+            "note": "RFC 10070 replaces the audience of client statements: Auth takes the issuer of the tenant as the sole audience and refuses the address of an endpoint or a second audience. An explicit type is not demanded, as the RFC recommends.",
+            "snapshot": {
+                "title": "JSON Web Token (JWT) Profile for OAuth 2.0 Client Authentication and Authorization Grants",
+                "status": "PROPOSED STANDARD",
+                "published": "May 2015",
+                "withdrawn": false,
+                "replacedBy": [],
+                "updatedBy": [
+                    "RFC10070"
+                ],
+                "errata": {}
+            }
+        },
+        {
+            "id": "rfc:7662",
+            "reviewedOn": "2026-12-26",
+            "note": "Erratum 7607: a token its client gave back is not active, which is what Auth answers. The others are editorial.",
+            "snapshot": {
+                "title": "OAuth 2.0 Token Introspection",
+                "status": "PROPOSED STANDARD",
+                "published": "October 2015",
+                "withdrawn": false,
+                "replacedBy": [],
+                "updatedBy": [],
+                "errata": {
+                    "4764": "VERIFIED",
+                    "7607": "REPORTED",
+                    "9331": "REJECTED"
+                }
+            }
+        },
+        {
+            "id": "rfc:8414",
+            "reviewedOn": "2026-12-26",
+            "note": "The errata concern examples and servers without an authorization endpoint; the issuer Auth publishes matches the address of its description.",
+            "snapshot": {
+                "title": "OAuth 2.0 Authorization Server Metadata",
+                "status": "PROPOSED STANDARD",
+                "published": "June 2018",
+                "withdrawn": false,
+                "replacedBy": [],
+                "updatedBy": [],
+                "errata": {
+                    "7793": "REPORTED",
+                    "8696": "REJECTED",
+                    "9178": "REPORTED"
+                }
+            }
+        },
+        {
+            "id": "rfc:9068",
+            "reviewedOn": "2026-12-26",
+            "note": "The errata concern an example, encrypted keys, which Auth does not publish, or were rejected; nothing changes.",
+            "snapshot": {
+                "title": "JSON Web Token (JWT) Profile for OAuth 2.0 Access Tokens",
+                "status": "PROPOSED STANDARD",
+                "published": "October 2021",
+                "withdrawn": false,
+                "replacedBy": [],
+                "updatedBy": [],
+                "errata": {
+                    "8802": "REJECTED"
+                }
             }
         },
         {
@@ -178,6 +388,27 @@
             }
         },
         {
+            "id": "rfc:9126",
+            "reviewedOn": "2026-12-26",
+            "note": "RFC 10070 applies to the proof of the client and is followed. The reported errata concern request objects, which Auth does not take, and examples.",
+            "snapshot": {
+                "title": "OAuth 2.0 Pushed Authorization Requests",
+                "status": "PROPOSED STANDARD",
+                "published": "September 2021",
+                "withdrawn": false,
+                "replacedBy": [],
+                "updatedBy": [
+                    "RFC10070"
+                ],
+                "errata": {
+                    "6711": "REPORTED",
+                    "7254": "REPORTED",
+                    "7410": "REPORTED",
+                    "9388": "REPORTED"
+                }
+            }
+        },
+        {
             "id": "rfc:9457",
             "reviewedOn": "2026-11-28",
             "note": "Declared when the repository of kortex was set up, before any implementation; reviewed again by the milestone that first implements each standard.",
@@ -191,6 +422,22 @@
                 "errata": {
                     "7731": "HELD",
                     "8858": "REPORTED"
+                }
+            }
+        },
+        {
+            "id": "rfc:9470",
+            "reviewedOn": "2026-12-26",
+            "note": "The errata concern an example, encrypted keys, which Auth does not publish, or were rejected; nothing changes.",
+            "snapshot": {
+                "title": "OAuth 2.0 Step Up Authentication Challenge Protocol",
+                "status": "PROPOSED STANDARD",
+                "published": "September 2023",
+                "withdrawn": false,
+                "replacedBy": [],
+                "updatedBy": [],
+                "errata": {
+                    "7951": "REPORTED"
                 }
             }
         },

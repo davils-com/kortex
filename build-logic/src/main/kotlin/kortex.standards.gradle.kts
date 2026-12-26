@@ -56,6 +56,43 @@ kreate {
             rfc(9457) {
                 note = "Problem details: the error bodies every generated server of kortex answers with."
             }
+            rfc(4648) {
+                note = "Base32 and Base64: the secret an authenticator app takes and the parts of every token."
+            }
+            rfc(6238) {
+                note = "TOTP: the codes of the authenticator apps of the users of Auth."
+            }
+            rfc(6749) {
+                note = "OAuth 2.0: the code flow, client credentials and refresh tokens of Auth, without the " +
+                    "implicit and the password grant."
+            }
+            rfc(7009) {
+                note = "Token revocation: how an application gives a token of Auth back."
+            }
+            rfc(7517) {
+                note = "JSON Web Key: the keys of a tenant that applications and agents check its tokens with."
+            }
+            rfc(7523) {
+                note = "JWT client authentication: the signed statement an application of Auth proves itself with."
+            }
+            rfc(7662) {
+                note = "Token introspection: how an application asks Auth whether a token still counts."
+            }
+            rfc(8414) {
+                note = "Authorization server metadata: the description every tenant of Auth publishes."
+            }
+            rfc(9068) {
+                note = "JWT access tokens: the type and the claims of the tokens Auth issues and AuthGuard accepts."
+            }
+            rfc(9126) {
+                note = "Pushed authorization requests: a request an application of Auth sends ahead of the browser."
+            }
+            rfc(9470) {
+                note = "Step-up authentication: the answer of an agent that wants a stronger or more recent login."
+            }
+            rfc(10070) {
+                note = "Audience of client statements: Auth takes only its issuer, so that no statement works elsewhere."
+            }
             github("OAI/OpenAPI-Specification") {
                 note = "OpenAPI 3.2: the documents every API of kortex is generated from with kapi."
             }

@@ -27,7 +27,7 @@ plugins {
 val isRoot: Boolean = path == ":"
 val etcdProjects: Set<String> = setOf("kortex-control-plane", "kortex-fixture", "kortex-benchmark", "kortex-example")
 val hasEtcd: Boolean = name in etcdProjects
-val postgresProjects: Set<String> = setOf("kortex-addon-postgres", "kortex-example")
+val postgresProjects: Set<String> = setOf("kortex-addon-postgres", "kortex-addon-auth", "kortex-example")
 val hasPostgres: Boolean = name in postgresProjects
 val redisProjects: Set<String> = setOf("kortex-addon-redis", "kortex-example")
 val hasRedis: Boolean = name in redisProjects

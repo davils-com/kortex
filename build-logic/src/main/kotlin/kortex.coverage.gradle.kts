@@ -32,6 +32,8 @@ kreate {
                     annotatedBy.add("$annotationPackage.DavilsPlatformBinding")
                     annotatedBy.add("$annotationPackage.DavilsGenerated")
                     packages.add("com.davils.kortex.network.api")
+                    packages.add("com.davils.kortex.addon.auth.api")
+                    packages.add("com.davils.kortex.addon.authguard.api")
                 }
             }
 
