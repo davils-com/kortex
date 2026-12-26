@@ -20,8 +20,8 @@ version: 1
 gradle:
   args: ["--stacktrace"]
 
-# The integration tests start etcd in Docker through Testcontainers, which only ubuntu-latest offers with Linux
-# containers, so they run on the first leg. The legs on Windows and macOS run the unit tests, which cover the
+# The integration tests start etcd, Postgres and Redis in Docker through Testcontainers, which only ubuntu-latest offers
+# with Linux containers, so they run on the first leg. The legs on Windows and macOS run the unit tests, which cover the
 # kernel, the listeners in memory and the mesh on the etcd in memory on the threads, timers and line breaks of those hosts.
 check:
   tasks: [check]
@@ -33,18 +33,21 @@ check:
       - ":kortex-control-plane:clean"
       - ":kortex-agent:clean"
       - ":kortex-testing:clean"
+      - ":kortex-addon-filesystem:clean"
     tasks:
       - ":kortex-core:jar"
       - ":kortex-network:jar"
       - ":kortex-control-plane:jar"
       - ":kortex-agent:jar"
       - ":kortex-testing:jar"
+      - ":kortex-addon-filesystem:jar"
     artifacts:
       - "kortex-core/build/libs/*.jar"
       - "kortex-network/build/libs/*.jar"
       - "kortex-control-plane/build/libs/*.jar"
       - "kortex-agent/build/libs/*.jar"
       - "kortex-testing/build/libs/*.jar"
+      - "kortex-addon/kortex-addon-filesystem/build/libs/*.jar"
 
 # develop, main and a tag check on Linux, Windows and macOS. kotlin-workflow makes macOS an optional runner on develop
 # and main, which holds nothing up; a tag needs every runner.
@@ -77,6 +80,7 @@ publish:
     - ":kortex-control-plane:publishAllPublicationsToDavilsRepository"
     - ":kortex-agent:publishAllPublicationsToDavilsRepository"
     - ":kortex-testing:publishAllPublicationsToDavilsRepository"
+    - ":kortex-addon-filesystem:publishAllPublicationsToDavilsRepository"
     - ":kortex-bom:publishAllPublicationsToDavilsRepository"
 
 snapshot:
@@ -103,6 +107,9 @@ release:
       - path: com/davils/kortex-testing
         artifact: kortex-testing
         task: ":kortex-testing:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kortex-addon-filesystem
+        artifact: kortex-addon-filesystem
+        task: ":kortex-addon-filesystem:publishMavenPublicationToDavilsRepository"
       - path: com/davils/kortex-bom
         artifact: kortex-bom
         task: ":kortex-bom:publishMavenPublicationToDavilsRepository"
@@ -113,6 +120,7 @@ release:
       - "kortex-control-plane/build/libs/*.jar"
       - "kortex-agent/build/libs/*.jar"
       - "kortex-testing/build/libs/*.jar"
+      - "kortex-addon/kortex-addon-filesystem/build/libs/*.jar"
   github-release:
     enabled: false
 

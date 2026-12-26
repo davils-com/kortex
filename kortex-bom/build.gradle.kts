@@ -31,5 +31,6 @@ dependencies {
         api(project(":kortex-control-plane"))
         api(project(":kortex-agent"))
         api(project(":kortex-testing"))
+        api(project(":kortex-addon-filesystem"))
     }
 }

@@ -1,0 +1,111 @@
+public final class com/davils/kortex/addon/filesystem/FileSystemBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public static final field Companion Lcom/davils/kortex/addon/filesystem/FileSystemBuilder$Companion;
+	public static final field DEFAULT_INDICATOR Ljava/lang/String;
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kortex/addon/filesystem/FileSystemConfiguration;
+	public final fun getImpact ()Lcom/davils/kollect/core/health/Impact;
+	public final fun getIndicator ()Ljava/lang/String;
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun katalog (Lkotlin/jvm/functions/Function1;)V
+	public final fun mount (Ljava/lang/String;Lcom/davils/kortex/addon/filesystem/MountModel;)V
+	public final fun setImpact (Lcom/davils/kollect/core/health/Impact;)V
+	public final fun setIndicator (Ljava/lang/String;)V
+}
+
+public final class com/davils/kortex/addon/filesystem/FileSystemBuilder$Companion {
+}
+
+public final class com/davils/kortex/addon/filesystem/FileSystemConfiguration : com/davils/kore/core/validation/Validatable {
+	public final fun getImpact ()Lcom/davils/kollect/core/health/Impact;
+	public final fun getIndicator ()Ljava/lang/String;
+	public final fun getMounts ()Ljava/util/Map;
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/filesystem/FileSystemKt {
+	public static final fun getFileSystem ()Lcom/davils/kaddon/core/addon/Addon;
+}
+
+public final class com/davils/kortex/addon/filesystem/FileSystemModel : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/filesystem/FileSystemModel$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMounts ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/filesystem/FileSystemModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/filesystem/FileSystemSectionKt {
+	public static final fun getFileSystemSection ()Lcom/davils/kortex/core/configuration/Section;
+}
+
+public final class com/davils/kortex/addon/filesystem/MountAccess : java/lang/Enum {
+	public static final field ReadOnly Lcom/davils/kortex/addon/filesystem/MountAccess;
+	public static final field ReadWrite Lcom/davils/kortex/addon/filesystem/MountAccess;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kortex/addon/filesystem/MountAccess;
+	public static fun values ()[Lcom/davils/kortex/addon/filesystem/MountAccess;
+}
+
+public abstract interface class com/davils/kortex/addon/filesystem/MountEvent : com/davils/konfetti/core/Event {
+	public static final field Companion Lcom/davils/kortex/addon/filesystem/MountEvent$Companion;
+	public abstract fun getMount ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/filesystem/MountEvent$Companion {
+	public final fun getTOPIC ()Lcom/davils/konfetti/core/TopicKey;
+}
+
+public final class com/davils/kortex/addon/filesystem/MountEvent$WritersUnknown : com/davils/kortex/addon/filesystem/MountEvent {
+	public fun getMount ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/filesystem/MountModel : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/filesystem/MountModel$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Lcom/davils/kortex/addon/filesystem/MountAccess;Lcom/davils/kortex/addon/filesystem/MountWriters;JIJZZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Lcom/davils/kortex/addon/filesystem/MountAccess;Lcom/davils/kortex/addon/filesystem/MountWriters;JIJZZZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAccess ()Lcom/davils/kortex/addon/filesystem/MountAccess;
+	public final fun getDirectory ()Ljava/lang/String;
+	public final fun getMaxEntries ()I
+	public final fun getMaxFileSize ()J
+	public final fun getTimeout-UwyO8pc ()J
+	public final fun getWriters ()Lcom/davils/kortex/addon/filesystem/MountWriters;
+	public fun hashCode ()I
+	public final fun isLinkFollowed ()Z
+	public final fun isOwnerOnly ()Z
+	public final fun isWatched ()Z
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/filesystem/MountModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/filesystem/MountWriters : java/lang/Enum {
+	public static final field Everyone Lcom/davils/kortex/addon/filesystem/MountWriters;
+	public static final field Group Lcom/davils/kortex/addon/filesystem/MountWriters;
+	public static final field Owner Lcom/davils/kortex/addon/filesystem/MountWriters;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kortex/addon/filesystem/MountWriters;
+	public static fun values ()[Lcom/davils/kortex/addon/filesystem/MountWriters;
+}
+
+public final class com/davils/kortex/addon/filesystem/ViolationCodes {
+	public static final field INSTANCE Lcom/davils/kortex/addon/filesystem/ViolationCodes;
+	public final fun getINVALID_DIRECTORY-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_LIMIT-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_MOUNT-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_NAME-J_S2PC0 ()Ljava/lang/String;
+}
+
