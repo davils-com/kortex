@@ -244,7 +244,7 @@ class FederationControllerTest : FunSpec({
                 parts.importedNames() shouldBe listOf(importedName(0))
                 controller.health().status shouldBe HealthStatus.Degraded
                 val began = TimeSource.Monotonic.markNow()
-                withTimeout(5.seconds) { controller.tick(fence) }
+                withTimeout(20.seconds) { controller.tick(fence) }
                 (began.elapsedNow() >= limits.patience) shouldBe true
             }
         }

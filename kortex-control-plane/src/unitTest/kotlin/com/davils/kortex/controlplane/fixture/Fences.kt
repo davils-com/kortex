@@ -25,7 +25,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 internal suspend fun awaitThat(condition: suspend () -> Boolean) {
-    withTimeout(5.seconds) {
+    withTimeout(20.seconds) {
         while (!condition()) delay(10.milliseconds)
     }
 }

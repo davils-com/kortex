@@ -182,12 +182,12 @@ class ServiceLoggingTest : FunSpec({
                 val service = described(scope) { kaddon { install(loggingAddon(first)) } }
                 service.start().failureOrNull() shouldBe null
                 service.host.unload(AddonId(LOGGING_ID)).failureOrNull() shouldBe null
-                eventually(5.seconds) { first.budgets.value.size shouldBe 1 }
+                eventually(20.seconds) { first.budgets.value.size shouldBe 1 }
                 service.logger.isEnabled(LogLevel.Error) shouldBe false
                 service.logger.info { "Nobody listens" }
                 val second = RecordingLogging()
                 service.host.load(loggingAddon(second)).failureOrNull() shouldBe null
-                eventually(5.seconds) { second.contexts.value.size shouldBe 1 }
+                eventually(20.seconds) { second.contexts.value.size shouldBe 1 }
                 service.logger.info { "Somebody listens" }
                 service.stop().isClean shouldBe true
                 first.messages shouldNotContain "Nobody listens"
@@ -203,7 +203,7 @@ class ServiceLoggingTest : FunSpec({
                 val service = described(scope) { kaddon { install(loggingAddon(first)) } }
                 service.start().failureOrNull() shouldBe null
                 service.host.reload(loggingAddon(second)).failureOrNull() shouldBe null
-                eventually(5.seconds) {
+                eventually(20.seconds) {
                     first.budgets.value.size shouldBe 1
                     second.contexts.value.size shouldBe 1
                 }

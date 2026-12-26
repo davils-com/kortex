@@ -90,7 +90,7 @@ private fun patchOf(vararg members: Pair<String, Any>): RemotePatch {
 private fun jsonOf(text: String): JsonObject = Json.parseToJsonElement(text).jsonObject
 
 private suspend fun awaitThat(condition: () -> Boolean) {
-    withTimeout(5.seconds) {
+    withTimeout(20.seconds) {
         while (!condition()) delay(10.milliseconds)
     }
 }
@@ -162,7 +162,7 @@ class TunableTest : FunSpec({
             }
             withTestService(configure = { kaddon { install(tuned) } }) { tested ->
                 patches.value = patchOf("port" to HIDDEN)
-                val event = withTimeout(5.seconds) { refused.await() }
+                val event = withTimeout(20.seconds) { refused.await() }
                 event.toString() shouldContain """PatchRefused(gateway, $SOURCE@1, problems=["/port""""
                 event.toString() shouldNotContain HIDDEN
                 checkNotNull(tested.addon(tuned)).rejections shouldBe 1

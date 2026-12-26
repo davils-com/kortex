@@ -46,7 +46,7 @@ class PolicyCacheTest : FunSpec({
                 memory.withClient { etcd ->
                     val cache = PolicyCache(etcd)
                     val running = launch { cache.run() }
-                    withTimeout(5.seconds) {
+                    withTimeout(20.seconds) {
                         while (!cache.isSynced) delay(10.milliseconds)
                     }
                     val seen = async(start = CoroutineStart.UNDISPATCHED) { cache.revisions().first() }

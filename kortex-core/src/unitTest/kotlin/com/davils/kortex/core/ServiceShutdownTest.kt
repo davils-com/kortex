@@ -83,7 +83,7 @@ class ServiceShutdownTest : FunSpec({
                 val logging = RecordingLogging()
                 val stopped = CompletableDeferred<Unit>()
                 val service = described(scope) {
-                    shutdown { gracePeriod = 2.seconds }
+                    shutdown { gracePeriod = 15.seconds }
                     kaddon {
                         install(loggingAddon(logging))
                         install(

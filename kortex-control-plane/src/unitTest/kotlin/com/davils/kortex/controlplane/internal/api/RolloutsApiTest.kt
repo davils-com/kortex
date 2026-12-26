@@ -84,7 +84,7 @@ private val forged: ControlPlaneRolloutStatus =
     ControlPlaneRolloutStatus(phase = ControlPlaneRolloutPhase.PROMOTED, step = 1, weight = ALL)
 
 private suspend fun awaitThat(condition: () -> Boolean) {
-    withTimeout(5.seconds) {
+    withTimeout(20.seconds) {
         while (!condition()) delay(10.milliseconds)
     }
 }

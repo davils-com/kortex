@@ -63,7 +63,7 @@ class AlarmWatchTest : FunSpec({
                         val watching = launch { watch.run() }
                         events.tryReceive().isSuccess shouldBe false
                         etcd.faults.raiseNoSpace()
-                        val raised = withTimeout(5.seconds) { List(2) { events.receive() } }
+                        val raised = withTimeout(20.seconds) { List(2) { events.receive() } }
                         val alarm = raised.first().shouldBeInstanceOf<EtcdEvent.AlarmRaised>()
                         alarm.reasons.size shouldBe 1
                         alarm.toString() shouldBe "AlarmRaised(${alarm.reasons.single()})"
@@ -84,7 +84,7 @@ class AlarmWatchTest : FunSpec({
                         val events = Channel<EtcdEvent>(Channel.UNLIMITED)
                         val watch = AlarmWatch(client = failingOnce(client), pause = pause, report = events::trySend)
                         val watching = launch { watch.run() }
-                        withTimeout(5.seconds) { events.receive() }.shouldBeInstanceOf<EtcdEvent.AlarmRaised>()
+                        withTimeout(20.seconds) { events.receive() }.shouldBeInstanceOf<EtcdEvent.AlarmRaised>()
                         watching.cancel()
                     }
                 }

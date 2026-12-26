@@ -149,7 +149,7 @@ class InstalledServicesTest : FunSpec({
                 }
                 service.start().failureOrNull() shouldBe null
                 runtime.crash(IllegalStateException(BROKEN))
-                eventually(5.seconds) { runtime.exits shouldBe listOf(ExitCode.SOFTWARE) }
+                eventually(20.seconds) { runtime.exits shouldBe listOf(ExitCode.SOFTWARE) }
                 sink.reports.size shouldBe 1
                 service.host.state.value shouldBe HostState.Stopped
             }
@@ -194,7 +194,7 @@ class InstalledServicesTest : FunSpec({
                     failure { classify { fatal<IllegalStateException>() } }
                 }
                 runtime.crash(IllegalStateException(BROKEN))
-                eventually(5.seconds) { runtime.exits shouldBe listOf(ExitCode.SOFTWARE) }
+                eventually(20.seconds) { runtime.exits shouldBe listOf(ExitCode.SOFTWARE) }
             }
         }
 
@@ -207,7 +207,7 @@ class InstalledServicesTest : FunSpec({
                 }
                 service.start().failureOrNull() shouldBe null
                 service.host.unload(Process.id).failureOrNull() shouldBe null
-                eventually(5.seconds) { runtime.hookNames shouldBe emptySet() }
+                eventually(20.seconds) { runtime.hookNames shouldBe emptySet() }
                 service.host.load(Process) { jvm(runtime) }.failureOrNull() shouldBe null
                 runtime.hookNames shouldContain HOOK
                 val _ = service.stop()

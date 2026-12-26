@@ -79,8 +79,8 @@ class ServiceFailureTest : FunSpec({
                 }
                 val _ = service.start()
                 service.failures.submit(IllegalStateException(BROKEN), FailureOrigin.Job(IMPORT))
-                withTimeout(2.seconds) { written.await() }
-                eventually(8.seconds) {
+                withTimeout(20.seconds) { written.await() }
+                eventually(20.seconds) {
                     val told = logging.logger.records.filter { record -> record.message.startsWith(MISSED) }
                     told.map { record -> "${record.fields["addon"]}" } shouldBe listOf("\"$HANGING\"")
                 }

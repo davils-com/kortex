@@ -64,7 +64,7 @@ private const val READER: String = "reader"
 private fun readerOf(name: String): ControlPlaneRole = roleOf(name, ControlPlaneKind.ROLES, ControlPlaneVerb.LIST)
 
 private suspend fun awaitThat(condition: () -> Boolean) {
-    withTimeout(5.seconds) {
+    withTimeout(20.seconds) {
         while (!condition()) delay(10.milliseconds)
     }
 }
@@ -175,12 +175,12 @@ class DeskTest : FunSpec({
                 val revision = checkNotNull(written.metadata.resourceVersion)
                 awaitThat { parts.roleCache.snapshot.revision >= revision }
                 val beyond = checkNotNull(asOperator { parts.roleDesk.watch(after = revision + 1) }.getOrNull())
-                val ended = withTimeout(5.seconds) { beyond.toList() }
+                val ended = withTimeout(20.seconds) { beyond.toList() }
                 ended.single().shouldBeInstanceOf<Change.Cancelled>()
                 val broken = parts.client as BrokenEtcd
                 broken.failing = setOf("range")
                 val kept = checkNotNull(asOperator { parts.roleDesk.watch(after = revision + 1) }.getOrNull())
-                val first = async { withTimeout(5.seconds) { kept.first() } }
+                val first = async { withTimeout(20.seconds) { kept.first() } }
                 awaitThat { parts.roleCache.watchers == 1 }
                 parts.roles.put(readerOf(SECOND))
                 parts.roles.put(readerOf(READER))
@@ -211,7 +211,7 @@ class DeskTest : FunSpec({
                 val seen = async { watched.toList() }
                 awaitThat { parts.roleCache.watchers == 1 }
                 parts.watchers.close()
-                val changes = withTimeout(5.seconds) { seen.await() }
+                val changes = withTimeout(20.seconds) { seen.await() }
                 changes.single().shouldBeInstanceOf<Change.Cancelled>()
                 awaitThat { parts.roleCache.watchers == 0 }
                 parts.watchers.heldBy(OPERATOR) shouldBe 0

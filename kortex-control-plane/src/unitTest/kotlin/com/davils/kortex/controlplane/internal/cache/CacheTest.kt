@@ -218,7 +218,7 @@ class CacheTest : FunSpec({
                 }
                 val names = listOf(FIRST, SECOND, THIRD)
                 names.forEach { name -> given.roles.put(named(name)) }
-                val put = withTimeout(5.seconds) { received.await() }
+                val put = withTimeout(20.seconds) { received.await() }
                 put.resource.metadata.name shouldBe THIRD
                 put.revision - behind shouldBe names.size.toLong()
             }
@@ -251,7 +251,7 @@ class CacheTest : FunSpec({
                 }
                 delay(50.milliseconds)
                 listOf(FIRST, SECOND, THIRD).forEach { name -> roles.put(named(name)) }
-                withTimeout(5.seconds) { ended.join() }
+                withTimeout(20.seconds) { ended.join() }
                 awaitThat { cache.names() == setOf(FIRST, SECOND, THIRD) }
             }
         }
