@@ -39,6 +39,7 @@ check:
       - ":kortex-addon:kortex-addon-redis:clean"
       - ":kortex-addon:kortex-addon-job:clean"
       - ":kortex-addon:kortex-addon-auth-guard:clean"
+      - ":kortex-addon:kortex-addon-auth:clean"
     tasks:
       - ":kortex-core:jar"
       - ":kortex-network:jar"
@@ -51,6 +52,7 @@ check:
       - ":kortex-addon:kortex-addon-redis:jar"
       - ":kortex-addon:kortex-addon-job:jar"
       - ":kortex-addon:kortex-addon-auth-guard:jar"
+      - ":kortex-addon:kortex-addon-auth:jar"
     artifacts:
       - "kortex-core/build/libs/*.jar"
       - "kortex-network/build/libs/*.jar"
@@ -63,6 +65,7 @@ check:
       - "kortex-addon/kortex-addon-redis/build/libs/*.jar"
       - "kortex-addon/kortex-addon-job/build/libs/*.jar"
       - "kortex-addon/kortex-addon-auth-guard/build/libs/*.jar"
+      - "kortex-addon/kortex-addon-auth/build/libs/*.jar"
 
 # develop, main and a tag check on Linux, Windows and macOS. kotlin-workflow makes macOS an optional runner on develop
 # and main, which holds nothing up; a tag needs every runner.
@@ -100,6 +103,7 @@ publish:
     - ":kortex-addon:kortex-addon-redis:publishAllPublicationsToDavilsRepository"
     - ":kortex-addon:kortex-addon-job:publishAllPublicationsToDavilsRepository"
     - ":kortex-addon:kortex-addon-auth-guard:publishAllPublicationsToDavilsRepository"
+    - ":kortex-addon:kortex-addon-auth:publishAllPublicationsToDavilsRepository"
     - ":kortex-testing:publishAllPublicationsToDavilsRepository"
     - ":kortex-bom:publishAllPublicationsToDavilsRepository"
 
@@ -142,6 +146,9 @@ release:
       - path: com/davils/kortex-addon-auth-guard
         artifact: kortex-addon-auth-guard
         task: ":kortex-addon:kortex-addon-auth-guard:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kortex-addon-auth
+        artifact: kortex-addon-auth
+        task: ":kortex-addon:kortex-addon-auth:publishMavenPublicationToDavilsRepository"
       - path: com/davils/kortex-testing
         artifact: kortex-testing
         task: ":kortex-testing:publishMavenPublicationToDavilsRepository"
@@ -161,6 +168,7 @@ release:
       - "kortex-addon/kortex-addon-redis/build/libs/*.jar"
       - "kortex-addon/kortex-addon-job/build/libs/*.jar"
       - "kortex-addon/kortex-addon-auth-guard/build/libs/*.jar"
+      - "kortex-addon/kortex-addon-auth/build/libs/*.jar"
   github-release:
     enabled: false
 

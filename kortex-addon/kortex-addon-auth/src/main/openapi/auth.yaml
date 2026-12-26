@@ -1,0 +1,2034 @@
+#
+# Copyright 2026 Davils
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+openapi: 3.2.0
+info:
+  title: Kortex Auth API
+  version: 1.0.0
+  summary: Registration, login and self-service of the users of a tenant.
+  description: >-
+    What the frontend of a tenant calls for its users. It has to be served from the same site as this API, and its
+    origin has to be one the service knows: every call that changes something needs the header Origin a browser sends by
+    itself. The session is the cookie __Host-kortex-session, which no script can read; a second cookie remembers the
+    device. Passkeys use the JSON of the Web Authentication API, so a page can hand it over as it is. Agents do not call
+    this API; they check the tokens of OAuth 2.
+  license:
+    name: Apache License 2.0
+    identifier: Apache-2.0
+tags:
+  - name: registration
+    summary: Registration
+  - name: login
+    summary: Login
+  - name: password
+    summary: Password
+  - name: account
+    summary: Account
+  - name: proof
+    summary: Proof
+  - name: factor
+    summary: Second factors
+  - name: session
+    summary: Sessions
+  - name: application
+    summary: Applications
+paths:
+  /auth/{tenant}/registration:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    get:
+      operationId: describeRegistration
+      x-kapi-criticality: critical
+      tags: [registration]
+      summary: Describes what a user has to say to register.
+      responses:
+        '200':
+          description: The form.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistrationForm'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/registrations:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    post:
+      operationId: register
+      x-kapi-criticality: critical
+      tags: [registration]
+      summary: Creates an account.
+      description: >-
+        The answer never says whether the address has an account; only a message to it does.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrationRequest'
+      responses:
+        '202':
+          description: The account is created, or a message tells the owner of the address what to do.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistrationAnswer'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '429':
+          $ref: '#/components/responses/Throttled'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/registrations/verification:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    post:
+      operationId: verifyRegistration
+      x-kapi-criticality: critical
+      tags: [registration]
+      summary: Confirms the address of an account with the token of a message and the password.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerificationRequest'
+      responses:
+        '200':
+          description: The address is confirmed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistrationAnswer'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '429':
+          $ref: '#/components/responses/Throttled'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/logins:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    post:
+      operationId: signIn
+      x-kapi-criticality: critical
+      tags: [login]
+      summary: Signs in with a name and a password.
+      description: >-
+        A session is a cookie the frontend cannot read. The answer is the same for a name nobody has.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: The user is signed in, or has to give or set up a second factor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginAnswer'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '429':
+          $ref: '#/components/responses/Throttled'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/logins/passkey:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    post:
+      operationId: signInWithPasskey
+      x-kapi-criticality: critical
+      tags: [login]
+      summary: Begins a login with a passkey and without a password.
+      responses:
+        '200':
+          description: What the authenticator has to sign.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginAnswer'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '429':
+          $ref: '#/components/responses/Throttled'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/logins/factor:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    post:
+      operationId: confirmSignIn
+      x-kapi-criticality: critical
+      tags: [login]
+      summary: Finishes a login with a second factor or a passkey.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FactorRequest'
+      responses:
+        '200':
+          description: The user is signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginAnswer'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '429':
+          $ref: '#/components/responses/Throttled'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/logins/totp:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    post:
+      operationId: offerFirstTotp
+      x-kapi-criticality: critical
+      tags: [login]
+      summary: Offers an authenticator app to a user who has to set up a second factor to sign in.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FirstTotpRequest'
+      responses:
+        '200':
+          description: The secret of the authenticator app.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TotpOffer'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/Throttled'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/logins/totp/confirmation:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    post:
+      operationId: confirmFirstTotp
+      x-kapi-criticality: critical
+      tags: [login]
+      summary: Sets the authenticator app up with its first code and signs in.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FirstTotpConfirmation'
+      responses:
+        '200':
+          description: The user is signed in, and gets recovery codes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnrollmentAnswer'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/Throttled'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/logins/passkeys:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    post:
+      operationId: offerFirstPasskey
+      x-kapi-criticality: critical
+      tags: [login]
+      summary: Offers a passkey to a user who has to set up a second factor to sign in.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FirstPasskeyRequest'
+      responses:
+        '200':
+          description: What the authenticator has to create.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasskeyOffer'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/Throttled'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/logins/passkeys/confirmation:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    post:
+      operationId: confirmFirstPasskey
+      x-kapi-criticality: critical
+      tags: [login]
+      summary: Adds the passkey and signs in.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FirstPasskeyConfirmation'
+      responses:
+        '200':
+          description: The user is signed in, and gets recovery codes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnrollmentAnswer'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/Throttled'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/password/resets:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    post:
+      operationId: requestPasswordReset
+      x-kapi-criticality: critical
+      tags: [password]
+      summary: Sends a message with which the owner of an address sets a new password.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetRequest'
+      responses:
+        '202':
+          description: If the address has an account, a message is on its way.
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '429':
+          $ref: '#/components/responses/Throttled'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/password/resets/confirmation:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    post:
+      operationId: resetPassword
+      x-kapi-criticality: critical
+      tags: [password]
+      summary: Sets a new password with the token of a message and ends every session.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetConfirmation'
+      responses:
+        '204':
+          description: The password is changed.
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '429':
+          $ref: '#/components/responses/Throttled'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/me:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    get:
+      operationId: describeUser
+      x-kapi-criticality: critical
+      tags: [account]
+      summary: Describes the user who is signed in.
+      security:
+        - session: []
+      responses:
+        '200':
+          description: The user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    delete:
+      operationId: removeAccount
+      x-kapi-criticality: critical
+      tags: [account]
+      summary: Deletes the account of the user for good, after a fresh proof of who they are.
+      security:
+        - session: []
+      responses:
+        '204':
+          description: The account is deleted and every session of it has ended.
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/me/data:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    get:
+      operationId: exportData
+      x-kapi-criticality: critical
+      tags: [account]
+      summary: Hands the user everything the tenant keeps about them, after a fresh proof of who they are.
+      security:
+        - session: []
+      responses:
+        '200':
+          description: The data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonalData'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/me/password:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    put:
+      operationId: changePassword
+      x-kapi-criticality: critical
+      tags: [password]
+      summary: Changes the password and ends every other session.
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChangeRequest'
+      responses:
+        '204':
+          description: The password is changed.
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '429':
+          $ref: '#/components/responses/Throttled'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/me/proofs:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    post:
+      operationId: beginProof
+      x-kapi-criticality: critical
+      tags: [proof]
+      summary: Begins to prove again who the user is, before something delicate.
+      security:
+        - session: []
+      responses:
+        '200':
+          description: The factors that count.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginAnswer'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/me/proofs/factor:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    post:
+      operationId: proveWithFactor
+      x-kapi-criticality: critical
+      tags: [proof]
+      summary: Proves with a second factor who the user is.
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FactorRequest'
+      responses:
+        '204':
+          description: The session is as good as after a login.
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '429':
+          $ref: '#/components/responses/Throttled'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/me/proofs/password:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    post:
+      operationId: proveWithPassword
+      x-kapi-criticality: critical
+      tags: [proof]
+      summary: Proves with the password who the user is, as long as there is no second factor.
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordProof'
+      responses:
+        '204':
+          description: The session is as good as after a login.
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '429':
+          $ref: '#/components/responses/Throttled'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/me/totp:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    post:
+      operationId: offerTotp
+      x-kapi-criticality: critical
+      tags: [factor]
+      summary: Offers an authenticator app.
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TotpRequest'
+      responses:
+        '200':
+          description: The secret of the authenticator app.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TotpOffer'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/Throttled'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/me/totp/confirmation:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    post:
+      operationId: confirmTotp
+      x-kapi-criticality: critical
+      tags: [factor]
+      summary: Sets the authenticator app up with its first code.
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TotpConfirmation'
+      responses:
+        '200':
+          description: The app is a second factor from now on.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnrollmentAnswer'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/Throttled'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/me/totp/{factor}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Factor'
+    delete:
+      operationId: removeTotp
+      x-kapi-criticality: critical
+      tags: [factor]
+      summary: Removes an authenticator app.
+      security:
+        - session: []
+      responses:
+        '204':
+          description: The app is no second factor any more.
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/me/passkeys:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    post:
+      operationId: offerPasskey
+      x-kapi-criticality: critical
+      tags: [factor]
+      summary: Offers a passkey.
+      security:
+        - session: []
+      responses:
+        '200':
+          description: What the authenticator has to create.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasskeyOffer'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/Throttled'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/me/passkeys/confirmation:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    post:
+      operationId: confirmPasskey
+      x-kapi-criticality: critical
+      tags: [factor]
+      summary: Adds the passkey.
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasskeyConfirmation'
+      responses:
+        '200':
+          description: The passkey is a second factor from now on.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnrollmentAnswer'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/Throttled'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/me/passkeys/{credential}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Credential'
+    delete:
+      operationId: removePasskey
+      x-kapi-criticality: critical
+      tags: [factor]
+      summary: Removes a passkey.
+      security:
+        - session: []
+      responses:
+        '204':
+          description: The passkey signs nobody in any more.
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/me/recovery-codes:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    post:
+      operationId: renewRecoveryCodes
+      x-kapi-criticality: critical
+      tags: [factor]
+      summary: Replaces the recovery codes.
+      security:
+        - session: []
+      responses:
+        '200':
+          description: The new codes, which show only once.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnrollmentAnswer'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/me/sessions:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    get:
+      operationId: listSessions
+      x-kapi-criticality: critical
+      tags: [session]
+      summary: Lists where the user is signed in.
+      security:
+        - session: []
+      responses:
+        '200':
+          description: The sessions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionList'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    delete:
+      operationId: endOtherSessions
+      x-kapi-criticality: critical
+      tags: [session]
+      summary: Signs the user out everywhere else.
+      security:
+        - session: []
+      responses:
+        '204':
+          description: Only this session is left.
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/me/sessions/{session}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Session'
+    delete:
+      operationId: endSession
+      x-kapi-criticality: critical
+      tags: [session]
+      summary: Ends one session.
+      security:
+        - session: []
+      responses:
+        '204':
+          description: The session has ended.
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/me/session:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    delete:
+      operationId: signOut
+      x-kapi-criticality: critical
+      tags: [session]
+      summary: Signs the user out here.
+      security:
+        - session: []
+      responses:
+        '204':
+          description: The session has ended.
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/authorizations/description:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    post:
+      operationId: describeAuthorization
+      x-kapi-criticality: critical
+      tags: [application]
+      summary: Describes what an application asks for.
+      description: >-
+        The page of the login gets the token behind the `#` of its address when an application sent the user.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthorizationToken'
+      responses:
+        '200':
+          description: What the application asks for.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthorizationDescription'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/authorizations/decision:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    post:
+      operationId: decideAuthorization
+      x-kapi-criticality: critical
+      tags: [application]
+      summary: Lets the signed-in user go on to the application.
+      description: >-
+        Call it after every step until the answer has an address. The user has to agree only when the answer says so, and the page sends isAllowed only when they did.
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthorizationDecision'
+      responses:
+        '200':
+          description: Where the user goes on, or what is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthorizationAnswer'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/authorizations/cancellation:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    post:
+      operationId: cancelAuthorization
+      x-kapi-criticality: critical
+      tags: [application]
+      summary: Sends the user back to the application without a login.
+      description: >-
+        A user can cancel before and after they signed in.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthorizationToken'
+      responses:
+        '200':
+          description: Where the user goes on.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthorizationAnswer'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/me/applications:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    get:
+      operationId: listApplications
+      x-kapi-criticality: critical
+      tags: [application]
+      summary: Lists the applications that act for the user.
+      security:
+        - session: []
+      responses:
+        '200':
+          description: The applications.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationList'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/me/applications/{application}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Application'
+    delete:
+      operationId: removeApplication
+      x-kapi-criticality: critical
+      tags: [application]
+      summary: Takes back everything the user allowed an application.
+      security:
+        - session: []
+      responses:
+        '204':
+          description: The application gets no more tokens for the user.
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: __Host-kortex-session
+      description: The session of a user who signed in.
+  parameters:
+    Tenant:
+      name: tenant
+      in: path
+      required: true
+      description: The short name of the tenant.
+      schema:
+        type: string
+        pattern: '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$'
+        minLength: 1
+        maxLength: 63
+    Factor:
+      name: factor
+      in: path
+      required: true
+      description: The id of the authenticator app.
+      schema:
+        type: string
+        format: uuid
+    Session:
+      name: session
+      in: path
+      required: true
+      description: The id of the session.
+      schema:
+        type: string
+        format: uuid
+    Application:
+      name: application
+      in: path
+      required: true
+      description: The id of the application.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 100
+    Credential:
+      name: credential
+      in: path
+      required: true
+      description: The id of the passkey, in base64url.
+      schema:
+        $ref: '#/components/schemas/Binary'
+  responses:
+    Invalid:
+      description: The request breaks this document, or a field or the password is not acceptable.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Refused:
+      description: The name, the password, the factor or the token is not right, or nobody is signed in.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: The origin is unknown, the tenant does not allow it, or the user has to prove again who they are.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Missing:
+      description: There is no such tenant, or the user has nothing with this id.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: >-
+        The user has too many factors, this is the last one and the tenant demands one, or they are the last owner.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Throttled:
+      description: Too many attempts; the header says after how many seconds the next one counts.
+      headers:
+        Retry-After:
+          required: true
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unavailable:
+      description: The service has too much to do or no database now.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Binary:
+      type: string
+      description: Bytes in base64url without padding.
+      pattern: '^[A-Za-z0-9_-]+$'
+      minLength: 1
+      maxLength: 65536
+    Password:
+      type: string
+      minLength: 1
+      maxLength: 1024
+    Token:
+      type: string
+      description: A secret this API or one of its messages handed out.
+      minLength: 1
+      maxLength: 256
+    Label:
+      type: string
+      description: What the user calls it.
+      minLength: 1
+      maxLength: 100
+    RegistrationForm:
+      type: object
+      required: [mode, identifiers, fields, password]
+      additionalProperties: false
+      properties:
+        mode:
+          $ref: '#/components/schemas/RegistrationMode'
+        identifiers:
+          type: array
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/IdentifierForm'
+        fields:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/FieldForm'
+        password:
+          $ref: '#/components/schemas/PasswordForm'
+    RegistrationMode:
+      type: string
+      enum: [open, approval, invitation, closed]
+    IdentifierKind:
+      type: string
+      enum: [username, email, phone]
+    IdentifierForm:
+      type: object
+      required: [kind, isRequired]
+      additionalProperties: false
+      properties:
+        kind:
+          $ref: '#/components/schemas/IdentifierKind'
+        isRequired:
+          type: boolean
+    FieldKind:
+      type: string
+      enum: [text, email, phone, date, number, choice, flag, consent]
+    FieldForm:
+      type: object
+      required: [name, kind, isRequired]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          maxLength: 63
+        kind:
+          $ref: '#/components/schemas/FieldKind'
+        isRequired:
+          type: boolean
+        least:
+          type: integer
+          format: int64
+          description: The smallest number, or the fewest characters.
+        most:
+          type: integer
+          format: int64
+          description: The largest number, or the most characters.
+        options:
+          type: array
+          maxItems: 1000
+          items:
+            type: string
+            maxLength: 4096
+        version:
+          type: string
+          maxLength: 256
+          description: The version of the text the user consents to.
+    PasswordForm:
+      type: object
+      required: [minimumLength, maximumLength]
+      additionalProperties: false
+      properties:
+        minimumLength:
+          type: integer
+          format: int32
+        maximumLength:
+          type: integer
+          format: int32
+    RegistrationRequest:
+      type: object
+      required: [password]
+      additionalProperties: false
+      properties:
+        username:
+          type: string
+          maxLength: 64
+        email:
+          type: string
+          maxLength: 254
+        phone:
+          type: string
+          maxLength: 32
+        password:
+          $ref: '#/components/schemas/Password'
+          x-kapi-sensitive: true
+        invitation:
+          $ref: '#/components/schemas/Token'
+          x-kapi-sensitive: true
+        fields:
+          type: object
+          description: The answers to the fields of the form, by their name.
+          maxProperties: 100
+          additionalProperties: {}
+    AccountState:
+      type: string
+      enum: [unverified, waiting, active, disabled]
+    RegistrationAnswer:
+      type: object
+      required: [state]
+      additionalProperties: false
+      properties:
+        state:
+          $ref: '#/components/schemas/AccountState'
+    VerificationRequest:
+      type: object
+      required: [token, password]
+      additionalProperties: false
+      properties:
+        token:
+          $ref: '#/components/schemas/Token'
+          x-kapi-sensitive: true
+        password:
+          $ref: '#/components/schemas/Password'
+          x-kapi-sensitive: true
+    LoginRequest:
+      type: object
+      required: [name, password]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          description: The user name, the mail address or the phone number.
+          minLength: 1
+          maxLength: 254
+        password:
+          $ref: '#/components/schemas/Password'
+          x-kapi-sensitive: true
+    LoginStatus:
+      type: string
+      enum: [signedIn, factorNeeded, enrollmentNeeded]
+    Method:
+      type: string
+      enum: [password, totp, passkey, recovery]
+    LoginAnswer:
+      type: object
+      required: [status]
+      additionalProperties: false
+      properties:
+        status:
+          $ref: '#/components/schemas/LoginStatus'
+        attempt:
+          $ref: '#/components/schemas/Token'
+          x-kapi-sensitive: true
+        methods:
+          type: array
+          description: The factors that finish the login.
+          maxItems: 4
+          items:
+            $ref: '#/components/schemas/Method'
+        passkey:
+          $ref: '#/components/schemas/PasskeyRequestOptions'
+        expiresAt:
+          type: string
+          format: date-time
+          description: Until when the login can be finished, or how long the session lasts at most.
+    PasskeyRequestOptions:
+      type: object
+      description: The PublicKeyCredentialRequestOptionsJSON of the Web Authentication API.
+      required: [challenge, rpId, allowCredentials, userVerification, timeout]
+      additionalProperties: false
+      properties:
+        challenge:
+          $ref: '#/components/schemas/Binary'
+        rpId:
+          type: string
+          maxLength: 253
+        allowCredentials:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/PasskeyDescriptor'
+        userVerification:
+          type: string
+          maxLength: 32
+        timeout:
+          type: integer
+          format: int64
+    PasskeyDescriptor:
+      type: object
+      required: [id, type]
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/Binary'
+        type:
+          type: string
+          maxLength: 32
+    FactorRequest:
+      type: object
+      required: [attempt]
+      additionalProperties: false
+      description: The attempt, and either a code with its method or the answer of an authenticator.
+      properties:
+        attempt:
+          $ref: '#/components/schemas/Token'
+          x-kapi-sensitive: true
+        method:
+          $ref: '#/components/schemas/Method'
+        code:
+          type: string
+          minLength: 1
+          maxLength: 64
+          x-kapi-sensitive: true
+        passkey:
+          $ref: '#/components/schemas/PasskeyAssertion'
+    PasskeyAssertion:
+      type: object
+      description: The AuthenticationResponseJSON of the Web Authentication API.
+      required: [id, response]
+      properties:
+        id:
+          $ref: '#/components/schemas/Binary'
+        response:
+          $ref: '#/components/schemas/PasskeyAssertionResponse'
+    PasskeyAssertionResponse:
+      type: object
+      required: [clientDataJSON, authenticatorData, signature]
+      properties:
+        clientDataJSON:
+          $ref: '#/components/schemas/Binary'
+        authenticatorData:
+          $ref: '#/components/schemas/Binary'
+        signature:
+          $ref: '#/components/schemas/Binary'
+        userHandle:
+          $ref: '#/components/schemas/Binary'
+    PasskeyCreation:
+      type: object
+      description: The RegistrationResponseJSON of the Web Authentication API.
+      required: [id, response]
+      properties:
+        id:
+          $ref: '#/components/schemas/Binary'
+        response:
+          $ref: '#/components/schemas/PasskeyCreationResponse'
+    PasskeyCreationResponse:
+      type: object
+      required: [clientDataJSON, attestationObject]
+      properties:
+        clientDataJSON:
+          $ref: '#/components/schemas/Binary'
+        attestationObject:
+          $ref: '#/components/schemas/Binary'
+    FirstTotpRequest:
+      type: object
+      required: [attempt, label]
+      additionalProperties: false
+      properties:
+        attempt:
+          $ref: '#/components/schemas/Token'
+          x-kapi-sensitive: true
+        label:
+          $ref: '#/components/schemas/Label'
+    FirstTotpConfirmation:
+      type: object
+      required: [attempt, code]
+      additionalProperties: false
+      properties:
+        attempt:
+          $ref: '#/components/schemas/Token'
+          x-kapi-sensitive: true
+        code:
+          $ref: '#/components/schemas/Code'
+          x-kapi-sensitive: true
+    FirstPasskeyRequest:
+      type: object
+      required: [attempt]
+      additionalProperties: false
+      properties:
+        attempt:
+          $ref: '#/components/schemas/Token'
+          x-kapi-sensitive: true
+    FirstPasskeyConfirmation:
+      type: object
+      required: [attempt, offer, label, passkey]
+      additionalProperties: false
+      properties:
+        attempt:
+          $ref: '#/components/schemas/Token'
+          x-kapi-sensitive: true
+        offer:
+          $ref: '#/components/schemas/Token'
+          x-kapi-sensitive: true
+        label:
+          $ref: '#/components/schemas/Label'
+        passkey:
+          $ref: '#/components/schemas/PasskeyCreation'
+    Code:
+      type: string
+      pattern: '^[0-9]{6}$'
+      minLength: 6
+      maxLength: 6
+    TotpRequest:
+      type: object
+      required: [label]
+      additionalProperties: false
+      properties:
+        label:
+          $ref: '#/components/schemas/Label'
+    TotpConfirmation:
+      type: object
+      required: [code]
+      additionalProperties: false
+      properties:
+        code:
+          $ref: '#/components/schemas/Code'
+          x-kapi-sensitive: true
+    TotpOffer:
+      type: object
+      required: [id, secret, uri]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        secret:
+          type: string
+          description: The secret in base 32, for a user who types it.
+          maxLength: 128
+          x-kapi-sensitive: true
+        uri:
+          type: string
+          description: The otpauth address for a QR code. Draw it in the page; it must not reach another service.
+          maxLength: 1024
+          x-kapi-sensitive: true
+    PasskeyOffer:
+      type: object
+      required: [offer, options, expiresAt]
+      additionalProperties: false
+      properties:
+        offer:
+          $ref: '#/components/schemas/Token'
+          x-kapi-sensitive: true
+        options:
+          $ref: '#/components/schemas/PasskeyCreationOptions'
+        expiresAt:
+          type: string
+          format: date-time
+    PasskeyCreationOptions:
+      type: object
+      description: The PublicKeyCredentialCreationOptionsJSON of the Web Authentication API.
+      required:
+        - rp
+        - user
+        - challenge
+        - pubKeyCredParams
+        - timeout
+        - excludeCredentials
+        - authenticatorSelection
+        - attestation
+      additionalProperties: false
+      properties:
+        rp:
+          $ref: '#/components/schemas/PasskeyParty'
+        user:
+          $ref: '#/components/schemas/PasskeyUser'
+        challenge:
+          $ref: '#/components/schemas/Binary'
+        pubKeyCredParams:
+          type: array
+          maxItems: 8
+          items:
+            $ref: '#/components/schemas/PasskeyParameter'
+        timeout:
+          type: integer
+          format: int64
+        excludeCredentials:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/PasskeyDescriptor'
+        authenticatorSelection:
+          $ref: '#/components/schemas/PasskeySelection'
+        attestation:
+          type: string
+          maxLength: 32
+    PasskeyParty:
+      type: object
+      required: [id, name]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          maxLength: 253
+        name:
+          type: string
+          maxLength: 200
+    PasskeyUser:
+      type: object
+      required: [id, name, displayName]
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/Binary'
+        name:
+          type: string
+          maxLength: 254
+        displayName:
+          type: string
+          maxLength: 254
+    PasskeyParameter:
+      type: object
+      required: [type, alg]
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          maxLength: 32
+        alg:
+          type: integer
+          format: int64
+    PasskeySelection:
+      type: object
+      required: [residentKey, requireResidentKey, userVerification]
+      additionalProperties: false
+      properties:
+        residentKey:
+          type: string
+          maxLength: 32
+        requireResidentKey:
+          type: boolean
+        userVerification:
+          type: string
+          maxLength: 32
+    PasskeyConfirmation:
+      type: object
+      required: [offer, label, passkey]
+      additionalProperties: false
+      properties:
+        offer:
+          $ref: '#/components/schemas/Token'
+          x-kapi-sensitive: true
+        label:
+          $ref: '#/components/schemas/Label'
+        passkey:
+          $ref: '#/components/schemas/PasskeyCreation'
+    EnrollmentAnswer:
+      type: object
+      required: [recoveryCodes]
+      additionalProperties: false
+      properties:
+        recoveryCodes:
+          type: array
+          description: >-
+            Codes that each replace the second factor once. They show only here; empty when the user has some.
+          maxItems: 20
+          x-kapi-sensitive: true
+          items:
+            type: string
+            maxLength: 64
+        login:
+          $ref: '#/components/schemas/LoginAnswer'
+    ResetRequest:
+      type: object
+      required: [email]
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          minLength: 1
+          maxLength: 254
+    ResetConfirmation:
+      type: object
+      required: [token, password]
+      additionalProperties: false
+      properties:
+        token:
+          $ref: '#/components/schemas/Token'
+          x-kapi-sensitive: true
+        password:
+          $ref: '#/components/schemas/Password'
+          x-kapi-sensitive: true
+    PasswordChangeRequest:
+      type: object
+      required: [current, next]
+      additionalProperties: false
+      properties:
+        current:
+          $ref: '#/components/schemas/Password'
+          x-kapi-sensitive: true
+        next:
+          $ref: '#/components/schemas/Password'
+          x-kapi-sensitive: true
+    PasswordProof:
+      type: object
+      required: [password]
+      additionalProperties: false
+      properties:
+        password:
+          $ref: '#/components/schemas/Password'
+          x-kapi-sensitive: true
+    Identifier:
+      type: object
+      required: [kind, value, isVerified]
+      additionalProperties: false
+      properties:
+        kind:
+          $ref: '#/components/schemas/IdentifierKind'
+        value:
+          type: string
+          maxLength: 254
+        isVerified:
+          type: boolean
+    Totp:
+      type: object
+      required: [id, label, createdAt]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        label:
+          $ref: '#/components/schemas/Label'
+        createdAt:
+          type: string
+          format: date-time
+    Passkey:
+      type: object
+      required: [id, label, createdAt, isBackedUp]
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/Binary'
+        label:
+          $ref: '#/components/schemas/Label'
+        createdAt:
+          type: string
+          format: date-time
+        usedAt:
+          type: string
+          format: date-time
+        isBackedUp:
+          type: boolean
+          description: Whether the passkey is synchronized between devices.
+    User:
+      type: object
+      required: [id, identifiers, fields, totps, passkeys, recoveryCodes, session]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        identifiers:
+          type: array
+          maxItems: 16
+          items:
+            $ref: '#/components/schemas/Identifier'
+        fields:
+          type: object
+          maxProperties: 100
+          additionalProperties: {}
+        totps:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/Totp'
+        passkeys:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/Passkey'
+        recoveryCodes:
+          type: integer
+          format: int32
+          description: How many recovery codes are left.
+        session:
+          $ref: '#/components/schemas/Session'
+    Assurance:
+      type: string
+      enum: [single, multiple, phishingResistant]
+    Session:
+      type: object
+      required: [id, assurance, methods, authenticatedAt, expiresAt, isCurrent]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        assurance:
+          $ref: '#/components/schemas/Assurance'
+        methods:
+          type: array
+          maxItems: 4
+          items:
+            $ref: '#/components/schemas/Method'
+        authenticatedAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        seenAt:
+          type: string
+          format: date-time
+        device:
+          type: string
+          maxLength: 256
+        isCurrent:
+          type: boolean
+    SessionList:
+      type: object
+      required: [sessions]
+      additionalProperties: false
+      properties:
+        sessions:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/Session'
+    PersonalData:
+      type: object
+      required: [user, sessions, applications, groups, roles, activity]
+      additionalProperties: false
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        sessions:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/Session'
+        applications:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/Application'
+        groups:
+          type: array
+          description: The names of the groups the user belongs to.
+          maxItems: 1000
+          items:
+            type: string
+            maxLength: 200
+        roles:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/HeldRole'
+        activity:
+          type: array
+          description: What the user did and what happened to the account, the newest first.
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/Activity'
+    HeldRole:
+      type: object
+      required: [role, reason, since]
+      additionalProperties: false
+      properties:
+        role:
+          type: string
+          maxLength: 100
+        reason:
+          type: string
+          maxLength: 1000
+        since:
+          type: string
+          format: date-time
+        until:
+          type: string
+          format: date-time
+    Activity:
+      type: object
+      required: [at, action, outcome]
+      additionalProperties: false
+      properties:
+        at:
+          type: string
+          format: date-time
+        action:
+          type: string
+          maxLength: 100
+        outcome:
+          type: string
+          maxLength: 100
+        network:
+          type: string
+          maxLength: 64
+    AuthorizationToken:
+      type: object
+      required: [token]
+      additionalProperties: false
+      properties:
+        token:
+          $ref: '#/components/schemas/Token'
+    AuthorizationDecision:
+      type: object
+      required: [token]
+      additionalProperties: false
+      properties:
+        token:
+          $ref: '#/components/schemas/Token'
+        isAllowed:
+          type: boolean
+          default: false
+          description: Whether the user saw what the application asks for and agreed.
+    AuthorizationDescription:
+      type: object
+      required: [application, name, isTrusted, scopes, audiences, expiresAt]
+      additionalProperties: false
+      properties:
+        application:
+          type: string
+          maxLength: 100
+        name:
+          type: string
+          maxLength: 200
+        isTrusted:
+          type: boolean
+          description: Whether it belongs to the tenant, so that the user is not asked.
+        scopes:
+          type: array
+          maxItems: 200
+          items:
+            type: string
+            maxLength: 100
+        audiences:
+          type: array
+          maxItems: 200
+          items:
+            type: string
+            maxLength: 100
+        loginHint:
+          type: string
+          maxLength: 1000
+          description: Who probably signs in, as the application says; never show it as something this service knows.
+        expiresAt:
+          type: string
+          format: date-time
+    AuthorizationStep:
+      type: string
+      enum: [redirect, login, factor, consent]
+    AuthorizationAnswer:
+      type: object
+      required: [step]
+      additionalProperties: false
+      properties:
+        step:
+          $ref: '#/components/schemas/AuthorizationStep'
+        location:
+          type: string
+          maxLength: 8192
+          description: Where the page sends the browser, for the step redirect.
+    Application:
+      type: object
+      required: [id, name, scopes, since]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          maxLength: 100
+        name:
+          type: string
+          maxLength: 200
+        scopes:
+          type: array
+          maxItems: 1000
+          items:
+            type: string
+            maxLength: 100
+        since:
+          type: string
+          format: date-time
+    ApplicationList:
+      type: object
+      required: [applications]
+      additionalProperties: false
+      properties:
+        applications:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/Application'
+    ErrorCode:
+      type: string
+      enum:
+        - invalid
+        - refused
+        - foreignOrigin
+        - notAllowed
+        - notActive
+        - proofNeeded
+        - unknown
+        - lastFactor
+        - tooManyFactors
+        - lastOwner
+        - throttled
+        - unavailable
+    FieldProblem:
+      type: string
+      enum: [missing, unknown, malformed, outOfRange, declined, taken, rejected]
+    PasswordProblem:
+      type: string
+      enum: [tooShort, tooLong, malformed, personal, known]
+    Error:
+      type: object
+      required: [code]
+      additionalProperties: false
+      description: Why the service refused a request.
+      properties:
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        fields:
+          type: object
+          description: What is wrong with a field of the registration, by its name.
+          maxProperties: 100
+          additionalProperties:
+            $ref: '#/components/schemas/FieldProblem'
+        password:
+          type: array
+          maxItems: 8
+          items:
+            $ref: '#/components/schemas/PasswordProblem'
+    Problem:
+      type: object
+      required: [code]
+      description: >-
+        A problem detail of RFC 9457: why the server refused a request before it reached the service, such as one that
+        breaks this document or that arrived while the server sheds load.
+      properties:
+        type:
+          type: string
+          maxLength: 2048
+        title:
+          type: string
+          maxLength: 1024
+        status:
+          type: integer
+          format: int32
+          minimum: 100
+          maximum: 599
+        code:
+          type: string
+          maxLength: 128
+          description: The stable code of the problem, such as kapi.server.invalid.

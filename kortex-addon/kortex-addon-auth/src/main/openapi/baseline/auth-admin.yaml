@@ -1,0 +1,1950 @@
+#
+# Copyright 2026 Davils
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+openapi: 3.2.0
+info:
+  title: Kortex Auth administration API
+  version: 1.0.0
+  summary: The users, the roles and the audit trail of a tenant.
+  description: >-
+    What the administrators of a tenant do, in a frontend or by an application. The caller is a user: with the session
+    of a browser, whose changes need the header Origin, or with an access token of the tenant that has the scope
+    auth.admin. What the user may do is decided by their roles at this moment, never by the token, and everything here
+    needs a login with two factors. Nobody gives or takes more than they have, nobody changes their own rights, and
+    every change is in the audit trail.
+  license:
+    name: Apache License 2.0
+    identifier: Apache-2.0
+tags:
+  - name: user
+    summary: Users
+  - name: policy
+    summary: Roles and permissions
+  - name: unit
+    summary: Units
+  - name: group
+    summary: Groups
+  - name: assignment
+    summary: Assignments
+  - name: audit
+    summary: Audit trail
+  - name: setting
+    summary: Settings
+  - name: ownership
+    summary: Ownership
+paths:
+  /auth/{tenant}/admin/users:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    get:
+      operationId: listUsers
+      x-kapi-criticality: critical
+      tags: [user]
+      summary: Lists the users by their id, or those with one name.
+      security:
+        - session: []
+        - access: [auth.admin]
+      parameters:
+        - $ref: '#/components/parameters/State'
+        - $ref: '#/components/parameters/Name'
+        - $ref: '#/components/parameters/After'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of users.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPage'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/admin/invitations:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    post:
+      operationId: inviteUser
+      x-kapi-criticality: critical
+      tags: [user]
+      summary: Sends an invitation to register to a mail address.
+      security:
+        - session: []
+        - access: [auth.admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Invitation'
+      responses:
+        '204':
+          description: The message is on its way.
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/admin/users/{user}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/User'
+    get:
+      operationId: describeUser
+      x-kapi-criticality: critical
+      tags: [user]
+      summary: Describes a user with everything the tenant knows.
+      security:
+        - session: []
+        - access: [auth.admin]
+      responses:
+        '200':
+          description: The user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDetails'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    delete:
+      operationId: removeUser
+      x-kapi-criticality: critical
+      tags: [user]
+      summary: Deletes a user for good; the audit trail keeps what they did.
+      security:
+        - session: []
+        - access: [auth.admin]
+      responses:
+        '204':
+          description: The user is deleted.
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/admin/users/{user}/state:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/User'
+    put:
+      operationId: changeUserState
+      x-kapi-criticality: critical
+      tags: [user]
+      summary: Allows or blocks a user; a block ends every session at once.
+      security:
+        - session: []
+        - access: [auth.admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StateChange'
+      responses:
+        '204':
+          description: The state is changed.
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/admin/users/{user}/sessions:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/User'
+    delete:
+      operationId: endUserSessions
+      x-kapi-criticality: critical
+      tags: [user]
+      summary: Ends every session and every token of a user.
+      security:
+        - session: []
+        - access: [auth.admin]
+      responses:
+        '204':
+          description: The sessions are ended.
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/admin/users/{user}/factors:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/User'
+    delete:
+      operationId: removeUserFactors
+      x-kapi-criticality: critical
+      tags: [user]
+      summary: Removes every second factor of a user who lost them and tells the user.
+      security:
+        - session: []
+        - access: [auth.admin]
+      responses:
+        '204':
+          description: The factors are removed.
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/admin/permissions:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    get:
+      operationId: listPermissions
+      x-kapi-criticality: critical
+      tags: [policy]
+      summary: Lists the permissions the agents declared.
+      security:
+        - session: []
+        - access: [auth.admin]
+      responses:
+        '200':
+          description: The permissions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PermissionList'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/admin/policy:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    get:
+      operationId: describePolicy
+      x-kapi-criticality: critical
+      tags: [policy]
+      summary: Describes the roles as they are, or as an earlier version had them.
+      security:
+        - session: []
+        - access: [auth.admin]
+      parameters:
+        - $ref: '#/components/parameters/Version'
+      responses:
+        '200':
+          description: The version.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Policy'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    put:
+      operationId: publishPolicy
+      x-kapi-criticality: critical
+      tags: [policy]
+      summary: Replaces the roles; the agents follow within seconds.
+      security:
+        - session: []
+        - access: [auth.admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PolicyChange'
+      responses:
+        '200':
+          description: The new version.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Policy'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/admin/policy/versions:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    get:
+      operationId: listPolicyVersions
+      x-kapi-criticality: critical
+      tags: [policy]
+      summary: Lists the versions, the newest first.
+      security:
+        - session: []
+        - access: [auth.admin]
+      parameters:
+        - $ref: '#/components/parameters/Before'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of versions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PolicyVersionList'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/admin/policy/restoration:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    post:
+      operationId: restorePolicy
+      x-kapi-criticality: critical
+      tags: [policy]
+      summary: Publishes the roles of an earlier version as a new one.
+      security:
+        - session: []
+        - access: [auth.admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PolicyRestoration'
+      responses:
+        '200':
+          description: The new version.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Policy'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/admin/units:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    get:
+      operationId: listUnits
+      x-kapi-criticality: critical
+      tags: [unit]
+      summary: Lists the units of the organization.
+      security:
+        - session: []
+        - access: [auth.admin]
+      responses:
+        '200':
+          description: The units.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnitList'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/admin/units/{unit}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Unit'
+    put:
+      operationId: putUnit
+      x-kapi-criticality: critical
+      tags: [unit]
+      summary: Creates or changes a unit.
+      security:
+        - session: []
+        - access: [auth.admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnitChange'
+      responses:
+        '204':
+          description: The unit is stored.
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    delete:
+      operationId: removeUnit
+      x-kapi-criticality: critical
+      tags: [unit]
+      summary: Deletes a unit that nothing uses.
+      security:
+        - session: []
+        - access: [auth.admin]
+      responses:
+        '204':
+          description: The unit is deleted.
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/admin/groups:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    get:
+      operationId: listGroups
+      x-kapi-criticality: critical
+      tags: [group]
+      summary: Lists the groups by their id.
+      security:
+        - session: []
+        - access: [auth.admin]
+      parameters:
+        - $ref: '#/components/parameters/After'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of groups.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupPage'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    post:
+      operationId: addGroup
+      x-kapi-criticality: critical
+      tags: [group]
+      summary: Creates a group.
+      security:
+        - session: []
+        - access: [auth.admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroupChange'
+      responses:
+        '201':
+          description: The group.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/admin/groups/{group}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Group'
+    put:
+      operationId: renameGroup
+      x-kapi-criticality: critical
+      tags: [group]
+      summary: Renames a group.
+      security:
+        - session: []
+        - access: [auth.admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroupChange'
+      responses:
+        '200':
+          description: The group.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    delete:
+      operationId: removeGroup
+      x-kapi-criticality: critical
+      tags: [group]
+      summary: Deletes a group and takes its roles from its members.
+      security:
+        - session: []
+        - access: [auth.admin]
+      responses:
+        '204':
+          description: The group is deleted.
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/admin/groups/{group}/members:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Group'
+    get:
+      operationId: listMembers
+      x-kapi-criticality: critical
+      tags: [group]
+      summary: Lists the ids of the members.
+      security:
+        - session: []
+        - access: [auth.admin]
+      parameters:
+        - $ref: '#/components/parameters/After'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of members.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberPage'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/admin/groups/{group}/members/{user}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Group'
+      - $ref: '#/components/parameters/User'
+    put:
+      operationId: addMember
+      x-kapi-criticality: critical
+      tags: [group]
+      summary: Puts a user into a group.
+      security:
+        - session: []
+        - access: [auth.admin]
+      responses:
+        '204':
+          description: The user is a member.
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    delete:
+      operationId: removeMember
+      x-kapi-criticality: critical
+      tags: [group]
+      summary: Takes a user out of a group.
+      security:
+        - session: []
+        - access: [auth.admin]
+      responses:
+        '204':
+          description: The user is no member.
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/admin/assignments:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    get:
+      operationId: listAssignments
+      x-kapi-criticality: critical
+      tags: [assignment]
+      summary: Lists who has which role, by the id of the assignment.
+      security:
+        - session: []
+        - access: [auth.admin]
+      parameters:
+        - $ref: '#/components/parameters/SubjectKind'
+        - $ref: '#/components/parameters/Subject'
+        - $ref: '#/components/parameters/Role'
+        - $ref: '#/components/parameters/After'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of assignments.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssignmentPage'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    post:
+      operationId: addAssignment
+      x-kapi-criticality: critical
+      tags: [assignment]
+      summary: Gives a role, or asks for it when the role needs an approval.
+      security:
+        - session: []
+        - access: [auth.admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignmentRequest'
+      responses:
+        '201':
+          description: The assignment.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assignment'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/admin/assignments/{assignment}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Assignment'
+    delete:
+      operationId: endAssignment
+      x-kapi-criticality: critical
+      tags: [assignment]
+      summary: Takes a role away, or withdraws the request for it.
+      security:
+        - session: []
+        - access: [auth.admin]
+      responses:
+        '200':
+          description: The assignment as it ended.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assignment'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/admin/assignments/{assignment}/decision:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Assignment'
+    put:
+      operationId: decideAssignment
+      x-kapi-criticality: critical
+      tags: [assignment]
+      summary: Approves or refuses the request for a role; nobody approves their own.
+      security:
+        - session: []
+        - access: [auth.admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Decision'
+      responses:
+        '200':
+          description: The assignment.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assignment'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/admin/me/assignments:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    get:
+      operationId: listOwnAssignments
+      x-kapi-criticality: critical
+      tags: [assignment]
+      summary: Lists the roles of the caller, with those for an emergency.
+      security:
+        - session: []
+        - access: [auth.admin]
+      responses:
+        '200':
+          description: The assignments.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssignmentPage'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/admin/me/emergencies:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    post:
+      operationId: beginEmergency
+      x-kapi-criticality: critical
+      tags: [assignment]
+      summary: Takes a role for an emergency for a while; it alarms the operators.
+      security:
+        - session: []
+        - access: [auth.admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmergencyRequest'
+      responses:
+        '201':
+          description: The assignment.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assignment'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/admin/audit:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    get:
+      operationId: listAudit
+      x-kapi-criticality: critical
+      tags: [audit]
+      summary: Lists what happened, the newest first.
+      security:
+        - session: []
+        - access: [auth.admin]
+      parameters:
+        - $ref: '#/components/parameters/AuditUser'
+        - $ref: '#/components/parameters/AuditAction'
+        - $ref: '#/components/parameters/AuditFrom'
+        - $ref: '#/components/parameters/AuditBefore'
+        - $ref: '#/components/parameters/AuditBeforeId'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of entries.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditPage'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/admin/settings:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    get:
+      operationId: describeSettings
+      x-kapi-criticality: critical
+      tags: [setting]
+      summary: Describes what the tenant demands beyond the installation.
+      security:
+        - session: []
+        - access: [auth.admin]
+      responses:
+        '200':
+          description: The settings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Settings'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    put:
+      operationId: changeSettings
+      x-kapi-criticality: critical
+      tags: [setting]
+      summary: Replaces the settings; they can only be stricter than the installation.
+      security:
+        - session: []
+        - access: [auth.admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Settings'
+      responses:
+        '200':
+          description: The settings with their new revision.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Settings'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/{tenant}/admin/ownership:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    post:
+      operationId: takeOwnership
+      x-kapi-criticality: critical
+      tags: [ownership]
+      summary: Makes the caller an owner with the code of the operator of the service.
+      security:
+        - session: []
+        - access: [auth.admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OwnershipClaim'
+      responses:
+        '204':
+          description: The caller is an owner.
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Refused'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: __Host-kortex-session
+      description: The session of a user who signed in.
+    access:
+      type: http
+      scheme: bearer
+      bearerFormat: at+jwt
+      description: An access token of the tenant for a user.
+  parameters:
+    Tenant:
+      name: tenant
+      in: path
+      required: true
+      description: The short name of the tenant.
+      schema:
+        type: string
+        pattern: '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$'
+        minLength: 1
+        maxLength: 63
+    User:
+      name: user
+      in: path
+      required: true
+      description: The id of the user.
+      schema:
+        type: string
+        format: uuid
+    Group:
+      name: group
+      in: path
+      required: true
+      description: The id of the group.
+      schema:
+        type: string
+        format: uuid
+    Assignment:
+      name: assignment
+      in: path
+      required: true
+      description: The id of the assignment.
+      schema:
+        type: string
+        format: uuid
+    Unit:
+      name: unit
+      in: path
+      required: true
+      description: The id of the unit.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 100
+    State:
+      name: state
+      in: query
+      description: Only the users in this state.
+      schema:
+        $ref: '#/components/schemas/UserState'
+    Name:
+      name: name
+      in: query
+      description: The whole user name, mail address or phone number.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 254
+    After:
+      name: after
+      in: query
+      description: The id the page begins after.
+      schema:
+        type: string
+        format: uuid
+    Limit:
+      name: limit
+      in: query
+      description: The most entries of the page; 100 by default.
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 500
+    Version:
+      name: version
+      in: query
+      description: The version; the current one by default.
+      schema:
+        type: integer
+        format: int64
+        minimum: 0
+    Before:
+      name: before
+      in: query
+      description: The version the page begins below.
+      schema:
+        type: integer
+        format: int64
+        minimum: 0
+    SubjectKind:
+      name: subjectKind
+      in: query
+      description: What has the role; it goes with the subject.
+      schema:
+        $ref: '#/components/schemas/SubjectKind'
+    Subject:
+      name: subject
+      in: query
+      description: The id of who has the role.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 200
+    Role:
+      name: role
+      in: query
+      description: The name of the role.
+      schema:
+        $ref: '#/components/schemas/RoleName'
+    AuditUser:
+      name: user
+      in: query
+      description: The user who did it or to whom it happened.
+      schema:
+        type: string
+        format: uuid
+    AuditAction:
+      name: action
+      in: query
+      description: What happened, such as assignment.add.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 100
+    AuditFrom:
+      name: from
+      in: query
+      description: Not what happened before it.
+      schema:
+        type: string
+        format: date-time
+    AuditBefore:
+      name: before
+      in: query
+      description: Only what happened before it.
+      schema:
+        type: string
+        format: date-time
+    AuditBeforeId:
+      name: beforeId
+      in: query
+      description: The id of the last entry of the page before; it goes with the time.
+      schema:
+        type: string
+        format: uuid
+  responses:
+    Invalid:
+      description: The request breaks this document, or a part of it that the details name is not acceptable.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Refused:
+      description: Nobody is signed in, or the token is not valid.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: The roles of the caller do not allow it, or the login had one factor only.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Missing:
+      description: There is no such tenant, or nothing with this id.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: Someone else changed it, something still uses it, or a rule of the tenant forbids it.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unavailable:
+      description: The service has too much to do or no database now.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    UserState:
+      type: string
+      enum: [unverified, waiting, active, disabled]
+    User:
+      type: object
+      required: [id, state, createdAt]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        state:
+          $ref: '#/components/schemas/UserState'
+        name:
+          type: string
+          description: The user name, or else the mail address or the phone number.
+          maxLength: 254
+        createdAt:
+          type: string
+          format: date-time
+    UserPage:
+      type: object
+      required: [users]
+      additionalProperties: false
+      properties:
+        users:
+          type: array
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/User'
+        next:
+          type: string
+          format: uuid
+          description: What the next page begins after, if there may be one.
+    IdentifierKind:
+      type: string
+      enum: [username, email, phone]
+    Identifier:
+      type: object
+      required: [kind, value, isVerified]
+      additionalProperties: false
+      properties:
+        kind:
+          $ref: '#/components/schemas/IdentifierKind'
+        value:
+          type: string
+          maxLength: 254
+        isVerified:
+          type: boolean
+    Method:
+      type: string
+      enum: [password, totp, passkey, recovery]
+    UserDetails:
+      type: object
+      required: [user, identifiers, fields, factors, groups, assignments]
+      additionalProperties: false
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        identifiers:
+          type: array
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/Identifier'
+        fields:
+          type: object
+          description: What the user answered to the fields of the registration.
+          maxProperties: 100
+          additionalProperties: {}
+        factors:
+          type: array
+          description: The second factors the user has.
+          maxItems: 4
+          items:
+            $ref: '#/components/schemas/Method'
+        groups:
+          type: array
+          description: The ids of the groups.
+          maxItems: 1000
+          items:
+            type: string
+            format: uuid
+        assignments:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/Assignment'
+    Invitation:
+      type: object
+      required: [email]
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          minLength: 3
+          maxLength: 254
+    WantedState:
+      type: string
+      enum: [active, disabled]
+    StateChange:
+      type: object
+      required: [state]
+      additionalProperties: false
+      properties:
+        state:
+          $ref: '#/components/schemas/WantedState'
+    PermissionList:
+      type: object
+      required: [permissions]
+      additionalProperties: false
+      properties:
+        permissions:
+          type: array
+          maxItems: 100000
+          items:
+            $ref: '#/components/schemas/Permission'
+    Permission:
+      type: object
+      required: [name, title, isCritical]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          maxLength: 200
+        title:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 1000
+        resource:
+          type: string
+          description: The type of the resources it is about.
+          maxLength: 100
+        isCritical:
+          type: boolean
+        attributes:
+          type: array
+          description: What a call tells that a condition can compare.
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/Attribute'
+    AttributeKind:
+      type: string
+      enum: [text, number, flag]
+    Attribute:
+      type: object
+      required: [name, kind]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        kind:
+          $ref: '#/components/schemas/AttributeKind'
+    RoleName:
+      type: string
+      pattern: '^[a-z0-9][a-z0-9._-]{0,99}$'
+    Role:
+      type: object
+      required: [name, title]
+      additionalProperties: false
+      properties:
+        name:
+          $ref: '#/components/schemas/RoleName'
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 1000
+        includes:
+          type: array
+          description: The roles whose rules it has too.
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/RoleName'
+        allow:
+          type: array
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/Rule'
+        deny:
+          type: array
+          description: What it forbids; that is stronger than every permission.
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/Rule'
+        isApprovalRequired:
+          type: boolean
+          description: Whether a second person has to approve every assignment.
+        emergencyMinutes:
+          type: integer
+          format: int32
+          description: How long an emergency lasts at most; without it the role is not for emergencies.
+          minimum: 1
+          maximum: 1440
+    Rule:
+      type: object
+      required: [permission]
+      additionalProperties: false
+      properties:
+        permission:
+          type: string
+          description: The name of a permission, the beginning of names as in payment.*, or * for all.
+          pattern: '^(?:\*|[a-z0-9_-]+(?:\.[a-z0-9_-]+)*(?:\.\*)?)$'
+          maxLength: 200
+        conditions:
+          type: array
+          description: What has to hold, all of it.
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/Condition'
+    Condition:
+      type: object
+      required: [kind]
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          description: What is compared, one of text, number, flag, owner, time, network and assurance.
+          maxLength: 32
+        name:
+          type: string
+          description: The name of the attribute, or the time zone of a time.
+          maxLength: 100
+        values:
+          type: array
+          description: The values that match, the days of a time, or the networks.
+          maxItems: 200
+          items:
+            type: string
+            maxLength: 200
+        least:
+          type: string
+          description: The smallest number, the begin of a time as in 08:00, or the least level of a login.
+          maxLength: 40
+        most:
+          type: string
+          description: The largest number, the end of a time as in 18:00, or the most seconds since a login.
+          maxLength: 40
+    Policy:
+      type: object
+      required: [version, roles, author, reason, at]
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+        roles:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/Role'
+        exclusions:
+          type: array
+          description: The sets of roles nobody has two of.
+          maxItems: 1000
+          items:
+            type: array
+            maxItems: 100
+            items:
+              $ref: '#/components/schemas/RoleName'
+        probingUntil:
+          type: string
+          format: date-time
+          description: Until when an agent only reports what it would refuse for want of a role.
+        author:
+          type: string
+          maxLength: 200
+        reason:
+          type: string
+          maxLength: 1000
+        at:
+          type: string
+          format: date-time
+    PolicyChange:
+      type: object
+      required: [base, roles, reason]
+      additionalProperties: false
+      properties:
+        base:
+          type: integer
+          format: int64
+          description: The version the change was made from; another one is a conflict.
+          minimum: 0
+        roles:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/Role'
+        exclusions:
+          type: array
+          description: The sets of roles nobody has two of.
+          maxItems: 1000
+          items:
+            type: array
+            maxItems: 100
+            items:
+              $ref: '#/components/schemas/RoleName'
+        probingUntil:
+          type: string
+          format: date-time
+          description: Until when an agent only reports what it would refuse for want of a role.
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+    PolicyRestoration:
+      type: object
+      required: [base, version, reason]
+      additionalProperties: false
+      properties:
+        base:
+          type: integer
+          format: int64
+          minimum: 0
+        version:
+          type: integer
+          format: int64
+          minimum: 1
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+    PolicyVersion:
+      type: object
+      required: [version, author, reason, at]
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+        author:
+          type: string
+          maxLength: 200
+        reason:
+          type: string
+          maxLength: 1000
+        at:
+          type: string
+          format: date-time
+    PolicyVersionList:
+      type: object
+      required: [versions]
+      additionalProperties: false
+      properties:
+        versions:
+          type: array
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/PolicyVersion'
+    Unit:
+      type: object
+      required: [id, name]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          maxLength: 100
+        parent:
+          type: string
+          maxLength: 100
+        name:
+          type: string
+          maxLength: 200
+    UnitList:
+      type: object
+      required: [units]
+      additionalProperties: false
+      properties:
+        units:
+          type: array
+          maxItems: 10000
+          items:
+            $ref: '#/components/schemas/Unit'
+    UnitChange:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        parent:
+          type: string
+          description: The unit it belongs to; none for one at the top.
+          minLength: 1
+          maxLength: 100
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+    Group:
+      type: object
+      required: [id, name]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 200
+    GroupPage:
+      type: object
+      required: [groups]
+      additionalProperties: false
+      properties:
+        groups:
+          type: array
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/Group'
+        next:
+          type: string
+          format: uuid
+    GroupChange:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+    MemberPage:
+      type: object
+      required: [members]
+      additionalProperties: false
+      properties:
+        members:
+          type: array
+          maxItems: 500
+          items:
+            type: string
+            format: uuid
+        next:
+          type: string
+          format: uuid
+    SubjectKind:
+      type: string
+      enum: [user, group, client, service]
+    Subject:
+      type: object
+      required: [kind, id]
+      additionalProperties: false
+      properties:
+        kind:
+          $ref: '#/components/schemas/SubjectKind'
+        id:
+          type: string
+          minLength: 1
+          maxLength: 200
+    AssignmentKind:
+      type: string
+      description: Standing counts now, eligible can be activated in an emergency, and emergency is such an activation.
+      enum: [standing, eligible, emergency]
+    WantedKind:
+      type: string
+      enum: [standing, eligible]
+    AssignmentState:
+      type: string
+      enum: [pending, active, refused, ended]
+    Grant:
+      type: object
+      required: [role]
+      additionalProperties: false
+      properties:
+        role:
+          $ref: '#/components/schemas/RoleName'
+        unit:
+          type: string
+          description: The unit the role is limited to, with everything below it.
+          minLength: 1
+          maxLength: 100
+        type:
+          type: string
+          description: The type of the resources the role is limited to.
+          minLength: 1
+          maxLength: 100
+        resource:
+          type: string
+          description: The one resource of the type the role is limited to.
+          minLength: 1
+          maxLength: 200
+        begin:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+    AssignmentRequest:
+      type: object
+      required: [subject, grant, reason]
+      additionalProperties: false
+      properties:
+        subject:
+          $ref: '#/components/schemas/Subject'
+        kind:
+          $ref: '#/components/schemas/WantedKind'
+        grant:
+          $ref: '#/components/schemas/Grant'
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+    Assignment:
+      type: object
+      required: [id, subject, kind, state, grant, reason, author, at]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        subject:
+          $ref: '#/components/schemas/Subject'
+        kind:
+          $ref: '#/components/schemas/AssignmentKind'
+        state:
+          $ref: '#/components/schemas/AssignmentState'
+        grant:
+          $ref: '#/components/schemas/Grant'
+        reason:
+          type: string
+          maxLength: 1000
+        author:
+          type: string
+          maxLength: 200
+        decider:
+          type: string
+          maxLength: 200
+        at:
+          type: string
+          format: date-time
+    AssignmentPage:
+      type: object
+      required: [assignments]
+      additionalProperties: false
+      properties:
+        assignments:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/Assignment'
+        next:
+          type: string
+          format: uuid
+    Decision:
+      type: object
+      required: [isApproved]
+      additionalProperties: false
+      properties:
+        isApproved:
+          type: boolean
+    EmergencyRequest:
+      type: object
+      required: [assignment, reason, minutes]
+      additionalProperties: false
+      properties:
+        assignment:
+          type: string
+          format: uuid
+          description: The id of the eligible assignment.
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        minutes:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 1440
+    AuditEntry:
+      type: object
+      required: [id, at, action, outcome, details]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        at:
+          type: string
+          format: date-time
+        action:
+          type: string
+          maxLength: 100
+        outcome:
+          type: string
+          maxLength: 100
+        user:
+          type: string
+          format: uuid
+          description: The user who did it.
+        network:
+          type: string
+          maxLength: 64
+        details:
+          type: object
+          maxProperties: 100
+          additionalProperties:
+            type: string
+            maxLength: 4096
+    AuditPage:
+      type: object
+      required: [entries]
+      additionalProperties: false
+      properties:
+        entries:
+          type: array
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/AuditEntry'
+    RegistrationMode:
+      type: string
+      enum: [open, approval, invitation, closed]
+    Settings:
+      type: object
+      required: [revision]
+      additionalProperties: false
+      properties:
+        revision:
+          type: integer
+          format: int64
+          description: The revision that was read; a change of another one is a conflict.
+          minimum: 0
+        registration:
+          $ref: '#/components/schemas/RegistrationMode'
+        isSecondFactorRequired:
+          type: boolean
+        minimumLength:
+          type: integer
+          format: int32
+          description: The fewest characters of a password.
+          minimum: 1
+          maximum: 1024
+        idleMinutes:
+          type: integer
+          format: int32
+          description: How long a session lasts without a call.
+          minimum: 1
+        longestMinutes:
+          type: integer
+          format: int32
+          description: How long a session lasts at most.
+          minimum: 1
+        proofMinutes:
+          type: integer
+          format: int32
+          description: How long a login counts as fresh.
+          minimum: 1
+    OwnershipClaim:
+      type: object
+      required: [code]
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          minLength: 43
+          maxLength: 43
+          x-kapi-sensitive: true
+    ErrorCode:
+      type: string
+      enum:
+        - invalid
+        - foreignOrigin
+        - notAllowed
+        - weakLogin
+        - unknown
+        - stale
+        - beyond
+        - own
+        - excluded
+        - inUse
+        - lastOwner
+        - taken
+        - unavailable
+    Error:
+      type: object
+      required: [code]
+      additionalProperties: false
+      properties:
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        details:
+          type: array
+          description: What the code is about, such as the permission that is missing.
+          maxItems: 10000
+          items:
+            type: string
+            maxLength: 1024
+    Problem:
+      type: object
+      required: [code]
+      description: >-
+        A problem detail of RFC 9457: why the server refused a request before it reached the service, such as one that
+        breaks this document or that arrived while the server sheds load.
+      properties:
+        type:
+          type: string
+          maxLength: 2048
+        title:
+          type: string
+          maxLength: 1024
+        status:
+          type: integer
+          format: int32
+          minimum: 100
+          maximum: 599
+        code:
+          type: string
+          maxLength: 128
+          description: The stable code of the problem, such as kapi.server.invalid.
