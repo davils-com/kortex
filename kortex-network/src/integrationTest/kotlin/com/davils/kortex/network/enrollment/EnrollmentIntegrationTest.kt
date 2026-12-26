@@ -16,6 +16,7 @@
 
 package com.davils.kortex.network.enrollment
 
+import com.davils.kaddon.core.addon.Addon
 import com.davils.konnect.core.port.Port
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.failureOrNull
@@ -30,6 +31,7 @@ import com.davils.kortex.network.client.fixture.withProxyOfTheProcess
 import com.davils.kortex.network.enrollment.fixture.HANDED_OVER
 import com.davils.kortex.network.enrollment.fixture.IssuingDesk
 import com.davils.kortex.network.enrollment.fixture.SEQUENCE
+import com.davils.kortex.network.enrollment.fixture.overloaded
 import com.davils.kortex.network.enrollment.fixture.standIn
 import com.davils.kortex.network.server.Listeners
 import com.davils.kortex.network.server.Server
@@ -48,7 +50,12 @@ private const val LOOPBACK: String = "127.0.0.1"
 private const val LOST: String = "authority.invalid"
 private const val STOLEN: String = "0011223344556677.stolen"
 
-private suspend fun withStandIn(pki: TestPki, address: String = LOOPBACK, block: suspend (Listeners) -> Unit) {
+private suspend fun withStandIn(
+    pki: TestPki,
+    address: String = LOOPBACK,
+    authority: Addon<*, *, *> = standIn(IssuingDesk(pki = pki, service = ORDERS)),
+    block: suspend (Listeners) -> Unit,
+) {
     val trusted = pki.meshServer(AUTHORITY)
     val open = pki.context(role = TlsRole.Server, identity = pki.svid(AUTHORITY)) {
         clientAuthentication = ClientAuthentication.None
@@ -68,7 +75,7 @@ private suspend fun withStandIn(pki: TestPki, address: String = LOOPBACK, block:
                     tls = open
                 }
             }
-            install(standIn(IssuingDesk(pki = pki, service = ORDERS)))
+            install(authority)
         }
     }) { tested -> block(checkNotNull(tested.addon(Server))) }
 }
@@ -148,6 +155,13 @@ class EnrollmentIntegrationTest : FunSpec({
                 checkNotNull(elsewhere.getOrNull()).subject shouldBe pki.idOf(ORDERS)
                 val lost = enrolledWith(pki, listeners, reached = listOf(LOST))
                 lost.failureOrNull() shouldBe EnrollmentFailure.Unreachable
+            }
+        }
+
+        test("learns that an overloaded authority is unavailable, not that its answer is malformed") {
+            val pki = TestPki.create()
+            withStandIn(pki, authority = overloaded()) { listeners ->
+                enrolledWith(pki, listeners).failureOrNull() shouldBe EnrollmentFailure.Unavailable
             }
         }
 

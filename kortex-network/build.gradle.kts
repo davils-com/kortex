@@ -28,11 +28,14 @@ kreate {
     }
 }
 
+val omittedProblem: String = "A problem of the server carries a code like an error, and the code is all a client reads"
+
 kapi {
     openApi("openapi") {
         compatibility { baseline.set(layout.projectDirectory.file("src/main/openapi/baseline/openapi.yaml")) }
         packageName = "com.davils.kortex.network.api.system"
         apiName = "System"
+        acknowledge("codegen.schema.unchecked", "The instance is a UUID this service creates and only writes")
         artifacts {
             models = true
             server = true
@@ -42,6 +45,7 @@ kapi {
         compatibility { baseline.set(layout.projectDirectory.file("src/main/openapi/baseline/control-plane.yaml")) }
         packageName = "com.davils.kortex.network.api.controlplane"
         apiName = "ControlPlane"
+        acknowledge("codegen.media-type.omitted", omittedProblem)
         artifacts {
             client = true
             server = true
@@ -51,6 +55,7 @@ kapi {
         compatibility { baseline.set(layout.projectDirectory.file("src/main/openapi/baseline/authority.yaml")) }
         packageName = "com.davils.kortex.network.api.authority"
         apiName = "Authority"
+        acknowledge("codegen.media-type.omitted", omittedProblem)
         artifacts {
             client = true
             server = true

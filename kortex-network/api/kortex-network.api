@@ -153,6 +153,26 @@ public final class com/davils/kortex/network/api/authority/model/AuthorityJoinTo
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class com/davils/kortex/network/api/authority/model/AuthorityProblem : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/network/api/authority/model/AuthorityProblem$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;)Lcom/davils/kortex/network/api/authority/model/AuthorityProblem;
+	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/authority/model/AuthorityProblem;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/network/api/authority/model/AuthorityProblem;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCode ()Ljava/lang/String;
+	public final fun getStatus ()Ljava/lang/Integer;
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getType ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/network/api/authority/model/AuthorityProblem$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class com/davils/kortex/network/api/authority/model/AuthorityRenewalRequest : com/davils/kore/core/validation/Validatable {
 	public static final field Companion Lcom/davils/kortex/network/api/authority/model/AuthorityRenewalRequest$Companion;
 	public fun <init> (Ljava/lang/String;)V
@@ -1849,6 +1869,26 @@ public final class com/davils/kortex/network/api/controlplane/model/ControlPlane
 }
 
 public final class com/davils/kortex/network/api/controlplane/model/ControlPlanePeeringList$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/network/api/controlplane/model/ControlPlaneProblem : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneProblem$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;)Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneProblem;
+	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneProblem;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneProblem;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCode ()Ljava/lang/String;
+	public final fun getStatus ()Ljava/lang/Integer;
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getType ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/network/api/controlplane/model/ControlPlaneProblem$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 

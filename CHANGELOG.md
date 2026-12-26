@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Redis and scheduled jobs have no addon yet; an application builds their clients in an addon of its own.
 - **The platform.** Kotlin 2.5 at language and API version 2.5 on JDK 25, so an application needs Kotlin 2.5 or newer;
   Kaddon 1.1.0, Kore 3.4.1, konfetti 2.1.1, kollect 3.0.0, kontinuity 3.0.0, Konnect 2.1.0, Knot 4.0.0, katalog 2.0.1,
-  konfig 2.1.0, kheck 3.0.0, kontext 2.0.0, krypt 2.0.0, kapi 2.0.3, kvant 2.0.0, Ktor 3.6.3 and Netty 4.2.22.
+  konfig 2.1.0, kheck 3.0.0, kontext 2.0.0, krypt 2.0.0, kapi 2.1.0, kvant 2.0.0, Ktor 3.6.3 and Netty 4.2.22.
 - **`kortex-network`, TLS of krypt in Netty.** A listener terminates TLS 1.3 with a `TlsContext` of krypt in front of
   the HTTP/2 and HTTP/1.1 pipeline of Ktor on Netty, negotiates h2 or http/1.1 by ALPN, refuses plain text, runs the
   delegated work of the handshake on the dispatcher of the caller, and hands the verified session of every call to the
@@ -401,6 +401,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A refusal of the server itself keeps its meaning for a client.** The documents of the control plane and the
+  authority name `application/problem+json` for the refusals the server sends before it asks the service, such as 503
+  while it sheds load, so that a generated client reads them as the answer they are and not as a malformed one. Their
+  streams describe the content of an event with `schema`; nothing changes on the wire.
 - **`kortex-control-plane`, a service starts while etcd has an alarm.** `Etcd` admits an etcd that answers reads with an
   alarm raised, such as `NOSPACE`, instead of failing the start, and reports the alarm once a minute as
   `EtcdEvent.AlarmRaised`, which is logged with its reason.
@@ -714,6 +718,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- **A request with a property its document does not know is refused.** An access policy that said `operation` instead of
+  `operations` was stored without the limit and allowed every operation. The control plane, the authority and the
+  examples answer such a request with 400 and name the property, such as `body.operation`, because kapi 2.1.0 enforces
+  the closed objects of a document. Upgrade the control planes before the services, so that a newer service never meets
+  an older control plane.
 - **`kortex-control-plane`, the authority no longer fills etcd.** What the authority keeps of a certificate, its entry
   and its revocation, is stored under a lease of etcd and goes once the certificate expired and every revocation list
   that names it is out of date; until then the certificate can be revoked. A SPIFFE id holds at most `maxCertificates`

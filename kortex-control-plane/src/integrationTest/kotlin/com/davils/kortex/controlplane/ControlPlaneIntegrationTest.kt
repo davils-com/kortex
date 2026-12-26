@@ -42,6 +42,7 @@ import com.davils.kortex.network.api.controlplane.model.ControlPlaneRole
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneRoleBinding
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneRule
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneVerb
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneGetAccessPolicyResult
 import com.davils.kortex.network.api.controlplane.operation.ControlPlaneHeartbeatInstanceResult
 import com.davils.kortex.network.api.controlplane.operation.ControlPlaneListEndpointSlicesResult
 import com.davils.kortex.network.api.controlplane.operation.ControlPlaneListInstancesResult
@@ -54,7 +55,14 @@ import com.davils.kortex.testing.withTestService
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
+import io.ktor.client.request.put
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
@@ -74,6 +82,8 @@ private const val SPEC_TIMEOUT: Long = 120_000L
 private const val OBSERVER_ROLE: String = "observer"
 private const val FIRST: String = "0193f0a0-0000-7000-8000-000000000001"
 private const val SECOND: String = "0193f0a0-0000-7000-8000-000000000002"
+private const val POLICY: String = "orders-payments"
+private const val POLICY_URL: String = "https://$CONTROL_PLANE/control-plane/accesspolicies/$POLICY"
 
 private val patience = 20.seconds
 private val poll = 100.milliseconds
@@ -100,6 +110,11 @@ private suspend fun <R> withControlPlane(pki: TestPki, drain: Duration = 1.secon
             }
         }) { tested -> block(checkNotNull(checkNotNull(tested.addon(Server)).meshPort)) }
     }
+}
+
+private fun policyWith(field: String): String {
+    val metadata = """"metadata":{"name":"$POLICY"}"""
+    return """{$metadata,"target":"$PAYMENTS","sources":["$ORDERS"],"$field":["charge"]}"""
 }
 
 private suspend fun ServiceClients.endpointsOf(service: String): List<String> {
@@ -239,6 +254,32 @@ class ControlPlaneIntegrationTest : FunSpec({
                     listed1.body.items.size shouldBe 1
                     clients.awaitEndpoints(ORDERS, listOf(FIRST))
                     clients.awaitEndpoints(ORDERS, emptyList())
+                }
+            }
+        }
+
+        test("gets no access policy whose limit is misspelled, because it would allow every operation") {
+            val pki = TestPki.create()
+            withControlPlane(pki) { port ->
+                pki.withCaller(OPERATOR, port) { operator ->
+                    val http = operator.http(CONTROL_PLANE)
+                    val access = ControlPlaneAccessClient(operator.api(CONTROL_PLANE))
+                    val refused = http.put(POLICY_URL) {
+                        contentType(ContentType.Application.Json)
+                        setBody(policyWith("operation"))
+                    }
+                    refused.status shouldBe HttpStatusCode.BadRequest
+                    refused.bodyAsText() shouldContain "body.operation"
+                    access.getAccessPolicy(POLICY).shouldBeInstanceOf<ControlPlaneGetAccessPolicyResult.NotFound>()
+                    val taken = http.put(POLICY_URL) {
+                        contentType(ContentType.Application.Json)
+                        setBody(policyWith("operations"))
+                    }
+                    taken.status shouldBe HttpStatusCode.OK
+                    val stored = access
+                        .getAccessPolicy(POLICY)
+                        .shouldBeInstanceOf<ControlPlaneGetAccessPolicyResult.Ok>()
+                    stored.body.operations shouldBe listOf("charge")
                 }
             }
         }
