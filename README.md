@@ -27,6 +27,7 @@ It is published under the [Apache License 2.0](LICENSE).
 | `kortex-control-plane` | `com.davils:kortex-control-plane` | The addon `ControlPlane`, the registry of a mesh with instances, endpoints, fleets, drains, access policies, rollouts, configs and flags; the addon `Authority`, its certificate authority; the addon `Etcd`, the only way to etcd |
 | `kortex-agent` | `com.davils:kortex-agent` | The addon `Agent` in every service of a mesh: it renews the certificate, registers the instance, sends its heartbeats, follows an order to drain, fills the discovery of the clients, enforces the access policies and brings the coordination |
 | `kortex-addon-filesystem` | `com.davils:kortex-addon-filesystem` | The addon `FileSystem`: directories of the disk as confined, bounded mounts of katalog, read-only unless configured otherwise |
+| `kortex-addon-config` | `com.davils:kortex-addon-config` | The addon `Config`: changed files of `launch` while the service runs, and the live configurations of the application |
 | `kortex-testing` | `com.davils:kortex-testing` | `withTestService`: a service started for one test and stopped afterwards |
 | `kortex-bom` | `com.davils:kortex-bom` | The bill of materials of every module |
 

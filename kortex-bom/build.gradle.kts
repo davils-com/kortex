@@ -32,5 +32,6 @@ dependencies {
         api(project(":kortex-agent"))
         api(project(":kortex-testing"))
         api(project(":kortex-addon-filesystem"))
+        api(project(":kortex-addon-config"))
     }
 }
