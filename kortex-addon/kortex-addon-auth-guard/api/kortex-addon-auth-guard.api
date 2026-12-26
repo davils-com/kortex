@@ -1,0 +1,1457 @@
+public final class com/davils/kortex/addon/authguard/Assurance : java/lang/Enum {
+	public static final field Companion Lcom/davils/kortex/addon/authguard/Assurance$Companion;
+	public static final field Multiple Lcom/davils/kortex/addon/authguard/Assurance;
+	public static final field PhishingResistant Lcom/davils/kortex/addon/authguard/Assurance;
+	public static final field Single Lcom/davils/kortex/addon/authguard/Assurance;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getReference ()Ljava/lang/String;
+	public final fun satisfies (Lcom/davils/kortex/addon/authguard/Assurance;)Z
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kortex/addon/authguard/Assurance;
+	public static fun values ()[Lcom/davils/kortex/addon/authguard/Assurance;
+}
+
+public final class com/davils/kortex/addon/authguard/Assurance$Companion {
+	public final fun of (Ljava/lang/String;)Lcom/davils/kortex/addon/authguard/Assurance;
+}
+
+public final class com/davils/kortex/addon/authguard/AuthCaller {
+	public final fun getAgents ()Ljava/util/List;
+	public final fun getAssurance ()Lcom/davils/kortex/addon/authguard/Assurance;
+	public final fun getAuthenticatedAt ()Lkotlin/time/Instant;
+	public final fun getClient ()Ljava/lang/String;
+	public final fun getScopes ()Ljava/util/Set;
+	public final fun getSession ()Ljava/lang/String;
+	public final fun getSubject ()Ljava/lang/String;
+	public final fun getTenant ()Ljava/lang/String;
+	public final fun isUser ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/AuthGuardBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kortex/addon/authguard/AuthGuardConfiguration;
+	public final fun getAudience ()Ljava/lang/String;
+	public final fun getCriticalOutageTime-UwyO8pc ()J
+	public final fun getImpact ()Lcom/davils/kollect/core/health/Impact;
+	public final fun getOutageTime-UwyO8pc ()J
+	public final fun getProxies ()Ljava/util/List;
+	public final fun getService ()Ljava/lang/String;
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun getUpdateTime-UwyO8pc ()J
+	public final fun permissions (Lkotlin/jvm/functions/Function1;)V
+	public final fun setAudience (Ljava/lang/String;)V
+	public final fun setCriticalOutageTime-LRDsOJo (J)V
+	public final fun setImpact (Lcom/davils/kollect/core/health/Impact;)V
+	public final fun setOutageTime-LRDsOJo (J)V
+	public final fun setProxies (Ljava/util/List;)V
+	public final fun setService (Ljava/lang/String;)V
+	public final fun setUpdateTime-LRDsOJo (J)V
+}
+
+public final class com/davils/kortex/addon/authguard/AuthGuardConfiguration : com/davils/kore/core/validation/Validatable {
+	public final fun getCatalog ()Lcom/davils/kortex/addon/authguard/permission/PermissionCatalog;
+	public final fun getImpact ()Lcom/davils/kollect/core/health/Impact;
+	public final fun getModel ()Lcom/davils/kortex/addon/authguard/AuthGuardModel;
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public abstract interface class com/davils/kortex/addon/authguard/AuthGuardEvent : com/davils/konfetti/core/Event {
+	public static final field Companion Lcom/davils/kortex/addon/authguard/AuthGuardEvent$Companion;
+}
+
+public final class com/davils/kortex/addon/authguard/AuthGuardEvent$CatalogRefused : com/davils/kortex/addon/authguard/AuthGuardEvent {
+	public static final field INSTANCE Lcom/davils/kortex/addon/authguard/AuthGuardEvent$CatalogRefused;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/AuthGuardEvent$Companion {
+	public final fun getTOPIC ()Lcom/davils/konfetti/core/TopicKey;
+}
+
+public final class com/davils/kortex/addon/authguard/AuthGuardEvent$Current : com/davils/kortex/addon/authguard/AuthGuardEvent {
+	public static final field INSTANCE Lcom/davils/kortex/addon/authguard/AuthGuardEvent$Current;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/AuthGuardEvent$Outdated : com/davils/kortex/addon/authguard/AuthGuardEvent {
+	public static final field INSTANCE Lcom/davils/kortex/addon/authguard/AuthGuardEvent$Outdated;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/AuthGuardEvent$Probed : com/davils/kortex/addon/authguard/AuthGuardEvent {
+	public fun <init> (Ljava/lang/String;Lcom/davils/kortex/addon/authguard/permission/DecisionReason;)V
+	public final fun getPermission ()Ljava/lang/String;
+	public final fun getReason ()Lcom/davils/kortex/addon/authguard/permission/DecisionReason;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/AuthGuardEvent$Undeclared : com/davils/kortex/addon/authguard/AuthGuardEvent {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getPermission ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/AuthGuardKt {
+	public static final fun getAuthGuard ()Lcom/davils/kaddon/core/addon/Addon;
+}
+
+public final class com/davils/kortex/addon/authguard/AuthGuardModel : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/authguard/AuthGuardModel$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;JJJLjava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;JJJLjava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAudience ()Ljava/lang/String;
+	public final fun getCriticalOutageTime-UwyO8pc ()J
+	public final fun getOutageTime-UwyO8pc ()J
+	public final fun getProxies ()Ljava/util/List;
+	public final fun getService ()Ljava/lang/String;
+	public final fun getUpdateTime-UwyO8pc ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/authguard/AuthGuardModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/authguard/AuthGuardSectionKt {
+	public static final fun getAuthGuardSection ()Lcom/davils/kortex/core/configuration/Section;
+}
+
+public final class com/davils/kortex/addon/authguard/AuthGuardSession {
+	public final fun api (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/davils/kapi/runtime/client/ApiClient;
+	public static synthetic fun api$default (Lcom/davils/kortex/addon/authguard/AuthGuardSession;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/kapi/runtime/client/ApiClient;
+	public final fun asItself (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun caller (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getPermissions ()Lcom/davils/kortex/addon/authguard/permission/Permissions;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/ViolationCodes {
+	public static final field INSTANCE Lcom/davils/kortex/addon/authguard/ViolationCodes;
+	public final fun getINVALID_DURATION-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_NAME-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_NETWORK-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_PERMISSION-J_S2PC0 ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/client/AgentsChangeClient {
+	public fun <init> (Lcom/davils/kapi/runtime/client/ApiClient;)V
+	public final fun listChanges (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun listChanges$default (Lcom/davils/kortex/addon/authguard/api/client/AgentsChangeClient;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class com/davils/kortex/addon/authguard/api/client/AgentsPermissionClient {
+	public fun <init> (Lcom/davils/kapi/runtime/client/ApiClient;)V
+	public final fun declarePermissions (Lcom/davils/kortex/addon/authguard/api/model/AgentsPermissionList;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun readPolicy (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun readRights-Urn-V7Y (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/davils/kortex/addon/authguard/api/client/AgentsTenantClient {
+	public fun <init> (Lcom/davils/kapi/runtime/client/ApiClient;)V
+	public final fun describeTenant (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/davils/kortex/addon/authguard/api/client/AgentsTokenClient {
+	public fun <init> (Lcom/davils/kapi/runtime/client/ApiClient;)V
+	public final fun issueAgentToken (Ljava/lang/String;Lcom/davils/kortex/addon/authguard/api/model/AgentsTokenRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsAttribute : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/authguard/api/model/AgentsAttribute$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy--AL1crk (Ljava/lang/String;Ljava/lang/String;)Lcom/davils/kortex/addon/authguard/api/model/AgentsAttribute;
+	public static synthetic fun copy--AL1crk$default (Lcom/davils/kortex/addon/authguard/api/model/AgentsAttribute;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/model/AgentsAttribute;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKind-FmuxA3k ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsAttribute$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsAttributeKind {
+	public static final field Companion Lcom/davils/kortex/addon/authguard/api/model/AgentsAttributeKind$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lcom/davils/kortex/addon/authguard/api/model/AgentsAttributeKind;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public static final fun isKnown-impl (Ljava/lang/String;)Z
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsAttributeKind$Companion {
+	public final fun getEntries ()Ljava/util/List;
+	public final fun getFLAG-FmuxA3k ()Ljava/lang/String;
+	public final fun getNUMBER-FmuxA3k ()Ljava/lang/String;
+	public final fun getTEXT-FmuxA3k ()Ljava/lang/String;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsChange : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/authguard/api/model/AgentsChange$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;)Lcom/davils/kortex/addon/authguard/api/model/AgentsChange;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/model/AgentsChange;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/model/AgentsChange;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAt ()Lkotlin/time/Instant;
+	public final fun getKind ()Ljava/lang/String;
+	public final fun getSubject ()Ljava/lang/String;
+	public final fun getTenant ()Ljava/lang/String;
+	public final fun getUntil ()Lkotlin/time/Instant;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsChange$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsChangeList : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/authguard/api/model/AgentsChangeList$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/util/List;)Lcom/davils/kortex/addon/authguard/api/model/AgentsChangeList;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/model/AgentsChangeList;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/util/List;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/model/AgentsChangeList;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAddress ()Ljava/lang/String;
+	public final fun getChanges ()Ljava/util/List;
+	public final fun getPage ()Ljava/lang/String;
+	public final fun getPosition ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isWhole ()Z
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsChangeList$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsCondition : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/authguard/api/model/AgentsCondition$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;)Lcom/davils/kortex/addon/authguard/api/model/AgentsCondition;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/model/AgentsCondition;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/model/AgentsCondition;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKind ()Ljava/lang/String;
+	public final fun getLeast ()Ljava/lang/String;
+	public final fun getMost ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getValues ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsCondition$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsError : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/authguard/api/model/AgentsError$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy-GUNTZ9k (Ljava/lang/String;)Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public static synthetic fun copy-GUNTZ9k$default (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCode-BM9uI0Q ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsError$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsErrorCode {
+	public static final field Companion Lcom/davils/kortex/addon/authguard/api/model/AgentsErrorCode$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lcom/davils/kortex/addon/authguard/api/model/AgentsErrorCode;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public static final fun isKnown-impl (Ljava/lang/String;)Z
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsErrorCode$Companion {
+	public final fun getEntries ()Ljava/util/List;
+	public final fun getREFUSED-BM9uI0Q ()Ljava/lang/String;
+	public final fun getUNAVAILABLE-BM9uI0Q ()Ljava/lang/String;
+	public final fun getUNKNOWN-BM9uI0Q ()Ljava/lang/String;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsPermission : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/authguard/api/model/AgentsPermission$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;)Lcom/davils/kortex/addon/authguard/api/model/AgentsPermission;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/model/AgentsPermission;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/model/AgentsPermission;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttributes ()Ljava/util/List;
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getResource ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isCritical ()Z
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsPermission$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsPermissionList : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/authguard/api/model/AgentsPermissionList$Companion;
+	public fun <init> (Ljava/util/List;)V
+	public final fun copy (Ljava/util/List;)Lcom/davils/kortex/addon/authguard/api/model/AgentsPermissionList;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/model/AgentsPermissionList;Ljava/util/List;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/model/AgentsPermissionList;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPermissions ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsPermissionList$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsPolicy : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/authguard/api/model/AgentsPolicy$Companion;
+	public fun <init> (JLkotlin/time/Instant;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (JLkotlin/time/Instant;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy (JLkotlin/time/Instant;Ljava/util/List;Ljava/util/List;)Lcom/davils/kortex/addon/authguard/api/model/AgentsPolicy;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/model/AgentsPolicy;JLkotlin/time/Instant;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/model/AgentsPolicy;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getProbingUntil ()Lkotlin/time/Instant;
+	public final fun getRoles ()Ljava/util/List;
+	public final fun getUnits ()Ljava/util/List;
+	public final fun getVersion ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsPolicy$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsProblem : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/authguard/api/model/AgentsProblem$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;)Lcom/davils/kortex/addon/authguard/api/model/AgentsProblem;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/model/AgentsProblem;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/model/AgentsProblem;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCode ()Ljava/lang/String;
+	public final fun getStatus ()Ljava/lang/Integer;
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getType ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsProblem$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsRights : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/authguard/api/model/AgentsRights$Companion;
+	public fun <init> (Ljava/util/List;Ljava/util/List;)V
+	public final fun copy (Ljava/util/List;Ljava/util/List;)Lcom/davils/kortex/addon/authguard/api/model/AgentsRights;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/model/AgentsRights;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/model/AgentsRights;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getGrants ()Ljava/util/List;
+	public final fun getGroups ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsRights$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsRole : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/authguard/api/model/AgentsRole$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;)Lcom/davils/kortex/addon/authguard/api/model/AgentsRole;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/model/AgentsRole;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/model/AgentsRole;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAllow ()Ljava/util/List;
+	public final fun getDeny ()Ljava/util/List;
+	public final fun getIncludes ()Ljava/util/List;
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsRole$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsRoleGrant : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/authguard/api/model/AgentsRoleGrant$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;)Lcom/davils/kortex/addon/authguard/api/model/AgentsRoleGrant;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/model/AgentsRoleGrant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/model/AgentsRoleGrant;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBegin ()Lkotlin/time/Instant;
+	public final fun getEnd ()Lkotlin/time/Instant;
+	public final fun getResource ()Ljava/lang/String;
+	public final fun getRole ()Ljava/lang/String;
+	public final fun getType ()Ljava/lang/String;
+	public final fun getUnit ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsRoleGrant$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsRule : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/authguard/api/model/AgentsRule$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy (Ljava/lang/String;Ljava/util/List;)Lcom/davils/kortex/addon/authguard/api/model/AgentsRule;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/model/AgentsRule;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/model/AgentsRule;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConditions ()Ljava/util/List;
+	public final fun getPermission ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsRule$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsSubjectKind {
+	public static final field Companion Lcom/davils/kortex/addon/authguard/api/model/AgentsSubjectKind$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lcom/davils/kortex/addon/authguard/api/model/AgentsSubjectKind;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public static final fun isKnown-impl (Ljava/lang/String;)Z
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsSubjectKind$Companion {
+	public final fun getCLIENT-Tx_Ck9w ()Ljava/lang/String;
+	public final fun getEntries ()Ljava/util/List;
+	public final fun getSERVICE-Tx_Ck9w ()Ljava/lang/String;
+	public final fun getUSER-Tx_Ck9w ()Ljava/lang/String;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsTenant : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/authguard/api/model/AgentsTenant$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/davils/kortex/addon/authguard/api/model/AgentsTenant;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/model/AgentsTenant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/model/AgentsTenant;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getIssuer ()Ljava/lang/String;
+	public final fun getKeys ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsTenant$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsToken : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/authguard/api/model/AgentsToken$Companion;
+	public fun <init> (Ljava/lang/String;J)V
+	public final fun copy (Ljava/lang/String;J)Lcom/davils/kortex/addon/authguard/api/model/AgentsToken;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/model/AgentsToken;Ljava/lang/String;JILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/model/AgentsToken;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLifetime ()J
+	public final fun getToken ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsToken$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsTokenRequest : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/authguard/api/model/AgentsTokenRequest$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lcom/davils/kortex/addon/authguard/api/model/AgentsTokenRequest;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/model/AgentsTokenRequest;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/model/AgentsTokenRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAudience ()Ljava/lang/String;
+	public final fun getSubjectToken ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsTokenRequest$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsUnit : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/authguard/api/model/AgentsUnit$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lcom/davils/kortex/addon/authguard/api/model/AgentsUnit;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/model/AgentsUnit;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/model/AgentsUnit;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public final fun getParent ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/authguard/api/model/AgentsUnit$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class com/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResponse {
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResponse$Forbidden : com/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResponse {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;)V
+	public final fun component1 ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun copy (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResponse$Forbidden;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResponse$Forbidden;Lcom/davils/kortex/addon/authguard/api/model/AgentsError;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResponse$Forbidden;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResponse$NoContent : com/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResponse {
+	public static final field INSTANCE Lcom/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResponse$NoContent;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResponse$ServiceUnavailable : com/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResponse {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;)V
+	public final fun component1 ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun copy (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResponse$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResponse$ServiceUnavailable;Lcom/davils/kortex/addon/authguard/api/model/AgentsError;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResponse$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResult {
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResult$Failed : com/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResult {
+	public fun <init> (Lcom/davils/kapi/runtime/client/call/CallFailure;)V
+	public final fun component1 ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public final fun copy (Lcom/davils/kapi/runtime/client/call/CallFailure;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResult$Failed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResult$Failed;Lcom/davils/kapi/runtime/client/call/CallFailure;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResult$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFailure ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResult$Forbidden : com/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResult {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResult$Forbidden;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResult$Forbidden;Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResult$Forbidden;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResult$Malformed : com/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResult {
+	public fun <init> (ILjava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResult$Malformed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResult$Malformed;ILjava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResult$Malformed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResult$NoContent : com/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResult {
+	public fun <init> (Lkotlinx/io/bytestring/ByteString;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lkotlinx/io/bytestring/ByteString;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lkotlinx/io/bytestring/ByteString;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResult$NoContent;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResult$NoContent;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResult$NoContent;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResult$ServiceUnavailable : com/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResult {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResult$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResult$ServiceUnavailable;Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResult$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResult$Unexpected : com/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResult {
+	public fun <init> (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)V
+	public final fun component1 ()I
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun component3 ()Lkotlinx/io/bytestring/ByteString;
+	public final fun copy (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResult$Unexpected;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResult$Unexpected;ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsDeclarePermissionsResult$Unexpected;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResponse {
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResponse$NotFound : com/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResponse {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;)V
+	public final fun component1 ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun copy (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResponse$NotFound;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResponse$NotFound;Lcom/davils/kortex/addon/authguard/api/model/AgentsError;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResponse$NotFound;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResponse$Ok : com/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResponse {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/model/AgentsTenant;)V
+	public final fun component1 ()Lcom/davils/kortex/addon/authguard/api/model/AgentsTenant;
+	public final fun copy (Lcom/davils/kortex/addon/authguard/api/model/AgentsTenant;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResponse$Ok;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResponse$Ok;Lcom/davils/kortex/addon/authguard/api/model/AgentsTenant;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResponse$Ok;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/addon/authguard/api/model/AgentsTenant;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResponse$ServiceUnavailable : com/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResponse {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;)V
+	public final fun component1 ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun copy (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResponse$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResponse$ServiceUnavailable;Lcom/davils/kortex/addon/authguard/api/model/AgentsError;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResponse$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResult {
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResult$Failed : com/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResult {
+	public fun <init> (Lcom/davils/kapi/runtime/client/call/CallFailure;)V
+	public final fun component1 ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public final fun copy (Lcom/davils/kapi/runtime/client/call/CallFailure;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResult$Failed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResult$Failed;Lcom/davils/kapi/runtime/client/call/CallFailure;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResult$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFailure ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResult$Malformed : com/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResult {
+	public fun <init> (ILjava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResult$Malformed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResult$Malformed;ILjava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResult$Malformed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResult$NotFound : com/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResult {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResult$NotFound;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResult$NotFound;Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResult$NotFound;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResult$Ok : com/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResult {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/model/AgentsTenant;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/addon/authguard/api/model/AgentsTenant;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/addon/authguard/api/model/AgentsTenant;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResult$Ok;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResult$Ok;Lcom/davils/kortex/addon/authguard/api/model/AgentsTenant;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResult$Ok;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/addon/authguard/api/model/AgentsTenant;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResult$ServiceUnavailable : com/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResult {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResult$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResult$ServiceUnavailable;Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResult$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResult$Unexpected : com/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResult {
+	public fun <init> (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)V
+	public final fun component1 ()I
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun component3 ()Lkotlinx/io/bytestring/ByteString;
+	public final fun copy (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResult$Unexpected;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResult$Unexpected;ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsDescribeTenantResult$Unexpected;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResponse {
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResponse$Forbidden : com/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResponse {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;)V
+	public final fun component1 ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun copy (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResponse$Forbidden;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResponse$Forbidden;Lcom/davils/kortex/addon/authguard/api/model/AgentsError;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResponse$Forbidden;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResponse$NotFound : com/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResponse {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;)V
+	public final fun component1 ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun copy (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResponse$NotFound;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResponse$NotFound;Lcom/davils/kortex/addon/authguard/api/model/AgentsError;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResponse$NotFound;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResponse$Ok : com/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResponse {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/model/AgentsToken;)V
+	public final fun component1 ()Lcom/davils/kortex/addon/authguard/api/model/AgentsToken;
+	public final fun copy (Lcom/davils/kortex/addon/authguard/api/model/AgentsToken;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResponse$Ok;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResponse$Ok;Lcom/davils/kortex/addon/authguard/api/model/AgentsToken;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResponse$Ok;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/addon/authguard/api/model/AgentsToken;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResponse$ServiceUnavailable : com/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResponse {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;)V
+	public final fun component1 ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun copy (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResponse$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResponse$ServiceUnavailable;Lcom/davils/kortex/addon/authguard/api/model/AgentsError;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResponse$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult {
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult$Failed : com/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult {
+	public fun <init> (Lcom/davils/kapi/runtime/client/call/CallFailure;)V
+	public final fun component1 ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public final fun copy (Lcom/davils/kapi/runtime/client/call/CallFailure;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult$Failed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult$Failed;Lcom/davils/kapi/runtime/client/call/CallFailure;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFailure ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult$Forbidden : com/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult$Forbidden;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult$Forbidden;Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult$Forbidden;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult$Malformed : com/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult {
+	public fun <init> (ILjava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult$Malformed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult$Malformed;ILjava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult$Malformed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult$NotFound : com/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult$NotFound;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult$NotFound;Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult$NotFound;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult$Ok : com/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/model/AgentsToken;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/addon/authguard/api/model/AgentsToken;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/addon/authguard/api/model/AgentsToken;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult$Ok;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult$Ok;Lcom/davils/kortex/addon/authguard/api/model/AgentsToken;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult$Ok;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/addon/authguard/api/model/AgentsToken;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult$ServiceUnavailable : com/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult$ServiceUnavailable;Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult$Unexpected : com/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult {
+	public fun <init> (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)V
+	public final fun component1 ()I
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun component3 ()Lkotlinx/io/bytestring/ByteString;
+	public final fun copy (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult$Unexpected;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult$Unexpected;ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsIssueAgentTokenResult$Unexpected;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/davils/kortex/addon/authguard/api/operation/AgentsListChangesResponse {
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsListChangesResponse$Ok : com/davils/kortex/addon/authguard/api/operation/AgentsListChangesResponse {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/model/AgentsChangeList;)V
+	public final fun component1 ()Lcom/davils/kortex/addon/authguard/api/model/AgentsChangeList;
+	public final fun copy (Lcom/davils/kortex/addon/authguard/api/model/AgentsChangeList;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsListChangesResponse$Ok;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsListChangesResponse$Ok;Lcom/davils/kortex/addon/authguard/api/model/AgentsChangeList;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsListChangesResponse$Ok;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/addon/authguard/api/model/AgentsChangeList;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsListChangesResponse$ServiceUnavailable : com/davils/kortex/addon/authguard/api/operation/AgentsListChangesResponse {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;)V
+	public final fun component1 ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun copy (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsListChangesResponse$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsListChangesResponse$ServiceUnavailable;Lcom/davils/kortex/addon/authguard/api/model/AgentsError;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsListChangesResponse$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/davils/kortex/addon/authguard/api/operation/AgentsListChangesResult {
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsListChangesResult$Failed : com/davils/kortex/addon/authguard/api/operation/AgentsListChangesResult {
+	public fun <init> (Lcom/davils/kapi/runtime/client/call/CallFailure;)V
+	public final fun component1 ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public final fun copy (Lcom/davils/kapi/runtime/client/call/CallFailure;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsListChangesResult$Failed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsListChangesResult$Failed;Lcom/davils/kapi/runtime/client/call/CallFailure;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsListChangesResult$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFailure ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsListChangesResult$Malformed : com/davils/kortex/addon/authguard/api/operation/AgentsListChangesResult {
+	public fun <init> (ILjava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsListChangesResult$Malformed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsListChangesResult$Malformed;ILjava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsListChangesResult$Malformed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsListChangesResult$Ok : com/davils/kortex/addon/authguard/api/operation/AgentsListChangesResult {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/model/AgentsChangeList;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/addon/authguard/api/model/AgentsChangeList;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/addon/authguard/api/model/AgentsChangeList;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsListChangesResult$Ok;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsListChangesResult$Ok;Lcom/davils/kortex/addon/authguard/api/model/AgentsChangeList;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsListChangesResult$Ok;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/addon/authguard/api/model/AgentsChangeList;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsListChangesResult$ServiceUnavailable : com/davils/kortex/addon/authguard/api/operation/AgentsListChangesResult {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsListChangesResult$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsListChangesResult$ServiceUnavailable;Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsListChangesResult$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsListChangesResult$Unexpected : com/davils/kortex/addon/authguard/api/operation/AgentsListChangesResult {
+	public fun <init> (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)V
+	public final fun component1 ()I
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun component3 ()Lkotlinx/io/bytestring/ByteString;
+	public final fun copy (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsListChangesResult$Unexpected;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsListChangesResult$Unexpected;ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsListChangesResult$Unexpected;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResponse {
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResponse$NotFound : com/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResponse {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;)V
+	public final fun component1 ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun copy (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResponse$NotFound;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResponse$NotFound;Lcom/davils/kortex/addon/authguard/api/model/AgentsError;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResponse$NotFound;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResponse$Ok : com/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResponse {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/model/AgentsPolicy;)V
+	public final fun component1 ()Lcom/davils/kortex/addon/authguard/api/model/AgentsPolicy;
+	public final fun copy (Lcom/davils/kortex/addon/authguard/api/model/AgentsPolicy;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResponse$Ok;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResponse$Ok;Lcom/davils/kortex/addon/authguard/api/model/AgentsPolicy;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResponse$Ok;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/addon/authguard/api/model/AgentsPolicy;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResponse$ServiceUnavailable : com/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResponse {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;)V
+	public final fun component1 ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun copy (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResponse$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResponse$ServiceUnavailable;Lcom/davils/kortex/addon/authguard/api/model/AgentsError;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResponse$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResult {
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResult$Failed : com/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResult {
+	public fun <init> (Lcom/davils/kapi/runtime/client/call/CallFailure;)V
+	public final fun component1 ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public final fun copy (Lcom/davils/kapi/runtime/client/call/CallFailure;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResult$Failed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResult$Failed;Lcom/davils/kapi/runtime/client/call/CallFailure;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResult$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFailure ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResult$Malformed : com/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResult {
+	public fun <init> (ILjava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResult$Malformed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResult$Malformed;ILjava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResult$Malformed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResult$NotFound : com/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResult {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResult$NotFound;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResult$NotFound;Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResult$NotFound;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResult$Ok : com/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResult {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/model/AgentsPolicy;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/addon/authguard/api/model/AgentsPolicy;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/addon/authguard/api/model/AgentsPolicy;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResult$Ok;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResult$Ok;Lcom/davils/kortex/addon/authguard/api/model/AgentsPolicy;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResult$Ok;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/addon/authguard/api/model/AgentsPolicy;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResult$ServiceUnavailable : com/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResult {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResult$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResult$ServiceUnavailable;Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResult$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResult$Unexpected : com/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResult {
+	public fun <init> (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)V
+	public final fun component1 ()I
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun component3 ()Lkotlinx/io/bytestring/ByteString;
+	public final fun copy (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResult$Unexpected;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResult$Unexpected;ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadPolicyResult$Unexpected;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResponse {
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResponse$NotFound : com/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResponse {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;)V
+	public final fun component1 ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun copy (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResponse$NotFound;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResponse$NotFound;Lcom/davils/kortex/addon/authguard/api/model/AgentsError;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResponse$NotFound;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResponse$Ok : com/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResponse {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/model/AgentsRights;)V
+	public final fun component1 ()Lcom/davils/kortex/addon/authguard/api/model/AgentsRights;
+	public final fun copy (Lcom/davils/kortex/addon/authguard/api/model/AgentsRights;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResponse$Ok;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResponse$Ok;Lcom/davils/kortex/addon/authguard/api/model/AgentsRights;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResponse$Ok;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/addon/authguard/api/model/AgentsRights;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResponse$ServiceUnavailable : com/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResponse {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;)V
+	public final fun component1 ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun copy (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResponse$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResponse$ServiceUnavailable;Lcom/davils/kortex/addon/authguard/api/model/AgentsError;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResponse$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResult {
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResult$Failed : com/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResult {
+	public fun <init> (Lcom/davils/kapi/runtime/client/call/CallFailure;)V
+	public final fun component1 ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public final fun copy (Lcom/davils/kapi/runtime/client/call/CallFailure;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResult$Failed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResult$Failed;Lcom/davils/kapi/runtime/client/call/CallFailure;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResult$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFailure ()Lcom/davils/kapi/runtime/client/call/CallFailure;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResult$Malformed : com/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResult {
+	public fun <init> (ILjava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResult$Malformed;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResult$Malformed;ILjava/lang/String;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResult$Malformed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResult$NotFound : com/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResult {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResult$NotFound;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResult$NotFound;Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResult$NotFound;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResult$Ok : com/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResult {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/model/AgentsRights;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/addon/authguard/api/model/AgentsRights;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/addon/authguard/api/model/AgentsRights;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResult$Ok;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResult$Ok;Lcom/davils/kortex/addon/authguard/api/model/AgentsRights;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResult$Ok;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/addon/authguard/api/model/AgentsRights;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResult$ServiceUnavailable : com/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResult {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResult$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResult$ServiceUnavailable;Lcom/davils/kortex/addon/authguard/api/model/AgentsError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResult$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/addon/authguard/api/model/AgentsError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResult$Unexpected : com/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResult {
+	public fun <init> (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)V
+	public final fun component1 ()I
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun component3 ()Lkotlinx/io/bytestring/ByteString;
+	public final fun copy (ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResult$Unexpected;
+	public static synthetic fun copy$default (Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResult$Unexpected;ILcom/davils/kapi/runtime/core/response/Headers;Lkotlinx/io/bytestring/ByteString;ILjava/lang/Object;)Lcom/davils/kortex/addon/authguard/api/operation/AgentsReadRightsResult$Unexpected;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/api/server/AgentsChangeRoutes : com/davils/kapi/runtime/server/operation/Routes {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/server/AgentsChangeService;)V
+	public fun getOperations ()Ljava/util/List;
+}
+
+public abstract interface class com/davils/kortex/addon/authguard/api/server/AgentsChangeService {
+	public abstract fun listChanges (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/davils/kortex/addon/authguard/api/server/AgentsPermissionRoutes : com/davils/kapi/runtime/server/operation/Routes {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/server/AgentsPermissionService;)V
+	public fun getOperations ()Ljava/util/List;
+}
+
+public abstract interface class com/davils/kortex/addon/authguard/api/server/AgentsPermissionService {
+	public abstract fun declarePermissions (Lcom/davils/kortex/addon/authguard/api/model/AgentsPermissionList;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun readPolicy (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun readRights-Urn-V7Y (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/davils/kortex/addon/authguard/api/server/AgentsTenantRoutes : com/davils/kapi/runtime/server/operation/Routes {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/server/AgentsTenantService;)V
+	public fun getOperations ()Ljava/util/List;
+}
+
+public abstract interface class com/davils/kortex/addon/authguard/api/server/AgentsTenantService {
+	public abstract fun describeTenant (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/davils/kortex/addon/authguard/api/server/AgentsTokenRoutes : com/davils/kapi/runtime/server/operation/Routes {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/server/AgentsTokenService;)V
+	public fun getOperations ()Ljava/util/List;
+}
+
+public abstract interface class com/davils/kortex/addon/authguard/api/server/AgentsTokenService {
+	public abstract fun issueAgentToken (Ljava/lang/String;Lcom/davils/kortex/addon/authguard/api/model/AgentsTokenRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class com/davils/kortex/addon/authguard/permission/Attribute {
+	public abstract fun getKind ()Lcom/davils/kortex/addon/authguard/permission/AttributeKind;
+}
+
+public final class com/davils/kortex/addon/authguard/permission/Attribute$Flag : com/davils/kortex/addon/authguard/permission/Attribute {
+	public fun <init> (Z)V
+	public fun getKind ()Lcom/davils/kortex/addon/authguard/permission/AttributeKind;
+	public final fun isSet ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/permission/Attribute$Number : com/davils/kortex/addon/authguard/permission/Attribute {
+	public fun <init> (Ljava/math/BigDecimal;)V
+	public fun getKind ()Lcom/davils/kortex/addon/authguard/permission/AttributeKind;
+	public final fun getValue ()Ljava/math/BigDecimal;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/permission/Attribute$Text : com/davils/kortex/addon/authguard/permission/Attribute {
+	public fun <init> (Ljava/lang/String;)V
+	public fun getKind ()Lcom/davils/kortex/addon/authguard/permission/AttributeKind;
+	public final fun getValue ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/permission/AttributeKind : java/lang/Enum {
+	public static final field Flag Lcom/davils/kortex/addon/authguard/permission/AttributeKind;
+	public static final field Number Lcom/davils/kortex/addon/authguard/permission/AttributeKind;
+	public static final field Text Lcom/davils/kortex/addon/authguard/permission/AttributeKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getReference ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kortex/addon/authguard/permission/AttributeKind;
+	public static fun values ()[Lcom/davils/kortex/addon/authguard/permission/AttributeKind;
+}
+
+public final class com/davils/kortex/addon/authguard/permission/AttributesBuilder {
+	public final fun attribute (Ljava/lang/String;J)V
+	public final fun attribute (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun attribute (Ljava/lang/String;Ljava/math/BigDecimal;)V
+	public final fun attribute (Ljava/lang/String;Z)V
+}
+
+public final class com/davils/kortex/addon/authguard/permission/Decision {
+	public synthetic fun <init> (Ljava/lang/String;Lcom/davils/kortex/addon/authguard/permission/DecisionReason;JZLjava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getPermission ()Ljava/lang/String;
+	public final fun getReason ()Lcom/davils/kortex/addon/authguard/permission/DecisionReason;
+	public final fun getSteps ()Ljava/util/List;
+	public final fun getVersion ()J
+	public final fun isAllowed ()Z
+	public final fun isProbed ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/permission/DecisionReason : java/lang/Enum {
+	public static final field Anonymous Lcom/davils/kortex/addon/authguard/permission/DecisionReason;
+	public static final field Denied Lcom/davils/kortex/addon/authguard/permission/DecisionReason;
+	public static final field Granted Lcom/davils/kortex/addon/authguard/permission/DecisionReason;
+	public static final field NotGranted Lcom/davils/kortex/addon/authguard/permission/DecisionReason;
+	public static final field OutOfScope Lcom/davils/kortex/addon/authguard/permission/DecisionReason;
+	public static final field Unavailable Lcom/davils/kortex/addon/authguard/permission/DecisionReason;
+	public static final field Undeclared Lcom/davils/kortex/addon/authguard/permission/DecisionReason;
+	public static final field Unmet Lcom/davils/kortex/addon/authguard/permission/DecisionReason;
+	public static final field Unproven Lcom/davils/kortex/addon/authguard/permission/DecisionReason;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kortex/addon/authguard/permission/DecisionReason;
+	public static fun values ()[Lcom/davils/kortex/addon/authguard/permission/DecisionReason;
+}
+
+public final class com/davils/kortex/addon/authguard/permission/DecisionStep {
+	public final fun getRole ()Ljava/lang/String;
+	public final fun getUnmet ()Ljava/util/List;
+	public final fun isDeny ()Z
+	public final fun isMet ()Ljava/lang/Boolean;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/permission/PermissionBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kortex/addon/authguard/permission/PermissionDescription;
+	public final fun attribute (Ljava/lang/String;Lcom/davils/kortex/addon/authguard/permission/AttributeKind;)V
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getResource ()Ljava/lang/String;
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun isCritical ()Z
+	public final fun setCritical (Z)V
+	public final fun setDescription (Ljava/lang/String;)V
+	public final fun setResource (Ljava/lang/String;)V
+	public final fun setTitle (Ljava/lang/String;)V
+}
+
+public final class com/davils/kortex/addon/authguard/permission/PermissionCatalog : com/davils/kore/core/validation/Validatable {
+	public final fun getPermissions ()Ljava/util/Map;
+	public final fun getScopes ()Ljava/util/Set;
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/authguard/permission/PermissionCatalogBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kortex/addon/authguard/permission/PermissionCatalog;
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun permission (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun permission$default (Lcom/davils/kortex/addon/authguard/permission/PermissionCatalogBuilder;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public final fun scope (Ljava/lang/String;)V
+}
+
+public final class com/davils/kortex/addon/authguard/permission/PermissionDescription : com/davils/kore/core/validation/Validatable {
+	public final fun getAttributes ()Ljava/util/Map;
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getResource ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun isCritical ()Z
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/authguard/permission/Permissions {
+	public final fun check (Ljava/lang/String;Lcom/davils/kortex/addon/authguard/permission/Resource;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun check$default (Lcom/davils/kortex/addon/authguard/permission/Permissions;Ljava/lang/String;Lcom/davils/kortex/addon/authguard/permission/Resource;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun filter (Ljava/lang/String;Ljava/lang/Iterable;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun require (Ljava/lang/String;Lcom/davils/kortex/addon/authguard/permission/Resource;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun require$default (Lcom/davils/kortex/addon/authguard/permission/Permissions;Ljava/lang/String;Lcom/davils/kortex/addon/authguard/permission/Resource;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/permission/Resource {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getId ()Ljava/lang/String;
+	public final fun getOwner ()Ljava/lang/String;
+	public final fun getType ()Ljava/lang/String;
+	public final fun getUnit ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/authguard/shared/ClientAddresses {
+	public fun <init> (Ljava/util/List;)V
+	public final fun of (Lcom/davils/kapi/runtime/server/request/Request;)Lcom/davils/konnect/internetprotocol/address/IpAddress;
+	public final fun of (Lcom/davils/konnect/internetprotocol/address/IpAddress;Ljava/util/List;)Lcom/davils/konnect/internetprotocol/address/IpAddress;
+}
+
+public final class com/davils/kortex/addon/authguard/shared/ConditionForms {
+	public static final field INSTANCE Lcom/davils/kortex/addon/authguard/shared/ConditionForms;
+	public final fun isReadable (Lcom/davils/kortex/addon/authguard/api/model/AgentsCondition;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/davils/kortex/addon/authguard/shared/PolicyEvaluator {
+	public fun <init> (Lcom/davils/kortex/addon/authguard/api/model/AgentsPolicy;)V
+	public final fun allows (Ljava/lang/String;)Ljava/util/List;
+	public final fun decide (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/time/Instant;Lcom/davils/kortex/addon/authguard/Assurance;Lkotlin/time/Instant;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun denies (Ljava/lang/String;)Ljava/util/List;
+	public final fun isWithin (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun partsOf (Ljava/lang/String;)Ljava/util/Set;
+}
+

@@ -1,0 +1,558 @@
+#
+# Copyright 2026 Davils
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+openapi: 3.2.0
+info:
+  title: Kortex Auth Agents API
+  version: 1.0.0
+  summary: What every agent of a mesh needs to check the tokens of users by itself.
+  description: >-
+    The auth service offers these operations on the mesh only, so that mutual TLS proves both sides: an agent trusts
+    the keys because the certificate names the auth service, and the auth service exchanges a token because the
+    certificate names the agent. An agent asks for the changes every few seconds and for the keys of a tenant once;
+    no call of a user leads to a call here, unless the agent calls another agent for that user.
+  license:
+    name: Apache License 2.0
+    identifier: Apache-2.0
+tags:
+  - name: change
+    summary: Changes
+    description: What ended or changed since an agent asked last.
+  - name: tenant
+    summary: Tenants
+    description: The issuer and the keys of a tenant.
+  - name: token
+    summary: Tokens
+    description: Tokens an agent calls other agents with.
+  - name: permission
+    summary: Permissions
+    description: Who may do what in a tenant.
+paths:
+  /auth-agents/changes:
+    get:
+      operationId: listChanges
+      x-kapi-criticality: critical-plus
+      tags: [change]
+      summary: Lists what ended or changed since a position.
+      description: >-
+        A change may be told twice, never left out. An agent keeps the position of the first page of an answer and asks
+        for it next time.
+      parameters:
+        - name: after
+          in: query
+          description: The position of the last answer; without it, everything that still counts is listed.
+          schema:
+            type: string
+            pattern: '^[0-9]{1,20}$'
+        - name: page
+          in: query
+          description: The next page of the last answer, with the same position.
+          schema:
+            type: string
+            pattern: '^[0-9]{1,20}-[0-9]{1,19}$'
+      responses:
+        '200':
+          description: The changes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeList'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth-agents/tenants/{tenant}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    get:
+      operationId: describeTenant
+      x-kapi-criticality: critical-plus
+      tags: [tenant]
+      summary: Names the issuer of a tenant and the keys that verify its tokens.
+      responses:
+        '200':
+          description: The tenant.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tenant'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth-agents/tenants/{tenant}/tokens:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    post:
+      operationId: issueAgentToken
+      x-kapi-criticality: critical-plus
+      tags: [token]
+      summary: Issues a token an agent calls another agent with.
+      description: >-
+        With the token of a user the agent received, the new one still names the user and, besides, the agent; without
+        it, the token names the agent alone. An agent gets tokens only for the agents the auth service allows it, and
+        only for a token that was meant for itself.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRequest'
+      responses:
+        '200':
+          description: The token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Token'
+        '403':
+          $ref: '#/components/responses/Refused'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth-agents/tenants/{tenant}/policy:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    get:
+      operationId: readPolicy
+      x-kapi-criticality: critical-plus
+      tags: [permission]
+      summary: Reads the roles and the units of a tenant.
+      responses:
+        '200':
+          description: The policy in force.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Policy'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth-agents/tenants/{tenant}/rights:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+    get:
+      operationId: readRights
+      x-kapi-criticality: critical-plus
+      tags: [permission]
+      summary: Reads the roles a user, a client or a service has, directly or by a group.
+      parameters:
+        - name: kind
+          in: query
+          required: true
+          description: Whose rights to read.
+          schema:
+            $ref: '#/components/schemas/SubjectKind'
+        - name: subject
+          in: query
+          required: true
+          description: The id of the user or the client, or the SPIFFE ID of the service.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+      responses:
+        '200':
+          description: The rights; none for a subject nobody gave a role.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rights'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth-agents/permissions:
+    put:
+      operationId: declarePermissions
+      x-kapi-criticality: critical
+      tags: [permission]
+      summary: Declares the permissions an agent asks for.
+      description: >-
+        A permission belongs to the agent that declared it first, by its certificate; no other agent changes it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PermissionList'
+      responses:
+        '204':
+          description: The permissions are known.
+        '403':
+          $ref: '#/components/responses/Refused'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+components:
+  parameters:
+    Tenant:
+      name: tenant
+      in: path
+      required: true
+      description: The name of the tenant in every path.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 63
+        pattern: '^[a-z0-9-]+$'
+  responses:
+    Missing:
+      description: There is no such tenant.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Refused:
+      description: The agent may not have this token.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unavailable:
+      description: The database did not answer in time, or the server sheds load.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Change:
+      type: object
+      required: [tenant, kind, subject, at]
+      additionalProperties: false
+      properties:
+        tenant:
+          type: string
+          maxLength: 63
+        kind:
+          type: string
+          maxLength: 32
+          description: >-
+            What ended or changed: session, grant, account, client, tenant, keys, policy or rights. An agent ignores a
+            kind it does not know.
+        subject:
+          type: string
+          maxLength: 200
+          description: The id of what ended or changed.
+        at:
+          type: string
+          format: date-time
+        until:
+          type: string
+          format: date-time
+          description: When the last token that the end concerns expires; only for what ended.
+    ChangeList:
+      type: object
+      required: [position, isWhole, address, changes]
+      additionalProperties: false
+      properties:
+        position:
+          type: string
+          pattern: '^[0-9]{1,20}$'
+          description: What to ask for next time.
+        page:
+          type: string
+          pattern: '^[0-9]{1,20}-[0-9]{1,19}$'
+          description: The next page, if there is one.
+        isWhole:
+          type: boolean
+          description: Whether the list tells everything that counts, so that an agent forgets what it kept.
+        address:
+          type: string
+          maxLength: 2048
+          description: What the issuer of every tenant begins with.
+        changes:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/Change'
+    Tenant:
+      type: object
+      required: [name, issuer, keys]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          maxLength: 63
+        issuer:
+          type: string
+          maxLength: 2048
+        keys:
+          type: string
+          maxLength: 65536
+          description: The JSON Web Key Set of RFC 7517, as text.
+    TokenRequest:
+      type: object
+      required: [audience]
+      additionalProperties: false
+      properties:
+        audience:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: The agent the token is for.
+        subjectToken:
+          type: string
+          minLength: 1
+          maxLength: 8192
+          x-kapi-sensitive: true
+          description: The token of the user the agent acts for.
+    Token:
+      type: object
+      required: [token, lifetime]
+      additionalProperties: false
+      properties:
+        token:
+          type: string
+          maxLength: 16384
+          x-kapi-sensitive: true
+        lifetime:
+          type: integer
+          format: int64
+          minimum: 0
+          description: How many seconds the token is valid.
+    SubjectKind:
+      type: string
+      enum: [user, client, service]
+    Policy:
+      type: object
+      required: [version, roles, units]
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+        probingUntil:
+          type: string
+          format: date-time
+          description: Until when an agent only reports what it would refuse for want of a role.
+        roles:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/Role'
+        units:
+          type: array
+          maxItems: 10000
+          items:
+            $ref: '#/components/schemas/Unit'
+    Role:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name:
+          $ref: '#/components/schemas/RoleName'
+        includes:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/RoleName'
+        allow:
+          type: array
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/Rule'
+        deny:
+          type: array
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/Rule'
+    RoleName:
+      type: string
+      pattern: '^[a-z0-9][a-z0-9._-]{0,99}$'
+    Rule:
+      type: object
+      required: [permission]
+      additionalProperties: false
+      properties:
+        permission:
+          type: string
+          pattern: '^(?:\*|[a-z0-9_-]+(?:\.[a-z0-9_-]+)*(?:\.\*)?)$'
+          maxLength: 200
+          description: The name of a permission, the beginning of names as in payment.*, or * for all.
+        conditions:
+          type: array
+          maxItems: 20
+          description: What has to hold, all of it.
+          items:
+            $ref: '#/components/schemas/Condition'
+    Condition:
+      type: object
+      required: [kind]
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          maxLength: 32
+          description: >-
+            What is compared: text, number or flag for an attribute of the call, owner, time, network or assurance. An
+            agent that does not know a kind allows nothing by it and refuses everything a deny rule names with it.
+        name:
+          type: string
+          maxLength: 100
+          description: The name of the attribute, or the time zone of a time.
+        values:
+          type: array
+          maxItems: 200
+          description: The values that match, the days of a time, or the networks.
+          items:
+            type: string
+            maxLength: 200
+        least:
+          type: string
+          maxLength: 40
+          description: The smallest number, the begin of a time as in 08:00, or the least level of a login.
+        most:
+          type: string
+          maxLength: 40
+          description: The largest number, the end of a time as in 18:00, or the most seconds since a login.
+    Unit:
+      type: object
+      required: [id]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 100
+        parent:
+          type: string
+          minLength: 1
+          maxLength: 100
+    Rights:
+      type: object
+      required: [groups, grants]
+      additionalProperties: false
+      properties:
+        groups:
+          type: array
+          maxItems: 1000
+          description: The ids of the groups the subject belongs to.
+          items:
+            type: string
+            maxLength: 100
+        grants:
+          type: array
+          maxItems: 5000
+          items:
+            $ref: '#/components/schemas/RoleGrant'
+    RoleGrant:
+      type: object
+      required: [role]
+      additionalProperties: false
+      properties:
+        role:
+          $ref: '#/components/schemas/RoleName'
+        unit:
+          type: string
+          maxLength: 100
+          description: The unit the role is limited to, with everything below it.
+        type:
+          type: string
+          maxLength: 100
+          description: The type of the resources the role is limited to.
+        resource:
+          type: string
+          maxLength: 200
+          description: The one resource of the type the role is limited to.
+        begin:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+    PermissionList:
+      type: object
+      required: [permissions]
+      additionalProperties: false
+      properties:
+        permissions:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/Permission'
+    Permission:
+      type: object
+      required: [name, title, isCritical]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          pattern: '^[a-z0-9_-]+(?:\.[a-z0-9_-]+)*$'
+          maxLength: 200
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 1000
+        resource:
+          type: string
+          maxLength: 100
+          description: The type of the resources it is about; none if it is about the tenant as a whole.
+        isCritical:
+          type: boolean
+        attributes:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/Attribute'
+    Attribute:
+      type: object
+      required: [name, kind]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        kind:
+          type: string
+          enum: [text, number, flag]
+    Error:
+      type: object
+      required: [code]
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          enum: [unknown, refused, unavailable]
+    Problem:
+      type: object
+      required: [code]
+      description: >-
+        A problem detail of RFC 9457: why the server refused a request before it reached the service, such as one that
+        breaks this document or that arrived while the server sheds load.
+      properties:
+        type:
+          type: string
+          maxLength: 2048
+        title:
+          type: string
+          maxLength: 1024
+        status:
+          type: integer
+          format: int32
+          minimum: 100
+          maximum: 599
+        code:
+          type: string
+          maxLength: 128
+          description: The stable code of the problem, such as kapi.server.invalid.
