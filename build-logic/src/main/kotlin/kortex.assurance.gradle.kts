@@ -27,6 +27,10 @@ plugins {
 val isRoot: Boolean = path == ":"
 val etcdProjects: Set<String> = setOf("kortex-control-plane", "kortex-fixture", "kortex-benchmark", "kortex-example")
 val hasEtcd: Boolean = name in etcdProjects
+val postgresProjects: Set<String> = setOf("kortex-addon-postgres", "kortex-example")
+val hasPostgres: Boolean = name in postgresProjects
+val redisProjects: Set<String> = setOf("kortex-addon-redis", "kortex-example")
+val hasRedis: Boolean = name in redisProjects
 
 kreate {
     assurance {
@@ -88,6 +92,22 @@ kreate {
             expires = "2027-05-31"
         }
 
+        ignore("LOW_SCORECARD") {
+            reason = "Annotations of the Checker Framework that the driver of Postgres behind kostgres brings along; " +
+                "they carry no runtime code."
+            module = "org.checkerframework:checker-qual"
+            expires = "2027-06-20"
+        }
+
+        ignore("RISK_SCORE") {
+            reason = "Approved by the maintainer on 2026-12-26. Flyway runs the migrations of kostgres behind the " +
+                "addon Postgres. The score of flyway-core comes from a runner of external processes, a helper that " +
+                "deserializes license data, a method that adds jars to the class path and addresses in its texts. " +
+                "Nothing in flyway-core 13.15.0 calls the first three, and kostgres uses only the API of Flyway."
+            module = "org.flywaydb:flyway-core"
+            expires = "2027-06-20"
+        }
+
         ignore("SUSPICIOUS_VERSION") {
             reason = "Guava publishes this empty artifact on purpose, so that listenablefuture never lands twice on " +
                 "a classpath."
@@ -133,6 +153,14 @@ kreate {
                 deny("com.davils:kvant-core", "Only the control plane reaches etcd; every other service asks its API.")
                 deny("io.grpc:*", "gRPC is the transport of etcd, which only the control plane reaches.")
             }
+            if (!hasPostgres) {
+                deny("com.davils:kostgres-core", "Only the addon Postgres reaches a database.")
+                deny("org.postgresql:*", "The driver of Postgres belongs to kostgres, behind the addon Postgres.")
+                deny("com.zaxxer:*", "The pool of Postgres belongs to kostgres, behind the addon Postgres.")
+                deny("org.flywaydb:*", "The migrations of Postgres belong to kostgres, behind the addon Postgres.")
+                deny("org.jetbrains.exposed:*", "Exposed is reached through kostgres, behind the addon Postgres.")
+            }
+            if (!hasRedis) deny("com.davils:kredis-core", "Only the addon Redis reaches Redis.")
         }
 
         workspace {

@@ -29,6 +29,12 @@ kreate {
 }
 
 dependencies {
+    constraints {
+        api(libs.kaml.core)
+        api(libs.konnect.core)
+        api(libs.konnect.internet.protocol)
+        api(libs.kotlinx.datetime)
+    }
     api(libs.kore.core)
     api(libs.kaddon.core)
     api(libs.knot.shutdown)

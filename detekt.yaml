@@ -112,6 +112,8 @@ standard-library:
   # The clients of kortex-network own their HTTP clients and engines for the life of the service and close them in the
   # shutdown, so they are never used in a block, and so does the addon Etcd with the client of kvant.
   # The failure handler of a service lives as long as the service; its shutdown drains and closes it.
+  # The addon Postgres keeps its database, notifier, relay and queries open until its stop closes them, and so does
+  # the addon Redis with its connections and subscriptions.
   MissingUseCall:
     active: true
     excludes:
@@ -128,6 +130,11 @@ standard-library:
       - '**/kortex/controlplane/etcd/Etcd.kt'
       - '**/kortex/controlplane/etcd/EtcdConnector.kt'
       - '**/kortex/network/client/ServiceClients.kt'
+      - '**/kortex/addon/postgres/internal/OpenPostgres.kt'
+      - '**/kortex/addon/postgres/internal/Opening.kt'
+      - '**/kortex/addon/postgres/internal/PostgresRuntime.kt'
+      - '**/kortex/addon/redis/internal/Connector.kt'
+      - '**/kortex/addon/redis/internal/RedisRuntime.kt'
       - '**/kortex/network/client/internal/ServiceEngine.kt'
   # Tests cast public collections to MutableList on purpose, to prove that they cannot be changed.
   DontDowncastCollectionTypes:
@@ -311,6 +318,9 @@ complexity:
       - '**/authority/AuthorityConfiguration.kt'
       - '**/authority/AuthorityModel.kt'
       - '**/agent/AgentConfiguration.kt'
+      - '**/addon/postgres/PostgresModel.kt'
+      - '**/addon/redis/RedisModel.kt'
+      - '**/addon/job/JobsModel.kt'
   LabeledExpression:
     active: true
     ignoredLabels:

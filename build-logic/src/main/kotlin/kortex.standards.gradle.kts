@@ -27,7 +27,7 @@ kreate {
             reviewEvery = Duration.ofDays(365)
 
             inventory {
-                includes.set(setOf("*.md", "kortex-*/src/**"))
+                includes.set(setOf("*.md", "kortex-*/src/**", "kortex-addon/*/src/**"))
             }
 
             rfc(9846) {

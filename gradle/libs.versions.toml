@@ -18,12 +18,20 @@ krypt = "2.0.0"
 kheck = "3.0.0"
 kapi = "2.1.0"
 kvant = "2.0.0"
+kostgres = "2.0.0"
+kredis = "2.0.0"
+kron = "2.1.0"
 
 # kotlinx
 coroutines = "1.11.0"
 serialization = "1.13.0"
 collections-immutable = "0.5.2"
 jetbrains-annotations = "23.0.0"
+
+# aligned across the modules by constraints, because their libraries ask for different releases
+kaml = "1.2.1"
+datetime = "0.9.0"
+slf4j = "2.0.20"
 
 # http: the listeners and the clients; netty is always the version ktor itself is built against
 ktor = "3.6.3"
@@ -72,6 +80,7 @@ kollect-exposition = { module = "com.davils:kollect-exposition", version.ref = "
 kontinuity-core = { module = "com.davils:kontinuity-core", version.ref = "kontinuity" }
 kontinuity-adaptive = { module = "com.davils:kontinuity-adaptive", version.ref = "kontinuity" }
 kontinuity-retry = { module = "com.davils:kontinuity-retry", version.ref = "kontinuity" }
+kontinuity-cache = { module = "com.davils:kontinuity-cache", version.ref = "kontinuity" }
 kontinuity-policy = { module = "com.davils:kontinuity-policy", version.ref = "kontinuity" }
 
 # konnect: calls between services of one host over IPC
@@ -89,6 +98,7 @@ knot-testing = { module = "com.davils:knot-testing", version.ref = "knot" }
 katalog-core = { module = "com.davils:katalog-core", version.ref = "katalog" }
 katalog-files = { module = "com.davils:katalog-files", version.ref = "katalog" }
 katalog-local = { module = "com.davils:katalog-local", version.ref = "katalog" }
+katalog-testing = { module = "com.davils:katalog-testing", version.ref = "katalog" }
 
 # konfig: the configuration of services
 konfig-core = { module = "com.davils:konfig-core", version.ref = "konfig" }
@@ -128,6 +138,32 @@ kvant-concurrency = { module = "com.davils:kvant-concurrency", version.ref = "kv
 kvant-sync = { module = "com.davils:kvant-sync", version.ref = "kvant" }
 kvant-testing = { module = "com.davils:kvant-testing", version.ref = "kvant" }
 
+# kostgres: Postgres, reached only through the addon Postgres
+kostgres-core = { module = "com.davils:kostgres-core", version.ref = "kostgres" }
+kostgres-migration = { module = "com.davils:kostgres-migration", version.ref = "kostgres" }
+kostgres-notification = { module = "com.davils:kostgres-notification", version.ref = "kostgres" }
+kostgres-outbox = { module = "com.davils:kostgres-outbox", version.ref = "kostgres" }
+kostgres-exposed = { module = "com.davils:kostgres-exposed", version.ref = "kostgres" }
+
+# kredis: Redis, reached only through the addon Redis
+kredis-core = { module = "com.davils:kredis-core", version.ref = "kredis" }
+kredis-commands = { module = "com.davils:kredis-commands", version.ref = "kredis" }
+kredis-pubsub = { module = "com.davils:kredis-pubsub", version.ref = "kredis" }
+kredis-scripting = { module = "com.davils:kredis-scripting", version.ref = "kredis" }
+kredis-cluster = { module = "com.davils:kredis-cluster", version.ref = "kredis" }
+kredis-sentinel = { module = "com.davils:kredis-sentinel", version.ref = "kredis" }
+kredis-search = { module = "com.davils:kredis-search", version.ref = "kredis" }
+kredis-timeseries = { module = "com.davils:kredis-timeseries", version.ref = "kredis" }
+kredis-probabilistic = { module = "com.davils:kredis-probabilistic", version.ref = "kredis" }
+kredis-serialization = { module = "com.davils:kredis-serialization", version.ref = "kredis" }
+kredis-cache = { module = "com.davils:kredis-cache", version.ref = "kredis" }
+kredis-patterns = { module = "com.davils:kredis-patterns", version.ref = "kredis" }
+
+# kron: the scheduler, reached only through the addon Jobs
+kron-core = { module = "com.davils:kron-core", version.ref = "kron" }
+kron-kaml = { module = "com.davils:kron-kaml", version.ref = "kron" }
+kron-testing = { module = "com.davils:kron-testing", version.ref = "kron" }
+
 # coroutines
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
@@ -140,6 +176,13 @@ kotlinx-serialization-cbor = { module = "org.jetbrains.kotlinx:kotlinx-serializa
 
 # immutable collections: the snapshots of the watch cache of the control plane
 kotlinx-collections-immutable = { module = "org.jetbrains.kotlinx:kotlinx-collections-immutable", version.ref = "collections-immutable" }
+
+# aligned: lifted by constraints of kortex-core and kortex-addon-postgres, so that every module runs on one release
+kaml-core = { module = "com.davils:kaml-core", version.ref = "kaml" }
+konnect-internet-protocol = { module = "com.davils:konnect-internet-protocol", version.ref = "konnect" }
+kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "datetime" }
+kotlin-reflect = { module = "org.jetbrains.kotlin:kotlin-reflect", version.ref = "kotlin" }
+slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
 
 # ktor: the engines of the listeners and of the clients
 ktor-server-core = { module = "io.ktor:ktor-server-core", version.ref = "ktor" }
