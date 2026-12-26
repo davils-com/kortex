@@ -36,6 +36,7 @@ check:
       - ":kortex-addon-filesystem:clean"
       - ":kortex-addon-config:clean"
       - ":kortex-addon-postgres:clean"
+      - ":kortex-addon-redis:clean"
     tasks:
       - ":kortex-core:jar"
       - ":kortex-network:jar"
@@ -45,6 +46,7 @@ check:
       - ":kortex-addon-filesystem:jar"
       - ":kortex-addon-config:jar"
       - ":kortex-addon-postgres:jar"
+      - ":kortex-addon-redis:jar"
     artifacts:
       - "kortex-core/build/libs/*.jar"
       - "kortex-network/build/libs/*.jar"
@@ -54,6 +56,7 @@ check:
       - "kortex-addon/kortex-addon-filesystem/build/libs/*.jar"
       - "kortex-addon/kortex-addon-config/build/libs/*.jar"
       - "kortex-addon/kortex-addon-postgres/build/libs/*.jar"
+      - "kortex-addon/kortex-addon-redis/build/libs/*.jar"
 
 # develop, main and a tag check on Linux, Windows and macOS. kotlin-workflow makes macOS an optional runner on develop
 # and main, which holds nothing up; a tag needs every runner.
@@ -89,6 +92,7 @@ publish:
     - ":kortex-addon-filesystem:publishAllPublicationsToDavilsRepository"
     - ":kortex-addon-config:publishAllPublicationsToDavilsRepository"
     - ":kortex-addon-postgres:publishAllPublicationsToDavilsRepository"
+    - ":kortex-addon-redis:publishAllPublicationsToDavilsRepository"
     - ":kortex-bom:publishAllPublicationsToDavilsRepository"
 
 snapshot:
@@ -124,6 +128,9 @@ release:
       - path: com/davils/kortex-addon-postgres
         artifact: kortex-addon-postgres
         task: ":kortex-addon-postgres:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kortex-addon-redis
+        artifact: kortex-addon-redis
+        task: ":kortex-addon-redis:publishMavenPublicationToDavilsRepository"
       - path: com/davils/kortex-bom
         artifact: kortex-bom
         task: ":kortex-bom:publishMavenPublicationToDavilsRepository"
@@ -137,6 +144,7 @@ release:
       - "kortex-addon/kortex-addon-filesystem/build/libs/*.jar"
       - "kortex-addon/kortex-addon-config/build/libs/*.jar"
       - "kortex-addon/kortex-addon-postgres/build/libs/*.jar"
+      - "kortex-addon/kortex-addon-redis/build/libs/*.jar"
   github-release:
     enabled: false
 

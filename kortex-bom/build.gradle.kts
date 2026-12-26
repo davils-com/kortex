@@ -34,5 +34,6 @@ dependencies {
         api(project(":kortex-addon-filesystem"))
         api(project(":kortex-addon-config"))
         api(project(":kortex-addon-postgres"))
+        api(project(":kortex-addon-redis"))
     }
 }
