@@ -1,0 +1,527 @@
+public final class com/davils/kortex/addon/postgres/CoordinationBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public static final field Companion Lcom/davils/kortex/addon/postgres/CoordinationBuilder$Companion;
+	public static final field DEFAULT_SCHEMA Ljava/lang/String;
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kortex/addon/postgres/CoordinationConfiguration;
+	public final fun getSchema ()Ljava/lang/String;
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun isAsynchronousAllowed ()Z
+	public final fun setAsynchronousAllowed (Z)V
+	public final fun setSchema (Ljava/lang/String;)V
+}
+
+public final class com/davils/kortex/addon/postgres/CoordinationBuilder$Companion {
+}
+
+public final class com/davils/kortex/addon/postgres/CoordinationConfiguration : com/davils/kore/core/validation/Validatable {
+	public final fun getSchema ()Ljava/lang/String;
+	public final fun isAsynchronousAllowed ()Z
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/postgres/MigrationMode : java/lang/Enum {
+	public static final field Migrate Lcom/davils/kortex/addon/postgres/MigrationMode;
+	public static final field Off Lcom/davils/kortex/addon/postgres/MigrationMode;
+	public static final field Validate Lcom/davils/kortex/addon/postgres/MigrationMode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kortex/addon/postgres/MigrationMode;
+	public static fun values ()[Lcom/davils/kortex/addon/postgres/MigrationMode;
+}
+
+public final class com/davils/kortex/addon/postgres/MigrationsBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kortex/addon/postgres/MigrationsConfiguration;
+	public final fun getDirectory ()Ljava/lang/String;
+	public final fun getMode ()Lcom/davils/kortex/addon/postgres/MigrationMode;
+	public final fun getMount ()Ljava/lang/String;
+	public final fun getSource ()Lcom/davils/kostgres/migration/MigrationSource;
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun migrator (Lkotlin/jvm/functions/Function1;)V
+	public final fun setDirectory (Ljava/lang/String;)V
+	public final fun setMode (Lcom/davils/kortex/addon/postgres/MigrationMode;)V
+	public final fun setMount (Ljava/lang/String;)V
+	public final fun setSource (Lcom/davils/kostgres/migration/MigrationSource;)V
+}
+
+public final class com/davils/kortex/addon/postgres/MigrationsConfiguration : com/davils/kore/core/validation/Validatable {
+	public final fun getDirectory ()Ljava/lang/String;
+	public final fun getMode ()Lcom/davils/kortex/addon/postgres/MigrationMode;
+	public final fun getMount ()Ljava/lang/String;
+	public final fun getSource ()Lcom/davils/kostgres/migration/MigrationSource;
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/postgres/OutboxPublishersKt {
+	public static final fun getOutboxPublishers ()Lcom/davils/kaddon/core/extension/ExtensionPoint;
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public static final field Companion Lcom/davils/kortex/addon/postgres/PostgresBuilder$Companion;
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kortex/addon/postgres/PostgresConfiguration;
+	public final fun coordination (Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun coordination$default (Lcom/davils/kortex/addon/postgres/PostgresBuilder;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public final fun database (Lkotlin/jvm/functions/Function1;)V
+	public final fun exposed (Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun exposed$default (Lcom/davils/kortex/addon/postgres/PostgresBuilder;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public final fun getDrainTimeout-UwyO8pc ()J
+	public final fun getImpact ()Lcom/davils/kollect/core/health/Impact;
+	public final fun getIndicator ()Ljava/lang/String;
+	public final fun getRotation ()Lcom/davils/kortex/core/configuration/TlsRotation;
+	public final fun getSlowTransaction-FghU774 ()Lkotlin/time/Duration;
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun isConnectedOnStart ()Z
+	public final fun isDiagnosed ()Z
+	public final fun isStatementTraced ()Z
+	public final fun migrations (Lkotlin/jvm/functions/Function1;)V
+	public final fun notifications (Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun notifications$default (Lcom/davils/kortex/addon/postgres/PostgresBuilder;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public final fun outbox (Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun outbox$default (Lcom/davils/kortex/addon/postgres/PostgresBuilder;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public final fun owner-8lBdOwE (Lcom/davils/kostgres/core/credentials/CredentialsProvider;Ljava/lang/String;)V
+	public final fun pool (Lkotlin/jvm/functions/Function1;)V
+	public final fun setConnectedOnStart (Z)V
+	public final fun setDiagnosed (Z)V
+	public final fun setDrainTimeout-LRDsOJo (J)V
+	public final fun setImpact (Lcom/davils/kollect/core/health/Impact;)V
+	public final fun setIndicator (Ljava/lang/String;)V
+	public final fun setRotation (Lcom/davils/kortex/core/configuration/TlsRotation;)V
+	public final fun setSlowTransaction-BwNAW2A (Lkotlin/time/Duration;)V
+	public final fun setStatementTraced (Z)V
+	public final fun tenancy (Lkotlin/jvm/functions/Function1;)V
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresBuilder$Companion {
+	public final fun getDEFAULT_DRAIN_TIMEOUT-UwyO8pc ()J
+	public final fun getMAX_DRAIN_TIMEOUT-UwyO8pc ()J
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresConfiguration : com/davils/kore/core/validation/Validatable {
+	public static final field INDICATOR_MESSAGE Ljava/lang/String;
+	public static final field NONE Ljava/lang/String;
+	public final fun getCoordination ()Lcom/davils/kortex/addon/postgres/CoordinationConfiguration;
+	public final fun getDrainTimeout-UwyO8pc ()J
+	public final fun getImpact ()Lcom/davils/kollect/core/health/Impact;
+	public final fun getIndicator ()Ljava/lang/String;
+	public final fun getMigrations ()Lcom/davils/kortex/addon/postgres/MigrationsConfiguration;
+	public final fun getOutbox ()Lcom/davils/kortex/addon/postgres/PostgresOutboxConfiguration;
+	public final fun getRotation ()Lcom/davils/kortex/core/configuration/TlsRotation;
+	public final fun getSlowTransaction-FghU774 ()Lkotlin/time/Duration;
+	public final fun isConnectedOnStart ()Z
+	public final fun isDiagnosed ()Z
+	public final fun isStatementTraced ()Z
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresConnectionModel : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/postgres/PostgresConnectionModel$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (JJJJLjava/lang/Integer;IIZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJJJLjava/lang/Integer;IIZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCancelTimeout-UwyO8pc ()J
+	public final fun getConnectTimeout-UwyO8pc ()J
+	public final fun getFetchSize ()I
+	public final fun getLoginTimeout-UwyO8pc ()J
+	public final fun getPrepareThreshold ()Ljava/lang/Integer;
+	public final fun getSocketTimeout-UwyO8pc ()J
+	public final fun getStatementCacheSize ()I
+	public fun hashCode ()I
+	public final fun isBatchRewritten ()Z
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresConnectionModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresCoordinationModel : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/postgres/PostgresCoordinationModel$Companion;
+	public fun <init> ()V
+	public fun <init> (ZLjava/lang/String;Z)V
+	public synthetic fun <init> (ZLjava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getSchema ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isAsynchronousAllowed ()Z
+	public final fun isEnabled ()Z
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresCoordinationModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresCredentialsModel : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/postgres/PostgresCredentialsModel$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Lcom/davils/konfig/core/secret/Secret;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Lcom/davils/konfig/core/secret/Secret;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPassword ()Lcom/davils/konfig/core/secret/Secret;
+	public final fun getPasswordFile ()Ljava/lang/String;
+	public final fun getUser ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresCredentialsModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresEndpointModel : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/postgres/PostgresEndpointModel$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/util/List;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/util/List;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDatabase ()Ljava/lang/String;
+	public final fun getFailover ()Ljava/util/List;
+	public final fun getHost ()Ljava/lang/String;
+	public final fun getHostRecheck-UwyO8pc ()J
+	public final fun getPort ()I
+	public final fun getSchema ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresEndpointModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class com/davils/kortex/addon/postgres/PostgresEvent : com/davils/konfetti/core/Event {
+	public static final field Companion Lcom/davils/kortex/addon/postgres/PostgresEvent$Companion;
+	public abstract fun getDatabase ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresEvent$Companion {
+	public final fun getTOPIC ()Lcom/davils/konfetti/core/TopicKey;
+	public final fun topic (Ljava/lang/String;)Lcom/davils/konfetti/core/TopicKey;
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresEvent$Interrupted : com/davils/kortex/addon/postgres/PostgresEvent {
+	public fun getDatabase ()Ljava/lang/String;
+	public final fun getTimeout-UwyO8pc ()J
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresEvent$Migrated : com/davils/kortex/addon/postgres/PostgresEvent {
+	public final fun getApplied ()I
+	public fun getDatabase ()Ljava/lang/String;
+	public final fun getPart ()Ljava/lang/String;
+	public final fun getVersion ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresEvent$TlsRefused : com/davils/kortex/addon/postgres/PostgresEvent {
+	public fun getDatabase ()Ljava/lang/String;
+	public final fun getReason ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresEvent$TlsRotated : com/davils/kortex/addon/postgres/PostgresEvent {
+	public fun getDatabase ()Ljava/lang/String;
+	public final fun getExpiresAt ()Lkotlin/time/Instant;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresExposedModel : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/postgres/PostgresExposedModel$Companion;
+	public fun <init> ()V
+	public fun <init> (ZII)V
+	public synthetic fun <init> (ZIIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFetchSize ()I
+	public final fun getStreamBuffer ()I
+	public fun hashCode ()I
+	public final fun isEnabled ()Z
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresExposedModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresHandshakeModel : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/postgres/PostgresHandshakeModel$Companion;
+	public fun <init> ()V
+	public fun <init> (Lcom/davils/kostgres/core/tls/ChannelBinding;Lcom/davils/kostgres/core/tls/TlsNegotiation;Z)V
+	public synthetic fun <init> (Lcom/davils/kostgres/core/tls/ChannelBinding;Lcom/davils/kostgres/core/tls/TlsNegotiation;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChannelBinding ()Lcom/davils/kostgres/core/tls/ChannelBinding;
+	public final fun getNegotiation ()Lcom/davils/kostgres/core/tls/TlsNegotiation;
+	public fun hashCode ()I
+	public final fun isClassicAllowed ()Z
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresHandshakeModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresKt {
+	public static final fun getPostgres ()Lcom/davils/kaddon/core/addon/Addon;
+	public static final fun postgres (Ljava/lang/String;)Lcom/davils/kaddon/core/addon/Addon;
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresMigrationModel : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/postgres/PostgresMigrationModel$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (Lcom/davils/kortex/addon/postgres/MigrationMode;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lcom/davils/kortex/addon/postgres/MigrationMode;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDirectory ()Ljava/lang/String;
+	public final fun getLockTimeout-UwyO8pc ()J
+	public final fun getMode ()Lcom/davils/kortex/addon/postgres/MigrationMode;
+	public final fun getMount ()Ljava/lang/String;
+	public final fun getSchema ()Ljava/lang/String;
+	public final fun getStatementTimeout-UwyO8pc ()J
+	public final fun getTable ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isSchemaCreated ()Z
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresMigrationModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresModel : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/postgres/PostgresModel$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (Ljava/lang/String;Lcom/davils/kortex/addon/postgres/PostgresEndpointModel;Lcom/davils/kortex/addon/postgres/PostgresCredentialsModel;Lcom/davils/kortex/addon/postgres/PostgresCredentialsModel;Lcom/davils/kortex/core/configuration/TlsMaterial;Lcom/davils/kortex/addon/postgres/PostgresHandshakeModel;ZLcom/davils/kostgres/core/Profile;Lcom/davils/kortex/addon/postgres/PostgresPoolModel;Lcom/davils/kortex/addon/postgres/PostgresConnectionModel;Lcom/davils/kortex/addon/postgres/PostgresTransactionModel;Lcom/davils/kortex/addon/postgres/PostgresReplicaModel;Lcom/davils/kortex/addon/postgres/PostgresTenancyModel;Lcom/davils/kortex/addon/postgres/PostgresTelemetryModel;Lcom/davils/kortex/addon/postgres/PostgresMigrationModel;Lcom/davils/kortex/addon/postgres/PostgresNotificationModel;Lcom/davils/kortex/addon/postgres/PostgresOutboxModel;Lcom/davils/kortex/addon/postgres/PostgresExposedModel;Lcom/davils/kortex/addon/postgres/PostgresCoordinationModel;JZJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Lcom/davils/kortex/addon/postgres/PostgresEndpointModel;Lcom/davils/kortex/addon/postgres/PostgresCredentialsModel;Lcom/davils/kortex/addon/postgres/PostgresCredentialsModel;Lcom/davils/kortex/core/configuration/TlsMaterial;Lcom/davils/kortex/addon/postgres/PostgresHandshakeModel;ZLcom/davils/kostgres/core/Profile;Lcom/davils/kortex/addon/postgres/PostgresPoolModel;Lcom/davils/kortex/addon/postgres/PostgresConnectionModel;Lcom/davils/kortex/addon/postgres/PostgresTransactionModel;Lcom/davils/kortex/addon/postgres/PostgresReplicaModel;Lcom/davils/kortex/addon/postgres/PostgresTenancyModel;Lcom/davils/kortex/addon/postgres/PostgresTelemetryModel;Lcom/davils/kortex/addon/postgres/PostgresMigrationModel;Lcom/davils/kortex/addon/postgres/PostgresNotificationModel;Lcom/davils/kortex/addon/postgres/PostgresOutboxModel;Lcom/davils/kortex/addon/postgres/PostgresExposedModel;Lcom/davils/kortex/addon/postgres/PostgresCoordinationModel;JZJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getApplicationName ()Ljava/lang/String;
+	public final fun getConnection ()Lcom/davils/kortex/addon/postgres/PostgresConnectionModel;
+	public final fun getCoordination ()Lcom/davils/kortex/addon/postgres/PostgresCoordinationModel;
+	public final fun getCredentials ()Lcom/davils/kortex/addon/postgres/PostgresCredentialsModel;
+	public final fun getDrainTimeout-UwyO8pc ()J
+	public final fun getEndpoint ()Lcom/davils/kortex/addon/postgres/PostgresEndpointModel;
+	public final fun getExposed ()Lcom/davils/kortex/addon/postgres/PostgresExposedModel;
+	public final fun getHandshake ()Lcom/davils/kortex/addon/postgres/PostgresHandshakeModel;
+	public final fun getMigrations ()Lcom/davils/kortex/addon/postgres/PostgresMigrationModel;
+	public final fun getNotifications ()Lcom/davils/kortex/addon/postgres/PostgresNotificationModel;
+	public final fun getOutbox ()Lcom/davils/kortex/addon/postgres/PostgresOutboxModel;
+	public final fun getOwner ()Lcom/davils/kortex/addon/postgres/PostgresCredentialsModel;
+	public final fun getPool ()Lcom/davils/kortex/addon/postgres/PostgresPoolModel;
+	public final fun getProfile ()Lcom/davils/kostgres/core/Profile;
+	public final fun getReplicas ()Lcom/davils/kortex/addon/postgres/PostgresReplicaModel;
+	public final fun getRotationInterval-UwyO8pc ()J
+	public final fun getTelemetry ()Lcom/davils/kortex/addon/postgres/PostgresTelemetryModel;
+	public final fun getTenancy ()Lcom/davils/kortex/addon/postgres/PostgresTenancyModel;
+	public final fun getTls ()Lcom/davils/kortex/core/configuration/TlsMaterial;
+	public final fun getTransactions ()Lcom/davils/kortex/addon/postgres/PostgresTransactionModel;
+	public fun hashCode ()I
+	public final fun isConnectedOnStart ()Z
+	public final fun isPlaintext ()Z
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresNotificationModel : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/postgres/PostgresNotificationModel$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (ZIJJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (ZIJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBufferCapacity ()I
+	public final fun getMaxRetry-UwyO8pc ()J
+	public final fun getPollInterval-UwyO8pc ()J
+	public final fun getRetry-UwyO8pc ()J
+	public fun hashCode ()I
+	public final fun isEnabled ()Z
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresNotificationModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresOutboxBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kortex/addon/postgres/PostgresOutboxConfiguration;
+	public final fun getPublisher ()Lcom/davils/kostgres/outbox/Publisher;
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun setPublisher (Lcom/davils/kostgres/outbox/Publisher;)V
+	public final fun settings (Lkotlin/jvm/functions/Function1;)V
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresOutboxConfiguration : com/davils/kore/core/validation/Validatable {
+	public final fun getPublisher ()Lcom/davils/kostgres/outbox/Publisher;
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresOutboxModel : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/postgres/PostgresOutboxModel$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (ZLjava/lang/String;IJJJIJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (ZLjava/lang/String;IJJJIJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBatchSize ()I
+	public final fun getLease-UwyO8pc ()J
+	public final fun getMaxAttempts ()I
+	public final fun getMaxRetry-UwyO8pc ()J
+	public final fun getPollInterval-UwyO8pc ()J
+	public final fun getPublishTimeout-UwyO8pc ()J
+	public final fun getRetry-UwyO8pc ()J
+	public final fun getSchema ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isEnabled ()Z
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresOutboxModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresPoolModel : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/postgres/PostgresPoolModel$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (ILjava/lang/Integer;JJJJJLkotlin/time/Duration;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (ILjava/lang/Integer;JJJJJLkotlin/time/Duration;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBorrowTimeout-UwyO8pc ()J
+	public final fun getIdleTimeout-UwyO8pc ()J
+	public final fun getKeepalive-UwyO8pc ()J
+	public final fun getLeakDetection-FghU774 ()Lkotlin/time/Duration;
+	public final fun getMaxLifetime-UwyO8pc ()J
+	public final fun getMaxSize ()I
+	public final fun getMinIdle ()Ljava/lang/Integer;
+	public final fun getValidationTimeout-UwyO8pc ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresPoolModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresReplicaModel : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/postgres/PostgresReplicaModel$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (Ljava/util/List;Lcom/davils/kostgres/core/replica/ReadPreference;JJJJZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/util/List;Lcom/davils/kostgres/core/replica/ReadPreference;JJJJZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCatchUpTimeout-UwyO8pc ()J
+	public final fun getCheckInterval-UwyO8pc ()J
+	public final fun getHosts ()Ljava/util/List;
+	public final fun getMaxDelay-UwyO8pc ()J
+	public final fun getMaxLagBytes ()J
+	public final fun getPreference ()Lcom/davils/kostgres/core/replica/ReadPreference;
+	public fun hashCode ()I
+	public final fun isPositionTracked ()Z
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresReplicaModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresSectionKt {
+	public static final fun getPostgresSection ()Lcom/davils/kortex/core/configuration/Section;
+	public static final fun postgresSection (Ljava/lang/String;)Lcom/davils/kortex/core/configuration/Section;
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresSession {
+	public final fun getDatabase ()Lcom/davils/kostgres/core/Database;
+	public final fun getExposed ()Lcom/davils/kostgres/exposed/ExposedDatabase;
+	public final fun getMigrator ()Lcom/davils/kostgres/migration/Migrator;
+	public final fun getNotifier ()Lcom/davils/kostgres/notification/Notifier;
+	public final fun getOutbox ()Lcom/davils/kostgres/outbox/Outbox;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresTelemetryModel : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/postgres/PostgresTelemetryModel$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (ZZLkotlin/time/Duration;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (ZZLkotlin/time/Duration;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getSlowTransaction-FghU774 ()Lkotlin/time/Duration;
+	public fun hashCode ()I
+	public final fun isDiagnosed ()Z
+	public final fun isStatementTraced ()Z
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresTelemetryModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresTenancyModel : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/postgres/PostgresTenancyModel$Companion;
+	public fun <init> ()V
+	public fun <init> (Lcom/davils/kostgres/core/tenancy/TenancyMode;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (Lcom/davils/kostgres/core/tenancy/TenancyMode;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMode ()Lcom/davils/kostgres/core/tenancy/TenancyMode;
+	public final fun getSchemaPrefix ()Ljava/lang/String;
+	public final fun getSetting ()Ljava/lang/String;
+	public final fun getSharedSchemas ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresTenancyModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresTransactionModel : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/postgres/PostgresTransactionModel$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (Lcom/davils/kostgres/core/transaction/Isolation;JJJJIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lcom/davils/kostgres/core/transaction/Isolation;JJJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttempts ()I
+	public final fun getIdleTimeout-UwyO8pc ()J
+	public final fun getIsolation ()Lcom/davils/kostgres/core/transaction/Isolation;
+	public final fun getLockTimeout-UwyO8pc ()J
+	public final fun getStatementTimeout-UwyO8pc ()J
+	public final fun getTimeout-UwyO8pc ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/postgres/PostgresTransactionModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/postgres/ViolationCodes {
+	public static final field INSTANCE Lcom/davils/kortex/addon/postgres/ViolationCodes;
+	public final fun getAMBIGUOUS_MIGRATIONS-J_S2PC0 ()Ljava/lang/String;
+	public final fun getAMBIGUOUS_PASSWORD-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_DURATION-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_HOST-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_MOUNT-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_NAME-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_SIZE-J_S2PC0 ()Ljava/lang/String;
+	public final fun getMISSING_DATABASE-J_S2PC0 ()Ljava/lang/String;
+	public final fun getMISSING_MIGRATIONS-J_S2PC0 ()Ljava/lang/String;
+	public final fun getPROFILE_CONFLICT-J_S2PC0 ()Ljava/lang/String;
+	public final fun getTIMEOUT_ORDER-J_S2PC0 ()Ljava/lang/String;
+	public final fun getTLS_MISMATCH-J_S2PC0 ()Ljava/lang/String;
+}
+
