@@ -28,7 +28,7 @@ kreate {
 }
 
 dependencies {
-    api(project(":kortex-addon-filesystem"))
+    api(project(":kortex-addon:kortex-addon-filesystem"))
     api(project(":kortex-core"))
     api(libs.konfig.store)
     implementation(libs.konfig.catalog)
@@ -47,14 +47,14 @@ configurations.matching { configuration -> configuration.name in testConfigurati
 }
 
 val precedingSuites: List<String> = listOf(
-    "core",
-    "network",
-    "agent",
-    "example",
-    "control-plane",
-    "addon-filesystem",
+    ":kortex-core",
+    ":kortex-network",
+    ":kortex-agent",
+    ":kortex-example",
+    ":kortex-control-plane",
+    ":kortex-addon:kortex-addon-filesystem",
 )
 
 tasks.withType<Test>().matching { suite -> suite.name == "integrationTest" }.configureEach {
-    mustRunAfter(precedingSuites.map { suite -> ":kortex-$suite:integrationTest" })
+    mustRunAfter(precedingSuites.map { suite -> "$suite:integrationTest" })
 }

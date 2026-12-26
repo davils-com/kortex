@@ -31,10 +31,10 @@ dependencies {
         api(project(":kortex-control-plane"))
         api(project(":kortex-agent"))
         api(project(":kortex-testing"))
-        api(project(":kortex-addon-filesystem"))
-        api(project(":kortex-addon-config"))
-        api(project(":kortex-addon-postgres"))
-        api(project(":kortex-addon-redis"))
-        api(project(":kortex-addon-job"))
+        api(project(":kortex-addon:kortex-addon-filesystem"))
+        api(project(":kortex-addon:kortex-addon-config"))
+        api(project(":kortex-addon:kortex-addon-postgres"))
+        api(project(":kortex-addon:kortex-addon-redis"))
+        api(project(":kortex-addon:kortex-addon-job"))
     }
 }

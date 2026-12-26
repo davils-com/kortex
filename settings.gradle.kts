@@ -107,8 +107,8 @@ include(":kortex-fixture")
 include(":kortex-benchmark")
 include(":kortex-example")
 include(":kortex-bom")
-
-listOf("filesystem", "config", "postgres", "redis", "job").forEach { addon ->
-    include(":kortex-addon-$addon")
-    project(":kortex-addon-$addon").projectDir = file("kortex-addon/kortex-addon-$addon")
-}
+include(":kortex-addon:kortex-addon-filesystem")
+include(":kortex-addon:kortex-addon-config")
+include(":kortex-addon:kortex-addon-postgres")
+include(":kortex-addon:kortex-addon-redis")
+include(":kortex-addon:kortex-addon-job")

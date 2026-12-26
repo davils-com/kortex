@@ -57,11 +57,11 @@ kapi {
 }
 
 dependencies {
-    implementation(project(":kortex-addon-config"))
-    implementation(project(":kortex-addon-filesystem"))
-    implementation(project(":kortex-addon-job"))
-    implementation(project(":kortex-addon-postgres"))
-    implementation(project(":kortex-addon-redis"))
+    implementation(project(":kortex-addon:kortex-addon-config"))
+    implementation(project(":kortex-addon:kortex-addon-filesystem"))
+    implementation(project(":kortex-addon:kortex-addon-job"))
+    implementation(project(":kortex-addon:kortex-addon-postgres"))
+    implementation(project(":kortex-addon:kortex-addon-redis"))
     implementation(project(":kortex-agent"))
     implementation(project(":kortex-control-plane"))
     implementation(project(":kortex-core"))

@@ -1,7 +1,7 @@
 # This is a Gradle generated file for dependency locking.
 # Manual edits can break the build and are not advised.
 # This file is expected to be part of source control.
-# To regenerate this file, run: ./gradlew :kortex-addon-postgres:dependencies --write-locks
+# To regenerate this file, run: ./gradlew :kortex-addon:kortex-addon-postgres:dependencies --write-locks
 at.yawk.lz4:lz4-java:1.16.0=detekt,detektPlugins
 com.davils:kaddon-core-jvm:1.1.0=compileClasspath,integrationTestCompileClasspath,integrationTestRuntimeClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath,unitTestCompileClasspath,unitTestRuntimeClasspath
 com.davils:kaddon-core:1.1.0=compileClasspath,integrationTestCompileClasspath,integrationTestRuntimeClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath,unitTestCompileClasspath,unitTestRuntimeClasspath

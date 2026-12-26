@@ -28,7 +28,7 @@ kreate {
 }
 
 dependencies {
-    api(project(":kortex-addon-filesystem"))
+    api(project(":kortex-addon:kortex-addon-filesystem"))
     api(project(":kortex-core"))
     api(libs.kontinuity.retry)
     api(libs.kron.core)
@@ -39,7 +39,7 @@ dependencies {
 val testConfigurations: Set<String> = setOf("unitTestImplementation", "integrationTestImplementation")
 
 configurations.matching { configuration -> configuration.name in testConfigurations }.configureEach {
-    dependencies.add(project.dependencies.project(mapOf("path" to ":kortex-addon-postgres")))
+    dependencies.add(project.dependencies.project(mapOf("path" to ":kortex-addon:kortex-addon-postgres")))
     dependencies.add(project.dependencies.project(mapOf("path" to ":kortex-fixture")))
     dependencies.add(project.dependencies.project(mapOf("path" to ":kortex-testing")))
     dependencies.add(project.dependencies.create(libs.kaddon.testing.get()))
@@ -49,17 +49,17 @@ configurations.matching { configuration -> configuration.name in testConfigurati
 }
 
 val precedingSuites: List<String> = listOf(
-    "core",
-    "network",
-    "agent",
-    "example",
-    "control-plane",
-    "addon-filesystem",
-    "addon-config",
-    "addon-postgres",
-    "addon-redis",
+    ":kortex-core",
+    ":kortex-network",
+    ":kortex-agent",
+    ":kortex-example",
+    ":kortex-control-plane",
+    ":kortex-addon:kortex-addon-filesystem",
+    ":kortex-addon:kortex-addon-config",
+    ":kortex-addon:kortex-addon-postgres",
+    ":kortex-addon:kortex-addon-redis",
 )
 
 tasks.withType<Test>().matching { suite -> suite.name == "integrationTest" }.configureEach {
-    mustRunAfter(precedingSuites.map { suite -> ":kortex-$suite:integrationTest" })
+    mustRunAfter(precedingSuites.map { suite -> "$suite:integrationTest" })
 }

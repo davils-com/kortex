@@ -32,7 +32,7 @@ dependencies {
         api(libs.kotlin.reflect)
         api(libs.slf4j.api)
     }
-    api(project(":kortex-addon-filesystem"))
+    api(project(":kortex-addon:kortex-addon-filesystem"))
     api(project(":kortex-core"))
     api(libs.kostgres.core)
     api(libs.kostgres.exposed)
@@ -53,15 +53,15 @@ configurations.matching { configuration -> configuration.name in testConfigurati
 }
 
 val precedingSuites: List<String> = listOf(
-    "core",
-    "network",
-    "agent",
-    "example",
-    "control-plane",
-    "addon-filesystem",
-    "addon-config",
+    ":kortex-core",
+    ":kortex-network",
+    ":kortex-agent",
+    ":kortex-example",
+    ":kortex-control-plane",
+    ":kortex-addon:kortex-addon-filesystem",
+    ":kortex-addon:kortex-addon-config",
 )
 
 tasks.withType<Test>().matching { suite -> suite.name == "integrationTest" }.configureEach {
-    mustRunAfter(precedingSuites.map { suite -> ":kortex-$suite:integrationTest" })
+    mustRunAfter(precedingSuites.map { suite -> "$suite:integrationTest" })
 }

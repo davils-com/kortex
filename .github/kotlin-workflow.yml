@@ -33,22 +33,22 @@ check:
       - ":kortex-control-plane:clean"
       - ":kortex-agent:clean"
       - ":kortex-testing:clean"
-      - ":kortex-addon-filesystem:clean"
-      - ":kortex-addon-config:clean"
-      - ":kortex-addon-postgres:clean"
-      - ":kortex-addon-redis:clean"
-      - ":kortex-addon-job:clean"
+      - ":kortex-addon:kortex-addon-filesystem:clean"
+      - ":kortex-addon:kortex-addon-config:clean"
+      - ":kortex-addon:kortex-addon-postgres:clean"
+      - ":kortex-addon:kortex-addon-redis:clean"
+      - ":kortex-addon:kortex-addon-job:clean"
     tasks:
       - ":kortex-core:jar"
       - ":kortex-network:jar"
       - ":kortex-control-plane:jar"
       - ":kortex-agent:jar"
       - ":kortex-testing:jar"
-      - ":kortex-addon-filesystem:jar"
-      - ":kortex-addon-config:jar"
-      - ":kortex-addon-postgres:jar"
-      - ":kortex-addon-redis:jar"
-      - ":kortex-addon-job:jar"
+      - ":kortex-addon:kortex-addon-filesystem:jar"
+      - ":kortex-addon:kortex-addon-config:jar"
+      - ":kortex-addon:kortex-addon-postgres:jar"
+      - ":kortex-addon:kortex-addon-redis:jar"
+      - ":kortex-addon:kortex-addon-job:jar"
     artifacts:
       - "kortex-core/build/libs/*.jar"
       - "kortex-network/build/libs/*.jar"
@@ -92,11 +92,11 @@ publish:
     - ":kortex-control-plane:publishAllPublicationsToDavilsRepository"
     - ":kortex-agent:publishAllPublicationsToDavilsRepository"
     - ":kortex-testing:publishAllPublicationsToDavilsRepository"
-    - ":kortex-addon-filesystem:publishAllPublicationsToDavilsRepository"
-    - ":kortex-addon-config:publishAllPublicationsToDavilsRepository"
-    - ":kortex-addon-postgres:publishAllPublicationsToDavilsRepository"
-    - ":kortex-addon-redis:publishAllPublicationsToDavilsRepository"
-    - ":kortex-addon-job:publishAllPublicationsToDavilsRepository"
+    - ":kortex-addon:kortex-addon-filesystem:publishAllPublicationsToDavilsRepository"
+    - ":kortex-addon:kortex-addon-config:publishAllPublicationsToDavilsRepository"
+    - ":kortex-addon:kortex-addon-postgres:publishAllPublicationsToDavilsRepository"
+    - ":kortex-addon:kortex-addon-redis:publishAllPublicationsToDavilsRepository"
+    - ":kortex-addon:kortex-addon-job:publishAllPublicationsToDavilsRepository"
     - ":kortex-bom:publishAllPublicationsToDavilsRepository"
 
 snapshot:
@@ -125,19 +125,19 @@ release:
         task: ":kortex-testing:publishMavenPublicationToDavilsRepository"
       - path: com/davils/kortex-addon-filesystem
         artifact: kortex-addon-filesystem
-        task: ":kortex-addon-filesystem:publishMavenPublicationToDavilsRepository"
+        task: ":kortex-addon:kortex-addon-filesystem:publishMavenPublicationToDavilsRepository"
       - path: com/davils/kortex-addon-config
         artifact: kortex-addon-config
-        task: ":kortex-addon-config:publishMavenPublicationToDavilsRepository"
+        task: ":kortex-addon:kortex-addon-config:publishMavenPublicationToDavilsRepository"
       - path: com/davils/kortex-addon-postgres
         artifact: kortex-addon-postgres
-        task: ":kortex-addon-postgres:publishMavenPublicationToDavilsRepository"
+        task: ":kortex-addon:kortex-addon-postgres:publishMavenPublicationToDavilsRepository"
       - path: com/davils/kortex-addon-redis
         artifact: kortex-addon-redis
-        task: ":kortex-addon-redis:publishMavenPublicationToDavilsRepository"
+        task: ":kortex-addon:kortex-addon-redis:publishMavenPublicationToDavilsRepository"
       - path: com/davils/kortex-addon-job
         artifact: kortex-addon-job
-        task: ":kortex-addon-job:publishMavenPublicationToDavilsRepository"
+        task: ":kortex-addon:kortex-addon-job:publishMavenPublicationToDavilsRepository"
       - path: com/davils/kortex-bom
         artifact: kortex-bom
         task: ":kortex-bom:publishMavenPublicationToDavilsRepository"
