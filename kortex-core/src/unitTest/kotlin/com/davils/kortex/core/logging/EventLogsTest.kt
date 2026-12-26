@@ -55,6 +55,7 @@ import kotlin.time.Duration.Companion.seconds
 
 private const val MEMORY: String = "memory"
 private const val NOTICED: String = "An event of the host was noticed"
+private const val REFUSED: String = "A section refused a patch and keeps its last valid value"
 private const val STOPPED: String = "The host stopped"
 
 private val patience = 5.seconds
@@ -120,6 +121,17 @@ class EventLogsTest : FunSpec({
                 tested.logger.isEnabled(LogLevel.Error) shouldBe true
             }
             sink.messages shouldNotContain STOPPED
+        }
+
+        test("stays when a patch is refused, which the logging says") {
+            val sink = CapturingSink()
+            val patches = MutableStateFlow<RemotePatch?>(null)
+            withTestService(configure = logging(sink, tuning(patches))) { tested ->
+                val level = JsonPrimitive(MEMORY)
+                patches.value = RemotePatch(patch = JsonObject(mapOf("level" to level)), source = "test", revision = 1L)
+                eventually(patience) { sink.messages shouldContain REFUSED }
+                tested.logger.isEnabled(LogLevel.Info) shouldBe true
+            }
         }
 
         test("is read from the section of the configuration") {

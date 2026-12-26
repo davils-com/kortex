@@ -41,6 +41,7 @@ import com.davils.kortex.core.configuration.Section
  * `sha256:` and lower-case hex, the same on every instance that runs the same configuration.
  * @property materials loads the key material of the application, for what a section does not cover.
  * @param configured the configuration of every section of the application.
+ * @param reloads the sections that can be read again.
  * @since 1.0.0
  */
 public class Settings internal constructor(
@@ -48,7 +49,16 @@ public class Settings internal constructor(
     public val fingerprint: String,
     public val materials: Materials,
     private val configured: Map<Section<*, *>, Configured<*>>,
+    reloads: List<ReloadableSection> = emptyList(),
 ) {
+    /**
+     * The sections of the application that can be read again while the service runs, for the addon `Config`.
+     *
+     * @since 1.0.0
+     */
+    @DavilsInternal
+    public val reloads: List<ReloadableSection> = reloads.immutableList()
+
     /**
      * The active profiles, in the order of the command line.
      *

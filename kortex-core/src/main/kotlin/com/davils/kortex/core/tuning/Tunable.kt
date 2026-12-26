@@ -34,6 +34,8 @@ import com.davils.kore.core.text.SafeText
 import com.davils.kore.core.validation.violation.Severity
 import com.davils.kore.core.validation.violation.ViolationCode
 import com.davils.kortex.core.configuration.internal.SecretWalk
+import com.davils.kortex.core.tuning.internal.AcceptedPatches
+import com.davils.kortex.core.tuning.internal.PatchLayer
 import com.davils.kortex.core.tuning.internal.TuningSignals
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,6 +43,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlin.concurrent.atomics.AtomicInt
@@ -58,6 +61,7 @@ import kotlin.concurrent.atomics.plusAssign
 public class Tunable<M> internal constructor(baseline: M, private val signals: TuningSignals? = null) {
     private val current: MutableStateFlow<M> = MutableStateFlow(baseline)
     private val refused: AtomicInt = AtomicInt(0)
+    private var accepted: AcceptedPatches = AcceptedPatches.None
 
     /**
      * The value of the section: the configuration the service started with, changed by the last valid patch.
@@ -78,24 +82,51 @@ public class Tunable<M> internal constructor(baseline: M, private val signals: T
         definition: ConfigDefinition<M>,
         baseline: M,
         patch: RemotePatch?,
-        sources: List<TuningSource>,
+        layer: PatchLayer = PatchLayer.Only,
         isApplicable: (M) -> Boolean = { _ -> true },
     ) {
-        if (patch == null) return current.emit(baseline)
-        val reading = ConfigLayers.json(definition, patch.patch, ConfigOrigin.Remote(patch.source, patch.revision))
-        val outcome = attempted { definition.resolver { defaults = baseline }.resolve(reading.layers) }
+        val next = accepted.with(layer, patch)
+        if (next.isEmpty) {
+            accepted = next
+            return current.emit(baseline)
+        }
+        val stacks = next.patches.indices.map { last -> next.patches.take(last + 1) }
+        val trials = stacks.map { stack ->
+            trialOf(definition = definition, baseline = baseline, stack = stack, isApplicable = isApplicable)
+        }
+        val broken = trials.firstOrNull { trial -> trial.value == null }
+        broken?.let { trial ->
+            refuse(section = definition.id, patch = patch ?: next.patches.last(), found = trial.diagnostics)
+        }
+        val value = trials.last().value.takeIf { broken == null }
+        value?.let { found ->
+            accepted = next
+            current.emit(found.value)
+        }
+        patch?.let { heard -> isolated { layer.source?.acknowledge(definition.id, heard, value != null) } }
+    }
+
+    private suspend fun trialOf(
+        definition: ConfigDefinition<M>,
+        baseline: M,
+        stack: List<RemotePatch>,
+        isApplicable: (M) -> Boolean,
+    ): Trial<M> {
+        val readings = stack.map { found ->
+            ConfigLayers.json(definition, found.patch, ConfigOrigin.Remote(found.source, found.revision))
+        }
+        val layers = readings.flatMap { reading -> reading.layers }
+        val outcome = attempted { definition.resolver { defaults = baseline }.resolve(layers) }
         val resolved = outcome.getOrNull()
-        val result = (resolved as? Resolution.Resolved<M>).takeIf { reading.layers.isNotEmpty() }
+        val isRead = readings.all { reading -> reading.layers.isNotEmpty() }
+        val result = (resolved as? Resolution.Resolved<M>).takeIf { isRead }
         val problems = result?.let { ok ->
             val isTaken = isolated { isApplicable(ok.value) }.getOrNull() == true
             problemsOf(definition = definition, baseline = baseline, result = ok, isTaken = isTaken)
         }
-        val found = result.takeIf { problems.isNullOrEmpty() }
         val told = listOfNotNull(resolved).flatMap(Resolution<M>::diagnostics)
-        val diagnostics = reading.diagnostics + told + problems.orEmpty()
-        if (found == null) refuse(section = definition.id, patch = patch, found = diagnostics)
-        found?.let { ok -> current.emit(ok.value) }
-        sources.forEach { source -> isolated { source.acknowledge(definition.id, patch, found != null) } }
+        val diagnostics = readings.flatMap { reading -> reading.diagnostics } + told + problems.orEmpty()
+        return Trial(value = result.takeIf { problems.isNullOrEmpty() }, diagnostics = diagnostics)
     }
 
     private fun problemsOf(
@@ -141,6 +172,8 @@ public class Tunable<M> internal constructor(baseline: M, private val signals: T
 
     override fun toString(): String = "Tunable(rejections=$rejections)"
 
+    private class Trial<M>(val value: Resolution.Resolved<M>?, val diagnostics: List<ConfigDiagnostic>)
+
     private companion object {
         const val MAX_PROBLEMS: Int = 16
 
@@ -157,9 +190,12 @@ public class Tunable<M> internal constructor(baseline: M, private val signals: T
 
 /**
  * Starts a [Tunable] of [definition] in an addon: its value is [baseline] changed by the latest patch of the section
- * from any of [sources]. A patch whose result the section does not allow, that names a key the section does not have,
- * that sets or removes a secret or that is larger than konfig allows is refused and the last good value stays; a patch
- * of `null` restores [baseline].
+ * from each of [sources], laid over each other in the order of [sources], so that a later source wins where two set the
+ * same key and none undoes what another one set; each must be valid on top of the ones before it. A patch whose result
+ * the section does not allow, that names a key the section does not have, that sets or removes a secret or that is
+ * larger than konfig allows is refused and the last good patch of its source stays; a patch of `null` withdraws the
+ * patch of its source, and [baseline] applies once no source has one. Only the source a patch came from learns whether
+ * it was applied.
  *
  * A refusal is not silent: the addon publishes [TuningEvent.PatchRefused] with the places the section refused, and the
  * meter `kortex.tuning.refusals` counts it by section. The section follows the patches until the addon stops.
@@ -221,16 +257,18 @@ private suspend fun <M> Tunable<M>.follow(
     sources: List<TuningSource>,
     isApplicable: (M) -> Boolean,
 ) {
-    val patches = sources.map { source ->
+    val patches = sources.mapIndexed { position, source ->
+        val layer = PatchLayer(position = position, source = source)
         val flow = isolated { source.patchesOf(definition.id) }.getOrNull() ?: emptyFlow()
-        flow.catch { _ -> }
+        val layered = flow.map { patch -> layer to patch }
+        layered.catch { _ -> }
     }
-    patches.merge().collect { patch ->
+    patches.merge().collect { (layer, patch) ->
         apply(
             definition = definition,
             baseline = baseline,
             patch = patch,
-            sources = sources,
+            layer = layer,
             isApplicable = isApplicable,
         )
     }

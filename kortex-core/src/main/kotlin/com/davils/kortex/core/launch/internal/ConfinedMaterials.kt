@@ -39,24 +39,36 @@ internal class ConfinedMaterials(
     private val root: Path?,
     private val findings: Findings,
 ) : MaterialSource {
-    override suspend fun read(ref: MaterialRef, maximumBytes: Int): MaterialRead {
+    val secrets: MaterialSource = MaterialSource { ref, maximumBytes -> read(ref, maximumBytes, isSecret = true) }
+
+    override suspend fun read(ref: MaterialRef, maximumBytes: Int): MaterialRead =
+        read(ref, maximumBytes, isSecret = false)
+
+    private suspend fun read(ref: MaterialRef, maximumBytes: Int, isSecret: Boolean): MaterialRead {
         val path = root?.below(ref.name) ?: return MaterialRead.Missing
         val problem = fileSystem.linkProblemOf(path)
         problem?.let { found -> refused(ref, found) }
-        return MaterialRead.Unavailable.takeIf { problem != null } ?: opened(ref, path, maximumBytes)
+        return MaterialRead.Unavailable.takeIf { problem != null } ?: opened(
+            ref = ref,
+            path = path,
+            maximumBytes = maximumBytes,
+            isSecret = isSecret,
+        )
     }
 
-    private suspend fun opened(ref: MaterialRef, path: Path, maximumBytes: Int): MaterialRead {
+    private suspend fun opened(ref: MaterialRef, path: Path, maximumBytes: Int, isSecret: Boolean): MaterialRead {
         val read = fileSystem.readBytes(path = path, length = maximumBytes + 1L)
         val isMissing = (read as? FileResult.Failure)?.failure == FileFailure.NotFound
         val fitting = read.getOrNull()?.takeIf { content -> content.size <= maximumBytes }
-        val found = fitting?.let { content -> guarded(ref, path, content) }
+        val found = fitting?.let { content ->
+            guarded(ref = ref, path = path, bytes = content, isSecret = isSecret)
+        }
         return found ?: MaterialRead.Missing.takeIf { isMissing } ?: MaterialRead.Unavailable
     }
 
-    private suspend fun guarded(ref: MaterialRef, path: Path, bytes: ByteString): MaterialRead {
-        val isKey = PRIVATE_KEY in bytes.decodeToString()
-        val problem = fileSystem.privacyProblemOf(path).takeIf { isKey }
+    private suspend fun guarded(ref: MaterialRef, path: Path, bytes: ByteString, isSecret: Boolean): MaterialRead {
+        val isGuarded = isSecret || PRIVATE_KEY in bytes.decodeToString()
+        val problem = fileSystem.privacyProblemOf(path).takeIf { isGuarded }
         problem?.let { found -> refused(ref, found) }
         return MaterialRead.Unavailable.takeIf { problem != null } ?: MaterialRead.Found(bytes)
     }

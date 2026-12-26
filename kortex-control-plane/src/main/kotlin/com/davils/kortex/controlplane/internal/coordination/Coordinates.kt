@@ -21,13 +21,11 @@ package com.davils.kortex.controlplane.internal.coordination
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kortex.core.coordination.CoordinationNames
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.days
-import kotlin.time.Duration.Companion.seconds
 
 internal object Coordinates {
-    const val MAX_VALUE_LENGTH: Int = 4096
+    const val MAX_VALUE_LENGTH: Int = CoordinationNames.MAX_VALUE_LENGTH
 
-    val retentions: ClosedRange<Duration> = 1.seconds..30.days
+    val retentions: ClosedRange<Duration> get() = CoordinationNames.retentions
 
     private val services: Regex = Regex("[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?")
 

@@ -29,6 +29,9 @@ import com.davils.kortex.core.configuration.fixture.GatewayModel
 import com.davils.kortex.core.configuration.internal.fixture.Partner
 import com.davils.kortex.core.configuration.internal.fixture.Partners
 import com.davils.kortex.core.tuning.fixture.Breaking
+import com.davils.kortex.core.tuning.fixture.Paired
+import com.davils.kortex.core.tuning.fixture.Tuned
+import com.davils.kortex.core.tuning.internal.PatchLayer
 import com.davils.kortex.testing.withTestService
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -65,6 +68,9 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 private const val HOST: String = "gateway.internal"
+private const val OTHER_HOST: String = "other.internal"
+private const val LOWER: Int = 15
+private const val UPPER: Int = 20
 private const val TUNED_PORT: Int = 8443
 private const val SOURCE: String = "gateway-tuning"
 private const val FILLER: Char = 'x'
@@ -131,12 +137,12 @@ class TunableTest : FunSpec({
             val removing = listOf("""{"signingKey":null}""", """{"byName":{"acme":null}}""", """{"byName":null}""")
             removing.forEachIndexed { index, text ->
                 val patch = RemotePatch(patch = jsonOf(text), source = SOURCE, revision = 1L)
-                tunable.apply(definition = partners, baseline = sealed, patch = patch, sources = emptyList())
+                tunable.apply(definition = partners, baseline = sealed, patch = patch)
                 tunable.rejections shouldBe index + 1
                 tunable.value.value shouldBe sealed
             }
             val harmless = RemotePatch(patch = jsonOf("""{"retries":5}"""), source = SOURCE, revision = 2L)
-            tunable.apply(definition = partners, baseline = sealed, patch = harmless, sources = emptyList())
+            tunable.apply(definition = partners, baseline = sealed, patch = harmless)
             tunable.value.value shouldBe sealed.copy(retries = 5)
         }
 
@@ -144,7 +150,7 @@ class TunableTest : FunSpec({
             val breaking = configuration<Breaking>("breaking") { validated() }
             val tunable = Tunable(Breaking())
             val patch = patchOf("limit" to Breaking.BROKEN)
-            tunable.apply(definition = breaking, baseline = Breaking(), patch = patch, sources = emptyList())
+            tunable.apply(definition = breaking, baseline = Breaking(), patch = patch)
             tunable.rejections shouldBe 1
             tunable.value.value.limit shouldBe Breaking().limit
         }
@@ -191,6 +197,47 @@ class TunableTest : FunSpec({
             }
         }
 
+        test("lays the patches of its sources over each other, and none undoes what another one set") {
+            coroutineScope {
+                val low = Tuned()
+                val high = Tuned()
+                val tunable = tunable(
+                    definition = definition,
+                    baseline = baseline,
+                    sources = listOf(low, high),
+                    scope = this,
+                )
+                high.patches.value = patchOf("port" to TUNED_PORT)
+                awaitThat { tunable.value.value.port == TUNED_PORT }
+                low.patches.value = patchOf("port" to 1, "host" to OTHER_HOST)
+                awaitThat { tunable.value.value == GatewayModel(host = OTHER_HOST, port = TUNED_PORT) }
+                low.patches.value = patchOf("port" to "many")
+                awaitThat { tunable.rejections == 1 }
+                tunable.value.value shouldBe GatewayModel(host = OTHER_HOST, port = TUNED_PORT)
+                awaitThat { low.heard.size == 2 }
+                high.patches.value = null
+                awaitThat { tunable.value.value == GatewayModel(host = OTHER_HOST, port = 1) }
+                low.patches.value = null
+                awaitThat { tunable.value.value == baseline }
+                low.heard shouldBe listOf(true, false)
+                high.heard shouldBe listOf(true)
+                coroutineContext.cancelChildren()
+            }
+        }
+
+        test("keeps its value when what is left without a withdrawn patch is not valid") {
+            val paired = configuration<Paired>("paired") { validated() }
+            val tunable = Tunable(Paired())
+            val first = PatchLayer(position = 0, source = null)
+            val second = PatchLayer(position = 1, source = null)
+            tunable.apply(definition = paired, baseline = Paired(), patch = patchOf("upper" to UPPER), layer = first)
+            tunable.apply(definition = paired, baseline = Paired(), patch = patchOf("lower" to LOWER), layer = second)
+            tunable.value.value shouldBe Paired(lower = LOWER, upper = UPPER)
+            tunable.apply(definition = paired, baseline = Paired(), patch = null, layer = first)
+            tunable.rejections shouldBe 1
+            tunable.value.value shouldBe Paired(lower = LOWER, upper = UPPER)
+        }
+
         test("refuses a patch with a key it does not have or with a value it cannot take over") {
             coroutineScope {
                 val patches = MutableStateFlow<RemotePatch?>(patchOf("prot" to TUNED_PORT))
@@ -202,7 +249,7 @@ class TunableTest : FunSpec({
                     isApplicable = { model -> model.host == HOST },
                 )
                 awaitThat { tunable.rejections == 1 }
-                patches.value = patchOf("host" to "other.internal", "port" to TUNED_PORT)
+                patches.value = patchOf("host" to OTHER_HOST, "port" to TUNED_PORT)
                 awaitThat { tunable.rejections == 2 }
                 tunable.value.value shouldBe baseline
                 patches.value = patchOf("port" to TUNED_PORT)
@@ -265,7 +312,7 @@ class TunableTest : FunSpec({
             checkAll(jsonObjects) { made ->
                 val tunable = Tunable(baseline)
                 val patch = RemotePatch(patch = made, source = SOURCE, revision = 1L)
-                tunable.apply(definition = definition, baseline = baseline, patch = patch, sources = emptyList())
+                tunable.apply(definition = definition, baseline = baseline, patch = patch)
                 val isRefused = tunable.rejections == 1
                 val isKept = tunable.value.value == baseline
                 (!isRefused || isKept).shouldBeTrue()

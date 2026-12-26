@@ -19,10 +19,11 @@ package com.davils.kortex.core.launch.internal
 import com.davils.konfig.core.diagnostic.ConfigDiagnostic
 import com.davils.kortex.core.configuration.SectionFailure
 import com.davils.kortex.core.configuration.SectionProblem
+import java.util.concurrent.CopyOnWriteArraySet
 
 internal class Findings {
-    private val foundErrors: MutableSet<String> = linkedSetOf()
-    private val foundWarnings: MutableSet<String> = linkedSetOf()
+    private val foundErrors: MutableSet<String> = CopyOnWriteArraySet()
+    private val foundWarnings: MutableSet<String> = CopyOnWriteArraySet()
 
     val errors: List<String> get() = foundErrors.toList()
 

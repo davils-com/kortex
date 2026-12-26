@@ -14,13 +14,17 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kortex.controlplane.internal.coordination
 
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kortex.controlplane.internal.registry.revokedUnless
 import com.davils.kortex.core.coordination.Claim
 import com.davils.kortex.core.coordination.CoordinationFailure
+import com.davils.kortex.core.coordination.CoordinationNames
 import com.davils.kortex.core.coordination.Fence
 import com.davils.kvant.core.EtcdClient
 import com.davils.kvant.core.failure.EtcdFailure
@@ -35,14 +39,11 @@ import kotlinx.io.bytestring.encodeToByteString
 import kotlin.time.Duration
 
 private const val ABSENT: Long = 0L
-private const val MAX_RECORDS: Int = 1_000
-
-private const val MAX_CLAIMS: Int = 100_000
 
 internal class Coordinator(
     private val client: EtcdClient,
-    private val maxRecords: Int = MAX_RECORDS,
-    private val maxClaims: Int = MAX_CLAIMS,
+    private val maxRecords: Int = CoordinationNames.MAX_RECORDS,
+    private val maxClaims: Int = CoordinationNames.MAX_CLAIMS,
 ) {
     suspend fun acquire(scope: Scope, holder: String, ttl: Duration): Outcome<Tenure, CoordinationFailure> {
         if (!Coordinates.isValid(scope, holder = holder, ttl = ttl)) return Outcome.Failure(CoordinationFailure.Invalid)

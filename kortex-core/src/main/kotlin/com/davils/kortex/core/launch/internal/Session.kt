@@ -32,6 +32,7 @@ import com.davils.kortex.core.configuration.Configured
 import com.davils.kortex.core.configuration.Materials
 import com.davils.kortex.core.configuration.Section
 import com.davils.kortex.core.launch.LaunchExit
+import com.davils.kortex.core.launch.ProfileNames
 import com.davils.kortex.core.launch.Settings
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -44,6 +45,7 @@ internal class Session(
 ) {
     private val configuration = launch.configuration
     private val profiles: List<String> = parameters.profiles
+    private val isProduction: Boolean = ProfileNames.PRODUCTION in profiles
     private val findings: Findings = Findings()
     private val reports: Reports = Reports(configuration = configuration, layout = layout, profiles = profiles)
 
@@ -135,7 +137,12 @@ internal class Session(
     private suspend fun prepared(opened: List<Opened<*, *>>, fingerprint: String, origins: Origins): LaunchExit {
         val secrets = Layout.SECRETS_ROOT.takeIf { layout.secrets != null }
         val source = ConfinedMaterials(fileSystem = fileSystem, root = secrets, findings = findings)
-        val materials = Materials(crypto = configuration.crypto, source = source)
+        val materials = Materials(
+            crypto = configuration.crypto,
+            source = source,
+            secrets = source.secrets,
+            directory = layout.secrets,
+        )
         val configured = linkedMapOf<Section<*, *>, Configured<*>>()
         opened.forEach { section ->
             preparedOf(
@@ -151,6 +158,7 @@ internal class Session(
             fingerprint = fingerprint,
             materials = materials,
             configured = configured,
+            reloads = opened.map { section -> Reloading(section, isProduction).section() },
         )
         return Run(launch = launch, warnings = findings.warnings).started(settings)
     }

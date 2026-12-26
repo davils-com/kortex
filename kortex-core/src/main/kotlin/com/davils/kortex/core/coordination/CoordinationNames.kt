@@ -18,6 +18,7 @@ package com.davils.kortex.core.coordination
 
 import com.davils.kore.core.annotation.DavilsInternal
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -35,6 +36,34 @@ public object CoordinationNames {
      * @since 1.0.0
      */
     public val ttls: ClosedRange<Duration> = 2.seconds..5.minutes
+
+    /**
+     * How long a claim is kept.
+     *
+     * @since 1.0.0
+     */
+    public val retentions: ClosedRange<Duration> = 1.seconds..30.days
+
+    /**
+     * How many characters a record holds at most.
+     *
+     * @since 1.0.0
+     */
+    public const val MAX_VALUE_LENGTH: Int = 4_096
+
+    /**
+     * How many records a service keeps at most.
+     *
+     * @since 1.0.0
+     */
+    public const val MAX_RECORDS: Int = 1_000
+
+    /**
+     * How many claims a service keeps at most.
+     *
+     * @since 1.0.0
+     */
+    public const val MAX_CLAIMS: Int = 100_000
 
     private val leases: Regex = Regex("[a-z0-9]([-a-z0-9.]{0,126}[a-z0-9])?")
     private val keys: Regex = Regex("[a-z0-9]([-a-z0-9._]{0,126}[a-z0-9])?")
