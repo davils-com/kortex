@@ -321,10 +321,10 @@ complexity:
       - '**/addon/postgres/PostgresModel.kt'
       - '**/addon/redis/RedisModel.kt'
       - '**/addon/job/JobsModel.kt'
-      - '**/addon/auth/AuthModel.kt'
-      - '**/addon/auth/AuthMailModel.kt'
-      - '**/addon/auth/OAuthClient.kt'
-      - '**/addon/auth/internal/grant/Grant.kt'
+      - '**/addon/authservice/AuthModel.kt'
+      - '**/addon/authservice/AuthMailModel.kt'
+      - '**/addon/authservice/OAuthClient.kt'
+      - '**/addon/authservice/internal/grant/Grant.kt'
   LabeledExpression:
     active: true
     ignoredLabels:

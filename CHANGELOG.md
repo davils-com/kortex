@@ -11,8 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Eleven modules.** `kortex-core`, `kortex-network`, `kortex-control-plane` and `kortex-agent`, the addons
   `kortex-addon-filesystem`, `kortex-addon-config`, `kortex-addon-postgres`, `kortex-addon-redis`, `kortex-addon-job`,
-  `kortex-addon-auth` and `kortex-addon-auth-guard`, with `kortex-testing` and `kortex-bom`. A service on the mesh
-  carries neither kvant nor gRPC; only `kortex-control-plane` does. A database driver comes only with its addon.
+  `kortex-addon-auth-service` and `kortex-addon-auth-guard`, with `kortex-testing` and `kortex-bom`. A service on the
+  mesh carries neither kvant nor gRPC; only `kortex-control-plane` does. A database driver comes only with its addon.
 - **`kortex-addon-filesystem`.** The addon `FileSystem` opens directories as mounts of katalog: confined, bounded,
   read-only by default, with health, meters and events. The start is refused for a directory that is missing, writable
   by too many accounts, left by a link or shared with `--secrets`.
@@ -31,12 +31,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   retries and a timeout for every run. An exclusive job runs on one instance, elected through the coordination of the
   agent, of `Postgres` or a lock on a file, and claims each run before it begins. `JobBoard` operates the jobs, and the
   section changes them while the service runs.
-- **`kortex-addon-auth`.** The addon `Auth` makes a service the place where people sign in: tenants with registration
-  forms of their own, passwords, TOTP, passkeys and recovery codes, sessions, mails over SMTP or a `MessageSender`,
-  OAuth 2.1 and OpenID Connect with signing keys that rotate while the service runs, and `auth-admin.yaml` for users,
-  roles, groups, units, settings and the audit trail. `throttle` sets how many wrong attempts are free and how long the
-  pauses after them are, and `AuthSession.suspendTenant` closes a tenant everywhere within seconds. Accounts and state
-  live in Postgres, so any number of instances serves the same users.
+- **`kortex-addon-auth-service`.** The addon `Auth` makes a service the place where people sign in: tenants with
+  registration forms of their own, passwords, TOTP, passkeys and recovery codes, sessions, mails over SMTP or a
+  `MessageSender`, OAuth 2.1 and OpenID Connect with signing keys that rotate while the service runs, and
+  `auth-admin.yaml` for users, roles, groups, units, settings and the audit trail. `throttle` sets how many wrong
+  attempts are free and how long the pauses after them are, and `AuthSession.suspendTenant` closes a tenant everywhere
+  within seconds. Accounts and state live in Postgres, so any number of instances serves the same users.
 - **`kortex-addon-auth-guard`.** The addon `AuthGuard` checks tokens in every agent without a call to the auth service,
   follows what ended or changed, and decides with `Permissions` by the roles of the tenant: with inheritance, rules that
   forbid, conditions, units, resources, terms, approvals and emergencies. `AuthGuardSession.api` calls another agent for

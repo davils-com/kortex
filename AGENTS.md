@@ -29,7 +29,7 @@ critical infrastructure, with security and correctness first.
 | `kortex-addon-redis` | `com.davils:kortex-addon-redis` | The addon `Redis` on kredis: a server, a cluster or Sentinel with every module of kredis but `kredis-environment`; the only published module with kredis |
 | `kortex-addon-job` | `com.davils:kortex-addon-job` | The addon `Jobs` on kron: jobs per instance and exclusive ones, whose lane lives for one tenure of a lease of the `Coordination` or of a lock on a mount, claims before every run, `JobBoard`, and tuning at runtime |
 | `kortex-addon-auth-guard` | `com.davils:kortex-addon-auth-guard` | The addon `AuthGuard` in every agent a user or another agent calls with a token: the authorizer `auth` of the generated routes, which verifies tokens with keys it got over the mesh and follows what ended or changed; `Permissions`, which decides by the roles of the tenant without asking anybody; clients that call other agents for the same user. The contract `agents.yaml` between the agents and the auth service, and the evaluation both share. It never depends on a database |
-| `kortex-addon-auth` | `com.davils:kortex-addon-auth` | The addon `Auth`, for a service of its own: the accounts of the users of every tenant in Postgres, registration, login with a password, TOTP and passkeys, sessions, OAuth 2 and OpenID Connect with signed tokens, roles, groups and policies that change while everything runs, administration, audit and data protection. Its contracts are `auth.yaml`, `oauth.yaml` and `auth-admin.yaml`; it has no page of its own |
+| `kortex-addon-auth-service` | `com.davils:kortex-addon-auth-service` | The addon `Auth`, for a service of its own: the accounts of the users of every tenant in Postgres, registration, login with a password, TOTP and passkeys, sessions, OAuth 2 and OpenID Connect with signed tokens, roles, groups and policies that change while everything runs, administration, audit and data protection. Its contracts are `auth.yaml`, `oauth.yaml` and `auth-admin.yaml`; it has no page of its own |
 | `kortex-benchmark` | - | Throughput benchmarks with JMH: the registry of the control plane on the etcd in memory and calls between two services over mutual TLS and IPC; never published |
 | `kortex-example` | - | A mesh to run and to copy from: three control planes, three agents that assess payments and three that book them in Postgres with an outbox, receipts in Redis and an exclusive job, two auth services with the checkout of people who signed in, an operator that prepares the material and the resources, a `deploy/compose.yaml` and end-to-end tests that kill and drain its processes; the one module that is an application, writes files through katalog and prints; never published |
 | `kortex-bom` | `com.davils:kortex-bom` | The bill of materials: one version for every published Kortex module |
@@ -46,16 +46,18 @@ reaches kontext only through the addon `Kontext` of the core: no `GlobalContaine
 of Kortex resolves with the blocking `get` of a container. The state of a mesh lives in etcd alone, reached only
 through the addon `Etcd`, and only the control plane and the authority require it; every other service reaches that
 state through the API of the control plane. A database is reached only through the addon `Postgres` and Redis only
-through the addon `Redis`; the policy denies their libraries to every other published module but `kortex-addon-auth`,
-which builds on `Postgres`. The dependency policy of
-the build denies kvant and gRPC to every published module but `kortex-control-plane`. The control plane never starts or
-stops a process: it says what is missing, and the platform acts.
+through the addon `Redis`; the policy denies their libraries to every other published module but
+`kortex-addon-auth-service`, which builds on `Postgres`. The dependency policy of the build denies kvant and gRPC to
+every published module but `kortex-control-plane`. The control plane never starts or stops a process: it says what is
+missing, and the platform acts.
 
 The root package of a module is `com.davils.kortex.<module without kortex- and without hyphens>`, such as
 `com.davils.kortex.core` or `com.davils.kortex.controlplane`; that of `kortex-addon-<name>`, which lies in
-`kortex-addon/`, is `com.davils.kortex.addon.<name>`. Its Java module, declared in
-`src/main/java/module-info.java`, has the same name and exports only packages with public API, never an `internal`
-package.
+`kortex-addon/`, is `com.davils.kortex.addon.<name>`, again without hyphens. Addons that belong together share a folder
+there, which is no module itself, such as `kortex-addon/kortex-addon-auth/` with `kortex-addon-auth-guard` and
+`kortex-addon-auth-service`, whose root package is `com.davils.kortex.addon.authservice`. The Java module of a module,
+declared in `src/main/java/module-info.java`, has the same name and exports only packages with public API, never an
+`internal` package.
 
 Validation, violations, builders, outcomes, principals, admission and the `Davils*` annotations come from Kore
 (`com.davils.kore.core`), the host, addons and extension points from Kaddon, secrets, keys, certificates, the

@@ -32,7 +32,7 @@ It is published under the [Apache License 2.0](LICENSE).
 | `kortex-addon-postgres` | `com.davils:kortex-addon-postgres` | The addon `Postgres` on kostgres: transactions, replicas, migrations, notifications, the outbox, Exposed and a coordination in the database |
 | `kortex-addon-redis` | `com.davils:kortex-addon-redis` | The addon `Redis` on kredis: a server, a cluster or Sentinel, with caches, subscriptions, queues, locks, rate limits and idempotency |
 | `kortex-addon-job` | `com.davils:kortex-addon-job` | The addon `Jobs` on kron: scheduled jobs on every instance or on one at a time, claimed before each run |
-| `kortex-addon-auth` | `com.davils:kortex-addon-auth` | The addon `Auth` of an auth service: users of many tenants, registration, login with a second factor or a passkey, OAuth 2 and OpenID Connect, roles and permissions, administration and audit |
+| `kortex-addon-auth-service` | `com.davils:kortex-addon-auth-service` | The addon `Auth` of an auth service: users of many tenants, registration, login with a second factor or a passkey, OAuth 2 and OpenID Connect, roles and permissions, administration and audit |
 | `kortex-addon-auth-guard` | `com.davils:kortex-addon-auth-guard` | The addon `AuthGuard` of every other agent: it checks the tokens of users and what they may do, without a call to the auth service |
 | `kortex-testing` | `com.davils:kortex-testing` | `withTestService`: a service started for one test and stopped afterwards; `withTestIssuer`: an auth service that signs tokens of users nobody had to register |
 | `kortex-bom` | `com.davils:kortex-bom` | The bill of materials of every module |

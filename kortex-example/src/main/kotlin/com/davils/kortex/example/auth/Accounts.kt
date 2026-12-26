@@ -16,10 +16,10 @@
 
 package com.davils.kortex.example.auth
 
-import com.davils.kortex.addon.auth.Auth
-import com.davils.kortex.addon.auth.AuthSection
-import com.davils.kortex.addon.auth.MessageOutcome
-import com.davils.kortex.addon.auth.MessageSender
+import com.davils.kortex.addon.authservice.Auth
+import com.davils.kortex.addon.authservice.AuthSection
+import com.davils.kortex.addon.authservice.MessageOutcome
+import com.davils.kortex.addon.authservice.MessageSender
 import com.davils.kortex.addon.job.Jobs
 import com.davils.kortex.addon.job.JobsSection
 import com.davils.kortex.addon.postgres.Postgres

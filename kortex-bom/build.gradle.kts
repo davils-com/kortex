@@ -36,7 +36,7 @@ dependencies {
         api(project(":kortex-addon:kortex-addon-postgres"))
         api(project(":kortex-addon:kortex-addon-redis"))
         api(project(":kortex-addon:kortex-addon-job"))
-        api(project(":kortex-addon:kortex-addon-auth-guard"))
-        api(project(":kortex-addon:kortex-addon-auth"))
+        api(project(":kortex-addon:kortex-addon-auth:kortex-addon-auth-guard"))
+        api(project(":kortex-addon:kortex-addon-auth:kortex-addon-auth-service"))
     }
 }

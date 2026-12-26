@@ -66,8 +66,8 @@ kapi {
 }
 
 dependencies {
-    implementation(project(":kortex-addon:kortex-addon-auth"))
-    implementation(project(":kortex-addon:kortex-addon-auth-guard"))
+    implementation(project(":kortex-addon:kortex-addon-auth:kortex-addon-auth-service"))
+    implementation(project(":kortex-addon:kortex-addon-auth:kortex-addon-auth-guard"))
     implementation(project(":kortex-addon:kortex-addon-config"))
     implementation(project(":kortex-addon:kortex-addon-filesystem"))
     implementation(project(":kortex-addon:kortex-addon-job"))

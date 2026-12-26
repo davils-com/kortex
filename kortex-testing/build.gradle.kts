@@ -27,7 +27,7 @@ kreate {
 }
 
 dependencies {
-    api(project(":kortex-addon:kortex-addon-auth-guard"))
+    api(project(":kortex-addon:kortex-addon-auth:kortex-addon-auth-guard"))
     api(project(":kortex-core"))
     api(libs.krypt.tls)
     implementation(project(":kortex-network"))
