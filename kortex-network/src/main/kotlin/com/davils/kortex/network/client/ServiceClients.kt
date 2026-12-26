@@ -55,6 +55,12 @@ import kotlin.time.Duration.Companion.minutes
  * instance whose calls failed [ClientsConfiguration.ejectionFailures] times in a row is left out for
  * [ClientsConfiguration.ejection], unless it is the last one.
  *
+ * An instance is reached only when it proves that it belongs to the service: on the mesh its certificate must name
+ * the service in its SPIFFE id `spiffe://<trust domain>/service/<service>`, besides everything the TLS context asks
+ * for, and over IPC a listener of Kortex refuses a call that was meant for another service with 421. So an instance
+ * that registers the address of another service gets no call of that service there. A target whose instances carry
+ * another name sets [TargetBuilder.identity].
+ *
  * The API clients of one service share one retry budget and one adaptive throttle, set as the resilience and the
  * protection of every [api] client before its own configuration runs; see [Resilience]. A retry goes to an instance
  * the call did not try yet, as long as there is one that may take it. A call refused with
@@ -101,7 +107,8 @@ public class ServiceClients internal constructor(
     /**
      * Returns a client of kapi for the generated operations of [service], with the meters, the tracer, the events
      * and the time source of the service, the default retries and circuit breaker of kapi, and the trace and the
-     * deadline of the calling coroutine sent along as `traceparent`, `tracestate` and `kortex-deadline`.
+     * deadline of the calling coroutine sent along as `traceparent`, `tracestate` and `kortex-deadline`. A request ends
+     * at the deadline or after its timeout, whichever comes first.
      *
      * Its base URL is `https://<service>`; its destinations allow only that host.
      *
@@ -130,7 +137,7 @@ public class ServiceClients internal constructor(
             protection = shared.protection
             unserved = ::isUnserved
             timeout = Timeout(request = CALL_TIMEOUT)
-            intercept(CallPhase.Prepare, Propagation.NAME, Propagation)
+            intercept(CallPhase.Prepare, Propagation.NAME, Propagation { timeout })
             configure()
         }
     }
@@ -154,6 +161,7 @@ public class ServiceClients internal constructor(
         )
         val engine = ServiceEngine(
             service = service,
+            identity = configuration.identityOf(service),
             discovery = resolution,
             balancer = balancer,
             ejection = ::ejectionNow,

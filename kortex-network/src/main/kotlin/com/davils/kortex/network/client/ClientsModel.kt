@@ -31,6 +31,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import kotlin.time.Duration
 
+private const val UNUSED_MESSAGE: String = "apply only to the key material of the section, which names none"
+
 /**
  * The section `clients` of the configuration of a service: how it calls the other services of the mesh, turned into
  * the configuration of [Clients] by [ClientsSection].
@@ -50,7 +52,8 @@ import kotlin.time.Duration
  *
  * Every service called on the mesh must present a certificate whose SPIFFE id lies in one of [trustDomains]. Without
  * [tls] the context comes from the code, such as the credentials of the agent, which sets `tls` after the section;
- * the discovery of the mesh is set by the code as well.
+ * the discovery of the mesh is set by the code as well. That context decides whom it trusts, so [trustDomains] are
+ * refused then.
  *
  * Immutable and thread-safe.
  *
@@ -115,13 +118,15 @@ public class ClientsModel(
         )
 
     /**
-     * Requires trust domains with key material and valid targets.
+     * Requires trust domains with key material and only with it, and valid targets.
      *
      * @since 1.0.0
      */
     override fun ValidationScope.validate() {
         val isTrusting = tls == null || trustDomains.isNotEmpty()
         if (!isTrusting) fail(::trustDomains, "must name a trust domain", ViolationCodes.MISSING_TRUST_DOMAIN)
+        val isEffective = tls != null || trustDomains.isEmpty()
+        if (!isEffective) fail(::trustDomains, UNUSED_MESSAGE, ViolationCodes.WITHOUT_EFFECT)
         val isNamed = trustDomains.all(::isTrustDomain)
         if (!isNamed) fail(::trustDomains, "must name trust domains", ViolationCodes.INVALID_TRUST_DOMAIN)
         each(::targets, targets) { target -> with(target) { validate() } }

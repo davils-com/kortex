@@ -18,7 +18,10 @@ package com.davils.kortex.network.server.internal.tls.fixture
 
 import com.davils.kapi.runtime.server.Kapi
 import com.davils.kapi.runtime.server.mount
+import com.davils.kollect.core.meterRegistry
 import com.davils.kortex.network.api.system.server.SystemInfoRoutes
+import com.davils.kortex.network.server.Exposure
+import com.davils.kortex.network.server.internal.tls.HandshakeSignals
 import com.davils.kortex.network.server.internal.tls.SecureChannel
 import com.davils.kortex.network.server.internal.tls.TlsSessionKey
 import com.davils.kortex.network.server.internal.tls.TlsSessions
@@ -39,6 +42,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 internal const val LOOPBACK: String = "127.0.0.1"
 internal const val PEER_PATH: String = "/peer"
@@ -86,7 +90,17 @@ internal suspend fun withListener(
     block: suspend (Listener) -> Unit,
 ) {
     val channel = context?.let { tls ->
-        SecureChannel(context = tls, executor = dispatcher.asExecutor(), handshakeTimeout = HANDSHAKE_SECONDS.seconds)
+        SecureChannel(
+            context = tls,
+            executor = dispatcher.asExecutor(),
+            handshakeTimeout = HANDSHAKE_SECONDS.seconds,
+            signals = HandshakeSignals(
+                exposure = Exposure.Public,
+                events = null,
+                meters = meterRegistry(),
+                timeSource = TimeSource.Monotonic,
+            ),
+        )
     }
     val listener = started { channel?.configure(this) }
     try {

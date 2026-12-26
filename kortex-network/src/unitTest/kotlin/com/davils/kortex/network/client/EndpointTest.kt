@@ -48,6 +48,11 @@ class EndpointTest : FunSpec({
             shouldThrow<IllegalArgumentException> { Endpoint.Mesh(" ", port) }
             shouldThrow<IllegalArgumentException> { Endpoint.Mesh(HOST, Port.MIN) }
         }
+
+        test("refuses a host that carries more than a host, whoever names it") {
+            val refused = listOf("$HOST:46185/ledger/entries/7#", "$HOST/ledger", "user@$HOST", "$HOST?a=b", "$HOST #")
+            refused.forEach { host -> shouldThrow<IllegalArgumentException> { Endpoint.Mesh(host, port) } }
+        }
     }
 
     context("an endpoint on IPC") {

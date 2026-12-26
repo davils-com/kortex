@@ -68,6 +68,7 @@ internal fun bootstrapClient(crypto: Crypto, settings: EnrollmentConfiguration):
         engine {
             protocolVersion = JdkHttpClient.Version.HTTP_2
             config {
+                proxy(JdkHttpClient.Builder.NO_PROXY)
                 connectTimeout(connectTimeout.toJavaDuration())
                 sslContext(context.sslContext)
                 sslParameters(context.parameters())
@@ -77,7 +78,7 @@ internal fun bootstrapClient(crypto: Crypto, settings: EnrollmentConfiguration):
     val apis = settings.hosts.mapNotNull(HostAddress::parseOrNull).map { address ->
         apiClient(http) {
             baseUrl = "https://${address.authority}:${address.port(settings.port).value}"
-            destinations = destinationPolicy { hosts = setOf(address.authority) }
+            destinations = destinationPolicy { hosts = setOf(address.host.lowercase()) }
             timeout = Timeout(request = callTimeout)
             isDefaultResilience = false
             isDefaultProtection = false

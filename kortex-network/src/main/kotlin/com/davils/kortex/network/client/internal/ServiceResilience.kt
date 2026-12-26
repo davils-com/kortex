@@ -69,7 +69,7 @@ internal class ServiceResilience(service: String, settings: Resilience, context:
         budget = this@ServiceResilience.budget
         remaining = ::remaining
         results = retryable
-        interval = CallRetry.interval(maximum = MAX_SERVER_DELAY, clock = context.clock)
+        interval = roamingInterval(CallRetry.interval(maximum = MAX_SERVER_DELAY, clock = context.clock))
     }
 
     val resilience: Policy = resilience(name = "kortex-client-$service", environment = environment) {

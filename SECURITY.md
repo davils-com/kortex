@@ -42,12 +42,16 @@ Kortex guarantees:
   cannot carry other requests past a proxy in front of it.
 - **Every peer of the mesh is authenticated and authorized.** A connection without a certificate of the trust domain
   is refused during the handshake, and every operation is checked against the role bindings of the control plane.
-- **A client of the mesh authorizes the server it reaches.** The addon `Clients` speaks TLS 1.3 with a client
-  context of krypt that must authorize the server, such as by its SPIFFE id; a context without an authorizer or with
-  the trust store of the JDK is refused. A call leaves the process only for an instance of the service it names: the
+- **A client of the mesh authorizes the server it reaches.** The addon `Clients` speaks TLS 1.3 with a client context
+  of krypt that must authorize the server, such as by its SPIFFE id; a context without an authorizer or with the trust
+  store of the JDK is refused. A call leaves the process only for an instance of the service it names: the
   destinations of its kapi client allow that service alone, and its host is replaced by an endpoint of the
-  configuration or the discovery. An endpoint that never answers is given up after the timeouts of the clients and
-  left out, so that a lost host cannot hold the calls of a service.
+  configuration or the discovery. An endpoint is a host name or an IP address with a port and nothing else, checked by
+  the control plane and again by the client, and it must identify itself as that service: by the SPIFFE id
+  `spiffe://<trust domain>/service/<name>` on the mesh and by the name of its service over IPC, where the listener
+  refuses a call meant for another service. An instance that registers a foreign address gains no call there. An
+  endpoint that never answers is given up after the timeouts of the clients and left out, so that a lost host cannot
+  hold the calls of a service.
 - **A public caller cannot stretch or shorten the work of a service.** A trace a caller sends is kept; a
   `kortex-deadline` is honoured only on the mesh, IPC and bootstrap listeners: a call still running when its deadline
   passes is cancelled and answered with 504, and one whose deadline passed before it arrived does no work.
@@ -94,6 +98,8 @@ Kortex guarantees:
   it cannot run code on the hosts of the services.
 - **Internal APIs are never public.** The APIs of the control plane and the authority can only be served on the mesh
   and bootstrap listeners they declare.
+- **Calls between services take no proxy.** The clients of the mesh and the enrollment connect to the instance itself
+  and ignore the proxy settings of the JVM.
 - **Nothing is read from the file system and nothing is written to it.** Kortex reads no file, no key store, no system
   property and no environment variable. The only path it touches is the socket of a named IPC address in the directory
   Konnect manages. The exception is `launch`, the optional entry point of `kortex-core`: it reads the command line and
@@ -158,8 +164,11 @@ The following are **not** vulnerabilities in Kortex:
   a restart; whoever holds the signer of the authority can therefore move the trust of the mesh.
 - **A service without a fleet has no floor.** Any of its instances may be drained; describe a fleet for every service
   that matters.
-- **The mesh does not check revocation.** X.509-SVIDs are short-lived, an hour by default, and the mesh relies on
-  their expiry; the authority publishes revocation lists, but the TLS of the mesh does not consult them yet.
+- **The mesh does not check revocation.** X.509-SVIDs are short-lived, twelve hours by default, and the mesh relies on
+  their expiry; the authority publishes revocation lists, but the TLS of the mesh does not consult them yet. The expiry
+  takes effect at once: a listener checks the certificate of a caller with every call, also on an open connection and in
+  a resumed TLS session, answers 401 from its expiry on and closes the connection, and ends a call or a stream that
+  still runs then. A client opens new connections as soon as its own certificate was renewed.
 - **Netty reads one setting of the operating system.** When it loads, Netty reads the limit of the backlog of
   listening sockets from the operating system, on Linux from `/proc/sys/net/core/somaxconn`. Kortex itself reads
   nothing, excludes the native transports of Netty so that no native library is loaded, and never uses its blocking
@@ -170,9 +179,10 @@ The following are **not** vulnerabilities in Kortex:
 - **The client of the JDK owns a few threads.** The clients reach the mesh through the HTTP client of the JDK, one
   per service called, which runs a selector thread of its own while the clients are open; they are closed when
   the addon `Clients` stops.
-- **IPC authenticates the operating system user.** A local peer is identified by the user of its process, which
-  Konnect reads from the socket. Services that must be told apart on one host run as different users or present a
-  JWT-SVID.
+- **IPC authenticates the operating system user.** The name of a service over IPC keeps an honest listener from taking
+  a call meant for another service; it proves nothing about a listener that lies. A local peer is identified by the
+  user of its process, which Konnect reads from the socket. Services that must be told apart on one host run as
+  different users or present a JWT-SVID.
 
 ## Verifying a Release
 

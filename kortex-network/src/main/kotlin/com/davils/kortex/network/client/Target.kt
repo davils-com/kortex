@@ -31,6 +31,7 @@ import com.davils.krypt.tls.TlsContext
  * @property tls the TLS context of its mesh endpoints, or null for the one of the clients.
  * @property resilience how the calls to the service are retried and throttled, or `null` for that of the clients.
  * @property locality how the calls to the service prefer endpoints near the caller, or `null` for that of the clients.
+ * @property identity the name the endpoints of the service identify themselves with, usually [service].
  * @since 1.0.0
  */
 public class Target internal constructor(
@@ -39,11 +40,17 @@ public class Target internal constructor(
     public val tls: TlsContext?,
     public val resilience: Resilience? = null,
     public val locality: Locality? = null,
+    public val identity: String = service,
 ) : Validatable {
     override fun ValidationScope.validate() {
-        if (isServiceName(service)) return
-        fail(::service, "must be the name of a service, such as payments", ViolationCodes.INVALID_SERVICE)
+        if (!isServiceName(service)) fail(::service, NAME_MESSAGE, ViolationCodes.INVALID_SERVICE)
+        val isIdentified = identity == service || isServiceName(identity)
+        if (!isIdentified) fail(::identity, NAME_MESSAGE, ViolationCodes.INVALID_SERVICE)
     }
 
     override fun toString(): String = "Target($service, $endpoints)"
+
+    private companion object {
+        private const val NAME_MESSAGE: String = "must be the name of a service, such as payments"
+    }
 }

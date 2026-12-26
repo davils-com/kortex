@@ -37,6 +37,7 @@ import com.davils.kortex.network.server.RouteContribution
 import com.davils.kortex.network.server.ServerConfiguration
 import com.davils.kortex.network.server.internal.admission.ListenerAdmission
 import com.davils.kortex.network.server.internal.admission.admissionOf
+import com.davils.kortex.network.server.internal.tls.HandshakeSignals
 import com.davils.kortex.network.server.internal.tls.SecureChannel
 import io.ktor.server.engine.connector
 import io.ktor.server.engine.embeddedServer
@@ -110,6 +111,7 @@ internal class ServerRuntime(private val configuration: ServerConfiguration) {
                 gate = gate,
                 admission = admitted(context, Exposure.Public, listener.admission),
                 minimumDeadline = configuration.minimumDeadline,
+                bodyTimeout = configuration.bodyTimeout,
                 routes = routes,
                 isSecure = listener.tls != null,
             ),
@@ -142,6 +144,7 @@ internal class ServerRuntime(private val configuration: ServerConfiguration) {
                     guards = guards,
                 ),
                 minimumDeadline = configuration.minimumDeadline,
+                bodyTimeout = configuration.bodyTimeout,
                 routes = routes,
                 isSecure = true,
                 authorizers = authorizers,
@@ -168,6 +171,7 @@ internal class ServerRuntime(private val configuration: ServerConfiguration) {
                 gate = gate,
                 admission = admitted(context, Exposure.Bootstrap, Admission.BOOTSTRAP),
                 minimumDeadline = configuration.minimumDeadline,
+                bodyTimeout = configuration.bodyTimeout,
                 routes = routes,
                 isSecure = true,
             ),
@@ -182,19 +186,32 @@ internal class ServerRuntime(private val configuration: ServerConfiguration) {
     }
 
     private suspend fun bindNetwork(context: AddonContext, serving: Serving, endpoint: NetworkEndpoint): Int {
-        val channel = endpoint.tls?.let { tls ->
+        val secured = endpoint.tls?.let { tls ->
             SecureChannel(
                 context = tls,
                 executor = context.dispatcher.asExecutor(),
                 handshakeTimeout = endpoint.handshakeTimeout,
+                signals = HandshakeSignals(
+                    exposure = serving.exposure,
+                    events = context.events,
+                    meters = context.meters,
+                    timeSource = context.timeSource,
+                ),
+                maxHandshakes = configuration.maxHandshakes,
             )
         }
+        val headersTimeout = configuration.headersTimeout
         val server = embeddedServer(Netty, configOf(context, serving)) {
             connector {
                 host = endpoint.host
                 port = endpoint.port
             }
-            channel?.configure(this)
+            secured?.configure(this)
+            val secure = channelPipelineConfig
+            channelPipelineConfig = {
+                addFirst(HeadersDeadline.NAME, HeadersDeadline(timeout = headersTimeout, isSecure = secured != null))
+                secure()
+            }
         }
         remember { server.stopSuspend(gracePeriodMillis = 0, timeoutMillis = STOP_MILLIS) }
         server.startSuspend(wait = false)
@@ -214,10 +231,14 @@ internal class ServerRuntime(private val configuration: ServerConfiguration) {
             gate = gate,
             admission = admitted(context, Exposure.Ipc, listener.admission),
             minimumDeadline = configuration.minimumDeadline,
+            bodyTimeout = configuration.bodyTimeout,
             routes = routes,
             isSecure = false,
         )
-        val server = embeddedServer(IpcHttpServer, configOf(context, serving)) { server = endpoint }
+        val server = embeddedServer(IpcHttpServer, configOf(context, serving)) {
+            server = endpoint
+            requestBodyTimeout = configuration.bodyTimeout
+        }
         remember { server.stopSuspend(gracePeriodMillis = 0, timeoutMillis = STOP_MILLIS) }
         server.startSuspend(wait = false)
         listeners.bindIpc(address)

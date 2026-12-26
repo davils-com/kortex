@@ -12523,10 +12523,11 @@ public final class com/davils/kortex/network/client/ClientsSectionKt {
 public final class com/davils/kortex/network/client/ClientsTarget : com/davils/kore/core/validation/Validatable {
 	public static final field Companion Lcom/davils/kortex/network/client/ClientsTarget$Companion;
 	public fun <init> ()V
-	public fun <init> (Ljava/util/List;ILjava/lang/String;Lcom/davils/konnect/ipc/core/address/IpcScope;Lcom/davils/kortex/network/client/ClientsResilience;Lcom/davils/kortex/network/client/ClientsLocality;)V
-	public synthetic fun <init> (Ljava/util/List;ILjava/lang/String;Lcom/davils/konnect/ipc/core/address/IpcScope;Lcom/davils/kortex/network/client/ClientsResilience;Lcom/davils/kortex/network/client/ClientsLocality;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/List;ILjava/lang/String;Lcom/davils/konnect/ipc/core/address/IpcScope;Lcom/davils/kortex/network/client/ClientsResilience;Lcom/davils/kortex/network/client/ClientsLocality;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/util/List;ILjava/lang/String;Lcom/davils/konnect/ipc/core/address/IpcScope;Lcom/davils/kortex/network/client/ClientsResilience;Lcom/davils/kortex/network/client/ClientsLocality;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getHosts ()Ljava/util/List;
+	public final fun getIdentity ()Ljava/lang/String;
 	public final fun getIpc ()Ljava/lang/String;
 	public final fun getIpcScope ()Lcom/davils/konnect/ipc/core/address/IpcScope;
 	public final fun getLocality ()Lcom/davils/kortex/network/client/ClientsLocality;
@@ -12704,8 +12705,9 @@ public final class com/davils/kortex/network/client/ServiceClients {
 }
 
 public final class com/davils/kortex/network/client/Target : com/davils/kore/core/validation/Validatable {
-	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Lcom/davils/krypt/tls/TlsContext;Lcom/davils/kortex/network/client/Resilience;Lcom/davils/kortex/network/client/Locality;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Lcom/davils/krypt/tls/TlsContext;Lcom/davils/kortex/network/client/Resilience;Lcom/davils/kortex/network/client/Locality;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getEndpoints ()Ljava/util/List;
+	public final fun getIdentity ()Ljava/lang/String;
 	public final fun getLocality ()Lcom/davils/kortex/network/client/Locality;
 	public final fun getResilience ()Lcom/davils/kortex/network/client/Resilience;
 	public final fun getService ()Ljava/lang/String;
@@ -12717,12 +12719,14 @@ public final class com/davils/kortex/network/client/Target : com/davils/kore/cor
 public final class com/davils/kortex/network/client/TargetBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
 	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
 	protected fun assemble ()Lcom/davils/kortex/network/client/Target;
+	public final fun getIdentity ()Ljava/lang/String;
 	protected fun getSubject ()Ljava/lang/String;
 	public final fun getTls ()Lcom/davils/krypt/tls/TlsContext;
 	public final fun ipc (Lcom/davils/konnect/ipc/core/address/IpcAddress;)V
 	public final fun locality (Lkotlin/jvm/functions/Function1;)V
 	public final fun mesh-CRs6AN8 (Ljava/lang/String;I)V
 	public final fun resilience (Lkotlin/jvm/functions/Function1;)V
+	public final fun setIdentity (Ljava/lang/String;)V
 	public final fun setTls (Lcom/davils/krypt/tls/TlsContext;)V
 }
 
@@ -12770,6 +12774,7 @@ public final class com/davils/kortex/network/client/ViolationCodes {
 	public final fun getOUT_OF_RANGE-J_S2PC0 ()Ljava/lang/String;
 	public final fun getTLS_MISMATCH-J_S2PC0 ()Ljava/lang/String;
 	public final fun getTLS_REQUIRED-J_S2PC0 ()Ljava/lang/String;
+	public final fun getWITHOUT_EFFECT-J_S2PC0 ()Ljava/lang/String;
 }
 
 public final class com/davils/kortex/network/enrollment/Enrolled {
@@ -13083,6 +13088,7 @@ public final class com/davils/kortex/network/server/HttpListenerBuilder$Companio
 	public final fun getDEFAULT_HANDSHAKE_TIMEOUT-UwyO8pc ()J
 	public final fun getDEFAULT_PORT-KoCe0UA ()I
 	public final fun getMAX_HANDSHAKE_TIMEOUT-UwyO8pc ()J
+	public final fun getMIN_HANDSHAKE_TIMEOUT-UwyO8pc ()J
 }
 
 public final class com/davils/kortex/network/server/IpcListener : com/davils/kore/core/validation/Validatable {
@@ -13221,35 +13227,51 @@ public final class com/davils/kortex/network/server/ServerBootstrap$Companion {
 
 public final class com/davils/kortex/network/server/ServerBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
 	public static final field Companion Lcom/davils/kortex/network/server/ServerBuilder$Companion;
+	public static final field DEFAULT_MAX_HANDSHAKES I
+	public static final field MAX_HANDSHAKES I
+	public static final field MIN_HANDSHAKES I
 	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
 	protected fun assemble ()Lcom/davils/kortex/network/server/ServerConfiguration;
 	public final fun bootstrap (Lkotlin/jvm/functions/Function1;)V
+	public final fun getBodyTimeout-UwyO8pc ()J
 	public final fun getBootstrapTls ()Lcom/davils/krypt/tls/TlsContext;
 	public final fun getDrainTimeout-UwyO8pc ()J
+	public final fun getHeadersTimeout-UwyO8pc ()J
+	public final fun getMaxHandshakes ()I
 	public final fun getMeshTls ()Lcom/davils/krypt/tls/TlsContext;
 	public final fun getMinimumDeadline-UwyO8pc ()J
 	protected fun getSubject ()Ljava/lang/String;
 	public final fun http (Lkotlin/jvm/functions/Function1;)V
 	public final fun ipc (Lkotlin/jvm/functions/Function1;)V
 	public final fun mesh (Lkotlin/jvm/functions/Function1;)V
+	public final fun setBodyTimeout-LRDsOJo (J)V
 	public final fun setBootstrapTls (Lcom/davils/krypt/tls/TlsContext;)V
 	public final fun setDrainTimeout-LRDsOJo (J)V
+	public final fun setHeadersTimeout-LRDsOJo (J)V
+	public final fun setMaxHandshakes (I)V
 	public final fun setMeshTls (Lcom/davils/krypt/tls/TlsContext;)V
 	public final fun setMinimumDeadline-LRDsOJo (J)V
 }
 
 public final class com/davils/kortex/network/server/ServerBuilder$Companion {
+	public final fun getDEFAULT_BODY_TIMEOUT-UwyO8pc ()J
 	public final fun getDEFAULT_DRAIN_TIMEOUT-UwyO8pc ()J
+	public final fun getDEFAULT_HEADERS_TIMEOUT-UwyO8pc ()J
 	public final fun getDEFAULT_MINIMUM_DEADLINE-UwyO8pc ()J
+	public final fun getMAX_BODY_TIMEOUT-UwyO8pc ()J
 	public final fun getMAX_DRAIN_TIMEOUT-UwyO8pc ()J
+	public final fun getMAX_HEADERS_TIMEOUT-UwyO8pc ()J
 	public final fun getMAX_MINIMUM_DEADLINE-UwyO8pc ()J
 }
 
 public final class com/davils/kortex/network/server/ServerConfiguration : com/davils/kore/core/validation/Validatable {
+	public final fun getBodyTimeout-UwyO8pc ()J
 	public final fun getBootstrap ()Lcom/davils/kortex/network/server/BootstrapListener;
 	public final fun getDrainTimeout-UwyO8pc ()J
+	public final fun getHeadersTimeout-UwyO8pc ()J
 	public final fun getHttp ()Lcom/davils/kortex/network/server/HttpListener;
 	public final fun getIpc ()Lcom/davils/kortex/network/server/IpcListener;
+	public final fun getMaxHandshakes ()I
 	public final fun getMesh ()Lcom/davils/kortex/network/server/MeshListener;
 	public final fun getMinimumDeadline-UwyO8pc ()J
 	public fun toString ()Ljava/lang/String;
@@ -13266,8 +13288,25 @@ public abstract interface class com/davils/kortex/network/server/ServerEvent : c
 	public static final field Companion Lcom/davils/kortex/network/server/ServerEvent$Companion;
 }
 
+public final class com/davils/kortex/network/server/ServerEvent$CallFailed : com/davils/kortex/network/server/ServerEvent {
+	public final fun getExposure ()Lcom/davils/kortex/network/server/Exposure;
+	public final fun getFailureType ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/davils/kortex/network/server/ServerEvent$Companion {
 	public final fun getTOPIC ()Lcom/davils/konfetti/core/TopicKey;
+}
+
+public final class com/davils/kortex/network/server/ServerEvent$EngineTroubled : com/davils/kortex/network/server/ServerEvent {
+	public final fun getExposure ()Lcom/davils/kortex/network/server/Exposure;
+	public final fun getFailureType ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/network/server/ServerEvent$HandshakesRefused : com/davils/kortex/network/server/ServerEvent {
+	public final fun getExposure ()Lcom/davils/kortex/network/server/Exposure;
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/davils/kortex/network/server/ServerEvent$SheddingStarted : com/davils/kortex/network/server/ServerEvent {
@@ -13283,8 +13322,8 @@ public final class com/davils/kortex/network/server/ServerEvent$SheddingStopped 
 public final class com/davils/kortex/network/server/ServerHttp : com/davils/kore/core/validation/Validatable {
 	public static final field Companion Lcom/davils/kortex/network/server/ServerHttp$Companion;
 	public fun <init> ()V
-	public synthetic fun <init> (Ljava/lang/String;ILcom/davils/kortex/core/configuration/TlsMaterial;ZJLcom/davils/kortex/network/server/ServerAdmission;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/lang/String;ILcom/davils/kortex/core/configuration/TlsMaterial;ZJLcom/davils/kortex/network/server/ServerAdmission;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;ILcom/davils/kortex/core/configuration/TlsMaterial;ZJLcom/davils/kortex/network/server/ServerAdmission;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;ILcom/davils/kortex/core/configuration/TlsMaterial;ZJLcom/davils/kortex/network/server/ServerAdmission;ZLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAdmission ()Lcom/davils/kortex/network/server/ServerAdmission;
 	public final fun getHandshakeTimeout-UwyO8pc ()J
@@ -13292,6 +13331,7 @@ public final class com/davils/kortex/network/server/ServerHttp : com/davils/kore
 	public final fun getPort ()I
 	public final fun getTls ()Lcom/davils/kortex/core/configuration/TlsMaterial;
 	public fun hashCode ()I
+	public final fun isClientCertificateRequired ()Z
 	public final fun isPlaintext ()Z
 	public fun toString ()Ljava/lang/String;
 	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
@@ -13348,13 +13388,16 @@ public final class com/davils/kortex/network/server/ServerMesh$Companion {
 public final class com/davils/kortex/network/server/ServerModel : com/davils/kore/core/validation/Validatable {
 	public static final field Companion Lcom/davils/kortex/network/server/ServerModel$Companion;
 	public fun <init> ()V
-	public synthetic fun <init> (Lcom/davils/kortex/network/server/ServerHttp;Lcom/davils/kortex/network/server/ServerMesh;Lcom/davils/kortex/network/server/ServerIpc;Lcom/davils/kortex/network/server/ServerBootstrap;JJILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Lcom/davils/kortex/network/server/ServerHttp;Lcom/davils/kortex/network/server/ServerMesh;Lcom/davils/kortex/network/server/ServerIpc;Lcom/davils/kortex/network/server/ServerBootstrap;JJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lcom/davils/kortex/network/server/ServerHttp;Lcom/davils/kortex/network/server/ServerMesh;Lcom/davils/kortex/network/server/ServerIpc;Lcom/davils/kortex/network/server/ServerBootstrap;JJIJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lcom/davils/kortex/network/server/ServerHttp;Lcom/davils/kortex/network/server/ServerMesh;Lcom/davils/kortex/network/server/ServerIpc;Lcom/davils/kortex/network/server/ServerBootstrap;JJIJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBodyTimeout-UwyO8pc ()J
 	public final fun getBootstrap ()Lcom/davils/kortex/network/server/ServerBootstrap;
 	public final fun getDrainTimeout-UwyO8pc ()J
+	public final fun getHeadersTimeout-UwyO8pc ()J
 	public final fun getHttp ()Lcom/davils/kortex/network/server/ServerHttp;
 	public final fun getIpc ()Lcom/davils/kortex/network/server/ServerIpc;
+	public final fun getMaxHandshakes ()I
 	public final fun getMesh ()Lcom/davils/kortex/network/server/ServerMesh;
 	public final fun getMinimumDeadline-UwyO8pc ()J
 	public fun hashCode ()I
@@ -13375,6 +13418,7 @@ public final class com/davils/kortex/network/server/ViolationCodes {
 	public final fun getINVALID_ADDRESS-J_S2PC0 ()Ljava/lang/String;
 	public final fun getINVALID_ADMISSION-J_S2PC0 ()Ljava/lang/String;
 	public final fun getINVALID_DURATION-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_HANDSHAKES-J_S2PC0 ()Ljava/lang/String;
 	public final fun getINVALID_IPC_NAME-J_S2PC0 ()Ljava/lang/String;
 	public final fun getINVALID_PORT-J_S2PC0 ()Ljava/lang/String;
 	public final fun getINVALID_TRUST_DOMAIN-J_S2PC0 ()Ljava/lang/String;
@@ -13385,6 +13429,7 @@ public final class com/davils/kortex/network/server/ViolationCodes {
 	public final fun getTLS_DISABLED-J_S2PC0 ()Ljava/lang/String;
 	public final fun getTLS_MISMATCH-J_S2PC0 ()Ljava/lang/String;
 	public final fun getTLS_REQUIRED-J_S2PC0 ()Ljava/lang/String;
+	public final fun getWITHOUT_EFFECT-J_S2PC0 ()Ljava/lang/String;
 }
 
 public final class com/davils/kortex/network/server/standard/EndpointBuilder : com/davils/kore/core/dsl/ValidatingBuilder {

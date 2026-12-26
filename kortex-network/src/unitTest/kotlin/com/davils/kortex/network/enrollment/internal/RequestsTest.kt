@@ -44,8 +44,15 @@ private val error: AuthorityError = AuthorityError(code = AuthorityErrorCode.UNA
 
 private const val SEQUENCE: Long = 3L
 private const val ORDERS: String = "orders"
+private const val P256_CURVE: String = "06082a8648ce3d030107"
+private const val UNKNOWN_CURVE: String = "06082a8648ce3d030101"
 
 private fun textOf(certificate: Certificate): String = Base64.encode(certificate.encoded.toByteArray())
+
+private fun unusable(certificate: Certificate): String {
+    val known = certificate.encoded.toByteArray().toHexString()
+    return Base64.encode(known.replace(oldValue = P256_CURVE, newValue = UNKNOWN_CURVE).hexToByteArray())
+}
 
 class RequestsTest : FunSpec({
     context("the answer of an authority") {
@@ -102,6 +109,20 @@ class RequestsTest : FunSpec({
                 val result = AuthorityRenewResult.Ok(issued, Headers.Empty)
                 requests.renewed(prepared, result).failureOrNull() shouldBe EnrollmentFailure.Malformed
             }
+        }
+
+        test("is malformed when it names an anchor whose key cannot be used") {
+            val pki = TestPki.create()
+            val requests = Requests(crypto = Crypto(), keyType = KeyType.P256)
+            val prepared = requests.prepare()
+            val named = textOf(pki.certificateOf(ORDERS, prepared.pair.publicKey))
+            val anchors = listOf(textOf(pki.certificate), unusable(pki.certificate))
+            val issued = AuthorityIssued(certificates = listOf(named), authorities = anchors, sequence = SEQUENCE)
+            val renewal = requests.renewed(prepared, AuthorityRenewResult.Ok(issued, Headers.Empty))
+            renewal.failureOrNull() shouldBe EnrollmentFailure.Malformed
+            val bundle = AuthorityBundle(authorities = anchors, sequence = SEQUENCE)
+            val read = requests.anchorsOf(AuthorityBundleResult.Ok(bundle, Headers.Empty))
+            read.failureOrNull() shouldBe EnrollmentFailure.Malformed
         }
 
         test("holds the certificate of its key and is malformed when that names no SPIFFE id") {

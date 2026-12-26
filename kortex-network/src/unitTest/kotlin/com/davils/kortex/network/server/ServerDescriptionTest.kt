@@ -34,6 +34,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val HTTP_TLS: String = "http.tls"
@@ -88,6 +89,43 @@ class ServerDescriptionTest : FunSpec({
                 ipc { address = orders }
                 minimumDeadline = (-1).milliseconds
             } shouldBe listOf("minimumDeadline" to ViolationCodes.INVALID_DURATION)
+        }
+
+        test("needs timeouts for headers and bodies within their bounds") {
+            refusalsOf {
+                ipc { address = orders }
+                headersTimeout = 1.milliseconds
+                bodyTimeout = ServerBuilder.MAX_BODY_TIMEOUT
+            } shouldBe emptyList()
+            refusalsOf {
+                ipc { address = orders }
+                headersTimeout = ServerBuilder.MAX_HEADERS_TIMEOUT + 1.milliseconds
+                bodyTimeout = ServerBuilder.MAX_BODY_TIMEOUT + 1.milliseconds
+            } shouldBe listOf(
+                "headersTimeout" to ViolationCodes.INVALID_DURATION,
+                "bodyTimeout" to ViolationCodes.INVALID_DURATION,
+            )
+            refusalsOf {
+                ipc { address = orders }
+                headersTimeout = Duration.ZERO
+                bodyTimeout = Duration.ZERO
+            } shouldBe listOf(
+                "headersTimeout" to ViolationCodes.INVALID_DURATION,
+                "bodyTimeout" to ViolationCodes.INVALID_DURATION,
+            )
+        }
+
+        test("needs a number of handshakes within its bounds") {
+            refusalsOf {
+                ipc { address = orders }
+                maxHandshakes = ServerBuilder.MIN_HANDSHAKES
+            } shouldBe emptyList()
+            listOf(ServerBuilder.MIN_HANDSHAKES - 1, ServerBuilder.MAX_HANDSHAKES + 1).forEach { count ->
+                refusalsOf {
+                    ipc { address = orders }
+                    maxHandshakes = count
+                } shouldBe listOf("maxHandshakes" to ViolationCodes.INVALID_HANDSHAKES)
+            }
         }
 
         test("shows its listeners") {
@@ -181,7 +219,7 @@ class ServerDescriptionTest : FunSpec({
             refusalsOf {
                 mesh {
                     host = " "
-                    handshakeTimeout = Duration.ZERO
+                    handshakeTimeout = 999.microseconds
                 }
             } shouldContainExactlyInAnyOrder listOf(
                 "mesh.host" to ViolationCodes.INVALID_ADDRESS,
@@ -228,7 +266,7 @@ class ServerDescriptionTest : FunSpec({
             refusalsOf {
                 bootstrap {
                     host = " "
-                    handshakeTimeout = Duration.ZERO
+                    handshakeTimeout = 999.microseconds
                 }
             } shouldContainExactlyInAnyOrder listOf(
                 "bootstrap.host" to ViolationCodes.INVALID_ADDRESS,

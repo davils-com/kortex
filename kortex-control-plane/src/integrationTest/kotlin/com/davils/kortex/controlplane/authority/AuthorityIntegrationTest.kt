@@ -39,52 +39,71 @@ import com.davils.kortex.network.server.Server
 import com.davils.kortex.testing.withTestService
 import com.davils.krypt.core.SecretText
 import com.davils.krypt.keystore.Identity
+import com.davils.krypt.tls.TlsContext
 import com.davils.krypt.x509.crl.RevocationLists
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.future.await
 import kotlinx.coroutines.withTimeout
+import java.io.IOException
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse.BodyHandlers
+import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.toJavaDuration
 
 private const val SPEC_TIMEOUT: Long = 120_000L
 private const val ORDERS: String = "orders"
+private const val BUNDLE_PATH: String = "/authority/bundle"
+private const val OK: Int = 200
+private const val UNAUTHORIZED: Int = 401
 
 private val patience = 20.seconds
+private val short = 4.seconds
 private val poll = 200.milliseconds
 
-private suspend fun <R> withAuthority(ca: TestAuthority, block: suspend (IssuingAuthority, Listeners) -> R): R =
-    withMemoryEtcd { etcd ->
-        withTestService(name = AUTHORITY, configure = {
-            kaddon {
-                install(Server) {
-                    mesh {
-                        host = LOOPBACK
-                        port = Port(0)
-                        tls = ca.own.mesh
-                    }
-                    bootstrap {
-                        host = LOOPBACK
-                        port = Port(0)
-                        tls = ca.own.bootstrap
-                    }
+private suspend fun <R> withAuthority(
+    ca: TestAuthority,
+    validity: Duration = AuthorityBuilder.DEFAULT_VALIDITY,
+    block: suspend (IssuingAuthority, Listeners) -> R,
+): R = withMemoryEtcd { etcd ->
+    withTestService(name = AUTHORITY, configure = {
+        kaddon {
+            install(Server) {
+                mesh {
+                    host = LOOPBACK
+                    port = Port(0)
+                    tls = ca.own.mesh
                 }
-                install(Etcd) { memory(etcd) }
-                install(Authority) {
-                    crypto = ca.crypto
-                    certificate = ca.root
-                    signer = ca.signer
-                    trustDomain = TRUST_DOMAIN
-                    crlInterval = 1.seconds
-                    crlValidity = 1.days
-                    own = ca.own
+                bootstrap {
+                    host = LOOPBACK
+                    port = Port(0)
+                    tls = ca.own.bootstrap
                 }
             }
-        }) { tested -> block(checkNotNull(tested.addon(Authority)), checkNotNull(tested.addon(Server))) }
-    }
+            install(Etcd) { memory(etcd) }
+            install(Authority) {
+                crypto = ca.crypto
+                certificate = ca.root
+                signer = ca.signer
+                trustDomain = TRUST_DOMAIN
+                this.validity = validity
+                crlInterval = 1.seconds
+                crlValidity = 1.days
+                own = ca.own
+            }
+        }
+    }) { tested -> block(checkNotNull(tested.addon(Authority)), checkNotNull(tested.addon(Server))) }
+}
 
 private suspend fun TestAuthority.enrolled(listeners: Listeners, token: SecretText, anchors: TestAuthority = this) =
     enroll(crypto) {
@@ -116,6 +135,21 @@ private suspend fun ServiceClients.isRevoked(ca: TestAuthority, identity: Identi
     return list.entries.any { entry -> entry.serialNumber == identity.certificate.serialNumber }
 }
 
+private fun connected(tls: TlsContext): HttpClient {
+    val builder = HttpClient.newBuilder()
+    builder.version(HttpClient.Version.HTTP_2)
+    builder.sslContext(tls.sslContext).sslParameters(tls.parameters())
+    return builder.build()
+}
+
+private suspend fun statusOf(client: HttpClient, listeners: Listeners): Int {
+    val port = checkNotNull(listeners.meshPort)
+    val builder = HttpRequest.newBuilder(URI.create("https://$LOOPBACK:$port$BUNDLE_PATH"))
+    val request = builder.timeout(patience.toJavaDuration()).build()
+    val answer = client.sendAsync(request, BodyHandlers.discarding()).await()
+    return answer.statusCode()
+}
+
 class AuthorityIntegrationTest : FunSpec({
     timeout = SPEC_TIMEOUT
 
@@ -139,6 +173,23 @@ class AuthorityIntegrationTest : FunSpec({
                         while (!clients.isRevoked(ca, enrolled.identity)) delay(poll)
                     }
                 }
+            }
+        }
+
+        test("is refused once its certificate expired, on an open connection, a resumed session and a new one") {
+            val ca = TestAuthority.create()
+            withAuthority(ca, validity = short) { authority, listeners ->
+                val token = authority.token(ORDERS).value()
+                val identity = ca.enrolled(listeners, token.text).value().identity
+                val tls = ca.meshClient(identity)
+                val open = connected(tls)
+                statusOf(open, listeners) shouldBe OK
+                delay(identity.certificate.notAfter - Clock.System.now())
+                val resumed = connected(tls)
+                statusOf(resumed, listeners) shouldBe UNAUTHORIZED
+                statusOf(open, listeners) shouldBe UNAUTHORIZED
+                val strange = connected(ca.meshClient(identity))
+                shouldThrow<IOException> { statusOf(strange, listeners) }
             }
         }
 

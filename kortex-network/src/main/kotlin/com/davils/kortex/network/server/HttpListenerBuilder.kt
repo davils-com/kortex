@@ -21,6 +21,7 @@ import com.davils.kore.core.annotation.DavilsDsl
 import com.davils.kore.core.dsl.ValidatingBuilder
 import com.davils.krypt.tls.TlsContext
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -88,7 +89,8 @@ public class HttpListenerBuilder internal constructor() : ValidatingBuilder<Http
         }
 
     /**
-     * How long a client may take to complete the TLS handshake; at most [MAX_HANDSHAKE_TIMEOUT].
+     * How long a client may take to complete the TLS handshake; between [MIN_HANDSHAKE_TIMEOUT] and
+     * [MAX_HANDSHAKE_TIMEOUT].
      *
      * @throws IllegalStateException when the builder was already evaluated.
      * @since 1.0.0
@@ -146,6 +148,13 @@ public class HttpListenerBuilder internal constructor() : ValidatingBuilder<Http
          * @since 1.0.0
          */
         public val DEFAULT_HANDSHAKE_TIMEOUT: Duration = 10.seconds
+
+        /**
+         * The shortest handshake timeout.
+         *
+         * @since 1.0.0
+         */
+        public val MIN_HANDSHAKE_TIMEOUT: Duration = 1.milliseconds
 
         /**
          * The longest handshake timeout.

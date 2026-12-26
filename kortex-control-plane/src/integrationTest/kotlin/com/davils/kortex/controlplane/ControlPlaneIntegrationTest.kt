@@ -158,6 +158,27 @@ class ControlPlaneIntegrationTest : FunSpec({
             }
         }
 
+        test("registers no instance whose host is more than a host") {
+            val pki = TestPki.create()
+            withControlPlane(pki) { port ->
+                pki.withCaller(ORDERS, port) { clients ->
+                    val instances = ControlPlaneInstancesClient(clients.api(CONTROL_PLANE))
+                    val refused = listOf("$LOOPBACK:9443/a#", "$LOOPBACK/a", "$LOOPBACK?a=b", "a@b", "a b")
+                    refused.forEach { host ->
+                        val instance = instanceOf(name = FIRST, service = ORDERS, host = host)
+                        val answer = instances.putInstance(FIRST, instance)
+                        answer.shouldBeInstanceOf<ControlPlanePutInstanceResult.BadRequest>()
+                    }
+                    listOf("orders-1.example", "::1").forEach { host ->
+                        val instance = instanceOf(name = FIRST, service = ORDERS, host = host)
+                        val answer = instances.putInstance(FIRST, instance)
+                        answer.shouldBeInstanceOf<ControlPlanePutInstanceResult.Ok>()
+                        instances.deleteInstance(FIRST)
+                    }
+                }
+            }
+        }
+
         test("may do what a binding of an admin lets it do, and loses an instance that sends no heartbeat") {
             val pki = TestPki.create()
             withControlPlane(pki) { port ->

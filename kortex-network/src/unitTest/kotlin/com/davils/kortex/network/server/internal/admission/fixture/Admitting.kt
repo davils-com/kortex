@@ -94,7 +94,7 @@ internal class Admitting(val meters: MeterRegistry, val events: EventBus, val ti
     fun admissionOf(
         settings: Admission,
         exposure: Exposure = Exposure.Mesh,
-        estimates: Estimates = Estimates(),
+        estimates: Estimates = Estimates(time),
         entropy: Entropy = zero,
         limiter: ConcurrencyLimiter = limiterOf(settings),
         guards: List<OperationGuard> = emptyList(),

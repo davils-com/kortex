@@ -25,6 +25,8 @@ import com.davils.kortex.fixture.pki.meshClient
 import com.davils.kortex.fixture.pki.meshServer
 import com.davils.kortex.network.client.Clients
 import com.davils.kortex.network.client.ServiceClients
+import com.davils.kortex.network.client.fixture.SilentHost
+import com.davils.kortex.network.client.fixture.withProxyOfTheProcess
 import com.davils.kortex.network.enrollment.fixture.HANDED_OVER
 import com.davils.kortex.network.enrollment.fixture.IssuingDesk
 import com.davils.kortex.network.enrollment.fixture.SEQUENCE
@@ -46,7 +48,7 @@ private const val LOOPBACK: String = "127.0.0.1"
 private const val LOST: String = "authority.invalid"
 private const val STOLEN: String = "0011223344556677.stolen"
 
-private suspend fun withStandIn(pki: TestPki, block: suspend (Listeners) -> Unit) {
+private suspend fun withStandIn(pki: TestPki, address: String = LOOPBACK, block: suspend (Listeners) -> Unit) {
     val trusted = pki.meshServer(AUTHORITY)
     val open = pki.context(role = TlsRole.Server, identity = pki.svid(AUTHORITY)) {
         clientAuthentication = ClientAuthentication.None
@@ -61,7 +63,7 @@ private suspend fun withStandIn(pki: TestPki, block: suspend (Listeners) -> Unit
                     tls = trusted
                 }
                 bootstrap {
-                    host = LOOPBACK
+                    host = address
                     port = Port(0)
                     tls = open
                 }
@@ -112,6 +114,27 @@ class EnrollmentIntegrationTest : FunSpec({
                 enrolled.anchors shouldBe listOf(pki.certificate)
                 enrolled.sequence shouldBe SEQUENCE
                 enrolled.toString().contains(HANDED_OVER) shouldBe false
+            }
+        }
+
+        test("reaches the authority over IPv6, however its address is written") {
+            val pki = TestPki.create()
+            withStandIn(pki, address = "::1") { listeners ->
+                val port = checkNotNull(listeners.bootstrapPort)
+                listOf("[::1]:$port", "::1", "[0:0:0:0:0:0:0:1]:$port").forEach { host ->
+                    val enrolled = enrolledWith(pki, listeners, reached = listOf(host))
+                    checkNotNull(enrolled.getOrNull()).subject shouldBe pki.idOf(ORDERS)
+                }
+            }
+        }
+
+        test("reaches the authority itself, whatever proxy the process has") {
+            val pki = TestPki.create()
+            withStandIn(pki) { listeners ->
+                SilentHost().use { proxy ->
+                    val enrolled = withProxyOfTheProcess(proxy.port) { enrolledWith(pki, listeners) }
+                    enrolled.getOrNull()?.subject shouldBe pki.idOf(ORDERS)
+                }
             }
         }
 

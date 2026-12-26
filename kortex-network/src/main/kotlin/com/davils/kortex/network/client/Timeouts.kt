@@ -27,10 +27,15 @@ import kotlin.time.Duration
  * drops its packets. Without these limits a call would wait for it as long as the operating system does, which is
  * minutes.
  *
+ * The body of a call counts as progress: the limit of the answer starts anew with every part of the body that is sent,
+ * so that a steady upload may take longer. An endpoint that takes no more of the body counts as failed; a body whose
+ * source stops ends the call without counting against the endpoint.
+ *
  * Immutable and thread-safe.
  *
  * @property connect how long an attempt may take to open a connection, the handshake of TLS included.
- * @property answer how long an endpoint may take until its answer begins, that of a stream included.
+ * @property answer how long an endpoint may take until its answer begins, that of a stream included,
+ *   counted from the last part of the body it was sent.
  * @since 1.0.0
  */
 public class Timeouts internal constructor(public val connect: Duration, public val answer: Duration) : Validatable {

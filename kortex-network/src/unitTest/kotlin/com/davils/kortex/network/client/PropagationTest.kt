@@ -18,6 +18,7 @@ package com.davils.kortex.network.client
 
 import com.davils.kapi.runtime.client.call.Call
 import com.davils.kapi.runtime.client.call.Exchange
+import com.davils.kapi.runtime.client.call.Timeout
 import com.davils.kapi.runtime.client.call.apiCall
 import com.davils.kapi.runtime.client.pipeline.CallPhase
 import com.davils.kapi.runtime.core.response.Headers
@@ -34,6 +35,8 @@ import kotlinx.io.bytestring.ByteString
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 private const val PAYMENTS: String = "payments"
@@ -43,12 +46,17 @@ private const val STATE: String = "vendor=value"
 private val BUDGET: Duration = 30.seconds
 private val SHORT: Duration = 1.seconds
 
-private suspend fun callsSent(context: CoroutineContext, limit: Duration? = null): List<Call> =
+private suspend fun callsSent(
+    context: CoroutineContext,
+    limit: Duration? = null,
+    clientLimit: Duration? = null,
+): List<Call> =
     withTestService(configure = { kaddon { install(Clients) { discovery = Discovery { emptyList() } } } }) { tested ->
         val clients = checkNotNull(tested.addon(Clients))
         val sent = mutableListOf<Call>()
         val client = clients.api(PAYMENTS) {
             isDefaultResilience = false
+            clientLimit?.let { found -> timeout = Timeout(request = found) }
             intercept(CallPhase.Send, "answer") { trip ->
                 val answered = Exchange.Answered(status = OK, headers = Headers.Empty, content = ByteString())
                 if (trip.exchange == null) sent += trip.call
@@ -105,6 +113,16 @@ class PropagationTest : FunSpec({
             (request <= BUDGET) shouldBe true
             val own = callsSent(CallDeadline.after(BUDGET), limit = SHORT).single()
             own.timeout?.request shouldBe SHORT
+        }
+
+        test("allows a request no more time than its client under a longer deadline") {
+            val long = CallDeadline.after(1.hours)
+            val configured = callsSent(long, clientLimit = SHORT).single()
+            configured.timeout?.request shouldBe SHORT
+            val default = callsSent(long).single()
+            default.timeout?.request shouldBe 1.minutes
+            val longer = callsSent(long, limit = BUDGET, clientLimit = SHORT).single()
+            longer.timeout?.request shouldBe BUDGET
         }
 
         test("never sends a call whose deadline has passed") {

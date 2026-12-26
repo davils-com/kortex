@@ -17,6 +17,7 @@
 package com.davils.kortex.network.server.internal.admission
 
 import com.davils.kore.kheck.LogLevel
+import com.davils.kortex.network.internal.Repeats
 import com.davils.kortex.network.server.Exposure
 import com.davils.kortex.network.server.ServerEvent
 import com.davils.kortex.network.server.internal.admission.fixture.Logs
@@ -27,11 +28,14 @@ class ServerLogsTest : FunSpec({
     context("the logs of the listeners") {
         test("warn when a listener starts shedding and inform when it stops") {
             val logs = Logs()
-            logs.log(ServerEvent.SheddingStarted(Exposure.Mesh))
-            logs.log(ServerEvent.SheddingStopped(Exposure.Mesh))
+            val repeats = Repeats()
+            logs.log(ServerEvent.SheddingStarted(Exposure.Mesh), repeats)
+            logs.log(ServerEvent.SheddingStopped(Exposure.Mesh), repeats)
+            logs.log(ServerEvent.HandshakesRefused(Exposure.Mesh), repeats)
             logs.entries shouldBe listOf(
                 LogLevel.Warn to "The listener is overloaded and refuses calls",
                 LogLevel.Info to "The listener is no longer overloaded",
+                LogLevel.Warn to "The listener refuses TLS handshakes",
             )
         }
     }

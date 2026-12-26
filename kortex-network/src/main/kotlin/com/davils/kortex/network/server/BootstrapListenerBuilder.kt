@@ -78,7 +78,8 @@ public class BootstrapListenerBuilder internal constructor(
         }
 
     /**
-     * How long a peer may take to complete the TLS handshake; at most [HttpListenerBuilder.MAX_HANDSHAKE_TIMEOUT].
+     * How long a peer may take to complete the TLS handshake; between
+     * [HttpListenerBuilder.MIN_HANDSHAKE_TIMEOUT] and [HttpListenerBuilder.MAX_HANDSHAKE_TIMEOUT].
      *
      * @throws IllegalStateException when the builder was already evaluated.
      * @since 1.0.0

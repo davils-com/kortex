@@ -20,6 +20,7 @@ import com.davils.konfig.core.resolve.Resolution
 import com.davils.konnect.ipc.core.address.IpcAddress
 import com.davils.konnect.ipc.core.address.IpcScope
 import com.davils.kore.core.outcome.Outcome
+import com.davils.kore.core.validation.violation.ViolationCode
 import com.davils.kortex.core.configuration.Configured
 import com.davils.kortex.core.configuration.IdentityMaterial
 import com.davils.kortex.core.configuration.SectionFailure
@@ -53,8 +54,11 @@ private const val HOST: String = "127.0.0.1"
 private const val PUBLIC_PORT: Int = 18_443
 private const val MESH_PORT: Int = 19_443
 private const val BOOTSTRAP_PORT: Int = 19_444
+private const val HANDSHAKES: Int = 32
 private const val CONNECTIONS: Int = 8
 private const val IDENTITY_LINES: String = "{identity: {certificates: $CHAIN, key: $KEY}, anchors: [$ANCHOR]}"
+private const val OPEN_LINES: String = "{identity: {certificates: $CHAIN, key: $KEY}}"
+private const val CLIENT_LINE: String = "requireClientCertificate: true"
 private const val FIXED_LIMITS: String = "initialLimit: 8, minLimit: 8, maxLimit: 8"
 private const val MESH_LINE: String = "mesh: {port: $MESH_PORT}"
 
@@ -78,28 +82,42 @@ private fun configurationOf(
     return builder.build()
 }
 
+private suspend fun refusalsOf(text: String): List<ViolationCode> {
+    val rejected = ServerSection.definition.resolutionOf(text) as? Resolution.Rejected
+    val errors = rejected?.diagnostics.orEmpty().filter { found -> found.isError }
+    return errors.map { found -> found.code }
+}
+
 class ServerSectionTest : FunSpec({
     context("the section server") {
         test("declares every listener of the text with its key material") {
             val pki = TestPki.create()
             val text = yamlOf(
-                "http: {host: $HOST, port: $PUBLIC_PORT, tls: $IDENTITY_LINES, handshakeTimeout: 5s}",
+                "http: {host: $HOST, port: $PUBLIC_PORT, tls: $IDENTITY_LINES, $CLIENT_LINE, handshakeTimeout: 5s}",
                 "mesh: {port: $MESH_PORT, tls: $IDENTITY_LINES, trustDomains: [${TestPki.TRUST_DOMAIN}]}",
                 "ipc: {name: $NAME, scope: System, maxConnections: $CONNECTIONS}",
-                "bootstrap: {port: $BOOTSTRAP_PORT, tls: $IDENTITY_LINES}",
+                "bootstrap: {port: $BOOTSTRAP_PORT, tls: $OPEN_LINES}",
                 "drainTimeout: 20s",
                 "minimumDeadline: 20ms",
+                "maxHandshakes: $HANDSHAKES",
+                "headersTimeout: 3s",
+                "bodyTimeout: 40s",
             )
             val model = ServerSection.definition.valueOf(text)
             val configuration = configurationOf(ServerSection.prepare(model, materialsOf(pki).materials()).configured())
             configuration.drainTimeout shouldBe 20.seconds
             configuration.minimumDeadline shouldBe 20.milliseconds
+            configuration.maxHandshakes shouldBe HANDSHAKES
+            configuration.headersTimeout shouldBe 3.seconds
+            configuration.bodyTimeout shouldBe 40.seconds
             ServerSection.isPlaintext(model) shouldBe false
             val http = checkNotNull(configuration.http)
             http.host shouldBe HOST
             http.port.value shouldBe PUBLIC_PORT
             http.handshakeTimeout shouldBe 5.seconds
-            checkNotNull(http.tls).configuration.applicationProtocols shouldBe listOf("h2", "http/1.1")
+            val public = checkNotNull(http.tls).configuration
+            public.applicationProtocols shouldBe listOf("h2", "http/1.1")
+            public.clientAuthentication shouldBe ClientAuthentication.Required
             val mesh = checkNotNull(configuration.mesh)
             mesh.port.value shouldBe MESH_PORT
             mesh.context.configuration.clientAuthentication shouldBe ClientAuthentication.Required
@@ -180,9 +198,9 @@ class ServerSectionTest : FunSpec({
 
         test("reports the missing key material of every listener at once") {
             val text = yamlOf(
-                "http: {tls: $IDENTITY_LINES}",
+                "http: {tls: $IDENTITY_LINES, $CLIENT_LINE}",
                 "mesh: {tls: $IDENTITY_LINES, trustDomains: [${TestPki.TRUST_DOMAIN}]}",
-                "bootstrap: {tls: $IDENTITY_LINES}",
+                "bootstrap: {tls: $OPEN_LINES}",
             )
             val model = ServerSection.definition.valueOf(text)
             val failure = ServerSection.prepare(model, MemoryMaterials().materials())
@@ -193,7 +211,6 @@ class ServerSectionTest : FunSpec({
                 "/mesh/tls/identity",
                 "/mesh/tls/anchors",
                 "/bootstrap/tls/identity",
-                "/bootstrap/tls/anchors",
             )
             problems.first().shouldBeInstanceOf<SectionProblem.Material>().failure shouldBe MaterialFailure.Missing
         }
@@ -216,10 +233,25 @@ class ServerSectionTest : FunSpec({
                 ViolationCodes.INVALID_ADDRESS,
                 ViolationCodes.INVALID_PORT,
             )
-            val untrusted = ServerSection.definition.resolutionOf("mesh: {trustDomains: [Bad Domain]}")
+            val untrusted = ServerSection.definition.resolutionOf("mesh: {tls: {}, trustDomains: [Bad Domain]}")
             val diagnostics = untrusted.shouldBeInstanceOf<Resolution.Rejected>().diagnostics
             val refused = diagnostics.filter { found -> found.isError }
             refused.map { diagnostic -> diagnostic.code } shouldBe listOf(ViolationCodes.INVALID_TRUST_DOMAIN)
+        }
+    }
+
+    context("a setting that would protect nothing") {
+        test("is refused: anchors without a required client certificate and trust domains without key material") {
+            refusalsOf("http: {tls: $IDENTITY_LINES}") shouldBe listOf(ViolationCodes.WITHOUT_EFFECT)
+            refusalsOf("http: {tls: $OPEN_LINES}") shouldBe emptyList()
+            refusalsOf("http: {tls: $OPEN_LINES, $CLIENT_LINE}") shouldBe
+                listOf(ViolationCodes.TLS_MISMATCH)
+            refusalsOf("http: {plaintext: true, tls: $IDENTITY_LINES, $CLIENT_LINE}") shouldBe
+                listOf(ViolationCodes.TLS_MISMATCH)
+            refusalsOf("bootstrap: {tls: $IDENTITY_LINES}") shouldBe
+                listOf(ViolationCodes.WITHOUT_EFFECT)
+            refusalsOf("mesh: {trustDomains: [${TestPki.TRUST_DOMAIN}]}") shouldBe
+                listOf(ViolationCodes.WITHOUT_EFFECT)
         }
     }
 
@@ -243,6 +275,7 @@ class ServerSectionTest : FunSpec({
                 isPlaintext = true,
                 handshakeTimeout = 5.seconds,
                 admission = admission,
+                isClientCertificateRequired = true,
             )
             val mesh = ServerMesh(
                 host = HOST,
@@ -271,6 +304,9 @@ class ServerSectionTest : FunSpec({
                 bootstrap = bootstrap,
                 drainTimeout = 20.seconds,
                 minimumDeadline = 20.milliseconds,
+                maxHandshakes = HANDSHAKES,
+                headersTimeout = 3.seconds,
+                bodyTimeout = 40.seconds,
             )
             checkRoundTrips(ServerAdmission.serializer(), empty = ServerAdmission(), full = admission)
             checkRoundTrips(ServerHttp.serializer(), empty = ServerHttp(), full = http)
@@ -286,7 +322,8 @@ class ServerSectionTest : FunSpec({
                 "ipc=ServerIpc(name=\"$NAME\", scope=System, maxConnections=$CONNECTIONS, admission="
             ServerIpc().toString() shouldContain "admission=default"
             ServerModel().toString() shouldBe
-                "ServerModel(http=none, mesh=none, ipc=none, bootstrap=none, drainTimeout=10s, minimumDeadline=5ms)"
+                "ServerModel(http=none, mesh=none, ipc=none, bootstrap=none, drainTimeout=10s, " +
+                "minimumDeadline=5ms, maxHandshakes=256, headersTimeout=10s, bodyTimeout=30s)"
             ServerMesh().toString() shouldContain "tls=code"
             mesh.toString() shouldContain TestPki.TRUST_DOMAIN
             http.toString() shouldContain "isPlaintext=true"

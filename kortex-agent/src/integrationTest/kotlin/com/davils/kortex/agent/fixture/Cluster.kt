@@ -33,7 +33,7 @@ internal suspend fun <R> Root.withCluster(
     validity: Duration,
     block: suspend (List<ControlPlaneNode>, EtcdServer) -> R,
 ): R = EtcdServer.start().use { server ->
-    val identities = names.associateWith { name -> identityOf(name) }
+    val identities = names.associateWith { identityOf(CONTROL_PLANE) }
     val cluster = Cluster(
         identities = identities,
         validity = validity,
@@ -58,7 +58,7 @@ private suspend fun <R> Root.joined(
 ): R {
     val name = waiting.firstOrNull() ?: return block(joined)
     val identity = cluster.identities.getValue(name)
-    return withTestService(name = name, configure = {
+    return withTestService(name = CONTROL_PLANE, configure = {
         kaddon {
             install(Etcd) {
                 cluster.server.configure(this, cluster.tls) {
@@ -76,7 +76,7 @@ private suspend fun <R> Root.joined(
             )
         }
     }) { tested ->
-        val node = nodeOf(name, tested)
+        val node = nodeOf(CONTROL_PLANE, tested)
         joined(cluster = cluster, waiting = waiting.drop(1), joined = joined + node, block = block)
     }
 }

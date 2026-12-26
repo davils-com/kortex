@@ -93,4 +93,11 @@ public object ViolationCodes {
      * @since 1.0.0
      */
     public val INVALID_TRUST_DOMAIN: ViolationCode = ViolationCode("kortex.client.invalid-trust-domain")
+
+    /**
+     * The section `clients` names trust domains but no key material, so that they would have no effect.
+     *
+     * @since 1.0.0
+     */
+    public val WITHOUT_EFFECT: ViolationCode = ViolationCode("kortex.client.without-effect")
 }

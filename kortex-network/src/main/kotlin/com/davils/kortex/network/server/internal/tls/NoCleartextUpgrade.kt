@@ -33,10 +33,9 @@ internal class NoCleartextUpgrade : ChannelInboundHandlerAdapter() {
 
     private fun withoutCleartextUpgrade(request: HttpRequest) {
         val headers = request.headers()
-        val upgrade = headers.get(HttpHeaderNames.UPGRADE).orEmpty()
-        val isCleartext = upgrade.split(',').any { token -> token.trim().equals(CLEARTEXT, ignoreCase = true) }
-        if (!isCleartext) return
-        headers.remove(HttpHeaderNames.UPGRADE)
+        val upgrades = headers.getAll(HttpHeaderNames.UPGRADE).flatMap { upgrade -> upgrade.split(',') }
+        val isCleartext = upgrades.any { token -> token.trim().equals(CLEARTEXT, ignoreCase = true) }
         headers.remove(SETTINGS_HEADER)
+        if (isCleartext) headers.remove(HttpHeaderNames.UPGRADE)
     }
 }

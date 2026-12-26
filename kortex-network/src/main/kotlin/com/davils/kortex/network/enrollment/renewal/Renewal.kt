@@ -18,6 +18,7 @@ package com.davils.kortex.network.enrollment.renewal
 
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.failure.attempted
+import com.davils.kore.core.failure.isolated
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.failureOrNull
 import com.davils.kore.core.outcome.getOrNull
@@ -35,7 +36,7 @@ import kotlin.time.Duration
  * @param T what an attempt yields.
  * @param renewing asks for the next certificate; a failure it throws counts as [EnrollmentFailure.Unreachable].
  * @param validity the validity of the current certificate.
- * @param rotate puts what an attempt yielded into use.
+ * @param rotate puts what an attempt yielded into use; a failure it throws counts as [EnrollmentFailure.Malformed].
  * @param recovering asks for a certificate without the current one, once that expired or was refused; `null` when there
  *   is no such way.
  * @param clock the time.
@@ -81,25 +82,30 @@ public class Renewal<T : Any>(
     }
 
     /**
-     * Tries until an attempt succeeds.
+     * Tries until an attempt succeeds. The pauses between the attempts grow, and start over when the certificate
+     * expires.
      *
      * @since 1.0.0
      */
     public suspend fun renewUntilDone() {
         var attempt = 0
+        var pace = 0
         var isExpiryReported = false
         var isStranded = false
         while (true) {
             val failure = renew(isStranded) ?: return
-            attempt += RenewalSchedule.stepOf(failure)
+            val step = RenewalSchedule.stepOf(failure)
+            attempt += step
             val current = validity()
             val remaining = current.notAfter - clock.now()
             report.failed(failure = failure, attempt = attempt, remaining = remaining)
             val isExpired = !remaining.isPositive()
-            if (isExpired && !isExpiryReported) report.expired(current)
+            val isJustExpired = isExpired && !isExpiryReported
+            if (isJustExpired) report.expired(current)
+            pace = step.takeIf { isJustExpired } ?: pace + step
             isExpiryReported = isExpiryReported || isExpired
             isStranded = isExpired || failure == EnrollmentFailure.Denied
-            delay(RenewalSchedule.backoff(attempt, remaining, entropy.nextFraction()))
+            delay(RenewalSchedule.backoff(pace, remaining, entropy.nextFraction()))
         }
     }
 
@@ -114,10 +120,13 @@ public class Renewal<T : Any>(
         val unreachable: Outcome<T, EnrollmentFailure> = Outcome.Failure(EnrollmentFailure.Unreachable)
         val attempt = recovering?.takeIf { isStranded } ?: renewing
         val outcome = attempted { attempt() }.getOrNull() ?: unreachable
-        outcome.getOrNull()?.let { renewed ->
-            rotate(renewed)
-            report.renewed(validity())
-        }
-        return outcome.failureOrNull()
+        return outcome.failureOrNull() ?: outcome.getOrNull()?.let(::applied)
+    }
+
+    private fun applied(renewed: T): EnrollmentFailure? {
+        val refused = isolated { rotate(renewed) }.exceptionOrNull()
+        if (refused != null) return EnrollmentFailure.Malformed
+        report.renewed(validity())
+        return null
     }
 }

@@ -31,6 +31,7 @@ internal class Serving(
     val gate: AdmissionGate,
     val admission: OperationAdmission,
     val minimumDeadline: Duration,
+    val bodyTimeout: Duration,
     val routes: List<RouteContribution>,
     val isSecure: Boolean,
     val authorizers: List<MeshAuthorizer> = emptyList(),

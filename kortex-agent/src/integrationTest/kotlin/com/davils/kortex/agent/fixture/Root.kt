@@ -288,7 +288,10 @@ internal class Root private constructor(val crypto: Crypto, val certificate: Cer
                     tls = credentials.client
                     discovery = found
                     target(CONTROL_PLANE) { ports.forEach { port -> mesh(host = LOOPBACK, port = port) } }
-                    target(AUTHORITY) { ports.forEach { port -> mesh(host = LOOPBACK, port = port) } }
+                    target(AUTHORITY) {
+                        identity = CONTROL_PLANE
+                        ports.forEach { port -> mesh(host = LOOPBACK, port = port) }
+                    }
                 }
                 install(Agent) {
                     crypto = this@Root.crypto

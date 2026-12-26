@@ -52,8 +52,8 @@ public class MeshListener internal constructor(
 
     override fun ValidationScope.validate() {
         if (host.isBlank()) fail(::host, "must name an address", ViolationCodes.INVALID_ADDRESS)
-        val isTimeoutValid = handshakeTimeout.isPositive() &&
-            handshakeTimeout <= HttpListenerBuilder.MAX_HANDSHAKE_TIMEOUT
+        val limits = HttpListenerBuilder.MIN_HANDSHAKE_TIMEOUT..HttpListenerBuilder.MAX_HANDSHAKE_TIMEOUT
+        val isTimeoutValid = handshakeTimeout in limits
         if (!isTimeoutValid) fail(::handshakeTimeout, TIMEOUT_MESSAGE, ViolationCodes.INVALID_DURATION)
         val context = tls ?: return fail(::tls, "is required on the mesh", ViolationCodes.TLS_REQUIRED)
         checkMutual(context)
@@ -72,7 +72,7 @@ public class MeshListener internal constructor(
     }
 
     private companion object {
-        private const val TIMEOUT_MESSAGE: String = "must be positive and at most a minute"
+        private const val TIMEOUT_MESSAGE: String = "must be at least a millisecond and at most a minute"
         private const val AUTHORIZER_MESSAGE: String = "must authorize every peer, such as by its SPIFFE id"
         private const val SYSTEM_TRUST_MESSAGE: String =
             "must not trust the trust store of the JDK, which is read from the file system"

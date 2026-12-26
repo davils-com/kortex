@@ -78,6 +78,51 @@ public class ServerBuilder internal constructor() : ValidatingBuilder<ServerConf
         }
 
     /**
+     * How many TLS handshakes a listener runs at once, from [MIN_HANDSHAKES] to [MAX_HANDSHAKES]; a connection past
+     * them is closed. One source, an IPv4 address or an IPv6 network of 64 bits, gets at most half of them. A
+     * connection counts once its complete ClientHello arrived, for which it has three seconds. A service behind a
+     * proxy that hides the addresses of its callers sets twice as many as it wants to run.
+     *
+     * @throws IllegalStateException when the builder was already evaluated.
+     * @since 1.0.0
+     */
+    public var maxHandshakes: Int = DEFAULT_MAX_HANDSHAKES
+        set(value) {
+            checkOpen()
+            field = value
+        }
+
+    /**
+     * How long a connection may take from its TLS handshake, or from being accepted without TLS, to the complete
+     * headers of its first call; at most [MAX_HEADERS_TIMEOUT]. The connection is closed then. The IPC listener has the
+     * limit of Konnect for the headers of every call.
+     *
+     * @throws IllegalStateException when the builder was already evaluated.
+     * @since 1.0.0
+     */
+    public var headersTimeout: Duration = DEFAULT_HEADERS_TIMEOUT
+        set(value) {
+            checkOpen()
+            field = value
+        }
+
+    /**
+     * How long a call waits for more of its body on every listener; at most [MAX_BODY_TIMEOUT]. Only the time the
+     * operation spends waiting counts, and it starts anew with every kibibyte that arrives. The call is cancelled then,
+     * answered with 408 unless its answer has begun, and gives its place in the admission back. An operation whose
+     * callers send a body with longer pauses needs a longer timeout. On the IPC listener the timeout also bounds the
+     * whole body.
+     *
+     * @throws IllegalStateException when the builder was already evaluated.
+     * @since 1.0.0
+     */
+    public var bodyTimeout: Duration = DEFAULT_BODY_TIMEOUT
+        set(value) {
+            checkOpen()
+            field = value
+        }
+
+    /**
      * The TLS context of a mesh listener whose description names none, such as that of the credentials of the agent
      * or of the authority; `null` by default. It is what a configured mesh listener without key material takes, so
      * that the certificate can be renewed in place.
@@ -167,6 +212,9 @@ public class ServerBuilder internal constructor() : ValidatingBuilder<ServerConf
             bootstrap = bootstrapListeners.firstOrNull(),
             drainTimeout = drainTimeout,
             minimumDeadline = minimumDeadline,
+            maxHandshakes = maxHandshakes,
+            headersTimeout = headersTimeout,
+            bodyTimeout = bodyTimeout,
             isListenerDeclared = listOf(http, ipc, mesh, bootstrap).any { declared -> declared.isNotEmpty() },
         )
     }
@@ -204,5 +252,54 @@ public class ServerBuilder internal constructor() : ValidatingBuilder<ServerConf
          * @since 1.0.0
          */
         public val MAX_MINIMUM_DEADLINE: Duration = 10.seconds
+
+        /**
+         * The most handshakes at once unless another number is set.
+         *
+         * @since 1.0.0
+         */
+        public const val DEFAULT_MAX_HANDSHAKES: Int = 256
+
+        /**
+         * The least number of handshakes at once.
+         *
+         * @since 1.0.0
+         */
+        public const val MIN_HANDSHAKES: Int = 2
+
+        /**
+         * The largest number of handshakes at once.
+         *
+         * @since 1.0.0
+         */
+        public const val MAX_HANDSHAKES: Int = 65_536
+
+        /**
+         * The headers timeout unless another one is set.
+         *
+         * @since 1.0.0
+         */
+        public val DEFAULT_HEADERS_TIMEOUT: Duration = 10.seconds
+
+        /**
+         * The longest headers timeout.
+         *
+         * @since 1.0.0
+         */
+        public val MAX_HEADERS_TIMEOUT: Duration = 300.seconds
+
+        /**
+         * The body timeout unless another one is set.
+         *
+         * @since 1.0.0
+         */
+        public val DEFAULT_BODY_TIMEOUT: Duration = 30.seconds
+
+        /**
+         * The longest body timeout.
+         *
+         * @since 1.0.0
+         */
+        public val MAX_BODY_TIMEOUT: Duration = 3_600.seconds
     }
 }

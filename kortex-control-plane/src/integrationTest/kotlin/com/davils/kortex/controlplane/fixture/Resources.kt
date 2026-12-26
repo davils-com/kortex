@@ -36,6 +36,7 @@ internal fun instanceOf(
     service: String,
     isReady: Boolean = true,
     ttlSeconds: Int? = null,
+    host: String = LOOPBACK,
 ): ControlPlaneInstance = ControlPlaneInstance(
     metadata = ControlPlaneMetadata(name = name),
     spec = ControlPlaneInstanceSpec(
@@ -43,7 +44,7 @@ internal fun instanceOf(
         version = "1.0.0",
         endpoint = ControlPlaneEndpoint(
             instance = name,
-            mesh = ControlPlaneMeshEndpoint(host = LOOPBACK, port = PORT),
+            mesh = ControlPlaneMeshEndpoint(host = host, port = PORT),
         ),
     ),
     status = ControlPlaneInstanceStatus(ready = isReady),

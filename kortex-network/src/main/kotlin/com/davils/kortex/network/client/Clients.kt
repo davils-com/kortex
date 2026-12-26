@@ -18,8 +18,13 @@ package com.davils.kortex.network.client
 
 import com.davils.kaddon.core.addon.Addon
 import com.davils.kaddon.core.addon.createAddon
+import com.davils.kapi.runtime.client.ClientEvent
 import com.davils.kortex.core.extension.serviceExtensions
+import com.davils.kortex.core.logging.EventLog
+import com.davils.kortex.core.logging.EventLogs
 import com.davils.kortex.core.tuning.tunable
+import com.davils.kortex.network.client.internal.log
+import com.davils.kortex.network.internal.Repeats
 
 /**
  * The clients a service calls the other services with: on the mesh with mutual TLS of krypt and on the same host
@@ -36,9 +41,12 @@ import com.davils.kortex.core.tuning.tunable
 public val Clients: Addon<ClientsBuilder, ClientsConfiguration, ServiceClients> =
     createAddon(id = "com.davils.kortex.clients", configuration = ::ClientsBuilder) {
         val settings = configuration
+        val repeats = Repeats()
+        extend(EventLogs, EventLog(ClientEvent.TOPIC) { event -> log(event, repeats) })
         val extensions = serviceExtensions()
         stop { instance -> instance.close() }
         start {
+            repeats.attach(timeSource)
             val baseline = ClientsModel(ejectionFailures = settings.ejectionFailures, ejection = settings.ejection)
             val tuned = tunable(
                 definition = ClientsSection.definition,

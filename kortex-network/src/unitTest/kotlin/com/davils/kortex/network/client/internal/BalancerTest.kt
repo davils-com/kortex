@@ -29,9 +29,15 @@ import com.davils.kortex.network.client.Locality
 import com.davils.kortex.network.client.LocalityBuilder
 import com.davils.kortex.network.client.LocalityMode
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeSameInstanceAs
+import io.kotest.matchers.types.shouldNotBeSameInstanceAs
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
 
@@ -46,10 +52,12 @@ private const val DRAWS: Int = 32
 private const val CALLS: Int = 3
 
 private val ejection: Duration = 10.seconds
+private val retention: Duration = 10.minutes
 
 private const val NEAR: String = "zone-a"
 private const val FAR: String = "zone-b"
 private const val ZONED_CALLS: Int = 24
+private const val LAST_OF_TWO: Long = 0x1_0000_0001L
 private const val HEAVY: Int = 3
 private const val WEIGHED_DRAWS: Int = 400
 private const val CELL_A: String = "cell-a"
@@ -104,6 +112,10 @@ private fun Balancer.after(endpoints: List<Endpoint>, tried: Set<Endpoint>, plac
 private fun Balancer.next(endpoints: List<Endpoint>): Endpoint? =
     choose(endpoints, isMeshOnly = false, isMeshReachable = true)?.endpoint
 
+private fun Balancer.stateOf(endpoint: Endpoint): EndpointState? =
+    choose(listOf(endpoint), isMeshOnly = false, isMeshReachable = true)
+
+@OptIn(ExperimentalAtomicApi::class)
 class BalancerTest : FunSpec({
     context("the choice for a call that was tried before") {
         test("leaves out the endpoints it tried, whatever is drawn, and starts over once it tried all") {
@@ -147,6 +159,21 @@ class BalancerTest : FunSpec({
         }
     }
 
+    context("the room at other endpoints") {
+        test("is left while an endpoint the call did not try is healthy, over the mesh too") {
+            val route = balancerOf().routeOf(
+                endpoints = listOf(local, first),
+                isMeshOnly = false,
+                isMeshReachable = true,
+                place = nowhere,
+            )
+            route.hasHealthyBesides(setOf(local)) shouldBe true
+            route.hasHealthyBesides(setOf(local, first)) shouldBe false
+            route.reserve.single().failed(limit = 1, ejection = ejection)
+            route.hasHealthyBesides(setOf(local)) shouldBe false
+        }
+    }
+
     context("the choice of an endpoint") {
         test("prefers IPC on the same host unless told otherwise") {
             balancerOf().next(listOf(first, local, second)) shouldBe local
@@ -170,13 +197,19 @@ class BalancerTest : FunSpec({
             balancerOf().next(emptyList()) shouldBe null
         }
 
-        test("forgets an endpoint that is gone") {
-            val balancer = balancerOf()
-            val state = checkNotNull(balancer.choose(listOf(first), isMeshOnly = false, isMeshReachable = true))
-            state.failed(limit = 1, ejection = ejection)
-            balancer.next(listOf(second))
-            val returned = checkNotNull(balancer.choose(listOf(first), isMeshOnly = false, isMeshReachable = true))
-            returned.isEjected shouldBe false
+        test("forgets an endpoint that is gone once it was not used for a while, but none with a call in flight") {
+            val time = TestTimeSource()
+            val balancer = balancerOf(timeSource = time)
+            val idle = checkNotNull(balancer.stateOf(first))
+            val busy = checkNotNull(balancer.stateOf(second))
+            busy.enter()
+            time += retention - 1.seconds
+            balancer.next(listOf(farA))
+            balancer.stateOf(first) shouldBeSameInstanceAs idle
+            time += 1.seconds
+            balancer.next(listOf(farA))
+            balancer.stateOf(first) shouldNotBeSameInstanceAs idle
+            balancer.stateOf(second) shouldBeSameInstanceAs busy
         }
     }
 
@@ -223,6 +256,57 @@ class BalancerTest : FunSpec({
             List(CALLS) { balancer.next(endpoints) } shouldBe listOf(second, second, second)
             time += ejection
             state.isEjected shouldBe false
+        }
+
+        test("lasts while the calls switch between the versions of a rollout") {
+            val balancer = balancerOf()
+            val stable = listOf(first, second)
+            val state = checkNotNull(balancer.stateOf(first))
+            state.enter()
+            repeat(FAILURES) {
+                state.failed(limit = FAILURES, ejection = ejection)
+                balancer.next(listOf(farA)) shouldBe farA
+            }
+            List(CALLS) {
+                balancer.next(listOf(farA))
+                balancer.next(stable)
+            } shouldBe listOf(second, second, second)
+            balancer.stateOf(first)?.inFlight shouldBe 1
+        }
+
+        test("moves every call from an ejected endpoint on the same host to the mesh until it passed") {
+            val time = TestTimeSource()
+            val balancer = balancerOf(timeSource = time)
+            val endpoints = listOf(local, first, second)
+            checkNotNull(balancer.stateOf(local)).failed(limit = 1, ejection = ejection)
+            List(CALLS) { balancer.next(endpoints) } shouldNotContain local
+            balancer.next(listOf(local, first)) shouldBe first
+            balancer.after(listOf(local, first), tried = setOf(local, first)) shouldBe first
+            time += ejection
+            balancer.next(endpoints) shouldBe local
+        }
+
+        test("moves every call from a paused endpoint on the same host to the mesh") {
+            val balancer = balancerOf()
+            checkNotNull(balancer.stateOf(local)).penalized(ejection)
+            List(CALLS) { balancer.next(listOf(local, first, second)) } shouldNotContain local
+        }
+
+        test("spreads the calls over the host and the mesh once fewer than half of all endpoints are healthy") {
+            val balancer = balancerOf()
+            val endpoints = listOf(local, first, second)
+            listOf(local, first).forEach { endpoint ->
+                checkNotNull(balancer.stateOf(endpoint)).failed(limit = 1, ejection = ejection)
+            }
+            List(CALLS) { balancer.next(endpoints) }.toSet() shouldBe endpoints.toSet()
+        }
+
+        test("keeps the calls on a healthy endpoint on the same host while the mesh fails") {
+            val balancer = balancerOf()
+            listOf(first, second).forEach { endpoint ->
+                checkNotNull(balancer.stateOf(endpoint)).failed(limit = 1, ejection = ejection)
+            }
+            List(CALLS) { balancer.next(listOf(local, first, second)) }.toSet() shouldBe setOf(local)
         }
 
         test("never leaves out the last endpoint and forgets failures after a success") {
@@ -320,6 +404,46 @@ class BalancerTest : FunSpec({
             val drawn = balancerOf(balancing = Balancing.PowerOfTwo)
             val picked = List(WEIGHED_DRAWS) { drawn.next(listOf(heavy, light)) }
             (picked.count { endpoint -> endpoint == heavy } > WEIGHED_DRAWS / 2) shouldBe true
+        }
+    }
+
+    context("an endpoint that is offered with other values") {
+        test("takes its new share of the calls and keeps its failures") {
+            val balancer = balancerOf()
+            val light = Endpoint.Mesh(host = "10.0.5.1", port = Port(PORT))
+            val raised = Endpoint.Mesh(host = "10.0.5.1", port = Port(PORT), weight = HEAVY)
+            balancer.next(listOf(first, light))
+            checkNotNull(balancer.stateOf(light)).failed(limit = FAILURES, ejection = ejection)
+            val inTurn = List(HEAVY + 1) { balancer.next(listOf(first, raised)) }
+            inTurn.count { endpoint -> endpoint == raised } shouldBe HEAVY
+            val state = checkNotNull(balancer.stateOf(raised))
+            state.failed(limit = FAILURES, ejection = ejection)
+            state.isEjected shouldBe true
+        }
+
+        test("is preferred in its new zone") {
+            val balancer = balancerOf()
+            val moved = Endpoint.Mesh(host = "10.0.5.2", port = Port(PORT), zone = FAR)
+            val arrived = Endpoint.Mesh(host = "10.0.5.2", port = Port(PORT), zone = NEAR)
+            List(ZONED_CALLS) { balancer.at(listOf(nearA, moved), nearby) }.toSet().size shouldBe 2
+            balancer.at(listOf(nearA, arrived, farA), nearby)
+            val chosen = List(ZONED_CALLS) { balancer.at(listOf(nearA, arrived, farA), nearby) }
+            chosen.toSet() shouldBe setOf(nearA, arrived)
+        }
+    }
+
+    context("an endpoint that is ejected while another call chooses") {
+        test("does not leave that call without an endpoint") {
+            val ejected = AtomicReference<EndpointState?>(null)
+            val balancer = balancerOf(
+                balancing = Balancing.PowerOfTwo,
+                entropy = Entropy {
+                    ejected.load()?.failed(limit = 1, ejection = ejection)
+                    LAST_OF_TWO
+                },
+            )
+            ejected.store(balancer.stateOf(first))
+            balancer.next(listOf(first, second)) shouldBe second
         }
     }
 

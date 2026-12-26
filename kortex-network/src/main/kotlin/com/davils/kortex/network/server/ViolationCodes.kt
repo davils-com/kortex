@@ -46,6 +46,13 @@ public object ViolationCodes {
     public val INVALID_DURATION: ViolationCode = ViolationCode("kortex.server.invalid-duration")
 
     /**
+     * The number of TLS handshakes at once is out of its bounds.
+     *
+     * @since 1.0.0
+     */
+    public val INVALID_HANDSHAKES: ViolationCode = ViolationCode("kortex.server.invalid-handshakes")
+
+    /**
      * TLS is on, but no context was given.
      *
      * @since 1.0.0
@@ -115,4 +122,12 @@ public object ViolationCodes {
      * @since 1.0.0
      */
     public val INVALID_ADMISSION: ViolationCode = ViolationCode("kortex.server.invalid-admission")
+
+    /**
+     * A setting of the section `server` would have no effect, such as trust domains without key material or anchors of
+     * a listener that asks for no client certificate.
+     *
+     * @since 1.0.0
+     */
+    public val WITHOUT_EFFECT: ViolationCode = ViolationCode("kortex.server.without-effect")
 }

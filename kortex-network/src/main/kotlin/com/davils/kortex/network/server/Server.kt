@@ -19,14 +19,17 @@ package com.davils.kortex.network.server
 import com.davils.kaddon.core.addon.Addon
 import com.davils.kaddon.core.addon.createAddon
 import com.davils.kaddon.core.extension.Extensions
+import com.davils.kapi.runtime.server.telemetry.ServerTopics
 import com.davils.kollect.core.health.HealthIndicator
 import com.davils.kollect.core.health.Impact
 import com.davils.kortex.core.health.HealthIndicators
 import com.davils.kortex.core.health.IndicatorContribution
 import com.davils.kortex.core.logging.EventLog
 import com.davils.kortex.core.logging.EventLogs
+import com.davils.kortex.network.internal.Repeats
 import com.davils.kortex.network.server.internal.admission.admissionHealth
 import com.davils.kortex.network.server.internal.admission.log
+import com.davils.kortex.network.server.internal.failure.log
 import com.davils.kortex.network.server.internal.listener.ServerRuntime
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -71,7 +74,9 @@ public val Server: Addon<ServerBuilder, ServerConfiguration, Listeners> =
             impact = Impact.Degrading,
         )
         extend(HealthIndicators, indicator)
-        extend(EventLogs, EventLog(ServerEvent.TOPIC) { event -> log(event) })
+        val repeats = Repeats()
+        extend(EventLogs, EventLog(ServerEvent.TOPIC) { event -> log(event, repeats) })
+        extend(EventLogs, EventLog(ServerTopics.EVENTS) { event -> log(event, repeats) })
         shutdown {
             drain {
                 task(DRAIN_TASK) {
@@ -82,6 +87,7 @@ public val Server: Addon<ServerBuilder, ServerConfiguration, Listeners> =
         }
         stop { runtime.drain(Duration.ZERO) }
         start {
+            repeats.attach(timeSource)
             runtime.attach(scope)
             runtime.listeners
         }

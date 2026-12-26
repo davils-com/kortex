@@ -55,8 +55,9 @@ public class TimeoutsBuilder internal constructor() : ValidatingBuilder<Timeouts
         }
 
     /**
-     * How long an endpoint may take until its answer begins, that of a stream included; between [MIN_TIMEOUT] and
-     * [MAX_TIMEOUT], [DEFAULT_ANSWER] by default. A call shortens it with the socket timeout of kapi.
+     * How long an endpoint may take until its answer begins, that of a stream included, counted from the last
+     * part of the body it was sent; between [MIN_TIMEOUT] and [MAX_TIMEOUT], [DEFAULT_ANSWER] by default. A call
+     * shortens it with the socket timeout of kapi.
      *
      * @throws IllegalStateException when the builder was already evaluated.
      * @since 1.0.0

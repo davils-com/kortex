@@ -79,17 +79,19 @@ public object RenewalSchedule {
     public fun restOf(remaining: Duration): Duration = (remaining * EXPIRING).coerceAtLeast(MIN_BACKOFF)
 
     /**
-     * Draws the pause after a failed attempt, which doubles up to five minutes and an eighth of the remaining life.
+     * Draws the pause after a failed attempt, which doubles up to five minutes and an eighth of the remaining
+     * life, and up to five minutes again once the certificate expired.
      *
      * @param attempt how far the pauses have grown.
-     * @param remaining the time the certificate has left.
+     * @param remaining the time the certificate has left, zero or less once it expired.
      * @param draw a number between zero and one that spreads the attempts of many instances.
      * @return the pause, at least [MIN_PAUSE].
      * @since 1.0.0
      */
     public fun backoff(attempt: Int, remaining: Duration, draw: Double): Duration {
         val grown = MIN_BACKOFF * (1 shl attempt.coerceIn(minimumValue = 0, maximumValue = MAX_DOUBLINGS))
-        val bound = maxOf(a = MIN_BACKOFF, b = minOf(a = MAX_BACKOFF, b = remaining / REMAINING_SHARE))
+        val share = (remaining / REMAINING_SHARE).takeIf { remaining.isPositive() } ?: MAX_BACKOFF
+        val bound = share.coerceIn(minimumValue = MIN_BACKOFF, maximumValue = MAX_BACKOFF)
         val cap = minOf(a = grown, b = bound)
         return maxOf(a = MIN_PAUSE, b = cap * draw)
     }

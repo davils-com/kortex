@@ -18,6 +18,7 @@ package com.davils.kortex.network.client
 
 import com.davils.konnect.core.port.Port
 import com.davils.konnect.ipc.core.address.IpcAddress
+import com.davils.kortex.network.internal.HostAddress
 
 /**
  * Where an instance of a service is reached: on the mesh with mutual TLS, or on the same host over IPC.
@@ -31,14 +32,19 @@ public sealed interface Endpoint {
      * Two endpoints are the same instance when their host and port are; the zone, cell, region and weight only steer
      * which one a call prefers, see [Locality].
      *
-     * @property host the host name or IP address of the instance.
+     * The host may come from the instance itself, so it is checked: a text with a port, a path, a query, a fragment,
+     * a user or a space could send a call elsewhere and is refused.
+     *
+     * @property host the host name or IP address of the instance, without a port; an IPv6 address with or without
+     *   brackets.
      * @property port the port of its mesh listener.
      * @property zone the zone the instance runs in, or `null` when unknown.
      * @property cell the cell the instance runs in, or `null` for the cell of the caller.
      * @property region the region the instance runs in, or `null` for the region of the caller.
      * @property weight the share of the calls the instance takes against the others of its tier, from 1 to
      *   [MAX_WEIGHT].
-     * @throws IllegalArgumentException when [host] is blank, [port] is 0 or [weight] is out of its range.
+     * @throws IllegalArgumentException when [host] is no host name and no IP address, [port] is 0 or [weight] is out
+     *   of its range.
      * @since 1.0.0
      */
     public class Mesh(
@@ -49,8 +55,10 @@ public sealed interface Endpoint {
         public val region: String? = null,
         public val weight: Int = 1,
     ) : Endpoint {
+        internal val authority: String = HostAddress.parseOrNull(host)?.authority ?: host
+
         init {
-            require(host.isNotBlank()) { "An endpoint on the mesh names its host" }
+            require(HostAddress.isHost(host)) { "An endpoint on the mesh names its host by a name or an IP address" }
             require(port != Port.MIN) { "An endpoint on the mesh names its port" }
             require(weight in 1..MAX_WEIGHT) { "The weight of an endpoint lies between 1 and $MAX_WEIGHT" }
         }

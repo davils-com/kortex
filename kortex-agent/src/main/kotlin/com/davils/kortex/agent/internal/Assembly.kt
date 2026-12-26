@@ -68,7 +68,8 @@ internal class Assembly(
 
 internal fun instanceOf(advertised: Advertised, meshPort: Int?, ipc: String?, isReady: Boolean): ControlPlaneInstance {
     val name = advertised.name
-    val mesh = meshPort?.let { port -> ControlPlaneMeshEndpoint(host = advertised.host, port = port) }
+    val host = advertised.host.removeSurrounding(prefix = "[", suffix = "]")
+    val mesh = meshPort?.let { port -> ControlPlaneMeshEndpoint(host = host, port = port) }
     val local = ipc?.takeIf { advertised.hostId != null }
     val endpoint = ControlPlaneEndpoint(instance = name, mesh = mesh, ipc = local, host = advertised.hostId)
     val spec = ControlPlaneInstanceSpec(

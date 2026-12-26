@@ -51,11 +51,28 @@ public class TargetBuilder internal constructor(private val service: String) : V
         }
 
     /**
+     * The name the endpoints of this service identify themselves with, the last segment of their SPIFFE id
+     * `spiffe://<trust domain>/service/<name>`; the name of the service itself by default. A target that names a
+     * service by another name, such as an authority that runs within the control plane, sets the name of that service.
+     *
+     * Whatever the TLS context accepts, a call on the mesh reaches only a server with this identity, and a call over
+     * IPC only a listener of Kortex whose service has this name.
+     *
+     * @throws IllegalStateException when the builder was already evaluated.
+     * @since 1.0.0
+     */
+    public var identity: String = service
+        set(value) {
+            checkOpen()
+            field = value
+        }
+
+    /**
      * Adds an endpoint of the service on the mesh.
      *
      * @param host the host name or IP address of the instance.
      * @param port the port of its mesh listener.
-     * @throws IllegalArgumentException when [host] is blank or [port] is 0.
+     * @throws IllegalArgumentException when [host] is no host name and no IP address or [port] is 0.
      * @throws IllegalStateException when the builder was already evaluated.
      * @since 1.0.0
      */
@@ -103,5 +120,6 @@ public class TargetBuilder internal constructor(private val service: String) : V
         tls = tls,
         resilience = resilience,
         locality = locality,
+        identity = identity,
     )
 }

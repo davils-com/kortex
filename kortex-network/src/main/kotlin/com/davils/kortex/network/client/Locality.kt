@@ -29,7 +29,8 @@ import com.davils.kore.core.validation.ValidationScope
  * fewer than [minZoneEndpoints] endpoints. Each tier takes the share of the calls its healthy endpoints carry,
  * stretched by [overprovisioning], and the next tier takes what is left, so that a zone with a few ejected endpoints
  * still serves its own calls. Once fewer than [panicThreshold] of all allowed endpoints are healthy, the calls go to
- * every allowed endpoint, ejected ones included, rather than overload the few that are left.
+ * every allowed endpoint, ejected ones included, rather than overload the few that are left. Endpoints on the same host
+ * that are preferred keep their calls while one of them is healthy, and hand them to the mesh otherwise.
  *
  * Immutable and thread-safe.
  *

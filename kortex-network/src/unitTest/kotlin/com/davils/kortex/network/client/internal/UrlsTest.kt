@@ -41,6 +41,13 @@ class UrlsTest : FunSpec({
             towardOf(ORDERS_OVER_IPC, mesh) shouldBe "https://10.0.0.7:9443/orders"
         }
 
+        test("puts an IPv6 address into brackets, however the endpoint names it") {
+            listOf("fd00::7", "[fd00::7]", "fd00:0:0:0:0:0:0:7", "FD00::7").forEach { host ->
+                val endpoint = Endpoint.Mesh(host, Port(9443))
+                towardOf("https://payments/orders?page=2", endpoint) shouldBe "https://[fd00::7]:9443/orders?page=2"
+            }
+        }
+
         test("keeps a socket of the web secure on the mesh") {
             towardOf("ws://payments/stream", mesh) shouldBe "wss://10.0.0.7:9443/stream"
         }

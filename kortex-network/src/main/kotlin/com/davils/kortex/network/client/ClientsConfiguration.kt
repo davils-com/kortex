@@ -63,6 +63,8 @@ public class ClientsConfiguration internal constructor(
 
     internal fun tlsOf(service: String): TlsContext? = targets[service]?.tls ?: tls
 
+    internal fun identityOf(service: String): String = targets[service]?.identity ?: service
+
     internal fun resilienceOf(service: String): Resilience = targets[service]?.resilience ?: resilience
 
     internal fun localityOf(service: String): Locality = targets[service]?.locality ?: locality

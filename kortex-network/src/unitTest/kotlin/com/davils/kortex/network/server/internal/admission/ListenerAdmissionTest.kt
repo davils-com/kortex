@@ -123,7 +123,7 @@ class ListenerAdmissionTest : FunSpec({
 
         test("refuses a call whose deadline is shorter than its operation usually takes") {
             admitting {
-                val admission = admissionOf(limitOf(limit = 4), estimates = Estimates(minimumSamples = 1))
+                val admission = admissionOf(limitOf(limit = 4), estimates = Estimates(time, minimumSamples = 1))
                 val measured = admission.ask(operationOf()).admitted()
                 measured.permit.complete(handlerDuration = 50.milliseconds, status = OK)
                 val short = CallDeadline.after(budget = 10.milliseconds, timeSource = time)
@@ -134,6 +134,39 @@ class ListenerAdmissionTest : FunSpec({
                 withContext(long) { admission.ask(operationOf()).admitted() }
                 admission.ask(operationOf(name = "unmeasured")).admitted()
                 withContext(short) { admission.ask(operationOf(name = "unmeasured")).admitted() }
+            }
+        }
+
+        test("admits calls with a short deadline again after a slow spell though no other calls arrive") {
+            admitting {
+                val admission = admissionOf(limitOf(limit = 4), estimates = Estimates(time, minimumSamples = 1))
+                repeat(Estimates.WINDOW) {
+                    val slow = admission.ask(operationOf()).admitted()
+                    slow.permit.complete(handlerDuration = 1.seconds, status = OK)
+                }
+                val probes = Estimates.WINDOW / 2 + 1
+                repeat(probes) {
+                    val short = CallDeadline.after(budget = 1.seconds / 2, timeSource = time)
+                    withContext(short) { admission.ask(operationOf()).refused() }
+                    time += Estimates.PROBE_INTERVAL
+                    val probe = CallDeadline.after(budget = 1.seconds / 2, timeSource = time)
+                    val admitted = withContext(probe) { admission.ask(operationOf()).admitted() }
+                    admitted.permit.complete(handlerDuration = 5.milliseconds, status = OK)
+                }
+                val served = CallDeadline.after(budget = 1.seconds / 2, timeSource = time)
+                repeat(times = 3) { withContext(served) { admission.ask(operationOf()).admitted() } }
+            }
+        }
+
+        test("leaves the wait for the body out of what it learns") {
+            admitting {
+                val estimates = Estimates(time, minimumSamples = 1)
+                val admission = admissionOf(limitOf(limit = 4), estimates = estimates)
+                val waiting = BodyWaiting()
+                val sent = withContext(waiting) { admission.ask(operationOf()).admitted() }
+                waiting.add(8.seconds)
+                sent.permit.complete(handlerDuration = 8.seconds + 10.milliseconds, status = OK)
+                estimates.of(operationOf().name) shouldBe 10.milliseconds
             }
         }
 
