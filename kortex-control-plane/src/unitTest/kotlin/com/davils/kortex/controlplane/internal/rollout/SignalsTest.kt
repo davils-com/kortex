@@ -19,6 +19,7 @@ import com.davils.kortex.network.api.controlplane.model.ControlPlaneSignals
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.longs.shouldBeGreaterThanOrEqual
+import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.bind
 import io.kotest.property.arbitrary.choice
@@ -29,10 +30,12 @@ import io.kotest.property.arbitrary.numericDouble
 import io.kotest.property.arbitrary.orNull
 import io.kotest.property.arbitrary.positiveLong
 import io.kotest.property.checkAll
+import kotlin.math.nextUp
 
 private const val MOST_BOUNDS: Int = 24
 private const val MOST_COUNTS: Int = 25
-private const val FAR_BOUND: Double = 1e9
+private const val FAR_BOUND: Double = Double.MAX_VALUE
+private const val DAY: Double = 86_400.0
 private const val LOWEST_PERCENTILE: Double = 0.5
 private const val HIGHEST_PERCENTILE: Double = 0.999
 
@@ -51,6 +54,13 @@ private val signals: Arb<ControlPlaneSignals> = Arb.bind(
     ControlPlaneSignals(requests = requests, errors = errors, latencyBounds = bounds, latencyCounts = latencies)
 }
 
+private fun measured(bounds: List<Double>): ControlPlaneSignals = ControlPlaneSignals(
+    requests = 2,
+    errors = 0,
+    latencyBounds = bounds,
+    latencyCounts = List(bounds.size + 1) { 1L },
+)
+
 class SignalsTest : FunSpec({
     context("the signals of instances, as hostile as the schema lets them be") {
         test("add up without overflow and give a percentile or none, never a failure") {
@@ -65,14 +75,36 @@ class SignalsTest : FunSpec({
                     other,
                     percentile,
                 ->
-                val sum = deltaOf(current = current, before = before) +
-                    deltaOf(current = other, before = null) +
-                    deltaOf(current = current, before = null)
+                val usable = listOf(current to before, other to null, current to null).map { (now, prior) ->
+                    deltaOf(current = now?.let(::usableOf), before = prior?.let(::usableOf))
+                }
+                val sum = totalOf(usable)
                 sum.requests shouldBeGreaterThanOrEqual 0L
                 sum.errors shouldBeGreaterThanOrEqual 0L
                 val latency = sum.latencyAt(percentile)
-                (latency == null || !latency.isNaN()).shouldBeTrue()
+                (latency == null || latency.isFinite()).shouldBeTrue()
             }
+        }
+    }
+
+    context("the latencies an instance reports") {
+        test("are kept when their bounds ascend from zero to a day and dropped with one bound out of order") {
+            val kept = measured(listOf(0.0, DAY))
+            usableOf(kept) shouldBe kept
+            val unusable = listOf(
+                measured(listOf(-Double.MAX_VALUE, Double.MAX_VALUE)),
+                measured(listOf(-1.0, 1.0)),
+                measured(listOf(1.0, 1.0)),
+                measured(listOf(1.0, DAY.nextUp())),
+                measured(listOf(0.0, DAY)).copy(latencyCounts = listOf(1L)),
+                measured(listOf(0.0, DAY)).copy(latencyCounts = listOf(1L, -1L, 1L)),
+            )
+            unusable.map { signals -> usableOf(signals).latencyBounds } shouldBe unusable.map { null }
+            unusable.map { signals -> usableOf(signals).requests } shouldBe unusable.map { 2L }
+        }
+
+        test("never count more errors than calls") {
+            usableOf(ControlPlaneSignals(requests = 1, errors = 2)).errors shouldBe 1L
         }
     }
 })

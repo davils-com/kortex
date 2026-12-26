@@ -60,16 +60,16 @@ private val SLOWEST = 5.seconds
 class DestinationsTest : FunSpec({
     context("the destinations of a service") {
         test("are every endpoint without a split") {
-            Destinations(all = listOf(stable, canary)).chosen(draw = 0.0) shouldBe listOf(stable, canary)
+            CellDestinations(all = listOf(stable, canary)).chosen(draw = 0.0) shouldBe listOf(stable, canary)
         }
 
         test("are the canary for draws below its weight and the old version for the others") {
-            val split = Destinations(all = listOf(stable, canary), canary = listOf(canary), weight = TENTH)
+            val split = CellDestinations(all = listOf(stable, canary), canary = listOf(canary), weight = TENTH)
             split.chosen(draw = 0.05) shouldBe listOf(canary)
             split.chosen(draw = 0.5) shouldBe listOf(stable)
-            Destinations(all = listOf(canary), canary = listOf(canary), weight = 0).chosen(draw = 0.5) shouldBe
+            CellDestinations(all = listOf(canary), canary = listOf(canary), weight = 0).chosen(draw = 0.5) shouldBe
                 listOf(canary)
-            Destinations(all = listOf(stable), weight = TENTH).chosen(draw = 0.05) shouldBe listOf(stable)
+            CellDestinations(all = listOf(stable), weight = TENTH).chosen(draw = 0.05) shouldBe listOf(stable)
         }
 
         test("send a tenth of the calls of the discovery to the canary") {
@@ -89,9 +89,9 @@ class DestinationsTest : FunSpec({
                 split = ControlPlaneSplit(canary = CANARY_VERSION, weight = ALL, zones = listOf("zone-a")),
             )
             val outside = endpointsOf(mapOf(SERVICE to gated), hostId = null, zone = "zone-b").getValue(SERVICE)
-            outside.weight shouldBe 0
+            outside.cells.single().weight shouldBe 0
             val inside = endpointsOf(mapOf(SERVICE to gated), hostId = null, zone = "zone-a").getValue(SERVICE)
-            inside.weight shouldBe ALL
+            inside.cells.single().weight shouldBe ALL
         }
     }
 
@@ -111,7 +111,12 @@ class DestinationsTest : FunSpec({
             )
             val callers = List(CALLERS) { index -> "instance-$index" }
             val weights = callers.associateWith { caller ->
-                endpointsOf(mapOf(SERVICE to versioned), hostId = null, caller = caller).getValue(SERVICE).weight
+                val found = endpointsOf(mapOf(SERVICE to versioned), hostId = null, caller = caller)
+                found
+                    .getValue(SERVICE)
+                    .cells
+                    .single()
+                    .weight
             }
             weights.forEach { (caller, weight) ->
                 val isInside = bucketOf(salt = SEED, key = caller) < HALF

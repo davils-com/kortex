@@ -21,7 +21,6 @@ package com.davils.kortex.controlplane
 import com.davils.kaddon.core.addon.Addon
 import com.davils.kaddon.core.addon.createAddon
 import com.davils.kapi.runtime.server.mount
-import com.davils.kollect.core.health.Health
 import com.davils.kollect.core.health.HealthIndicator
 import com.davils.kollect.core.health.Impact
 import com.davils.konfetti.core.EventBus
@@ -43,13 +42,17 @@ import com.davils.kortex.controlplane.internal.cache.healthOf
 import com.davils.kortex.controlplane.internal.cache.observe
 import com.davils.kortex.controlplane.internal.controller.ControllerCaches
 import com.davils.kortex.controlplane.internal.controller.ControllerHooks
+import com.davils.kortex.controlplane.internal.controller.DampeningPolicy
 import com.davils.kortex.controlplane.internal.controller.EndpointController
+import com.davils.kortex.controlplane.internal.controller.Faults
 import com.davils.kortex.controlplane.internal.controller.Leadership
+import com.davils.kortex.controlplane.internal.controller.Overflow
+import com.davils.kortex.controlplane.internal.controller.observeOverflow
 import com.davils.kortex.controlplane.internal.coordination.LocalCoordination
 import com.davils.kortex.controlplane.internal.federation.BundleCheck
 import com.davils.kortex.controlplane.internal.federation.FederationController
-import com.davils.kortex.controlplane.internal.federation.federationOf
-import com.davils.kortex.controlplane.internal.federation.leaderWork
+import com.davils.kortex.controlplane.internal.federation.MeshPeers
+import com.davils.kortex.controlplane.internal.federation.leaderTasks
 import com.davils.kortex.controlplane.internal.fleet.FleetController
 import com.davils.kortex.controlplane.internal.fleet.observeFleets
 import com.davils.kortex.controlplane.internal.log
@@ -80,9 +83,13 @@ import com.davils.kortex.network.server.Routes
 import com.davils.kortex.network.server.Server
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.minutes
 
 private const val CACHE_INDICATOR: String = "control_plane_cache"
 private const val FEDERATION_INDICATOR: String = "federation"
+private const val LEADER_INDICATOR: String = "control_plane_leader"
+private const val PATIENT_TERMS: Int = 3
+private const val WATCHES_TASK: String = "com.davils.kortex.controlplane.watches"
 
 /**
  * The control plane of a mesh in the manner of Kubernetes: the registry of the instances of its services, the
@@ -95,7 +102,9 @@ private const val FEDERATION_INDICATOR: String = "federation"
  * binding or an admin, so that the control plane denies by default. An instance lives under a lease of etcd as long
  * as it sends heartbeats. One instance of the control plane holds a mutex of etcd under the lease of its session to
  * run the endpoint controller, which keeps one endpoint slice of the ready instances per service, fences every write
- * by the revision of that mutex, acts on every change of the instances and stops the moment its session ends.
+ * by the revision of that mutex, acts on every change of the instances and the rollouts and stops the moment its
+ * session ends. It also plans every service anew once per third of the leadership, however much changes meanwhile, so
+ * that a change it could not write or see at once is in the endpoints within that time.
  *
  * The control plane watches over the instances and starts none: a fleet says how many instances of a service are
  * wanted and how many it needs at least, and the leading instance writes what it sees and the condition that follows
@@ -103,6 +112,23 @@ private const val FEDERATION_INDICATOR: String = "federation"
  * `kortex.controlplane.fleet.instances` and `kortex.controlplane.fleet.condition`, for the platform to act on. An
  * instance ordered to drain learns of it with its next heartbeat and stops in an orderly way; an order that would
  * leave fewer ready instances than the fleet needs is refused, also when two are given at once.
+ *
+ * Every piece of the work of the leader, such as the endpoints, the rollouts, the staged configs, the fleets and the
+ * federation, runs in a loop of its own and contains the failure of a single resource, which it publishes as
+ * [ControlPlaneEvent.LeaderWorkFailed]. The readiness indicator `control_plane_leader` is degraded once a piece of
+ * the work of this leader did not succeed for three times the leadership, or once this instance could neither lead
+ * nor wait for the leadership for as long.
+ *
+ * The leader reconciles every peering once per beat, each peer on its own and with ten seconds for its answers. The
+ * trust bundle it holds of a peer is that of the trust domain and the region the peering names and is removed once it
+ * no longer chains to the federation roots; the endpoint slices it imports get names of their own, and each peer has
+ * its share of what this cell takes. Without federation roots, and once a peering is gone, it removes the trust
+ * bundles and the slices of the other cells. The readiness indicator `federation` is degraded while a peering has no
+ * valid trust bundle, and on the leader also while a peer does not answer, offers more than its share or has its
+ * trust bundle refused, which [ControlPlaneEvent.TrustBundleRefused] explains.
+ *
+ * When the drain of the server begins, the control plane ends every watch it holds with an event of the type
+ * `cancelled`, so that an open watch does not hold up the stop; the caller goes on at another instance.
  *
  * @since 1.0.0
  */
@@ -112,15 +138,20 @@ public val ControlPlane: Addon<ControlPlaneBuilder, ControlPlaneConfiguration, R
         val etcd = requires(Etcd)
         requires(Server)
         val clients = optional(Clients)
-        val held = Leadership()
+        val held = CompletableDeferred<Leadership>()
         val started = CompletableDeferred<Parts>()
         val parts: suspend () -> Parts = { started.await() }
         val coordination = CompletableDeferred<Coordination>()
         extend(Coordinations, DeferredCoordination(coordination))
         val cached = HealthIndicator { healthOf(started.await().caches) }
         extend(HealthIndicators, IndicatorContribution(name = CACHE_INDICATOR, indicator = cached))
-        val federating = CompletableDeferred<FederationController?>()
-        val federated = HealthIndicator { federating.await()?.health() ?: Health.Up }
+        val leading = HealthIndicator { held.await().health() }
+        extend(
+            HealthIndicators,
+            IndicatorContribution(name = LEADER_INDICATOR, indicator = leading, impact = Impact.Degrading),
+        )
+        val federating = CompletableDeferred<FederationController>()
+        val federated = HealthIndicator { federating.await().health() }
         extend(
             HealthIndicators,
             IndicatorContribution(name = FEDERATION_INDICATOR, indicator = federated, impact = Impact.Degrading),
@@ -140,6 +171,13 @@ public val ControlPlane: Addon<ControlPlaneBuilder, ControlPlaneConfiguration, R
                 mount(ControlPlaneFederationRoutes(FederationApi(parts)))
             },
         )
+        shutdown {
+            drain {
+                task(WATCHES_TASK) {
+                    action { if (started.isCompleted) started.await().watchers.close() }
+                }
+            }
+        }
         start {
             val built = Parts(
                 client = etcd.get(),
@@ -158,15 +196,49 @@ public val ControlPlane: Addon<ControlPlaneBuilder, ControlPlaneConfiguration, R
             meters.observeFleets(built.fleetCache)
             meters.observeRollouts(built.rolloutCache)
             started.complete(built)
+            val leadership = Leadership(patience = settings.leadership * PATIENT_TERMS, timeSource = timeSource)
+            held.complete(leadership)
             val service = host.name
             coordination.complete(LocalCoordination(built.coordinator, service = service, timeSource = timeSource))
-            Registry(configuration = settings, parts = built, leadership = held)
+            Registry(configuration = settings, parts = built, leadership = leadership)
         }
         started {
             val built = started.await()
             val report = reportOf(events)
-            val federation = federationOf(parts = built, clients = clients.get(), clock = clock)
+            val faults = Faults(report)
+            val peers = clients.get()?.let { found ->
+                built.federation?.let { check -> MeshPeers(found, check.crypto) }
+            }
+            val federation = FederationController(
+                parts = built,
+                peers = peers,
+                clock = clock,
+                timeSource = timeSource,
+                faults = faults,
+            )
             federating.complete(federation)
+            val tasks = leaderTasks(
+                judge = RolloutJudge(
+                    rollouts = built.rollouts,
+                    rolloutCache = built.rolloutCache,
+                    instanceCache = built.instanceCache,
+                    signals = built.signals,
+                    clock = clock,
+                    report = report,
+                    faults = faults,
+                    timeSource = timeSource,
+                ),
+                staged = StagedController(
+                    parts = built,
+                    clock = clock,
+                    timeSource = timeSource,
+                    faults = faults,
+                ),
+                fleets = FleetController(parts = built, clock = clock, faults = faults),
+                federation = federation,
+            )
+            val overflow = Overflow(report)
+            meters.observeOverflow(overflow)
             val controller = EndpointController(
                 client = built.client,
                 instances = built.instances,
@@ -174,27 +246,19 @@ public val ControlPlane: Addon<ControlPlaneBuilder, ControlPlaneConfiguration, R
                 leadership = settings.leadership,
                 origin = ControlPlaneOrigin(cell = settings.cell, region = settings.region),
                 clock = clock,
-                held = held,
+                policy = DampeningPolicy(lossSpan = settings.instanceTtl.coerceAtLeast(1.minutes)),
+                held = held.await(),
                 caches = ControllerCaches(
                     instances = built.instanceCache,
                     slices = built.sliceCache,
                     rollouts = built.rolloutCache,
                 ),
                 hooks = ControllerHooks(
-                    judge = leaderWork(
-                        judge = RolloutJudge(
-                            rollouts = built.rollouts,
-                            rolloutCache = built.rolloutCache,
-                            instanceCache = built.instanceCache,
-                            signals = built.signals,
-                            clock = clock,
-                            report = report,
-                        ),
-                        staged = StagedController(parts = built, clock = clock),
-                        fleets = FleetController(parts = built, clock = clock),
-                        federation = federation,
-                    ),
+                    tasks = tasks,
                     report = report,
+                    faults = faults,
+                    timeSource = timeSource,
+                    overflow = overflow,
                 ),
             )
             scope.launch(dispatcher) { controller.run() }

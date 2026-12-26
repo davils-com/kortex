@@ -57,8 +57,11 @@ internal fun endpointOf(
     endpoint: ControlPlaneSliceEndpoint,
     hostId: String?,
     origin: ControlPlaneOrigin? = null,
+    cell: String? = null,
 ): Endpoint? {
-    val isLocal = hostId != null && endpoint.host == hostId
+    val isOwn = cell == null || origin == null || origin.cell == cell
+    val isLocal = isOwn && hostId != null && endpoint.host == hostId
+    val isStale = endpoint.conditions.stale
     val address = endpoint.ipc?.takeIf { isLocal }?.let(::ipcAddressOf)
     val mesh = endpoint.mesh?.let { found ->
         isolated {
@@ -69,10 +72,11 @@ internal fun endpointOf(
                 cell = origin?.cell,
                 region = origin?.region,
                 weight = endpoint.weight ?: 1,
+                isStale = isStale,
             )
         }
     }
-    return address?.let(Endpoint::Ipc) ?: mesh?.getOrNull()
+    return address?.let { found -> Endpoint.Ipc(address = found, isStale = isStale) } ?: mesh?.getOrNull()
 }
 
 private const val ALL_POINTS: Int = 10_000
@@ -82,20 +86,40 @@ internal fun endpointsOf(
     hostId: String?,
     zone: String? = null,
     caller: String? = null,
+    cell: String? = null,
 ): Map<String, Destinations> {
     val byService = slices.values.groupBy { slice -> slice.service }
     return byService.mapValues { (_, parts) ->
-        val all = parts.flatMap { slice -> slice.endpoints.map { endpoint -> endpoint to slice.origin } }
-        val serving = all.filter { (endpoint, _) -> endpoint.conditions.serving && !endpoint.conditions.stale }
-        val chosen = serving.ifEmpty { all }
-        val split = parts.firstNotNullOfOrNull { slice -> slice.split }
-        val canary = chosen.filter { (endpoint, _) -> split != null && endpoint.version == split.canary }
+        val byCell = parts.groupBy { slice -> slice.origin.cell }
         Destinations(
-            all = chosen.mapNotNull { (endpoint, origin) -> endpointOf(endpoint, hostId, origin) },
-            canary = canary.mapNotNull { (endpoint, origin) -> endpointOf(endpoint, hostId, origin) },
-            weight = split?.let { found -> weightOf(split = found, zone = zone, caller = caller) },
+            byCell.values.map { ofCell ->
+                val split = ofCell.firstNotNullOfOrNull { slice -> slice.split }
+                val weight = split?.let { found -> weightOf(split = found, zone = zone, caller = caller) }
+                cellDestinationsOf(slices = ofCell, split = split, weight = weight) { endpoint, origin ->
+                    endpointOf(endpoint = endpoint, hostId = hostId, origin = origin, cell = cell)
+                }
+            },
         )
     }
+}
+
+private fun cellDestinationsOf(
+    slices: List<ControlPlaneEndpointSlice>,
+    split: ControlPlaneSplit?,
+    weight: Int?,
+    endpointOf: (ControlPlaneSliceEndpoint, ControlPlaneOrigin) -> Endpoint?,
+): CellDestinations {
+    val all = slices.flatMap { slice -> slice.endpoints.map { endpoint -> endpoint to slice.origin } }
+    val serving = all.filter { (endpoint, _) -> endpoint.conditions.serving && !endpoint.conditions.stale }
+    val excluded = split?.excluded.orEmpty()
+    val admitted = serving.filter { (endpoint, _) -> endpoint.version !in excluded }
+    val chosen = admitted.ifEmpty { serving }.ifEmpty { all }
+    val ofCanary = chosen.filter { (endpoint, _) -> split != null && endpoint.version == split.canary }
+    return CellDestinations(
+        all = chosen.mapNotNull { (endpoint, origin) -> endpointOf(endpoint, origin) },
+        canary = ofCanary.mapNotNull { (endpoint, origin) -> endpointOf(endpoint, origin) },
+        weight = weight,
+    )
 }
 
 private fun isGated(zones: List<String>?, zone: String?): Boolean = zones.isNullOrEmpty() || zone in zones

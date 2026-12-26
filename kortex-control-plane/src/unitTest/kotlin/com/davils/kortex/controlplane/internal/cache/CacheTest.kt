@@ -45,6 +45,7 @@ import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
+import kotlinx.io.bytestring.encodeToByteString
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -98,6 +99,35 @@ class CacheTest : FunSpec({
         }
     }
 
+    context("an entry that is no resource") {
+        test("is missing in a running cache as in one that starts, and each tells and counts it once") {
+            cached { given ->
+                val roles = given.roles
+                val events = mutableListOf<ControlPlaneEvent>()
+                given.restarted(report = { event -> events += event }) { running ->
+                    val stored = roles.stored(FIRST)
+                    awaitThat { running.names() == setOf(FIRST) }
+                    val key = Kinds.roles.keyOf(FIRST)
+                    val written = given.etcd.kv.put(key, "not json".encodeToByteString())
+                    val revision = written.header.revision
+                    awaitThat { running.names().isEmpty() }
+                    given.restarted { started ->
+                        awaitThat { started.isSynced }
+                        started.names() shouldBe running.names()
+                        started.snapshot.unreadable shouldBe running.snapshot.unreadable
+                    }
+                    val broken = events.filterIsInstance<ControlPlaneEvent.EntryUnreadable>()
+                    broken.map { event -> event.name to event.revision } shouldBe listOf(FIRST to revision)
+                    running.snapshot.unreadable shouldBe mapOf(FIRST to revision)
+                    roles.delete(FIRST, version = null)
+                    roles.put(stored.copy(metadata = stored.metadata.copy(resourceVersion = null)))
+                    awaitThat { running.names() == setOf(FIRST) }
+                    running.snapshot.unreadable shouldBe emptyMap()
+                }
+            }
+        }
+    }
+
     context("the meters of the caches") {
         test("show the resources, the revision, the watches, the evictions and the resyncs of each kind") {
             cached { given ->
@@ -112,6 +142,7 @@ class CacheTest : FunSpec({
                 }
                 values["kortex.controlplane.cache.items"] shouldBe 1.0
                 (checkNotNull(values["kortex.controlplane.cache.revision"]) > 0.0) shouldBe true
+                values["kortex.controlplane.cache.unreadable"] shouldBe 0.0
                 values["kortex.controlplane.watch.subscribers"] shouldBe 0.0
                 values["kortex.controlplane.watch.evictions"] shouldBe 0.0
                 values["kortex.controlplane.cache.resyncs"] shouldBe 0.0

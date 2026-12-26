@@ -78,9 +78,33 @@ public final class com/davils/kortex/controlplane/ControlPlaneEvent$DrainOrdered
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/davils/kortex/controlplane/ControlPlaneEvent$EndpointsOmitted : com/davils/kortex/controlplane/ControlPlaneEvent {
+	public final fun getCount ()I
+	public final fun getService ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/ControlPlaneEvent$EntryUnreadable : com/davils/kortex/controlplane/ControlPlaneEvent {
+	public final fun getKind ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getRevision ()J
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/davils/kortex/controlplane/ControlPlaneEvent$FleetTransitioned : com/davils/kortex/controlplane/ControlPlaneEvent {
 	public final fun getCondition-8X_oPtI ()Ljava/lang/String;
 	public final fun getFleet ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/ControlPlaneEvent$LeaderWorkFailed : com/davils/kortex/controlplane/ControlPlaneEvent {
+	public final fun getSubject ()Ljava/lang/String;
+	public final fun getWork ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/ControlPlaneEvent$LeadershipFailed : com/davils/kortex/controlplane/ControlPlaneEvent {
+	public final fun getCode ()Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -100,6 +124,11 @@ public final class com/davils/kortex/controlplane/ControlPlaneEvent$PeerConnecte
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/davils/kortex/controlplane/ControlPlaneEvent$PeerImportLimited : com/davils/kortex/controlplane/ControlPlaneEvent {
+	public final fun getCell ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/davils/kortex/controlplane/ControlPlaneEvent$PeerLost : com/davils/kortex/controlplane/ControlPlaneEvent {
 	public final fun getCell ()Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
@@ -114,6 +143,12 @@ public final class com/davils/kortex/controlplane/ControlPlaneEvent$RolloutTrans
 public final class com/davils/kortex/controlplane/ControlPlaneEvent$StagingTransitioned : com/davils/kortex/controlplane/ControlPlaneEvent {
 	public final fun getConfig ()Ljava/lang/String;
 	public final fun getPhase-0B09BIo ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/ControlPlaneEvent$TrustBundleRefused : com/davils/kortex/controlplane/ControlPlaneEvent {
+	public final fun getCell ()Ljava/lang/String;
+	public final fun getReason ()Lcom/davils/kortex/controlplane/TrustBundleRefusal;
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -162,6 +197,11 @@ public final class com/davils/kortex/controlplane/ControlPlaneFailure$Missing : 
 
 public final class com/davils/kortex/controlplane/ControlPlaneFailure$Unavailable : com/davils/kortex/controlplane/ControlPlaneFailure {
 	public static final field INSTANCE Lcom/davils/kortex/controlplane/ControlPlaneFailure$Unavailable;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/ControlPlaneFailure$Unreadable : com/davils/kortex/controlplane/ControlPlaneFailure {
+	public static final field INSTANCE Lcom/davils/kortex/controlplane/ControlPlaneFailure$Unreadable;
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -219,6 +259,19 @@ public final class com/davils/kortex/controlplane/Registry {
 	public final fun put (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneRole;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun put (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneRoleBinding;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/TrustBundleRefusal : java/lang/Enum {
+	public static final field Chain Lcom/davils/kortex/controlplane/TrustBundleRefusal;
+	public static final field MissingClients Lcom/davils/kortex/controlplane/TrustBundleRefusal;
+	public static final field MissingRoots Lcom/davils/kortex/controlplane/TrustBundleRefusal;
+	public static final field Outdated Lcom/davils/kortex/controlplane/TrustBundleRefusal;
+	public static final field TrustDomain Lcom/davils/kortex/controlplane/TrustBundleRefusal;
+	public static final field Unreachable Lcom/davils/kortex/controlplane/TrustBundleRefusal;
+	public static final field Unreadable Lcom/davils/kortex/controlplane/TrustBundleRefusal;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kortex/controlplane/TrustBundleRefusal;
+	public static fun values ()[Lcom/davils/kortex/controlplane/TrustBundleRefusal;
 }
 
 public final class com/davils/kortex/controlplane/ViolationCodes {

@@ -22,6 +22,7 @@ import com.davils.kollect.core.meter.ObservationSink
 
 private const val KIND: String = "kind"
 private const val ITEMS: String = "The resources each cache of the control plane holds."
+private const val UNREADABLE: String = "The entries of each kind in etcd that are no resource and that nobody sees."
 private const val REVISION: String = "The revision of etcd each cache of the control plane has seen."
 private const val WATCHERS: String = "The watches each cache of the control plane serves."
 private const val EVICTIONS: String = "The watches each cache evicted because they fell behind."
@@ -32,11 +33,20 @@ internal fun MeterRegistry.observe(caches: List<Cache<*>>) {
         cache.snapshot.items.size
             .toLong()
     }
+    val unreadable = valuesOf(caches) { cache ->
+        cache.snapshot.unreadable.size
+            .toLong()
+    }
     val revisions = valuesOf(caches) { cache -> cache.snapshot.revision }
     val watchers = valuesOf(caches) { cache -> cache.watchers.toLong() }
     val evictions = valuesOf(caches) { cache -> cache.evictions.toLong() }
     val resyncs = valuesOf(caches) { cache -> cache.resyncs.toLong() }
     observedGauge(name = "kortex.controlplane.cache.items", configure = described(ITEMS), observe = items)
+    observedGauge(
+        name = "kortex.controlplane.cache.unreadable",
+        configure = described(UNREADABLE),
+        observe = unreadable,
+    )
     observedGauge(name = "kortex.controlplane.cache.revision", configure = described(REVISION), observe = revisions)
     observedGauge(name = "kortex.controlplane.watch.subscribers", configure = described(WATCHERS), observe = watchers)
     observedCounter(name = "kortex.controlplane.watch.evictions", configure = described(EVICTIONS), observe = evictions)

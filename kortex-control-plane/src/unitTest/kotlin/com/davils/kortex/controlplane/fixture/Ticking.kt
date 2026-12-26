@@ -16,9 +16,16 @@
 
 package com.davils.kortex.controlplane.fixture
 
+import kotlin.time.AbstractLongTimeSource
 import kotlin.time.Clock
+import kotlin.time.DurationUnit
 import kotlin.time.Instant
+import kotlin.time.TimeSource
 
 internal class Ticking(var now: Instant) : Clock {
+    val timeSource: TimeSource.WithComparableMarks = object : AbstractLongTimeSource(DurationUnit.MILLISECONDS) {
+        override fun read(): Long = now.toEpochMilliseconds()
+    }
+
     override fun now(): Instant = now
 }

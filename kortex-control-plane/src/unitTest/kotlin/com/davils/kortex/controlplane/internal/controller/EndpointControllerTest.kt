@@ -18,23 +18,38 @@ package com.davils.kortex.controlplane.internal.controller
 
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kortex.controlplane.fixture.FIRST
+import com.davils.kortex.controlplane.fixture.HALF
 import com.davils.kortex.controlplane.fixture.ORDERS
 import com.davils.kortex.controlplane.fixture.PAYMENTS
 import com.davils.kortex.controlplane.fixture.SECOND
+import com.davils.kortex.controlplane.fixture.Ticking
+import com.davils.kortex.controlplane.fixture.awaitThat
 import com.davils.kortex.controlplane.fixture.instanceOf
+import com.davils.kortex.controlplane.fixture.withCaches
 import com.davils.kortex.controlplane.fixture.withParts
+import com.davils.kortex.controlplane.internal.api.Parts
 import com.davils.kortex.controlplane.internal.registry.Fence
+import com.davils.kortex.controlplane.internal.rollout.abortedOf
+import com.davils.kortex.controlplane.internal.rollout.startOf
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneOrigin
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRollout
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutStep
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.io.bytestring.encodeToByteString
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 private const val SPEC_TIMEOUT: Long = 60_000L
@@ -44,6 +59,49 @@ private val poll = 100.milliseconds
 private val outage = 2.seconds
 private val leadership = 2.seconds
 private const val CELL: String = "default"
+
+private const val SERVICES: Int = 12
+private const val CANARY: String = "2.0.0"
+
+private val churn = 50.milliseconds
+private val origin = ControlPlaneOrigin(cell = CELL, region = CELL)
+private val undamped = DampeningPolicy(staleRetention = 2.minutes, maxRemovalFraction = 1.0, panicThreshold = 1.0)
+
+private fun Parts.controllerOf(clock: Clock = Clock.System): EndpointController = EndpointController(
+    client = client,
+    instances = instances,
+    slices = endpointSlices,
+    leadership = leadership,
+    origin = origin,
+    clock = clock,
+    policy = undamped,
+    caches = ControllerCaches(instances = instanceCache, slices = sliceCache, rollouts = rolloutCache),
+)
+
+private fun Parts.slicesOf(service: String): List<ControlPlaneEndpointSlice> {
+    val slices = sliceCache.snapshot.items.values
+    return slices.filter { slice -> slice.service == service }
+}
+
+private suspend fun Parts.restless() {
+    var turn = 0
+    while (true) {
+        val stored = checkNotNull(instances.get(FIRST).getOrNull()).resource
+        turn += 1
+        instances.put(stored.copy(status = stored.status.copy(ready = turn % 2 == 0)))
+        delay(churn)
+    }
+}
+
+private suspend fun whileRestless(clock: Clock = Clock.System, block: suspend (Parts) -> Unit) = withCaches { parts ->
+    parts.instances.put(instanceOf(FIRST))
+    val running = listOf(launch { parts.controllerOf(clock).run() }, launch { parts.restless() })
+    try {
+        block(parts)
+    } finally {
+        withContext(NonCancellable) { running.forEach { job -> job.cancelAndJoin() } }
+    }
+}
 
 class EndpointControllerTest : FunSpec({
     timeout = SPEC_TIMEOUT
@@ -110,6 +168,45 @@ class EndpointControllerTest : FunSpec({
                 broken.failing = emptySet()
                 stopped.reconcile(fence)
                 endpointsOf(ORDERS) shouldBe listOf(FIRST, SECOND)
+            }
+        }
+    }
+
+    context("the endpoint controller while the instances of another service keep changing") {
+        test("takes the traffic from an aborted rollout within its beat") {
+            whileRestless { parts ->
+                val rollout = ControlPlaneRollout(
+                    metadata = ControlPlaneMetadata(name = PAYMENTS),
+                    service = PAYMENTS,
+                    canary = CANARY,
+                    steps = listOf(ControlPlaneRolloutStep(weight = HALF)),
+                )
+                val put = parts.rollouts.put(rollout.copy(status = startOf(rollout)))
+                val stored = checkNotNull(put.getOrNull())
+                parts.instances.put(instanceOf(SECOND, service = PAYMENTS))
+                awaitThat { parts.slicesOf(PAYMENTS).map { slice -> slice.split?.weight } == listOf(HALF) }
+                parts.rollouts.put(checkNotNull(abortedOf(stored)))
+                awaitThat { parts.slicesOf(PAYMENTS).map { slice -> slice.split?.weight } == listOf(0) }
+            }
+        }
+
+        test("places the first instance of every new service") {
+            whileRestless { parts ->
+                val names = List(SERVICES) { index -> "service-$index" }
+                names.forEach { name -> parts.instances.put(instanceOf(name, service = name)) }
+                awaitThat { names.all { name -> parts.slicesOf(name).isNotEmpty() } }
+            }
+        }
+
+        test("removes an endpoint whose retention ended although nothing of its service changes") {
+            val clock = Ticking(Clock.System.now())
+            whileRestless(clock) { parts ->
+                parts.instances.put(instanceOf(SECOND, service = PAYMENTS))
+                awaitThat { parts.slicesOf(PAYMENTS).isNotEmpty() }
+                parts.instances.delete(SECOND, null)
+                awaitThat { parts.slicesOf(PAYMENTS).any { slice -> slice.endpoints.all { it.conditions.stale } } }
+                clock.now += 3.minutes
+                awaitThat { parts.slicesOf(PAYMENTS).isEmpty() }
             }
         }
     }

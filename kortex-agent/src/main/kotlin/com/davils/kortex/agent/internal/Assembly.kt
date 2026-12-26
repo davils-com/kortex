@@ -28,6 +28,7 @@ import com.davils.kortex.agent.AgentConfiguration
 import com.davils.kortex.agent.AgentEvent
 import com.davils.kortex.agent.MeshAgent
 import com.davils.kortex.agent.MeshCredentials
+import com.davils.kortex.agent.MeshDiscovery
 import com.davils.kortex.network.api.controlplane.client.ControlPlaneAccessClient
 import com.davils.kortex.network.api.controlplane.client.ControlPlaneConfigsClient
 import com.davils.kortex.network.api.controlplane.client.ControlPlaneEndpointsClient
@@ -35,6 +36,7 @@ import com.davils.kortex.network.api.controlplane.client.ControlPlaneFederationC
 import com.davils.kortex.network.api.controlplane.client.ControlPlaneFlagsClient
 import com.davils.kortex.network.api.controlplane.client.ControlPlaneInstancesClient
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpoint
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstance
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstanceSpec
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstanceStatus
@@ -106,7 +108,7 @@ internal fun AddonContext.agentOf(assembly: Assembly): MeshAgent {
     val instance = host.instance.toString()
     val slices = discovery?.let { found ->
         Informer(slicesOf(ControlPlaneEndpointsClient(api)), pause) { known ->
-            found.replace(endpointsOf(slices = known, hostId = hostId, zone = settings.zone, caller = instance))
+            found.replace(knownTo(discovery = found, slices = known, hostId = hostId, caller = instance))
         }
     }
     val policies = Informer(policiesOf(ControlPlaneAccessClient(api)), pause) { known -> assembly.access.update(known) }
@@ -145,6 +147,19 @@ internal fun AddonContext.agentOf(assembly: Assembly): MeshAgent {
         flags = feed,
     )
 }
+
+private fun knownTo(
+    discovery: MeshDiscovery,
+    slices: Map<String, ControlPlaneEndpointSlice>,
+    hostId: String?,
+    caller: String,
+): Map<String, Destinations> = endpointsOf(
+    slices = slices,
+    hostId = hostId,
+    zone = discovery.zone,
+    caller = caller,
+    cell = discovery.cell,
+)
 
 private fun AddonContext.advertisedOf(settings: AgentConfiguration): Advertised = Advertised(
     name = host.instance.toString(),

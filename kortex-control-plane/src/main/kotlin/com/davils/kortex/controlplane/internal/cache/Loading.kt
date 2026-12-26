@@ -22,5 +22,6 @@ import kotlinx.collections.immutable.persistentHashMapOf
 internal data class Loading<T>(val revision: Long, val historyFrom: Long) {
     val items: PersistentMap.Builder<String, T> = persistentHashMapOf<String, T>().builder()
     val leases: PersistentMap.Builder<String, Long> = persistentHashMapOf<String, Long>().builder()
+    val unreadable: PersistentMap.Builder<String, Long> = persistentHashMapOf<String, Long>().builder()
     val history: MutableList<Change<T>> = mutableListOf()
 }

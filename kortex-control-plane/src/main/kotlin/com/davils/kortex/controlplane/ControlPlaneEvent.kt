@@ -55,6 +55,36 @@ public sealed interface ControlPlaneEvent : Event {
     }
 
     /**
+     * An entry of a kind in etcd is no resource of it, such as after a write past the control plane or by a newer
+     * version. Every instance of the control plane treats it as missing until it is written again or deleted.
+     *
+     * @property kind the name of the kind.
+     * @property name the name of the entry.
+     * @property revision the revision of etcd that wrote the entry.
+     * @since 1.0.0
+     */
+    public class EntryUnreadable internal constructor(
+        public val kind: String,
+        public val name: String,
+        public val revision: Long,
+    ) : ControlPlaneEvent {
+        override fun toString(): String = "EntryUnreadable($kind/$name@$revision)"
+    }
+
+    /**
+     * A service has more ready instances than its endpoint slices take, so that some of them get no calls. Reported
+     * once until all of them fit again; the meter `kortex.controlplane.endpoints.omitted` follows their number.
+     *
+     * @property service the name of the service.
+     * @property count how many instances did not fit when it was seen first.
+     * @since 1.0.0
+     */
+    public class EndpointsOmitted internal constructor(public val service: String, public val count: Int) :
+        ControlPlaneEvent {
+        override fun toString(): String = "EndpointsOmitted($service, count=$count)"
+    }
+
+    /**
      * A watcher fell behind the changes of a kind and was cancelled, so that it lists again; the others were not held
      * up.
      *
@@ -66,11 +96,12 @@ public sealed interface ControlPlaneEvent : Event {
     }
 
     /**
-     * The ready instances of the cell fell by more than the panic threshold within one pass; the endpoint controller
-     * removes no endpoint until the panic ends.
+     * The ready instances of the cell fell by more than the panic threshold within the time to live of an instance, at
+     * least a minute; the endpoint controller removes no endpoint until the panic ends. A new leader measures the
+     * loss from the endpoints it finds in the slices of its cell.
      *
      * @property ready the ready instances now.
-     * @property previous the ready instances of the pass before.
+     * @property previous the most ready instances in that time.
      * @since 1.0.0
      */
     public class PanicEntered internal constructor(public val ready: Int, public val previous: Int) :
@@ -163,6 +194,57 @@ public sealed interface ControlPlaneEvent : Event {
      */
     public class PeerLost internal constructor(public val cell: String) : ControlPlaneEvent {
         override fun toString(): String = "PeerLost($cell)"
+    }
+
+    /**
+     * This instance of the control plane can neither lead nor wait for the leadership, such as when its user may not
+     * write to etcd; it tries again until it can. Reported once per reason, until etcd lets it take part again.
+     *
+     * @property code the error etcd named, such as `PERMISSION_DENIED`, or a constant description of the failure.
+     * @since 1.0.0
+     */
+    public class LeadershipFailed internal constructor(public val code: String) : ControlPlaneEvent {
+        override fun toString(): String = "LeadershipFailed($code)"
+    }
+
+    /**
+     * A piece of the work of the leader failed; it is tried again with the next beat and holds up no other piece.
+     * Reported once, until the piece succeeds again.
+     *
+     * @property work the name of the work, such as `rollouts`.
+     * @property subject the name of the resource, the service or the cell that failed, or `null` when the work failed
+     *   as a whole.
+     * @since 1.0.0
+     */
+    public class LeaderWorkFailed internal constructor(public val work: String, public val subject: String?) :
+        ControlPlaneEvent {
+        override fun toString(): String = "LeaderWorkFailed(${listOfNotNull(work, subject).joinToString()})"
+    }
+
+    /**
+     * The control plane does not take the trust bundle a peered cell offers, or gets none. The bundle it holds stays
+     * as long as it is valid. Reported once per reason, by the leader.
+     *
+     * @property cell the cell.
+     * @property reason why the bundle is not taken.
+     * @since 1.0.0
+     */
+    public class TrustBundleRefused internal constructor(
+        public val cell: String,
+        public val reason: TrustBundleRefusal,
+    ) : ControlPlaneEvent {
+        override fun toString(): String = "TrustBundleRefused($cell, $reason)"
+    }
+
+    /**
+     * A peered cell offers more endpoint slices of the imported services than this cell takes from it, or some that
+     * cannot be used. What was imported before and is still offered stays. Reported once, until the offer fits again.
+     *
+     * @property cell the cell.
+     * @since 1.0.0
+     */
+    public class PeerImportLimited internal constructor(public val cell: String) : ControlPlaneEvent {
+        override fun toString(): String = "PeerImportLimited($cell)"
     }
 
     /**

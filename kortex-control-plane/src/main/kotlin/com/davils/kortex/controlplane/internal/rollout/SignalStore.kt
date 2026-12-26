@@ -18,6 +18,7 @@ package com.davils.kortex.controlplane.internal.rollout
 
 import com.davils.kore.core.failure.isolated
 import com.davils.kore.core.outcome.Outcome
+import com.davils.kore.core.outcome.map
 import com.davils.kortex.controlplane.ControlPlaneFailure
 import com.davils.kortex.controlplane.internal.registry.registryJson
 import com.davils.kortex.controlplane.internal.registry.then
@@ -32,14 +33,18 @@ import kotlinx.io.bytestring.encodeToByteString
 
 internal class SignalStore(private val client: EtcdClient, private val maxSampled: Int = MAX_SAMPLED) {
     suspend fun put(instance: String, lease: Long?, signals: ControlPlaneSignals): Outcome<Unit, ControlPlaneFailure> {
-        val value = registryJson.encodeToString(ControlPlaneSignals.serializer(), signals).encodeToByteString()
+        val encoded = registryJson.encodeToString(ControlPlaneSignals.serializer(), usableOf(signals))
+        val value = encoded.encodeToByteString()
         val written = attempt {
             client.kv.put(keyOf(instance), value) { lease?.let { held -> this.lease = held } }
         }
         return written.then { _ -> Outcome.Success(Unit) }
     }
 
-    suspend fun all(): Outcome<Map<String, ControlPlaneSignals>, ControlPlaneFailure> {
+    suspend fun all(): Outcome<Map<String, ControlPlaneSignals>, ControlPlaneFailure> =
+        samples().map { found -> found.mapValues { (_, sample) -> sample.signals } }
+
+    suspend fun samples(): Outcome<Map<String, Sample>, ControlPlaneFailure> {
         val listed = attempt {
             val values = client.kv.list(PREFIX) { pageSize = PAGE_SIZE }
             values.take(maxSampled).toList()
@@ -47,7 +52,7 @@ internal class SignalStore(private val client: EtcdClient, private val maxSample
         return listed.then { values -> decodedOf(values) }
     }
 
-    private fun decodedOf(values: List<KeyValue>): Outcome<Map<String, ControlPlaneSignals>, ControlPlaneFailure> {
+    private fun decodedOf(values: List<KeyValue>): Outcome<Map<String, Sample>, ControlPlaneFailure> {
         val decoded = values.mapNotNull { found ->
             val signals = isolated {
                 registryJson.decodeFromString(
@@ -55,7 +60,9 @@ internal class SignalStore(private val client: EtcdClient, private val maxSample
                     found.value.toByteArray().decodeToString(),
                 )
             }
-            signals.getOrNull()?.let { read -> nameOf(found.key) to read }
+            signals.getOrNull()?.let { read ->
+                nameOf(found.key) to Sample(signals = usableOf(read), revision = found.modRevision)
+            }
         }
         return Outcome.Success(decoded.toMap())
     }

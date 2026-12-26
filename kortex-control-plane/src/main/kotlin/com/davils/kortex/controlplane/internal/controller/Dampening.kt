@@ -38,7 +38,8 @@ internal object Dampening {
         val vanished = previous.filter { endpoint -> endpoint.instance !in known }
         val lost = vanished.map { endpoint -> lostOf(endpoint, now) }
         val expired = lost.filter { found -> isExpired(found, now, policy) }
-        val budget = (previous.size * policy.maxRemovalFraction).toInt().takeUnless { isPanicking } ?: 0
+        val share = (previous.size * policy.maxRemovalFraction).toInt().coerceAtLeast(1)
+        val budget = share.takeUnless { isPanicking } ?: 0
         val oldest = expired.sortedBy { found -> found.since }
         val removable = oldest.take(budget)
         val removed = removable.map { found -> found.endpoint.instance }.toSet()
@@ -65,7 +66,8 @@ internal object Dampening {
     }
 
     private fun lostOf(endpoint: ControlPlaneSliceEndpoint, now: Instant): Lost {
-        val since = endpoint.conditions.staleSince ?: now.toEpochMilliseconds()
+        val latest = now.toEpochMilliseconds()
+        val since = (endpoint.conditions.staleSince ?: latest).coerceAtMost(latest)
         val conditions = ControlPlaneConditions(serving = false, stale = true, staleSince = since)
         return Lost(endpoint = endpoint.copy(conditions = conditions), since = since)
     }

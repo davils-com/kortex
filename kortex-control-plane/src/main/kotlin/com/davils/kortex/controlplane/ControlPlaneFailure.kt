@@ -50,6 +50,16 @@ public sealed interface ControlPlaneFailure {
     }
 
     /**
+     * The registry holds an entry under the name that is no resource of its kind, such as after a write to etcd past
+     * the control plane; [ControlPlaneEvent.EntryUnreadable] names it. Deleting it makes the name free again.
+     *
+     * @since 1.0.0
+     */
+    public object Unreadable : ControlPlaneFailure {
+        override fun toString(): String = "Unreadable"
+    }
+
+    /**
      * The resource exists already, or was written since the resource version the call names.
      *
      * @since 1.0.0

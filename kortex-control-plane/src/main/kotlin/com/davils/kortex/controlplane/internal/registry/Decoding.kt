@@ -31,17 +31,20 @@ internal fun <T> Kind<T>.decode(found: KeyValue): T? {
     return decoded.getOrNull()?.let { resource -> versioned(resource, found.modRevision) }
 }
 
-internal fun <T> Kind<T>.changeOf(event: WatchEvent): Change.Mutation<T>? = when (event.type) {
+internal fun <T> Kind<T>.changeOf(event: WatchEvent): Change.Mutation<T> = when (event.type) {
     WatchEventType.PUT -> {
         decode(event.kv)?.let { resource ->
             Change.Put(revision = event.kv.modRevision, resource = resource)
-        }
+        } ?: Change.Deleted(revision = event.kv.modRevision, name = resourceOf(event.kv.key))
     }
 
     WatchEventType.DELETE -> {
         Change.Deleted(revision = event.kv.modRevision, name = resourceOf(event.kv.key))
     }
 }
+
+internal fun isUnreadable(event: WatchEvent, change: Change.Mutation<*>): Boolean =
+    event.type == WatchEventType.PUT && change is Change.Deleted
 
 internal fun <T> Kind<T>.encoded(resource: T): ByteString =
     registryJson.encodeToString(serializer, versioned(resource, null)).encodeToByteString()

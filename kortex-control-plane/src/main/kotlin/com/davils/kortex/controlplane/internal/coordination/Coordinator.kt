@@ -18,6 +18,7 @@ package com.davils.kortex.controlplane.internal.coordination
 
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.getOrNull
+import com.davils.kortex.controlplane.internal.registry.revokedUnless
 import com.davils.kortex.core.coordination.Claim
 import com.davils.kortex.core.coordination.CoordinationFailure
 import com.davils.kortex.core.coordination.Fence
@@ -115,14 +116,14 @@ internal class Coordinator(private val client: EtcdClient) {
     private suspend fun taken(key: ByteString, holder: String, ttl: Duration): Outcome<Tenure, CoordinationFailure> {
         val granted = attempt { client.leases.grant(ttl) }
         return granted.coordinated { lease ->
-            val written = attempt {
-                client.kv.txn {
-                    whenever { createRevision(key) eq ABSENT }
-                    then { put(key = key, value = holder.encodeToByteString()) { this.lease = lease.id } }
+            val written = client.revokedUnless(lease = lease.id, isKept = ::isTaken) {
+                attempt {
+                    client.kv.txn {
+                        whenever { createRevision(key) eq ABSENT }
+                        then { put(key = key, value = holder.encodeToByteString()) { this.lease = lease.id } }
+                    }
                 }
             }
-            val isTaken = written.getOrNull()?.isSucceeded == true
-            if (!isTaken) attempt { client.leases.revoke(lease.id) }
             written.coordinated { done ->
                 val tenure = Tenure.Held(Fence(done.header.revision)).takeIf { done.isSucceeded } ?: Tenure.Other
                 Outcome.Success(tenure)
@@ -137,28 +138,33 @@ internal class Coordinator(private val client: EtcdClient) {
         lease: Long,
     ): Outcome<Claim, CoordinationFailure> {
         val claimKey = scope.claimKey(key)
-        val written = attempt {
-            client.kv.txn {
-                whenever { createRevision(scope.leaseKey) eq fence.token }
-                then {
-                    txn {
-                        whenever { createRevision(claimKey) eq ABSENT }
-                        then {
-                            put(
-                                key = claimKey,
-                                value = fence.token.toString().encodeToByteString(),
-                            ) { this.lease = lease }
+        val written = client.revokedUnless(lease = lease, isKept = ::isClaimed) {
+            attempt {
+                client.kv.txn {
+                    whenever { createRevision(scope.leaseKey) eq fence.token }
+                    then {
+                        txn {
+                            whenever { createRevision(claimKey) eq ABSENT }
+                            then {
+                                put(
+                                    key = claimKey,
+                                    value = fence.token.toString().encodeToByteString(),
+                                ) { this.lease = lease }
+                            }
                         }
                     }
                 }
             }
         }
-        val claim = written.getOrNull()?.let(::claimOf)
-        if (claim != Claim.CLAIMED) attempt { client.leases.revoke(lease) }
         return written.coordinated { done ->
             claimOf(done)?.let { found -> Outcome.Success(found) } ?: Outcome.Failure(CoordinationFailure.Fenced)
         }
     }
+
+    private fun isTaken(written: Outcome<TxnResult, EtcdFailure>): Boolean = written.getOrNull()?.isSucceeded == true
+
+    private fun isClaimed(written: Outcome<TxnResult, EtcdFailure>): Boolean =
+        written.getOrNull()?.let(::claimOf) == Claim.CLAIMED
 
     private suspend fun tenureOf(
         kept: KeyValue?,

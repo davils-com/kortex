@@ -25,6 +25,12 @@ import com.davils.kortex.controlplane.fixture.SECOND
 import com.davils.kortex.controlplane.fixture.instanceOf
 import com.davils.kortex.controlplane.fixture.withEtcdParts
 import com.davils.kortex.controlplane.fixture.withParts
+import com.davils.kortex.controlplane.internal.rollout.startOf
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRollout
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutAnalysisResult
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutAnalysisResultVerdict
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutStep
 import com.davils.kvant.core.failure.EtcdFailure
 import com.davils.kvant.core.failure.ServerError
 import com.davils.kvant.core.failure.StatusCode
@@ -69,7 +75,7 @@ class ResourcesTest : FunSpec({
                 parts.client.kv.put(key = Kinds.instances.keyOf("broken"), value = "not json".encodeToByteString())
                 val listed = checkNotNull(instances.list().getOrNull())
                 listed.items.size shouldBe 1
-                instances.get("broken").failureOrNull() shouldBe ControlPlaneFailure.Missing
+                instances.get("broken").failureOrNull() shouldBe ControlPlaneFailure.Unreadable
                 val history = instances.watch(0L)
                 val changes = history.take(CHANGES).toList()
                 changes.first().shouldBeInstanceOf<Change.Put<*>>()
@@ -123,6 +129,28 @@ class ResourcesTest : FunSpec({
                 instances.delete(FIRST, null).failureOrNull() shouldBe ControlPlaneFailure.Unavailable
                 broken.failing = setOf("range")
                 instances.delete(FIRST, null).failureOrNull() shouldBe ControlPlaneFailure.Unavailable
+            }
+        }
+
+        test("refuse a resource that cannot be written as JSON as invalid") {
+            withParts { parts, _ ->
+                val result = ControlPlaneRolloutAnalysisResult(
+                    at = 1L,
+                    verdict = ControlPlaneRolloutAnalysisResultVerdict.HELD,
+                    canaryRequests = 1L,
+                    canaryErrors = 0L,
+                    stableRequests = 1L,
+                    stableErrors = 0L,
+                    canaryLatency = Double.POSITIVE_INFINITY,
+                )
+                val rollout = ControlPlaneRollout(
+                    metadata = ControlPlaneMetadata(name = FIRST),
+                    service = FIRST,
+                    canary = "2.0.0",
+                    steps = listOf(ControlPlaneRolloutStep(weight = 1)),
+                )
+                val status = startOf(rollout).copy(analyses = listOf(result))
+                parts.rollouts.put(rollout.copy(status = status)).failureOrNull() shouldBe ControlPlaneFailure.Invalid
             }
         }
 

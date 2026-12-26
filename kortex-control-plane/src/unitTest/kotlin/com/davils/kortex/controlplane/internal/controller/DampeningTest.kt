@@ -51,6 +51,17 @@ class DampeningTest : FunSpec({
             next.single().conditions.serving shouldBe true
         }
 
+        test("count a lost instance as lost now when the clock was set back since") {
+            val next = Dampening.next(
+                previous = listOf(known("a", staleSince = now + 60.minutes)),
+                instances = emptyList(),
+                now = now,
+                policy = policy,
+                isPanicking = false,
+            )
+            next.single().conditions.staleSince shouldBe now.toEpochMilliseconds()
+        }
+
         test("keep a lost instance as stale and drop it once the retention passed, at most half of them at once") {
             val lostLong = now - 3.minutes
             val previous = listOf(known("a", lostLong), known("b", lostLong), known("c", lostLong), known("d"))
@@ -64,6 +75,17 @@ class DampeningTest : FunSpec({
             next.map { endpoint -> endpoint.instance } shouldBe listOf("c", "d")
             next.first { endpoint -> endpoint.instance == "d" }.conditions.staleSince shouldBe now.toEpochMilliseconds()
             next.all { endpoint -> endpoint.conditions.stale } shouldBe true
+        }
+
+        test("lose the last lost instance too once the retention passed") {
+            val next = Dampening.next(
+                previous = listOf(known("a", now - 3.minutes)),
+                instances = emptyList(),
+                now = now,
+                policy = policy,
+                isPanicking = false,
+            )
+            next shouldBe emptyList()
         }
 
         test("keep every lost instance while the controller panics") {

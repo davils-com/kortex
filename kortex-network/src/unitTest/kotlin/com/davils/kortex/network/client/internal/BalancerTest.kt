@@ -64,6 +64,8 @@ private const val CELL_A: String = "cell-a"
 private const val CELL_B: String = "cell-b"
 private const val CELL_C: String = "cell-c"
 private const val REGION_A: String = "eu"
+private const val OWN_HOST: String = "10.0.3.1"
+private const val PAYMENTS: String = "payments"
 private const val REGION_B: String = "us"
 
 private val nearA: Endpoint = Endpoint.Mesh(host = "10.0.1.1", port = Port(PORT), zone = NEAR)
@@ -77,7 +79,7 @@ private val nowhere: Place = Place(zone = null, cell = null, region = null)
 
 private val first: Endpoint = Endpoint.Mesh("10.0.0.7", Port(PORT))
 private val second: Endpoint = Endpoint.Mesh("10.0.0.8", Port(PORT))
-private val local: Endpoint = Endpoint.Ipc(IpcAddress.Named(IpcName("payments")))
+private val local: Endpoint = Endpoint.Ipc(IpcAddress.Named(IpcName(PAYMENTS)))
 
 private fun counting(): Entropy {
     var next = 0L
@@ -371,7 +373,7 @@ class BalancerTest : FunSpec({
     context("the cells and regions of the endpoints") {
         test("keep calls in the own cell and region and reach other regions only when allowed") {
             val placed = Place(zone = null, cell = CELL_A, region = REGION_A)
-            val own = Endpoint.Mesh(host = "10.0.3.1", port = Port(PORT), cell = CELL_A, region = REGION_A)
+            val own = Endpoint.Mesh(host = OWN_HOST, port = Port(PORT), cell = CELL_A, region = REGION_A)
             val sibling = Endpoint.Mesh(host = "10.0.3.2", port = Port(PORT), cell = CELL_B, region = REGION_A)
             val abroad = Endpoint.Mesh(host = "10.0.3.3", port = Port(PORT), cell = CELL_C, region = REGION_B)
             val balancer = balancerOf()
@@ -391,6 +393,33 @@ class BalancerTest : FunSpec({
                 spread.at(listOf(own, abroad), placed)
             }
             anywhere.toSet() shouldBe setOf(own, abroad)
+        }
+    }
+
+    context("the endpoints that stopped reporting") {
+        val place = Place(zone = null, cell = CELL_A, region = REGION_A)
+
+        fun endpointOf(host: String, cell: String, region: String, isStale: Boolean): Endpoint =
+            Endpoint.Mesh(host = host, port = Port(PORT), cell = cell, region = region, isStale = isStale)
+
+        val lost = endpointOf(host = OWN_HOST, cell = CELL_A, region = REGION_A, isStale = true)
+        val near = endpointOf(host = "10.0.3.2", cell = CELL_B, region = REGION_A, isStale = false)
+        val far = endpointOf(host = "10.0.3.3", cell = CELL_C, region = REGION_B, isStale = false)
+
+        test("give way to another cell of the region and stay in use while only another region has better ones") {
+            balancerOf().at(listOf(lost, near), place) shouldBe near
+            balancerOf().at(listOf(lost, far), place) shouldBe lost
+            balancerOf().at(listOf(lost), place) shouldBe lost
+            balancerOf().after(listOf(lost, near), tried = setOf(near), place = place) shouldBe lost
+            val stale = Endpoint.Ipc(address = IpcAddress.Named(IpcName(PAYMENTS)), isStale = true)
+            balancerOf().at(listOf(stale, near), place) shouldBe near
+        }
+
+        test("are used again as soon as they report") {
+            val balancer = balancerOf()
+            val back = endpointOf(host = OWN_HOST, cell = CELL_A, region = REGION_A, isStale = false)
+            balancer.at(listOf(lost, near), place) shouldBe near
+            balancer.at(listOf(back, near), place) shouldBe back
         }
     }
 
@@ -465,7 +494,7 @@ class BalancerTest : FunSpec({
     context("the picks of the balancer") {
         test("are counted by the tier they took, in a panic and when locality is off") {
             val meters = meterRegistry()
-            val picks = Picks.of(family = Picks.family(meters), service = "payments")
+            val picks = Picks.of(family = Picks.family(meters), service = PAYMENTS)
             val zoned = Balancer(
                 balancing = Balancing.RoundRobin,
                 isIpcPreferred = true,

@@ -18,6 +18,7 @@ package com.davils.kortex.controlplane.internal.federation
 
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.getOrNull
+import com.davils.kortex.controlplane.TrustBundleRefusal
 import com.davils.kortex.controlplane.authority.isCellAuthority
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneTrustBundle
 import com.davils.krypt.primitive.Crypto
@@ -33,20 +34,26 @@ import com.davils.krypt.x509.path.ValidationParameters
 internal class BundleCheck(val crypto: Crypto, roots: List<Certificate>, private val own: TrustDomain) {
     private val certificates: Certificates = Certificates(crypto)
     private val validator: PathValidator = PathValidator(crypto = crypto, anchors = roots.map(TrustAnchor::of))
-    private val isFederated: Boolean = roots.isNotEmpty()
+    val isFederated: Boolean = roots.isNotEmpty()
 
     suspend fun isAccepted(bundle: ControlPlaneTrustBundle, stored: ControlPlaneTrustBundle?): Boolean {
         val isNewer = stored == null || bundle.sequence > stored.sequence
-        val isForeign =
-            bundle.trustDomain != own.name && stored?.trustDomain.let { it == null || it == bundle.trustDomain }
-        val authorities = authoritiesOf(bundle) ?: return false
-        val isValid = authorities.all { authority ->
-            isCellAuthority(certificate = authority, trustDomain = bundle.trustDomain) && isRooted(authority)
-        }
-        return isFederated && isNewer && isForeign && isValid
+        val isUnmoved = stored == null || bundle.trustDomain == stored.trustDomain
+        return isNewer && isUnmoved && refusalOf(bundle) == null
+    }
+
+    suspend fun refusalOf(bundle: ControlPlaneTrustBundle): TrustBundleRefusal? {
+        val authorities = authoritiesOf(bundle).orEmpty()
+        val isForeign = bundle.trustDomain != own.name
+        val areConstrained = authorities.all { authority -> isCellAuthority(authority, bundle.trustDomain) }
+        return TrustBundleRefusal.MissingRoots.takeUnless { isFederated }
+            ?: TrustBundleRefusal.Unreadable.takeIf { authorities.isEmpty() }
+            ?: TrustBundleRefusal.TrustDomain.takeUnless { isForeign && areConstrained }
+            ?: TrustBundleRefusal.Chain.takeUnless { authorities.all { authority -> isRooted(authority) } }
     }
 
     fun authoritiesOf(bundle: ControlPlaneTrustBundle): List<Certificate>? {
+        if (bundle.certificates.size > MAX_CERTIFICATES) return null
         val decoded = bundle.certificates.map { text ->
             val read = certificates.decodePem(text).getOrNull()
             read?.singleOrNull()
@@ -57,5 +64,9 @@ internal class BundleCheck(val crypto: Crypto, roots: List<Certificate>, private
     private suspend fun isRooted(authority: Certificate): Boolean {
         val parameters = ValidationParameters(isRevocationRequired = false)
         return validator.validate(leaf = authority, parameters = parameters) is PathValidation.Valid
+    }
+
+    private companion object {
+        private const val MAX_CERTIFICATES: Int = 8
     }
 }

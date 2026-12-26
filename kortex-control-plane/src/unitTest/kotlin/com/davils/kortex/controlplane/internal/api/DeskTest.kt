@@ -44,10 +44,12 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.withContext
@@ -56,6 +58,7 @@ import kotlinx.io.bytestring.encodeToByteString
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
+private const val GARBAGE: String = "not json"
 private const val READER: String = "reader"
 
 private fun readerOf(name: String): ControlPlaneRole = roleOf(name, ControlPlaneKind.ROLES, ControlPlaneVerb.LIST)
@@ -154,6 +157,34 @@ class DeskTest : FunSpec({
             }
         }
 
+        test("ends every watch and takes no new one once the watches are closed") {
+            withCaches { parts ->
+                val watched = checkNotNull(asOperator { parts.roleDesk.watch(after = null) }.getOrNull())
+                val seen = async { watched.toList() }
+                awaitThat { parts.roleCache.watchers == 1 }
+                parts.watchers.close()
+                val changes = withTimeout(5.seconds) { seen.await() }
+                changes.single().shouldBeInstanceOf<Change.Cancelled>()
+                awaitThat { parts.roleCache.watchers == 0 }
+                parts.watchers.heldBy(OPERATOR) shouldBe 0
+                asOperator { parts.roleDesk.watch(after = null) } shouldBe
+                    Outcome.Failure(ControlPlaneFailure.Exhausted)
+            }
+        }
+
+        test("tells an entry that is no resource from a missing one, and deletes it") {
+            withCaches { parts ->
+                val key = Kinds.roles.keyOf(FIRST)
+                val written = parts.client.kv.put(key, GARBAGE.encodeToByteString())
+                val revision = written.header.revision
+                asOperator { parts.roleDesk.get(FIRST) } shouldBe Outcome.Failure(ControlPlaneFailure.Unreadable)
+                asOperator { parts.roleDesk.get(FIRST, minVersion = revision) } shouldBe
+                    Outcome.Failure(ControlPlaneFailure.Unreadable)
+                asOperator { parts.roleDesk.delete(FIRST, version = null) } shouldBe Outcome.Success(Unit)
+                asOperator { parts.roleDesk.put(FIRST, readerOf(FIRST)) }.shouldBeInstanceOf<Outcome.Success<*>>()
+            }
+        }
+
         test("authorizes by the roles and bindings it holds, without asking etcd") {
             withCaches { parts ->
                 parts.roles.put(readerOf(READER))
@@ -172,7 +203,7 @@ class DeskTest : FunSpec({
         test("skips a value that is no resource") {
             withCaches { parts ->
                 val key = Kinds.roles.keyOf(FIRST)
-                parts.client.kv.put(key, "not json".encodeToByteString())
+                parts.client.kv.put(key, GARBAGE.encodeToByteString())
                 parts.roles.put(readerOf(SECOND))
                 awaitThat { parts.roleCache.snapshot.items.keys == setOf(SECOND) }
             }
@@ -182,7 +213,7 @@ class DeskTest : FunSpec({
     context("a cache that starts on a value that is no resource") {
         test("loads the rest and leaves the value out") {
             withEtcdParts { parts, _, _ ->
-                parts.client.kv.put(key = Kinds.roles.keyOf(FIRST), value = "not json".encodeToByteString())
+                parts.client.kv.put(key = Kinds.roles.keyOf(FIRST), value = GARBAGE.encodeToByteString())
                 parts.roles.put(readerOf(SECOND))
                 coroutineScope {
                     val running = launch { parts.roleCache.run() }

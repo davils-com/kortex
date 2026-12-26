@@ -306,6 +306,23 @@ class ApiTest : FunSpec({
         }
     }
 
+    context("an instance while etcd cannot be reached") {
+        test("is unavailable to its own service, which is not refused") {
+            withParts { parts, broken ->
+                val api = InstancesApi { parts }
+                asOrders { api.putInstance(FIRST, instanceOf(FIRST)) }
+                asOrders { api.getInstance(SECOND, null) }
+                    .shouldBeInstanceOf<ControlPlaneGetInstanceResponse.Forbidden>()
+                broken.isBroken = true
+                asOrders { api.getInstance(FIRST, null) }
+                    .shouldBeInstanceOf<ControlPlaneGetInstanceResponse.ServiceUnavailable>()
+                asOrders { api.deleteInstance(FIRST, null) }
+                    .shouldBeInstanceOf<ControlPlaneDeleteInstanceResponse.ServiceUnavailable>()
+                api.getInstance(FIRST, null).shouldBeInstanceOf<ControlPlaneGetInstanceResponse.Forbidden>()
+            }
+        }
+    }
+
     context("the endpoints") {
         test("are read by every service of the trust domain and by nobody else") {
             withParts { parts, broken ->
@@ -475,7 +492,7 @@ class ApiTest : FunSpec({
                         null,
                         null,
                     )
-                }.shouldBeInstanceOf<ControlPlaneListRolesResponse.Forbidden>()
+                }.shouldBeInstanceOf<ControlPlaneListRolesResponse.ServiceUnavailable>()
                 broken.rangesBeforeFailure = 0
                 asOrders {
                     api.listRoles(
@@ -483,7 +500,7 @@ class ApiTest : FunSpec({
                         null,
                         null,
                     )
-                }.shouldBeInstanceOf<ControlPlaneListRolesResponse.Forbidden>()
+                }.shouldBeInstanceOf<ControlPlaneListRolesResponse.ServiceUnavailable>()
                 broken.rangesBeforeFailure = Int.MAX_VALUE
                 val callers = listOf(
                     "spiffe://kortex.test/agent/a",

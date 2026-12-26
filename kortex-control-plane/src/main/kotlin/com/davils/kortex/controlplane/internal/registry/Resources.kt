@@ -16,6 +16,7 @@
 
 package com.davils.kortex.controlplane.internal.registry
 
+import com.davils.kore.core.failure.isolated
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kortex.controlplane.ControlPlaneFailure
 import com.davils.kvant.core.EtcdClient
@@ -24,9 +25,11 @@ import com.davils.kvant.core.failure.attempt
 import com.davils.kvant.core.kv.KeyValue
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.flow.transform
+import kotlinx.io.bytestring.ByteString
 
 internal class Resources<T>(
     private val client: EtcdClient,
@@ -36,6 +39,11 @@ internal class Resources<T>(
     suspend fun list(): Outcome<Listed<T>, ControlPlaneFailure> = attempt { listed() }.then { found ->
         val isBounded = found.items.size <= maxListed
         Outcome.Success(found).takeIf { isBounded } ?: Outcome.Failure(ControlPlaneFailure.Unavailable)
+    }
+
+    fun all(): Flow<T> {
+        val values = client.kv.list(kind.prefix) { pageSize = RegistryLimits.PAGE_SIZE }
+        return values.mapNotNull(::resourceOf)
     }
 
     suspend fun revision(): Outcome<Long, ControlPlaneFailure> = attempt {
@@ -52,13 +60,32 @@ internal class Resources<T>(
             .kvs
             .firstOrNull()
     }.then { found ->
-        foundOrMissing(found?.let(::storedOf))
+        val stored = found?.let(::storedOf)
+        val failure = ControlPlaneFailure.Unreadable.takeIf { found != null } ?: ControlPlaneFailure.Missing
+        stored?.let { kept -> Outcome.Success(kept) } ?: Outcome.Failure(failure)
     }
 
-    suspend fun put(resource: T, lease: Long = NO_LEASE, fence: Fence? = null): Outcome<T, ControlPlaneFailure> {
+    suspend fun put(
+        resource: T,
+        lease: Long = NO_LEASE,
+        fence: Fence? = null,
+        guard: Guard? = null,
+    ): Outcome<T, ControlPlaneFailure> {
+        val written = isolated { kind.encoded(resource) }
+        val encoded = written.getOrNull()?.takeIf { value -> value.size <= RegistryLimits.MAX_VALUE_BYTES }
+        return encoded?.let { value ->
+            stored(resource = resource, encoded = value, lease = lease, fence = fence, guard = guard)
+        } ?: Outcome.Failure(ControlPlaneFailure.Invalid)
+    }
+
+    private suspend fun stored(
+        resource: T,
+        encoded: ByteString,
+        lease: Long,
+        fence: Fence?,
+        guard: Guard?,
+    ): Outcome<T, ControlPlaneFailure> {
         val key = kind.keyOf(kind.nameOf(resource))
-        val encoded = kind.encoded(resource)
-        if (encoded.size > RegistryLimits.MAX_VALUE_BYTES) return Outcome.Failure(ControlPlaneFailure.Invalid)
         val version = kind.versionOf(resource)
         val written = attempt {
             client.kv.txn {
@@ -66,8 +93,12 @@ internal class Resources<T>(
                     if (version == null) createRevision(key) eq ABSENT
                     version?.let { known -> modRevision(key) eq known }
                     fence?.run { holds() }
+                    guard?.run { isUnmoved() }
                 }
-                then { put(key, encoded) { this.lease = lease } }
+                then {
+                    put(key, encoded) { this.lease = lease }
+                    guard?.let { held -> put(key = held.key, value = held.key) }
+                }
             }
         }
         return written.then { done ->
@@ -96,7 +127,7 @@ internal class Resources<T>(
             after?.let { revision -> startRevision = revision + 1 }
         }
         val changes = responses.transform<_, Change<T>> { response ->
-            response.events.mapNotNull(kind::changeOf).forEach { change -> emit(change) }
+            response.events.map(kind::changeOf).forEach { change -> emit(change) }
         }
         return changes.catch { cause ->
             if (cause !is EtcdException) throw cause
@@ -145,6 +176,3 @@ internal class Resources<T>(
         private const val NO_LEASE: Long = 0L
     }
 }
-
-private fun <R> foundOrMissing(found: R?): Outcome<R, ControlPlaneFailure> =
-    found?.let { kept -> Outcome.Success(kept) } ?: Outcome.Failure(ControlPlaneFailure.Missing)

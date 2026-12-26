@@ -36,73 +36,100 @@ private const val SERVICE: String = "service"
 private const val BY: String = "by"
 private const val PHASE: String = "phase"
 private const val CELL: String = "cell"
+private const val REASON: String = "reason"
+private const val NAME: String = "name"
+private const val COUNT: String = "count"
+private const val CODE: String = "code"
+private const val WORK: String = "work"
+private const val SUBJECT: String = "subject"
 
 internal fun Logger.log(event: ControlPlaneEvent) {
     when (event) {
-        is ControlPlaneEvent.CacheSynced -> {
-            info {
-                field(name = KIND, value = event.kind)
-                field(name = REVISION, value = event.revision.toString())
-                "The watch cache of a kind synced"
-            }
-        }
+        is ControlPlaneEvent.CacheSynced -> logCacheSynced(event)
+        is ControlPlaneEvent.CacheResynced -> logCacheResynced(event)
+        is ControlPlaneEvent.EntryUnreadable -> logEntryUnreadable(event)
+        is ControlPlaneEvent.EndpointsOmitted -> logEndpointsOmitted(event)
+        is ControlPlaneEvent.WatcherEvicted -> logWatcherEvicted(event)
+        is ControlPlaneEvent.PanicEntered -> logPanicEntered(event)
+        ControlPlaneEvent.PanicExited -> logPanicExited()
+        is ControlPlaneEvent.FleetTransitioned -> logFleetTransitioned(event)
+        is ControlPlaneEvent.DrainOrdered -> logDrainOrdered(event)
+        is ControlPlaneEvent.RolloutTransitioned -> logRolloutTransitioned(event)
+        is ControlPlaneEvent.StagingTransitioned -> logStagingTransitioned(event)
+        is ControlPlaneEvent.PeerConnected -> logPeerConnected(event)
+        is ControlPlaneEvent.PeerLost -> logPeerLost(event)
+        is ControlPlaneEvent.TrustBundleRefused -> logTrustBundleRefused(event)
+        is ControlPlaneEvent.PeerImportLimited -> logPeerImportLimited(event)
+        is ControlPlaneEvent.LeadershipFailed -> logLeadershipFailed(event)
+        is ControlPlaneEvent.LeaderWorkFailed -> logLeaderWorkFailed(event)
+    }
+}
 
-        is ControlPlaneEvent.CacheResynced -> {
-            warn {
-                field(name = KIND, value = event.kind)
-                field(name = REVISION, value = event.revision.toString())
-                "The watch cache of a kind read etcd again"
-            }
-        }
+private fun Logger.logCacheSynced(event: ControlPlaneEvent.CacheSynced) {
+    info {
+        field(name = KIND, value = event.kind)
+        field(name = REVISION, value = event.revision.toString())
+        "The watch cache of a kind synced"
+    }
+}
 
-        is ControlPlaneEvent.WatcherEvicted -> {
-            warn {
-                field(name = KIND, value = event.kind)
-                "A watcher fell behind and was cancelled"
-            }
-        }
+private fun Logger.logCacheResynced(event: ControlPlaneEvent.CacheResynced) {
+    warn {
+        field(name = KIND, value = event.kind)
+        field(name = REVISION, value = event.revision.toString())
+        "The watch cache of a kind read etcd again"
+    }
+}
 
-        is ControlPlaneEvent.PanicEntered -> {
-            warn {
-                field(name = READY, value = event.ready.toString())
-                field(name = PREVIOUS, value = event.previous.toString())
-                "The endpoint controller holds every removal in a panic"
-            }
-        }
+private fun Logger.logEntryUnreadable(event: ControlPlaneEvent.EntryUnreadable) {
+    log(level = LogLevel.Error) {
+        field(name = KIND, value = event.kind)
+        field(name = NAME, value = event.name)
+        field(name = REVISION, value = event.revision.toString())
+        "An entry of the registry cannot be read"
+    }
+}
 
-        ControlPlaneEvent.PanicExited -> {
-            info { "The panic of the endpoint controller ended" }
-        }
+private fun Logger.logEndpointsOmitted(event: ControlPlaneEvent.EndpointsOmitted) {
+    log(level = LogLevel.Error) {
+        field(name = SERVICE, value = event.service)
+        field(name = COUNT, value = event.count.toString())
+        "A service has more ready instances than its endpoint slices take"
+    }
+}
 
-        is ControlPlaneEvent.FleetTransitioned -> {
-            logFleetTransitioned(event)
-        }
+private fun Logger.logWatcherEvicted(event: ControlPlaneEvent.WatcherEvicted) {
+    warn {
+        field(name = KIND, value = event.kind)
+        "A watcher fell behind and was cancelled"
+    }
+}
 
-        is ControlPlaneEvent.DrainOrdered -> {
-            logDrainOrdered(event)
-        }
+private fun Logger.logPanicEntered(event: ControlPlaneEvent.PanicEntered) {
+    warn {
+        field(name = READY, value = event.ready.toString())
+        field(name = PREVIOUS, value = event.previous.toString())
+        "The endpoint controller holds every removal in a panic"
+    }
+}
 
-        is ControlPlaneEvent.RolloutTransitioned -> {
-            logRolloutTransitioned(event)
-        }
+private fun Logger.logPanicExited() {
+    info {
+        "The panic of the endpoint controller ended"
+    }
+}
 
-        is ControlPlaneEvent.StagingTransitioned -> {
-            logStagingTransitioned(event)
-        }
+private fun Logger.logPeerConnected(event: ControlPlaneEvent.PeerConnected) {
+    info {
+        field(name = CELL, value = event.cell)
+        "The control plane of a peered cell answers"
+    }
+}
 
-        is ControlPlaneEvent.PeerConnected -> {
-            info {
-                field(name = CELL, value = event.cell)
-                "The control plane of a peered cell answers"
-            }
-        }
-
-        is ControlPlaneEvent.PeerLost -> {
-            warn {
-                field(name = CELL, value = event.cell)
-                "The control plane of a peered cell stopped answering"
-            }
-        }
+private fun Logger.logPeerLost(event: ControlPlaneEvent.PeerLost) {
+    warn {
+        field(name = CELL, value = event.cell)
+        "The control plane of a peered cell stopped answering"
     }
 }
 
@@ -136,6 +163,36 @@ private fun Logger.logStagingTransitioned(event: ControlPlaneEvent.StagingTransi
         field(name = CONFIG, value = event.config)
         field(name = PHASE, value = event.phase.toString())
         "A staged config moved to another phase"
+    }
+}
+
+private fun Logger.logTrustBundleRefused(event: ControlPlaneEvent.TrustBundleRefused) {
+    warn {
+        field(name = CELL, value = event.cell)
+        field(name = REASON, value = event.reason.toString())
+        "The trust bundle of a peered cell is not taken"
+    }
+}
+
+private fun Logger.logPeerImportLimited(event: ControlPlaneEvent.PeerImportLimited) {
+    warn {
+        field(name = CELL, value = event.cell)
+        "A peered cell offers endpoint slices this cell does not take"
+    }
+}
+
+private fun Logger.logLeadershipFailed(event: ControlPlaneEvent.LeadershipFailed) {
+    log(level = LogLevel.Error) {
+        field(name = CODE, value = event.code)
+        "The control plane cannot take part in the leadership"
+    }
+}
+
+private fun Logger.logLeaderWorkFailed(event: ControlPlaneEvent.LeaderWorkFailed) {
+    log(level = LogLevel.Error) {
+        field(name = WORK, value = event.work)
+        event.subject?.let { subject -> field(name = SUBJECT, value = subject) }
+        "A piece of the work of the leader failed"
     }
 }
 

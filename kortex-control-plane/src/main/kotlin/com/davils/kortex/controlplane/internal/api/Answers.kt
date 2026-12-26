@@ -28,6 +28,7 @@ private val codes: Map<ControlPlaneFailure, ControlPlaneErrorCode> = mapOf(
     ControlPlaneFailure.Invalid to ControlPlaneErrorCode.INVALID,
     ControlPlaneFailure.Denied to ControlPlaneErrorCode.DENIED,
     ControlPlaneFailure.Missing to ControlPlaneErrorCode.MISSING,
+    ControlPlaneFailure.Unreadable to ControlPlaneErrorCode.UNAVAILABLE,
     ControlPlaneFailure.Conflict to ControlPlaneErrorCode.CONFLICT,
     ControlPlaneFailure.Indeterminate to ControlPlaneErrorCode.INDETERMINATE,
     ControlPlaneFailure.Unavailable to ControlPlaneErrorCode.UNAVAILABLE,

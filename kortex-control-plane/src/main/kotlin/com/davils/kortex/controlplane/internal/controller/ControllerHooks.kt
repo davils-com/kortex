@@ -13,12 +13,17 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
 package com.davils.kortex.controlplane.internal.controller
 
 import com.davils.kortex.controlplane.ControlPlaneEvent
-import com.davils.kortex.controlplane.internal.registry.Fence
+import kotlin.time.TimeSource
 
-internal data class ControllerHooks(
-    val judge: suspend (Fence) -> Unit = {},
+internal class ControllerHooks(
+    val tasks: List<LeaderTask> = emptyList(),
     val report: (ControlPlaneEvent) -> Unit = {},
+    val faults: Faults = Faults(report),
+    val timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
+    val overflow: Overflow = Overflow(report),
+    val packing: Packing = Packing(),
 )

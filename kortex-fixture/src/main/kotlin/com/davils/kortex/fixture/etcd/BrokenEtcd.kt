@@ -38,6 +38,7 @@ import com.davils.kvant.core.txn.TxnResult
 import com.davils.kvant.core.watch.WatchBuilder
 import com.davils.kvant.core.watch.WatchResponse
 import com.davils.kvant.core.watch.Watcher
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.io.bytestring.ByteString
@@ -63,6 +64,9 @@ public class BrokenEtcd(private val inner: EtcdClient) : EtcdClient by inner {
     public var failing: Set<String> = emptySet()
 
     @Volatile
+    public var hanging: Set<String> = emptySet()
+
+    @Volatile
     public var rangesBeforeFailure: Int = Int.MAX_VALUE
 
     @Volatile
@@ -82,13 +86,14 @@ public class BrokenEtcd(private val inner: EtcdClient) : EtcdClient by inner {
         counted.clear()
     }
 
-    private fun check(operation: String) {
+    private suspend fun check(operation: String) {
         val count = counted.computeIfAbsent(operation) { _ -> AtomicInt(0) }
         count += 1
         if (isBroken || operation in failing) throw EtcdException(EtcdFailure.Unreachable)
+        if (operation in hanging) awaitCancellation()
     }
 
-    private fun checkRange() {
+    private suspend fun checkRange() {
         rangesBeforeFailure -= 1
         if (rangesBeforeFailure < 0) throw EtcdException(EtcdFailure.Unreachable)
         check("range")

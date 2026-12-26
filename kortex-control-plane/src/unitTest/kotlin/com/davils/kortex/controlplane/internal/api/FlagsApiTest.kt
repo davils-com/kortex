@@ -18,9 +18,12 @@ package com.davils.kortex.controlplane.internal.api
 
 import com.davils.kore.core.principal.principal
 import com.davils.kore.core.principal.withPrincipal
+import com.davils.kore.core.validation.validate
 import com.davils.kortex.controlplane.fixture.OPERATOR
 import com.davils.kortex.controlplane.fixture.ORDERS
 import com.davils.kortex.controlplane.fixture.ORDERS_ID
+import com.davils.kortex.controlplane.fixture.PAYMENTS
+import com.davils.kortex.controlplane.fixture.SECOND
 import com.davils.kortex.controlplane.fixture.withParts
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneFlag
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneFlagRule
@@ -36,6 +39,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 
 private const val NAME: String = "orders-checkout"
 private const val SHARE: Int = 5
+private const val LONGEST_VERSION: Int = 128
 
 private val config: ControlPlaneFlag = ControlPlaneFlag(
     metadata = ControlPlaneMetadata(name = NAME),
@@ -61,6 +65,24 @@ class FlagsApiTest : FunSpec({
                 asOrders { api.watchFlags(null) }.shouldBeInstanceOf<ControlPlaneWatchFlagsResponse.Ok>()
                 asOperator { api.deleteFlag(NAME, null) } shouldBe ControlPlaneDeleteFlagResponse.NoContent
             }
+        }
+
+        test("rule each flag of a service once, so that no second one stays without effect") {
+            withParts { parts, _ ->
+                val api = FlagsApi { parts }
+                asOperator { api.putFlag(NAME, config) }.shouldBeInstanceOf<ControlPlanePutFlagResponse.Ok>()
+                val second = config.copy(metadata = ControlPlaneMetadata(name = SECOND))
+                asOperator { api.putFlag(SECOND, second) }.shouldBeInstanceOf<ControlPlanePutFlagResponse.Conflict>()
+                asOperator { api.putFlag(SECOND, second.copy(service = PAYMENTS)) }
+                    .shouldBeInstanceOf<ControlPlanePutFlagResponse.Ok>()
+            }
+        }
+
+        test("name every version an instance may carry") {
+            val longest = "1.0.0-" + "a".repeat(LONGEST_VERSION - "1.0.0-".length)
+            val rule = ControlPlaneFlagRule(value = "true", versions = listOf(longest))
+            rule.validate("rule").isValid shouldBe true
+            rule.copy(versions = listOf(longest + "a")).validate("rule").isValid shouldBe false
         }
     }
 })

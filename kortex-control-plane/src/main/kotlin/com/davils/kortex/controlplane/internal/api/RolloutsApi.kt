@@ -16,15 +16,14 @@
 
 package com.davils.kortex.controlplane.internal.api
 
-import com.davils.kore.core.outcome.getOrNull
 import com.davils.kortex.controlplane.ControlPlaneFailure
 import com.davils.kortex.controlplane.internal.registry.Kinds
 import com.davils.kortex.controlplane.internal.rollout.abortedOf
+import com.davils.kortex.controlplane.internal.rollout.governedOf
 import com.davils.kortex.controlplane.internal.rollout.isEnded
 import com.davils.kortex.controlplane.internal.rollout.pausedOf
 import com.davils.kortex.controlplane.internal.rollout.promotedOf
 import com.davils.kortex.controlplane.internal.rollout.resumedOf
-import com.davils.kortex.controlplane.internal.rollout.startOf
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneRollout
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutEvent
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutList
@@ -78,7 +77,7 @@ internal class RolloutsApi(private val parts: suspend () -> Parts) : ControlPlan
     )
 
     override suspend fun putRollout(name: String, body: ControlPlaneRollout): ControlPlanePutRolloutResponse = written(
-        outcome = parts().rolloutDesk.put(name, governed(name, body)),
+        outcome = parts().rolloutDesk.replaced(name, body) { stored -> governedOf(body, stored) },
         ok = ControlPlanePutRolloutResponse::Ok,
         writes = Writes(
             badRequest = ControlPlanePutRolloutResponse::BadRequest,
@@ -99,12 +98,6 @@ internal class RolloutsApi(private val parts: suspend () -> Parts) : ControlPlan
                 unavailable = ControlPlaneDeleteRolloutResponse::ServiceUnavailable,
             ),
         )
-
-    private suspend fun governed(name: String, body: ControlPlaneRollout): ControlPlaneRollout {
-        val found = parts().rollouts.get(name)
-        val status = found.getOrNull()?.run { resource.status } ?: startOf(body)
-        return body.copy(status = status)
-    }
 
     override suspend fun pauseRollout(name: String): ControlPlanePauseRolloutResponse = answer(
         outcome = parts().rolloutDesk.changed(name = name, verb = ControlPlaneVerb.PAUSE, change = ::pausedOf),

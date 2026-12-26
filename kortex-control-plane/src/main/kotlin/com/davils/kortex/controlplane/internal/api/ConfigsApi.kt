@@ -16,9 +16,7 @@
 
 package com.davils.kortex.controlplane.internal.api
 
-import com.davils.kore.core.outcome.Outcome
-import com.davils.kore.core.outcome.getOrNull
-import com.davils.kortex.controlplane.ControlPlaneFailure
+import com.davils.kore.core.outcome.map
 import com.davils.kortex.controlplane.internal.registry.Kinds
 import com.davils.kortex.controlplane.internal.staged.stagedOf
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneConfig
@@ -69,7 +67,11 @@ internal class ConfigsApi(private val parts: suspend () -> Parts) : ControlPlane
     )
 
     override suspend fun putConfig(name: String, body: ControlPlaneConfig): ControlPlanePutConfigResponse = written(
-        outcome = staged(name, body),
+        outcome = parts().run {
+            configDesk.replaced(name, body) { stored ->
+                configs.revision().map { revision -> stagedOf(body = body, stored = stored, revision = revision) }
+            }
+        },
         ok = ControlPlanePutConfigResponse::Ok,
         writes = Writes(
             badRequest = ControlPlanePutConfigResponse::BadRequest,
@@ -89,14 +91,4 @@ internal class ConfigsApi(private val parts: suspend () -> Parts) : ControlPlane
             unavailable = ControlPlaneDeleteConfigResponse::ServiceUnavailable,
         ),
     )
-
-    private suspend fun staged(
-        name: String,
-        body: ControlPlaneConfig,
-    ): Outcome<ControlPlaneConfig, ControlPlaneFailure> {
-        val found = parts()
-        val held = found.configs.get(name)
-        val stored = held.getOrNull()?.resource
-        return found.configDesk.put(name, stagedOf(body = body, stored = stored))
-    }
 }

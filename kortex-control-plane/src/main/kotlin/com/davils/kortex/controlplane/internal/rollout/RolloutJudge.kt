@@ -20,6 +20,7 @@ import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kortex.controlplane.ControlPlaneEvent
 import com.davils.kortex.controlplane.internal.cache.Cache
+import com.davils.kortex.controlplane.internal.controller.Faults
 import com.davils.kortex.controlplane.internal.registry.Fence
 import com.davils.kortex.controlplane.internal.registry.Resources
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstance
@@ -27,7 +28,8 @@ import com.davils.kortex.network.api.controlplane.model.ControlPlaneRollout
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutAnalysis
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneSignals
 import kotlin.time.Clock
-import kotlin.time.Instant
+import kotlin.time.ComparableTimeMark
+import kotlin.time.TimeSource
 
 internal class RolloutJudge(
     private val rollouts: Resources<ControlPlaneRollout>,
@@ -36,30 +38,44 @@ internal class RolloutJudge(
     private val signals: SignalStore,
     private val clock: Clock,
     private val report: (ControlPlaneEvent) -> Unit = {},
+    private val faults: Faults = Faults(report),
+    private val timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
 ) {
-    private val windows: MutableMap<String, Window> = mutableMapOf()
+    private val windows: MutableMap<Release, Window> = mutableMapOf()
+
+    fun begin() {
+        windows.clear()
+    }
 
     suspend fun tick(fence: Fence) {
         val active = rolloutCache.snapshot.items.values
             .filter(::isProgressing)
-        windows.keys.retainAll(active.map { rollout -> rollout.metadata.name }.toSet())
-        val sampled = signals.all().getOrNull() ?: return
-        val now = clock.now()
-        active.forEach { rollout -> judged(cached = rollout, sampled = sampled, now = now, fence = fence) }
+        windows.keys.retainAll(active.map(::releaseOf).toSet())
+        val sampled = signals.samples().getOrNull() ?: return
+        val now = timeSource.markNow()
+        active.forEach { rollout ->
+            faults.contained(work = WORK, subject = rollout.metadata.name) {
+                judged(cached = rollout, sampled = sampled, now = now, fence = fence)
+            }
+        }
     }
 
     private suspend fun judged(
         cached: ControlPlaneRollout,
-        sampled: Map<String, ControlPlaneSignals>,
-        now: Instant,
+        sampled: Map<String, Sample>,
+        now: ComparableTimeMark,
         fence: Fence,
     ) {
-        val name = cached.metadata.name
-        val window = windows.getOrPut(name) { Window(startedAt = now, baseline = sampled, stepStartedAt = now) }
+        val release = releaseOf(cached)
+        val since = cached.metadata.resourceVersion ?: 0L
+        val opened = windows[release] ?: Window(since = since, startedAt = now, stepStartedAt = now)
+        val window = opened.seen(sampled)
+        windows[release] = window
         val isDue = now - window.startedAt >= analysisOf(cached).interval
-        val stored = rollouts.get(name)
+        val stored = rollouts.get(release.name)
         val fresh = stored.getOrNull()?.resource
-        val rollout = fresh?.takeIf { found -> isDue && isJudged(found) } ?: return
+        val isUnchanged = fresh != null && releaseOf(fresh) == release
+        val rollout = fresh?.takeIf { found -> isDue && isUnchanged && isJudged(found) } ?: return
         val analysis = analysisOf(rollout)
         val canary = totalsOf(rollout = rollout, sampled = sampled, baseline = window.baseline, isCanary = true)
         val stable = totalsOf(rollout = rollout, sampled = sampled, baseline = window.baseline, isCanary = false)
@@ -73,21 +89,23 @@ internal class RolloutJudge(
             canary = canary,
             stable = stable,
             percentile = analysis.percentile,
-            at = now.toEpochMilliseconds(),
+            at = clock.now().toEpochMilliseconds(),
         )
-        val stepStartedAt = window.stepStartedAt.takeUnless { isMoved } ?: now
-        windows[name] = Window(startedAt = now, baseline = sampled, stepStartedAt = stepStartedAt)
+        windows[release] = window.next(now = now, isMoved = isMoved).seen(sampled)
         val written = rollouts.put(rollout.copy(status = recorded(next, result)), fence = fence)
         val isMovedOn = written is Outcome.Success && next.phase != current.phase
-        if (isMovedOn) report(ControlPlaneEvent.RolloutTransitioned(rollout = name, phase = next.phase))
+        if (isMovedOn) report(ControlPlaneEvent.RolloutTransitioned(rollout = release.name, phase = next.phase))
     }
+
+    private fun releaseOf(rollout: ControlPlaneRollout): Release =
+        Release(name = rollout.metadata.name, service = rollout.service, canary = rollout.canary)
 
     private fun analysisOf(rollout: ControlPlaneRollout): ControlPlaneRolloutAnalysis =
         rollout.analysis ?: ControlPlaneRolloutAnalysis()
 
     private fun totalsOf(
         rollout: ControlPlaneRollout,
-        sampled: Map<String, ControlPlaneSignals>,
+        sampled: Map<String, Sample>,
         baseline: Map<String, ControlPlaneSignals>,
         isCanary: Boolean,
     ): Totals {
@@ -95,15 +113,16 @@ internal class RolloutJudge(
             val isOfCanary = instance.spec.version == rollout.canary
             instance.spec.service == rollout.service && isOfCanary == isCanary
         }
-        return members.fold(Totals.NONE) { sum, instance ->
+        val parts = members.map { instance ->
             val name = instance.metadata.name
-            sum + deltaOf(current = sampled[name], before = baseline[name])
+            deltaOf(current = sampled[name]?.signals, before = baseline[name])
         }
+        return totalOf(parts)
     }
 
-    private class Window(
-        val startedAt: Instant,
-        val baseline: Map<String, ControlPlaneSignals>,
-        val stepStartedAt: Instant,
-    )
+    private data class Release(val name: String, val service: String, val canary: String)
+
+    companion object {
+        const val WORK: String = "rollouts"
+    }
 }

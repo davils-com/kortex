@@ -24,13 +24,16 @@ import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.random.Entropy
 import com.davils.kortex.controlplane.authority.AuthorityFailure
 import com.davils.kortex.controlplane.authority.JoinToken
+import com.davils.kortex.controlplane.internal.registry.revokedUnless
 import com.davils.krypt.core.ConstantTime
 import com.davils.krypt.core.SecretText
 import com.davils.krypt.primitive.Crypto
 import com.davils.krypt.spiffe.SpiffeId
 import com.davils.kvant.core.EtcdClient
+import com.davils.kvant.core.failure.EtcdFailure
 import com.davils.kvant.core.failure.attempt
 import com.davils.kvant.core.kv.KeyValue
+import com.davils.kvant.core.txn.TxnResult
 import kotlinx.io.bytestring.ByteString
 import kotlin.io.encoding.Base64
 import kotlin.time.Duration
@@ -78,16 +81,18 @@ internal class Tokens(private val client: EtcdClient, private val crypto: Crypto
 
     private suspend fun kept(key: ByteString, record: ByteString, ttl: Duration): Boolean {
         val lease = attempt { client.leases.grant(ttl) }.getOrNull() ?: return false
-        val written = attempt {
-            client.kv.txn {
-                whenever { createRevision(key) eq ABSENT }
-                then { put(key, record) { this.lease = lease.id } }
+        val written = client.revokedUnless(lease = lease.id, isKept = ::isStored) {
+            attempt {
+                client.kv.txn {
+                    whenever { createRevision(key) eq ABSENT }
+                    then { put(key, record) { this.lease = lease.id } }
+                }
             }
         }
-        val isKept = written.getOrNull()?.isSucceeded == true
-        if (!isKept) attempt { client.leases.revoke(lease.id) }
-        return isKept
+        return isStored(written)
     }
+
+    private fun isStored(written: Outcome<TxnResult, EtcdFailure>): Boolean = written.getOrNull()?.isSucceeded == true
 
     private fun readOf(token: String): Pair<String, ByteArray>? {
         val parts = token.split(SEPARATOR).takeIf { found -> found.size == 2 } ?: return null

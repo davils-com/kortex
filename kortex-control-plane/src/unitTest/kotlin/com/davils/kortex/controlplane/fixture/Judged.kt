@@ -34,6 +34,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -77,13 +78,14 @@ internal class Judged(
         )
     }
 
-    fun successor(report: (ControlPlaneEvent) -> Unit = {}): RolloutJudge = RolloutJudge(
+    fun successor(clock: Clock = this.clock, report: (ControlPlaneEvent) -> Unit = {}): RolloutJudge = RolloutJudge(
         rollouts = parts.rollouts,
         rolloutCache = parts.rolloutCache,
         instanceCache = parts.instanceCache,
         signals = parts.signals,
         clock = clock,
         report = report,
+        timeSource = this.clock.timeSource,
     )
 
     suspend fun after(seconds: Int, by: RolloutJudge = judge): ControlPlaneRollout {
@@ -116,6 +118,7 @@ internal suspend fun judged(isBare: Boolean = false, block: suspend CoroutineSco
                     instanceCache = parts.instanceCache,
                     signals = parts.signals,
                     clock = clock,
+                    timeSource = clock.timeSource,
                 )
                 block(Judged(parts = parts, judge = judge, clock = clock, fence = fenceOf(parts), etcd = broken))
             } finally {

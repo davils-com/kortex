@@ -77,6 +77,10 @@ public class ControlPlaneBuilder internal constructor() : ValidatingBuilder<Cont
      * How long the leadership of the endpoint controller outlives a leader that stopped answering, between
      * [MIN_LEADERSHIP] and [MAX_LEADERSHIP]; [DEFAULT_LEADERSHIP] by default.
      *
+     * The leader plans the endpoints of every service anew once per third of this time, and those of a single service
+     * as soon as one of its instances or its rollout changes. An aborted, rolled back or promoted rollout and a new
+     * instance are therefore in the endpoint slices within a third of this time and the time the pass takes.
+     *
      * @throws IllegalStateException when the builder was already evaluated.
      * @since 1.0.0
      */

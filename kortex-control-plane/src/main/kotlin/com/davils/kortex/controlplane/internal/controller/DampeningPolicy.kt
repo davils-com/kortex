@@ -24,6 +24,7 @@ internal class DampeningPolicy(
     val maxRemovalFraction: Double = HALF,
     val panicThreshold: Double = HALF,
     val panicHold: Duration = 5.minutes,
+    val lossSpan: Duration = 1.minutes,
 ) {
     private companion object {
         const val HALF: Double = 0.5

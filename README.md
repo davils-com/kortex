@@ -233,8 +233,9 @@ val controlPlane = kortex {
 live under a lease of etcd as long as they send heartbeats, the endpoint slice of every service with its ready
 instances, the fleets, and the roles, role bindings and access policies. Every resource carries a resource version,
 the revision of etcd it was last written at; a write names it to replace exactly that version, and a list, read page
-by page at one revision, followed by a watch from that revision sees every change. Any number of instances of the
-control plane share one etcd and serve alike. The API of `control-plane.yaml` is served on the mesh only and
+by page at one revision, followed by a watch from that revision sees every change. When an instance of the control
+plane stops, it ends its watches as its drain begins, and their callers go on at another one. Any number of instances
+of the control plane share one etcd and serve alike. The API of `control-plane.yaml` is served on the mesh only and
 authorized for the SPIFFE id of every caller: an instance is written only by the service it names, every service of
 the trust domain reads the endpoints and the access policies, and everything else needs an admin or a role binding.
 The instance that holds a mutex of etcd runs the controllers, which act on every change of the instances, write
@@ -245,8 +246,8 @@ whether an instance leads.
 
 An instance is what its heartbeats say it is. It counts as ready only while it reports so; one that misses its
 heartbeats loses its lease and stays in the endpoints as `stale` for two minutes, used only when no other is left; and
-when more than half of the ready instances vanish at once, the control plane suspects itself and removes nothing for
-five minutes.
+when more than half of the ready instances vanish within a minute, the control plane suspects itself and removes
+nothing for five minutes.
 
 A `fleet` says how many instances of a service are wanted and how many it needs at least:
 
@@ -269,9 +270,13 @@ Cells federate under one offline root that signs an intermediate per cell, const
 cell. With `federationRoots` and `crypto`, a control plane accepts the `trustbundles` of other cells only when they
 chain to a root and are constrained to their trust domain. For every `peering` its leader fetches the bundle of the
 peer's authority and the endpoint slices of the services the peering `imports` through `Clients`, marks them stale
-after half of `importTtlSeconds` without an answer and removes them after it. A control plane lists to a peer only
-its own slices of the services the peering `exports`. An access policy lets the instances of other cells call only
-when it names their cells in `cells`.
+after half of `importTtlSeconds` without an answer and removes them after it. Each peer is asked on its own, has ten
+seconds to answer and a share of what the cell takes. A bundle that is refused or does not arrive is an event with its
+reason, and the readiness indicator `federation` stays degraded while a peering has no valid bundle. Without
+`federationRoots`, the leader removes the bundles and the slices of all other cells. A control plane lists to a peer
+only its own slices of the services the peering `exports`; it knows the peer by the service name in its SPIFFE id,
+which is `identity`, or `controlPlane` when the target of the clients has the same name. A cell has one peering at
+most. An access policy lets the instances of other cells call only when it names their cells in `cells`.
 
 ### The authority
 
@@ -474,9 +479,12 @@ where it came from, and `--schema <directory>` writes the schema and documentati
 0 after an orderly shutdown, 64 for a wrong command line, 70 for a failure and 78 for a refused configuration.
 
 While a service runs, the control plane can change a section through a `config`, a JSON merge patch that `tunable`
-applies over the configuration the service started with and refuses when the result is invalid or reaches a secret.
+applies over the configuration the service started with and refuses when the result is invalid, reaches a secret,
+names a key the section does not have or changes a field that is only read at the start.
 A config with `staged` reaches one canary instance first and then the shares of its steps; it moves on only when
-every instance it covers applied the patch and falls back to the patch before as soon as one refuses it.
+every instance it covers is ready and applied the patch. It falls back to the patch before as soon as one refuses it,
+and when an instance it reached fails or vanishes without having said that it stops, after the interval of the steps
+and at least twice the time to live of an instance.
 
 Feature flags come from the `flags` of the control plane, read through the addon `Flags`:
 
@@ -487,7 +495,8 @@ if (flags?.valueOf(checkout, subject = user.id) == true) newCheckout()
 ```
 
 The first rule whose versions, cells, regions and zones name the evaluation and whose share draws its instance or
-subject chooses the value; otherwise the fallback of the flag applies, and the default of the code without one.
+subject chooses the value; otherwise the fallback of the flag applies, and the default of the code without one. A flag
+of a service has one resource at most; the control plane refuses a second one with 409.
 
 ## The example
 

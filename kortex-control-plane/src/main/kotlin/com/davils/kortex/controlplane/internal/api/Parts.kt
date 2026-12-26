@@ -23,10 +23,12 @@ import com.davils.kortex.controlplane.internal.coordination.Coordinator
 import com.davils.kortex.controlplane.internal.federation.BundleCheck
 import com.davils.kortex.controlplane.internal.federation.Exports
 import com.davils.kortex.controlplane.internal.fleet.Drains
+import com.davils.kortex.controlplane.internal.registry.Exclusive
 import com.davils.kortex.controlplane.internal.registry.Kinds
 import com.davils.kortex.controlplane.internal.registry.Resources
 import com.davils.kortex.controlplane.internal.rollout.Sampling
 import com.davils.kortex.controlplane.internal.rollout.SignalStore
+import com.davils.kortex.controlplane.internal.rollout.isClashing
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneAccessPolicy
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneConfig
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
@@ -96,12 +98,6 @@ internal class Parts(
         bundleCache,
         peeringCache,
     )
-    val exports: Exports = Exports(
-        own = trustDomain,
-        cell = locality.cell,
-        peerings = peeringCache,
-        slices = endpointSlices,
-    )
     val authorizer: Authorizer = Authorizer(
         trustDomain = trustDomain,
         admins = admins,
@@ -127,6 +123,12 @@ internal class Parts(
         watchers = watchers,
         timeSource = timeSource,
         fallbacks = fallbacks,
+    )
+    val exports: Exports = Exports(
+        own = trustDomain,
+        cell = locality.cell,
+        peerings = peeringCache,
+        slices = sliceDesk::whole,
     )
     val roleDesk: Desk<ControlPlaneRole> = Desk(
         resources = roles,
@@ -172,6 +174,7 @@ internal class Parts(
         watchers = watchers,
         timeSource = timeSource,
         fallbacks = fallbacks,
+        exclusive = Exclusive(client = client, kind = Kinds.rollouts, resources = rollouts, isClashing = ::isClashing),
     )
     val configDesk: Desk<ControlPlaneConfig> = Desk(
         resources = configs,
@@ -181,6 +184,9 @@ internal class Parts(
         watchers = watchers,
         timeSource = timeSource,
         fallbacks = fallbacks,
+        exclusive = Exclusive(client = client, kind = Kinds.configs, resources = configs) { next, other ->
+            next.service == other.service && next.section == other.section
+        },
     )
     val flagDesk: Desk<ControlPlaneFlag> = Desk(
         resources = flags,
@@ -190,6 +196,9 @@ internal class Parts(
         watchers = watchers,
         timeSource = timeSource,
         fallbacks = fallbacks,
+        exclusive = Exclusive(client = client, kind = Kinds.flags, resources = flags) { next, other ->
+            next.service == other.service && next.flag == other.flag
+        },
     )
     val bundleDesk: Desk<ControlPlaneTrustBundle> = Desk(
         resources = trustBundles,
@@ -208,6 +217,9 @@ internal class Parts(
         watchers = watchers,
         timeSource = timeSource,
         fallbacks = fallbacks,
+        exclusive = Exclusive(client = client, kind = Kinds.peerings, resources = peerings) { next, other ->
+            next.cell == other.cell
+        },
     )
 
     private companion object {

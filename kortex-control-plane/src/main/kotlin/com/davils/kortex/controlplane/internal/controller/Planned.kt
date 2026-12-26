@@ -17,4 +17,8 @@ package com.davils.kortex.controlplane.internal.controller
 
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
 
-internal data class Planned(val written: List<ControlPlaneEndpointSlice>, val dropped: List<ControlPlaneEndpointSlice>)
+internal data class Planned(
+    val written: List<ControlPlaneEndpointSlice>,
+    val dropped: List<ControlPlaneEndpointSlice>,
+    val overflow: Int,
+)

@@ -17,7 +17,6 @@
 package com.davils.kortex.controlplane.internal.api
 
 import com.davils.kore.core.outcome.Outcome
-import com.davils.kore.core.outcome.getOrNull
 import com.davils.kortex.controlplane.ControlPlaneFailure
 import com.davils.kortex.controlplane.internal.registry.Kinds
 import com.davils.kortex.network.api.controlplane.model.ControlPlanePeering
@@ -113,13 +112,10 @@ internal class FederationApi(private val parts: suspend () -> Parts) : ControlPl
         body: ControlPlaneTrustBundle,
     ): Outcome<ControlPlaneTrustBundle, ControlPlaneFailure> {
         val found = parts()
-        val held = found.trustBundles.get(name)
-        val stored = held.getOrNull()?.resource
-        val isAccepted = found.federation?.isAccepted(bundle = body, stored = stored) == true
-        val refused: Outcome<ControlPlaneTrustBundle, ControlPlaneFailure> = Outcome.Failure(
-            ControlPlaneFailure.Invalid,
-        )
-        return refused.takeUnless { isAccepted } ?: found.bundleDesk.put(name, body)
+        return found.bundleDesk.replaced(name, body) { stored ->
+            val isAccepted = found.federation?.isAccepted(bundle = body, stored = stored) == true
+            Outcome.Success(body).takeIf { isAccepted } ?: Outcome.Failure(ControlPlaneFailure.Invalid)
+        }
     }
 
     override suspend fun listPeerings(
@@ -158,7 +154,9 @@ internal class FederationApi(private val parts: suspend () -> Parts) : ControlPl
     )
 
     override suspend fun putPeering(name: String, body: ControlPlanePeering): ControlPlanePutPeeringResponse = written(
-        outcome = parts().peeringDesk.put(name, body),
+        outcome = parts().run {
+            peeringDesk.put(name, body) { peering -> peering.cell != locality.cell }
+        },
         ok = ControlPlanePutPeeringResponse::Ok,
         writes = Writes(
             badRequest = ControlPlanePutPeeringResponse::BadRequest,

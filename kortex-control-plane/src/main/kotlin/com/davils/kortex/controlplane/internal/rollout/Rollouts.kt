@@ -16,6 +16,8 @@
 
 package com.davils.kortex.controlplane.internal.rollout
 
+import com.davils.kore.core.outcome.Outcome
+import com.davils.kortex.controlplane.ControlPlaneFailure
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneRollout
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutPhase
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutStatus
@@ -56,5 +58,32 @@ internal fun promotedOf(rollout: ControlPlaneRollout): ControlPlaneRollout? {
 internal fun startOf(rollout: ControlPlaneRollout): ControlPlaneRolloutStatus = ControlPlaneRolloutStatus(
     phase = ControlPlaneRolloutPhase.PROGRESSING,
     step = 0,
-    weight = rollout.steps.first().weight,
+    weight = rollout.steps.firstOrNull()?.weight ?: 0,
 )
+
+internal fun fittedTo(rollout: ControlPlaneRollout, status: ControlPlaneRolloutStatus): ControlPlaneRolloutStatus {
+    val step = status.step.coerceAtMost(rollout.steps.lastIndex).coerceAtLeast(0)
+    val weight = rollout.steps.getOrNull(step)?.weight ?: status.weight
+    val isRunning = isProgressing(rollout.copy(status = status))
+    return status.copy(step = step, weight = weight).takeIf { isRunning } ?: status
+}
+
+internal fun governedOf(
+    body: ControlPlaneRollout,
+    stored: ControlPlaneRollout?,
+): Outcome<ControlPlaneRollout, ControlPlaneFailure> {
+    val isSameRelease = stored?.service == body.service && stored.canary == body.canary
+    val isRunning = stored != null && isProgressing(stored)
+    val kept = stored?.status?.takeIf { isSameRelease }
+    val governed = body.copy(status = kept?.let { status -> fittedTo(body, status) } ?: startOf(body))
+    val isRefused = isRunning && !isSameRelease
+    return Outcome.Failure(ControlPlaneFailure.Conflict).takeIf { isRefused } ?: Outcome.Success(governed)
+}
+
+internal fun isClashing(rollout: ControlPlaneRollout, other: ControlPlaneRollout): Boolean =
+    rollout.service == other.service && isProgressing(rollout) && isProgressing(other)
+
+internal fun runningOf(rollouts: Collection<ControlPlaneRollout>, service: String): ControlPlaneRollout? {
+    val running = rollouts.filter { rollout -> rollout.service == service && isProgressing(rollout) }
+    return running.minByOrNull { rollout -> rollout.metadata.name }
+}

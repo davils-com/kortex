@@ -16,6 +16,7 @@
 
 package com.davils.kortex.controlplane.internal.access
 
+import com.davils.kortex.controlplane.ControlPlaneFailure
 import com.davils.kortex.controlplane.fixture.ORDERS_ID
 import com.davils.kortex.controlplane.fixture.PAYMENTS_ID
 import com.davils.kortex.controlplane.fixture.awaitThat
@@ -36,7 +37,8 @@ class AuthorizerTest : FunSpec({
             withCaches { parts ->
                 val authorizer = parts.authorizer
                 val orders = checkNotNull(authorizer.callerOf(ORDERS_ID))
-                authorizer.allows(orders, ControlPlaneKind.ROLES, ControlPlaneVerb.LIST) shouldBe false
+                authorizer.refusalOf(orders, ControlPlaneKind.ROLES, ControlPlaneVerb.LIST) shouldBe
+                    ControlPlaneFailure.Denied
                 parts.roles.put(roleOf(READER, ControlPlaneKind.ROLES, ControlPlaneVerb.LIST))
                 parts.roleBindings.put(bindingOf(name = READER, role = READER, subject = ORDERS_ID))
                 awaitThat {
@@ -45,23 +47,26 @@ class AuthorizerTest : FunSpec({
                         parts.roleCache.snapshot.items
                             .isNotEmpty()
                 }
-                authorizer.allows(orders, ControlPlaneKind.ROLES, ControlPlaneVerb.LIST) shouldBe true
-                authorizer.allows(orders, ControlPlaneKind.ROLES, ControlPlaneVerb.PUT) shouldBe false
+                authorizer.refusalOf(orders, ControlPlaneKind.ROLES, ControlPlaneVerb.LIST) shouldBe null
+                authorizer.refusalOf(orders, ControlPlaneKind.ROLES, ControlPlaneVerb.PUT) shouldBe
+                    ControlPlaneFailure.Denied
                 parts.roleBindings.put(bindingOf(name = "other", role = READER, subject = PAYMENTS_ID))
                 awaitThat { parts.bindingCache.snapshot.items.size == 2 }
                 val payments = checkNotNull(authorizer.callerOf(PAYMENTS_ID))
-                authorizer.allows(payments, ControlPlaneKind.ROLES, ControlPlaneVerb.LIST) shouldBe true
-                authorizer.allows(payments, ControlPlaneKind.INSTANCES, ControlPlaneVerb.LIST) shouldBe false
+                authorizer.refusalOf(payments, ControlPlaneKind.ROLES, ControlPlaneVerb.LIST) shouldBe null
+                authorizer.refusalOf(payments, ControlPlaneKind.INSTANCES, ControlPlaneVerb.LIST) shouldBe
+                    ControlPlaneFailure.Denied
             }
         }
 
-        test("are none while neither the caches nor etcd can tell them") {
+        test("are unknown, not missing, while neither the caches nor etcd can tell them") {
             withParts { parts, broken ->
                 parts.roles.put(roleOf(READER, ControlPlaneKind.ROLES, ControlPlaneVerb.LIST))
                 parts.roleBindings.put(bindingOf(name = READER, role = READER, subject = ORDERS_ID))
                 val orders = checkNotNull(parts.authorizer.callerOf(ORDERS_ID))
                 broken.isBroken = true
-                parts.authorizer.allows(orders, ControlPlaneKind.ROLES, ControlPlaneVerb.LIST) shouldBe false
+                val refusal = parts.authorizer.refusalOf(orders, ControlPlaneKind.ROLES, ControlPlaneVerb.LIST)
+                refusal shouldBe ControlPlaneFailure.Unavailable
             }
         }
 
