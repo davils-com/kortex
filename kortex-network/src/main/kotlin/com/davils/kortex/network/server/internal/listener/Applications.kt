@@ -74,6 +74,7 @@ private fun Application.serve(serving: Serving, context: AddonContext) {
         observe(context, serving.exposure)
         admission(serving.admission)
         entropy = context.entropy
+        serving.credentials.forEach { contribution -> authorizer(contribution.scheme, contribution.authorizer) }
     }
     if (serving.isSecure) expire(context.clock)
     if (serving.exposure == Exposure.Mesh || serving.exposure == Exposure.Ipc) identify()

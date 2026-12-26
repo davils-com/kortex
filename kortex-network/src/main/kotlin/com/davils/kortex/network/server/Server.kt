@@ -30,6 +30,7 @@ import com.davils.kortex.network.internal.Repeats
 import com.davils.kortex.network.server.internal.admission.admissionHealth
 import com.davils.kortex.network.server.internal.admission.log
 import com.davils.kortex.network.server.internal.failure.log
+import com.davils.kortex.network.server.internal.listener.Contributed
 import com.davils.kortex.network.server.internal.listener.ServerRuntime
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -41,7 +42,8 @@ private const val ADMISSION_INDICATOR: String = "server_admission"
 /**
  * The listeners of a service: a public listener on Netty with TLS 1.3 of krypt and h2 or http/1.1 by ALPN, and a
  * listener on the IPC of Konnect. Each listener is an application of Ktor of its own with kapi installed, serving the
- * routes every addon brought through [Routes] for its [Exposure].
+ * routes every addon brought through [Routes] for its [Exposure]. The credentials an operation demands are checked by
+ * the authorizers of [CallAuthorizers].
  *
  * The listeners are bound once every addon of the service started, so the first request finds every route. When
  * the shutdown drains, new calls are refused with 503 and `Retry-After`, the calls that already arrived get
@@ -65,6 +67,7 @@ public val Server: Addon<ServerBuilder, ServerConfiguration, Listeners> =
         val routes = declare(Routes)
         val authorizers = declare(MeshAuthorizers)
         val guards = declare(OperationGuards)
+        val credentials = declare(CallAuthorizers)
         val runtime = ServerRuntime(configuration)
         val drainTimeout = configuration.drainTimeout
         val overload = HealthIndicator { admissionHealth(runtime.isOverloaded) }
@@ -92,12 +95,13 @@ public val Server: Addon<ServerBuilder, ServerConfiguration, Listeners> =
             runtime.listeners
         }
         started {
-            runtime.bind(
-                context = this,
+            val contributed = Contributed(
                 routes = routes.contributed(),
                 authorizers = authorizers.contributed(),
                 guards = guards.contributed(),
+                credentials = credentials.contributed(),
             )
+            runtime.bind(this, contributed)
         }
     }
 

@@ -30,10 +30,8 @@ import com.davils.kortex.network.server.Exposure
 import com.davils.kortex.network.server.HttpListener
 import com.davils.kortex.network.server.IpcListener
 import com.davils.kortex.network.server.Listeners
-import com.davils.kortex.network.server.MeshAuthorizer
 import com.davils.kortex.network.server.MeshListener
 import com.davils.kortex.network.server.OperationGuard
-import com.davils.kortex.network.server.RouteContribution
 import com.davils.kortex.network.server.ServerConfiguration
 import com.davils.kortex.network.server.internal.admission.ListenerAdmission
 import com.davils.kortex.network.server.internal.admission.admissionOf
@@ -77,24 +75,11 @@ internal class ServerRuntime(private val configuration: ServerConfiguration) {
         }
     }
 
-    suspend fun bind(
-        context: AddonContext,
-        routes: List<RouteContribution>,
-        authorizers: List<MeshAuthorizer> = emptyList(),
-        guards: List<OperationGuard> = emptyList(),
-    ) {
-        configuration.http?.let { listener -> bindHttp(context, routes, listener) }
-        configuration.mesh?.let { listener ->
-            bindMesh(
-                context = context,
-                routes = routes,
-                listener = listener,
-                authorizers = authorizers,
-                guards = guards,
-            )
-        }
-        configuration.bootstrap?.let { listener -> bindBootstrap(context, routes, listener) }
-        configuration.ipc?.let { listener -> bindIpc(context, routes, listener) }
+    suspend fun bind(context: AddonContext, contributed: Contributed) {
+        configuration.http?.let { listener -> bindHttp(context, contributed, listener) }
+        configuration.mesh?.let { listener -> bindMesh(context, contributed, listener) }
+        configuration.bootstrap?.let { listener -> bindBootstrap(context, contributed, listener) }
+        configuration.ipc?.let { listener -> bindIpc(context, contributed, listener) }
     }
 
     suspend fun drain(budget: Duration) {
@@ -103,7 +88,7 @@ internal class ServerRuntime(private val configuration: ServerConfiguration) {
         stop()
     }
 
-    private suspend fun bindHttp(context: AddonContext, routes: List<RouteContribution>, listener: HttpListener) {
+    private suspend fun bindHttp(context: AddonContext, contributed: Contributed, listener: HttpListener) {
         val port = bindNetwork(
             context = context,
             serving = Serving(
@@ -112,8 +97,9 @@ internal class ServerRuntime(private val configuration: ServerConfiguration) {
                 admission = admitted(context, Exposure.Public, listener.admission),
                 minimumDeadline = configuration.minimumDeadline,
                 bodyTimeout = configuration.bodyTimeout,
-                routes = routes,
+                routes = contributed.routes,
                 isSecure = listener.tls != null,
+                credentials = contributed.credentialsOn(Exposure.Public),
             ),
             endpoint = NetworkEndpoint(
                 host = listener.host,
@@ -125,13 +111,7 @@ internal class ServerRuntime(private val configuration: ServerConfiguration) {
         listeners.bindHttp(port)
     }
 
-    private suspend fun bindMesh(
-        context: AddonContext,
-        routes: List<RouteContribution>,
-        listener: MeshListener,
-        authorizers: List<MeshAuthorizer>,
-        guards: List<OperationGuard>,
-    ) {
+    private suspend fun bindMesh(context: AddonContext, contributed: Contributed, listener: MeshListener) {
         val port = bindNetwork(
             context = context,
             serving = Serving(
@@ -141,14 +121,15 @@ internal class ServerRuntime(private val configuration: ServerConfiguration) {
                     context = context,
                     exposure = Exposure.Mesh,
                     settings = listener.admission,
-                    guards = guards,
+                    guards = contributed.guards,
                 ),
                 minimumDeadline = configuration.minimumDeadline,
                 bodyTimeout = configuration.bodyTimeout,
-                routes = routes,
+                routes = contributed.routes,
                 isSecure = true,
-                authorizers = authorizers,
-                guards = guards,
+                authorizers = contributed.authorizers,
+                guards = contributed.guards,
+                credentials = contributed.credentialsOn(Exposure.Mesh),
             ),
             endpoint = NetworkEndpoint(
                 host = listener.host,
@@ -160,11 +141,7 @@ internal class ServerRuntime(private val configuration: ServerConfiguration) {
         listeners.bindMesh(port)
     }
 
-    private suspend fun bindBootstrap(
-        context: AddonContext,
-        routes: List<RouteContribution>,
-        listener: BootstrapListener,
-    ) {
+    private suspend fun bindBootstrap(context: AddonContext, contributed: Contributed, listener: BootstrapListener) {
         val port = bindNetwork(
             context = context,
             serving = Serving(
@@ -173,7 +150,7 @@ internal class ServerRuntime(private val configuration: ServerConfiguration) {
                 admission = admitted(context, Exposure.Bootstrap, Admission.BOOTSTRAP),
                 minimumDeadline = configuration.minimumDeadline,
                 bodyTimeout = configuration.bodyTimeout,
-                routes = routes,
+                routes = contributed.routes,
                 isSecure = true,
             ),
             endpoint = NetworkEndpoint(
@@ -220,7 +197,7 @@ internal class ServerRuntime(private val configuration: ServerConfiguration) {
         return connectors.first().port
     }
 
-    private suspend fun bindIpc(context: AddonContext, routes: List<RouteContribution>, listener: IpcListener) {
+    private suspend fun bindIpc(context: AddonContext, contributed: Contributed, listener: IpcListener) {
         val address = listener.listenAddress
         val endpoint = ipcServer(context.dispatcher) {
             this.address = address
@@ -233,8 +210,9 @@ internal class ServerRuntime(private val configuration: ServerConfiguration) {
             admission = admitted(context, Exposure.Ipc, listener.admission),
             minimumDeadline = configuration.minimumDeadline,
             bodyTimeout = configuration.bodyTimeout,
-            routes = routes,
+            routes = contributed.routes,
             isSecure = false,
+            credentials = contributed.credentialsOn(Exposure.Ipc),
         )
         val server = embeddedServer(IpcHttpServer, configOf(context, serving)) {
             server = endpoint

@@ -22,7 +22,6 @@ import com.davils.kapi.runtime.server.channel.MessageCodec
 import com.davils.kapi.runtime.server.operation.Operation
 import com.davils.kapi.runtime.server.reply.reply
 import com.davils.kore.core.principal.principal
-import com.davils.kore.core.principal.withPrincipal
 import com.davils.kortex.network.server.Exposure
 import com.davils.kortex.network.server.OperationGuard
 import com.davils.kortex.network.server.RouteContribution
@@ -42,6 +41,7 @@ import io.ktor.server.routing.routing
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import io.ktor.server.websocket.WebSockets
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.serializer
 import com.davils.kapi.runtime.server.operation.Routes as GeneratedRoutes
 
@@ -80,7 +80,7 @@ private val sockets: Route.() -> Unit = {
 private fun ApplicationTestBuilder.serve(guard: OperationGuard?, vararg contributions: RouteContribution) {
     application {
         install(Kapi)
-        intercept(ApplicationCallPipeline.Call) { withPrincipal(principal(REPORTS)) { proceed() } }
+        intercept(ApplicationCallPipeline.Call) { withContext(PeerElement(principal(REPORTS))) { proceed() } }
         val root = routing { }
         contributions.forEach { contribution -> root.contributed(contribution, listOfNotNull(guard)) }
     }

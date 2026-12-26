@@ -76,7 +76,7 @@ internal class ServiceEngine(
     override suspend fun execute(data: HttpRequestData): HttpResponseData {
         val route = balancer.routeOf(
             endpoints = discovery.endpoints(service),
-            isMeshOnly = data.isSseRequest() || data.isUpgradeRequest(),
+            isMeshOnly = isMeshOnly(data),
             isMeshReachable = mesh != null,
             place = Place(zone = discovery.zone, cell = discovery.cell, region = discovery.region),
         )
@@ -121,6 +121,9 @@ internal class ServiceEngine(
             if (!isDecided && isSilenced(call, transfer)) silent(state, line, transfer)
         }
     }
+
+    private fun isMeshOnly(data: HttpRequestData): Boolean =
+        data.isSseRequest() || data.isUpgradeRequest() || meshOnlyKey in data.attributes
 
     private fun isSilence(failure: IOException): Boolean = failure is SilentEndpointTimeoutException
 

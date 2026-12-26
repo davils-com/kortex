@@ -21,6 +21,7 @@ package com.davils.kortex.network.server.internal.listener
 import com.davils.kapi.runtime.server.admission.OperationAdmission
 import com.davils.kore.core.annotation.DavilsExperimental
 import com.davils.kore.core.concurrency.AdmissionGate
+import com.davils.kortex.network.server.AuthorizerContribution
 import com.davils.kortex.network.server.Exposure
 import com.davils.kortex.network.server.MeshAuthorizer
 import com.davils.kortex.network.server.OperationGuard
@@ -37,4 +38,5 @@ internal class Serving(
     val isSecure: Boolean,
     val authorizers: List<MeshAuthorizer> = emptyList(),
     val guards: List<OperationGuard> = emptyList(),
+    val credentials: List<AuthorizerContribution> = emptyList(),
 )

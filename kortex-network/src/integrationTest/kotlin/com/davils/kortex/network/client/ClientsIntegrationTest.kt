@@ -19,6 +19,7 @@ package com.davils.kortex.network.client
 import com.davils.kaddon.core.addon.Addon
 import com.davils.kaddon.core.addon.Unconfigured
 import com.davils.kaddon.core.addon.UnconfiguredBuilder
+import com.davils.kapi.runtime.client.ApiClient
 import com.davils.kapi.runtime.client.call.Call
 import com.davils.kapi.runtime.client.call.CallFailure
 import com.davils.kapi.runtime.client.call.Exchange
@@ -170,6 +171,12 @@ private fun uploadOf(parts: Int, isEnding: Boolean = true): OutgoingContent = Ch
 )
 
 private fun echoCall(): Call = apiCall(operation = "echo", method = "GET") { path(ECHO_PATH) }
+
+private suspend fun ApiClient.exposure(): String {
+    val answered = execute(echoCall()).shouldBeInstanceOf<Exchange.Answered>()
+    val fields = fieldsOf(answered.content.toByteArray().decodeToString())
+    return fields[1]
+}
 
 @OptIn(ExperimentalAtomicApi::class)
 class ClientsIntegrationTest : FunSpec({
@@ -554,6 +561,29 @@ class ClientsIntegrationTest : FunSpec({
                     target(PAYMENTS) { mesh(host = LOOPBACK, port = meshPort) }
                 }) { clients ->
                     clients.echoed().take(2) shouldBe listOf(PAYMENTS, Exposure.Mesh.name)
+                }
+            }
+        }
+
+        test("goes over the mesh when the certificates have to prove who calls whom") {
+            val pki = TestPki.create()
+            withPayments(pki.meshServer(PAYMENTS)) { meshPort, address ->
+                val tls = pki.meshClient(service = ORDERS, peer = PAYMENTS)
+                withOrders({
+                    this.tls = tls
+                    target(PAYMENTS) {
+                        mesh(host = LOOPBACK, port = meshPort)
+                        ipc(address)
+                    }
+                }) { clients ->
+                    val proven = clients.overMesh(PAYMENTS)
+                    proven.exposure() shouldBe Exposure.Mesh.name
+                    clients.api(PAYMENTS).exposure() shouldBe Exposure.Ipc.name
+                    clients.overMesh(PAYMENTS).exposure() shouldBe Exposure.Mesh.name
+                }
+                withOrders({ target(PAYMENTS) { ipc(address) } }) { clients ->
+                    val unreachable = clients.overMesh(PAYMENTS) { isDefaultResilience = false }
+                    unreachable.execute(echoCall()).shouldBeInstanceOf<Exchange.Failed>()
                 }
             }
         }

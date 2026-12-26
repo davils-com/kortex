@@ -37,6 +37,10 @@ import com.davils.kapi.runtime.server.operation.Routes as GeneratedRoutes
  * extend(Routes, RouteContribution(setOf(Exposure.Mesh), operation = "refund") { post("/refunds") { refund(call) } })
  * ```
  *
+ * An operation of [generated] with security runs as the caller its credential proves, see [CallAuthorizers], every
+ * other route as the peer of the call, see [currentPeer]. Hand operations with security over as [generated]: mounted by
+ * [mount] on the mesh or the IPC listener they fail with 500, because the peer already is the principal of the call.
+ *
  * [mount] runs once for every listener of a matching kind, after every addon of the service started and before the
  * routes of [generated] are added, so that it can install what those need, such as the `WebSockets` of Ktor for a
  * channel, whose two queues of frames need a bound, or the service does not start.

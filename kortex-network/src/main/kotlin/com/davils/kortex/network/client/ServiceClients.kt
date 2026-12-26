@@ -38,8 +38,10 @@ import com.davils.kortex.network.client.internal.ServiceEngine
 import com.davils.kortex.network.client.internal.ServiceResilience
 import com.davils.kortex.network.client.internal.isServiceName
 import com.davils.kortex.network.client.internal.isUnserved
+import com.davils.kortex.network.client.internal.meshOnlyPlugin
 import com.davils.kortex.network.client.internal.triedPlugin
 import io.ktor.client.HttpClient
+import io.ktor.client.HttpClientConfig
 import io.ktor.client.plugins.HttpTimeout
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.concurrent.atomics.AtomicBoolean
@@ -82,6 +84,7 @@ public class ServiceClients internal constructor(
     private val resolution: Resolution = Resolution(configuration.targets, configuration.discovery)
     private val picked: Family<Counter> = Picks.family(context.meters)
     private val clients: ConcurrentHashMap<String, HttpClient> = ConcurrentHashMap()
+    private val meshClients: ConcurrentHashMap<String, HttpClient> = ConcurrentHashMap()
     private val engines: ConcurrentHashMap<String, ServiceEngine> = ConcurrentHashMap()
     private val resiliences: ConcurrentHashMap<String, ServiceResilience> = ConcurrentHashMap()
     private val closed: AtomicBoolean = AtomicBoolean(false)
@@ -122,7 +125,35 @@ public class ServiceClients internal constructor(
      * @since 1.0.0
      */
     public fun api(service: String, configure: ClientSettingsBuilder.() -> Unit = {}): ApiClient =
-        clientOf(service = service, policy = ServiceResilience::resilience, configure = configure)
+        clientOf(http = http(service), service = service, policy = ServiceResilience::resilience, configure = configure)
+
+    /**
+     * Returns a client like [api] whose calls go over the mesh only, even when an instance is on the same host, so that
+     * the certificates of both sides prove who calls whom.
+     *
+     * Take it for a service that decides by the SPIFFE id of its caller, or whose answers have to be genuine, such as
+     * the keys that verify tokens. A service without an endpoint on the mesh cannot be reached this way.
+     *
+     * @param service the name of the service.
+     * @param configure changes the settings, such as the resilience of the client.
+     * @return a new client on the mesh endpoints of [service].
+     * @throws IllegalArgumentException when [service] is not the name of a service.
+     * @throws IllegalStateException when the clients were closed by the shutdown of the service.
+     * @throws com.davils.kore.core.validation.ValidationException when the settings are invalid.
+     * @since 1.0.0
+     */
+    public fun overMesh(service: String, configure: ClientSettingsBuilder.() -> Unit = {}): ApiClient {
+        val _ = http(service)
+        val http = meshClients.computeIfAbsent(service) { name ->
+            httpOn(checkNotNull(engines[name])) { install(meshOnlyPlugin) }
+        }
+        return clientOf(
+            http = http,
+            service = service,
+            policy = ServiceResilience::resilience,
+            configure = configure,
+        )
+    }
 
     /**
      * Returns a client like [api] for writes that must not be handled twice, even when their method is idempotent,
@@ -140,15 +171,19 @@ public class ServiceClients internal constructor(
      * @throws com.davils.kore.core.validation.ValidationException when the settings are invalid.
      * @since 1.0.0
      */
-    public fun apiOnce(service: String, configure: ClientSettingsBuilder.() -> Unit = {}): ApiClient =
-        clientOf(service = service, policy = ServiceResilience::handledOnce, configure = configure)
+    public fun apiOnce(service: String, configure: ClientSettingsBuilder.() -> Unit = {}): ApiClient = clientOf(
+        http = http(service),
+        service = service,
+        policy = ServiceResilience::handledOnce,
+        configure = configure,
+    )
 
     private fun clientOf(
+        http: HttpClient,
         service: String,
         policy: (ServiceResilience) -> Policy,
         configure: ClientSettingsBuilder.() -> Unit,
     ): ApiClient {
-        val http = http(service)
         val shared = resiliences.computeIfAbsent(service) { name ->
             ServiceResilience(service = name, settings = configuration.resilienceOf(name), context = context)
         }
@@ -174,6 +209,7 @@ public class ServiceClients internal constructor(
     internal fun close() {
         if (!closed.compareAndSet(expectedValue = false, newValue = true)) return
         clients.values.forEach(HttpClient::close)
+        meshClients.values.forEach(HttpClient::close)
         engines.values.forEach(ServiceEngine::close)
     }
 
@@ -197,12 +233,15 @@ public class ServiceClients internal constructor(
             ipcDispatcher = context.dispatcher,
         )
         engines[service] = engine
-        return HttpClient(engine) {
-            followRedirects = false
-            expectSuccess = false
-            install(HttpTimeout)
-            install(triedPlugin)
-        }
+        return httpOn(engine) { }
+    }
+
+    private fun httpOn(engine: ServiceEngine, extra: HttpClientConfig<*>.() -> Unit): HttpClient = HttpClient(engine) {
+        followRedirects = false
+        expectSuccess = false
+        install(HttpTimeout)
+        install(triedPlugin)
+        extra()
     }
 
     private fun ejectionNow(): Ejection {

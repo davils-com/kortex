@@ -25,7 +25,6 @@ import com.davils.kapi.runtime.server.request.Peer
 import com.davils.kontinuity.adaptive.ConcurrencyLimiter
 import com.davils.kore.core.concurrency.Criticality
 import com.davils.kore.core.failure.attempted
-import com.davils.kore.core.principal.currentPrincipal
 import com.davils.kore.core.random.Entropy
 import com.davils.kortex.core.Rejection
 import com.davils.kortex.core.criticality.CallCriticality
@@ -34,6 +33,7 @@ import com.davils.kortex.network.server.Admission
 import com.davils.kortex.network.server.AdmissionMode
 import com.davils.kortex.network.server.Exposure
 import com.davils.kortex.network.server.OperationGuard
+import com.davils.kortex.network.server.currentPeer
 import kotlinx.coroutines.currentCoroutineContext
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration
@@ -60,7 +60,7 @@ internal class ListenerAdmission(
     val isDegraded: Boolean get() = signals.shedding.isDegraded
 
     override suspend fun admit(operation: Operation, headers: Headers, peer: Peer): AdmissionDecision {
-        val isPermitted = isPermittedBy(guards = guards, operation = operation.name, caller = currentPrincipal())
+        val isPermitted = isPermittedBy(guards = guards, operation = operation.name, caller = currentPeer())
         if (!isPermitted) return AdmissionDecision.Rejected(status = FORBIDDEN)
         return governed(operation, headers)
     }

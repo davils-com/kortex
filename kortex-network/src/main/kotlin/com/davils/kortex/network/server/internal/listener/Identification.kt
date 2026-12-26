@@ -26,7 +26,6 @@ import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.principal.Principal
 import com.davils.kore.core.principal.PrincipalKind
 import com.davils.kore.core.principal.principal
-import com.davils.kore.core.principal.withPrincipal
 import com.davils.kortex.network.server.PeerCertificate
 import com.davils.krypt.spiffe.x509.X509SvidRules
 import com.davils.krypt.x509.Certificate
@@ -36,6 +35,7 @@ import io.ktor.server.application.PipelineCall
 import io.ktor.server.application.call
 import io.ktor.util.Attributes
 import io.ktor.util.pipeline.PipelineContext
+import kotlinx.coroutines.withContext
 
 internal const val IPC_PRINCIPAL_PREFIX: String = "ipc:"
 
@@ -51,7 +51,7 @@ internal fun callerOf(attributes: Attributes): Principal? {
 
 private suspend fun proceedAs(context: PipelineContext<Unit, PipelineCall>, caller: Principal?) {
     if (caller == null) return context.proceed()
-    withPrincipal(caller) { context.proceed() }
+    withContext(PeerElement(caller)) { context.proceed() }
 }
 
 private fun serviceOf(certificate: Certificate): Principal? {
