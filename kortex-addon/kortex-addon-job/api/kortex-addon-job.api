@@ -1,0 +1,378 @@
+public final class com/davils/kortex/addon/job/Exclusivity : java/lang/Enum {
+	public static final field Coordinated Lcom/davils/kortex/addon/job/Exclusivity;
+	public static final field Files Lcom/davils/kortex/addon/job/Exclusivity;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kortex/addon/job/Exclusivity;
+	public static fun values ()[Lcom/davils/kortex/addon/job/Exclusivity;
+}
+
+public abstract interface class com/davils/kortex/addon/job/JobBoard {
+	public abstract fun get-i9XN-qI (Ljava/lang/String;)Lcom/davils/kortex/addon/job/JobHandle;
+	public abstract fun getJobs ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun getLeading ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun schedule (Lcom/davils/kortex/addon/job/JobDefinition;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/davils/kortex/addon/job/JobDefinition : com/davils/kore/core/validation/Validatable {
+	public final fun getId-YTacQAU ()Ljava/lang/String;
+	public final fun getJitter-UwyO8pc ()J
+	public final fun getMaxWait-UwyO8pc ()J
+	public final fun getMisfire ()Lcom/davils/kron/core/job/Misfire;
+	public final fun getMisfireThreshold-UwyO8pc ()J
+	public final fun getOverlap ()Lcom/davils/kron/core/job/Overlap;
+	public final fun getStages ()Ljava/util/List;
+	public final fun getTimeout-FghU774 ()Lkotlin/time/Duration;
+	public final fun getTrigger ()Lcom/davils/kron/core/trigger/Trigger;
+	public final fun isExclusive ()Z
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/job/JobDefinitionBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public final fun action (Lkotlin/jvm/functions/Function2;)V
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kortex/addon/job/JobDefinition;
+	public final fun getJitter-UwyO8pc ()J
+	public final fun getMaxWait-UwyO8pc ()J
+	public final fun getMisfire ()Lcom/davils/kron/core/job/Misfire;
+	public final fun getMisfireThreshold-UwyO8pc ()J
+	public final fun getOverlap ()Lcom/davils/kron/core/job/Overlap;
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun getTimeout-FghU774 ()Lkotlin/time/Duration;
+	public final fun isExclusive ()Z
+	public final fun retry (Lkotlin/jvm/functions/Function1;)V
+	public final fun setExclusive (Z)V
+	public final fun setJitter-LRDsOJo (J)V
+	public final fun setMaxWait-LRDsOJo (J)V
+	public final fun setMisfire (Lcom/davils/kron/core/job/Misfire;)V
+	public final fun setMisfireThreshold-LRDsOJo (J)V
+	public final fun setOverlap (Lcom/davils/kron/core/job/Overlap;)V
+	public final fun setTimeout-BwNAW2A (Lkotlin/time/Duration;)V
+	public final fun stages ([Lcom/davils/kontinuity/core/Stage;)V
+}
+
+public final class com/davils/kortex/addon/job/JobDefinitionsKt {
+	public static final fun getJobDefinitions ()Lcom/davils/kaddon/core/extension/ExtensionPoint;
+	public static final fun jobDefinition-bhcYqak (Ljava/lang/String;Lcom/davils/kron/core/trigger/Trigger;Lkotlin/jvm/functions/Function1;)Lcom/davils/kortex/addon/job/JobDefinition;
+}
+
+public abstract interface class com/davils/kortex/addon/job/JobHandle {
+	public abstract fun cancel (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getDefinition ()Lcom/davils/kortex/addon/job/JobDefinition;
+	public abstract fun getLastRun ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun getOrigin-nnLEHfM ()Ljava/lang/String;
+	public abstract fun getStatus ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun pause (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun resume (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun runNow (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class com/davils/kortex/addon/job/JobRefusal {
+}
+
+public final class com/davils/kortex/addon/job/JobRefusal$Closed : com/davils/kortex/addon/job/JobRefusal {
+	public static final field INSTANCE Lcom/davils/kortex/addon/job/JobRefusal$Closed;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/job/JobRefusal$Completed : com/davils/kortex/addon/job/JobRefusal {
+	public static final field INSTANCE Lcom/davils/kortex/addon/job/JobRefusal$Completed;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/job/JobRefusal$Disabled : com/davils/kortex/addon/job/JobRefusal {
+	public static final field INSTANCE Lcom/davils/kortex/addon/job/JobRefusal$Disabled;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/job/JobRefusal$Duplicate : com/davils/kortex/addon/job/JobRefusal {
+	public static final field INSTANCE Lcom/davils/kortex/addon/job/JobRefusal$Duplicate;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/job/JobRefusal$Full : com/davils/kortex/addon/job/JobRefusal {
+	public static final field INSTANCE Lcom/davils/kortex/addon/job/JobRefusal$Full;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/job/JobRefusal$Standby : com/davils/kortex/addon/job/JobRefusal {
+	public static final field INSTANCE Lcom/davils/kortex/addon/job/JobRefusal$Standby;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/job/JobRefusal$Uncoordinated : com/davils/kortex/addon/job/JobRefusal {
+	public static final field INSTANCE Lcom/davils/kortex/addon/job/JobRefusal$Uncoordinated;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/job/JobRefusal$Unknown : com/davils/kortex/addon/job/JobRefusal {
+	public static final field INSTANCE Lcom/davils/kortex/addon/job/JobRefusal$Unknown;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/job/JobScope {
+	public final fun addon (Lcom/davils/kaddon/core/addon/Addon;)Ljava/lang/Object;
+	public final fun getFence-BjeaFSg ()Lcom/davils/kortex/core/coordination/Fence;
+	public final fun getFiredAt ()Lkotlin/time/Instant;
+	public final fun getId-YTacQAU ()Ljava/lang/String;
+	public final fun getLastRun ()Lcom/davils/kron/core/JobRun;
+	public final fun getScheduledAt ()Lkotlin/time/Instant;
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/davils/kortex/addon/job/JobStatus {
+}
+
+public final class com/davils/kortex/addon/job/JobStatus$Completed : com/davils/kortex/addon/job/JobStatus {
+	public static final field INSTANCE Lcom/davils/kortex/addon/job/JobStatus$Completed;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/job/JobStatus$Disabled : com/davils/kortex/addon/job/JobStatus {
+	public static final field INSTANCE Lcom/davils/kortex/addon/job/JobStatus$Disabled;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/job/JobStatus$Paused : com/davils/kortex/addon/job/JobStatus {
+	public static final field INSTANCE Lcom/davils/kortex/addon/job/JobStatus$Paused;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/job/JobStatus$Pending : com/davils/kortex/addon/job/JobStatus {
+	public static final field INSTANCE Lcom/davils/kortex/addon/job/JobStatus$Pending;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/job/JobStatus$Running : com/davils/kortex/addon/job/JobStatus {
+	public static final field INSTANCE Lcom/davils/kortex/addon/job/JobStatus$Running;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/job/JobStatus$Standby : com/davils/kortex/addon/job/JobStatus {
+	public static final field INSTANCE Lcom/davils/kortex/addon/job/JobStatus$Standby;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/job/JobStatus$Waiting : com/davils/kortex/addon/job/JobStatus {
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getNext ()Lkotlin/time/Instant;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/job/JobTuningModel : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/job/JobTuningModel$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (ZZLjava/lang/String;Lkotlin/time/Duration;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (ZZLjava/lang/String;Lkotlin/time/Duration;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCron ()Ljava/lang/String;
+	public final fun getTimeout-FghU774 ()Lkotlin/time/Duration;
+	public fun hashCode ()I
+	public final fun isEnabled ()Z
+	public final fun isPaused ()Z
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/job/JobTuningModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/job/JobsBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public static final field Companion Lcom/davils/kortex/addon/job/JobsBuilder$Companion;
+	public static final field DEFAULT_NAME Ljava/lang/String;
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kortex/addon/job/JobsConfiguration;
+	public final fun getClaimRetention-UwyO8pc ()J
+	public final fun getDefaultTimeout-UwyO8pc ()J
+	public final fun getDirectory ()Ljava/lang/String;
+	public final fun getDrainTimeout-UwyO8pc ()J
+	public final fun getExclusivity ()Lcom/davils/kortex/addon/job/Exclusivity;
+	public final fun getFailureThreshold ()I
+	public final fun getImpact ()Lcom/davils/kollect/core/health/Impact;
+	public final fun getIndicator ()Ljava/lang/String;
+	public final fun getLease ()Ljava/lang/String;
+	public final fun getMaxJobs ()I
+	public final fun getMount ()Ljava/lang/String;
+	public final fun getParallelism ()I
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun getTtl-UwyO8pc ()J
+	public final fun getZone ()Ljava/lang/String;
+	public final fun job (Lcom/davils/kortex/addon/job/JobDefinition;)V
+	public final fun job-bhcYqak (Ljava/lang/String;Lcom/davils/kron/core/trigger/Trigger;Lkotlin/jvm/functions/Function1;)V
+	public final fun setClaimRetention-LRDsOJo (J)V
+	public final fun setDefaultTimeout-LRDsOJo (J)V
+	public final fun setDirectory (Ljava/lang/String;)V
+	public final fun setDrainTimeout-LRDsOJo (J)V
+	public final fun setExclusivity (Lcom/davils/kortex/addon/job/Exclusivity;)V
+	public final fun setFailureThreshold (I)V
+	public final fun setImpact (Lcom/davils/kollect/core/health/Impact;)V
+	public final fun setIndicator (Ljava/lang/String;)V
+	public final fun setLease (Ljava/lang/String;)V
+	public final fun setMaxJobs (I)V
+	public final fun setMount (Ljava/lang/String;)V
+	public final fun setParallelism (I)V
+	public final fun setTtl-LRDsOJo (J)V
+	public final fun setZone (Ljava/lang/String;)V
+	public final fun tune-8fA6pzc (Ljava/lang/String;Lcom/davils/kortex/addon/job/JobTuningModel;)V
+	public final fun uses ([Lcom/davils/kaddon/core/addon/Addon;)V
+}
+
+public final class com/davils/kortex/addon/job/JobsBuilder$Companion {
+}
+
+public final class com/davils/kortex/addon/job/JobsConfiguration : com/davils/kore/core/validation/Validatable {
+	public final fun getDefinitions ()Ljava/util/List;
+	public final fun getImpact ()Lcom/davils/kollect/core/health/Impact;
+	public final fun getIndicator ()Ljava/lang/String;
+	public final fun getModel ()Lcom/davils/kortex/addon/job/JobsModel;
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public abstract interface class com/davils/kortex/addon/job/JobsEvent : com/davils/konfetti/core/Event {
+	public static final field Companion Lcom/davils/kortex/addon/job/JobsEvent$Companion;
+}
+
+public final class com/davils/kortex/addon/job/JobsEvent$CampaignFailed : com/davils/kortex/addon/job/JobsEvent {
+	public final fun getLease ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/job/JobsEvent$ClockJumped : com/davils/kortex/addon/job/JobsEvent {
+	public final fun getDelta-UwyO8pc ()J
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/job/JobsEvent$Companion {
+	public final fun getTOPIC ()Lcom/davils/konfetti/core/TopicKey;
+}
+
+public final class com/davils/kortex/addon/job/JobsEvent$Delayed : com/davils/kortex/addon/job/JobsEvent {
+	public final fun getId-YTacQAU ()Ljava/lang/String;
+	public final fun getScheduledAt ()Lkotlin/time/Instant;
+	public final fun getWaited-UwyO8pc ()J
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/job/JobsEvent$Interrupted : com/davils/kortex/addon/job/JobsEvent {
+	public final fun getTimeout-UwyO8pc ()J
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/job/JobsEvent$LeadershipChanged : com/davils/kortex/addon/job/JobsEvent {
+	public final fun isLeading ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/job/JobsEvent$Refused : com/davils/kortex/addon/job/JobsEvent {
+	public final fun getId-YTacQAU ()Ljava/lang/String;
+	public final fun getRefusal ()Lcom/davils/kortex/addon/job/JobRefusal;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/job/JobsEvent$StateFailed : com/davils/kortex/addon/job/JobsEvent {
+	public final fun getFailure ()Lcom/davils/kortex/core/coordination/CoordinationFailure;
+	public final fun getId-YTacQAU ()Ljava/lang/String;
+	public final fun getOperation ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/job/JobsEvent$Taken : com/davils/kortex/addon/job/JobsEvent {
+	public final fun getId-YTacQAU ()Ljava/lang/String;
+	public final fun getScheduledAt ()Lkotlin/time/Instant;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/job/JobsEvent$Tuned : com/davils/kortex/addon/job/JobsEvent {
+	public final fun getId-YTacQAU ()Ljava/lang/String;
+	public final fun getTuning ()Lcom/davils/kortex/addon/job/JobTuningModel;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/job/JobsEvent$Unclaimed : com/davils/kortex/addon/job/JobsEvent {
+	public final fun getFailure ()Lcom/davils/kortex/core/coordination/CoordinationFailure;
+	public final fun getId-YTacQAU ()Ljava/lang/String;
+	public final fun getScheduledAt ()Lkotlin/time/Instant;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/job/JobsEvent$Unmatched : com/davils/kortex/addon/job/JobsEvent {
+	public final fun getName ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/addon/job/JobsKt {
+	public static final fun getJobs ()Lcom/davils/kaddon/core/addon/Addon;
+}
+
+public final class com/davils/kortex/addon/job/JobsModel : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kortex/addon/job/JobsModel$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (Ljava/lang/String;IIIJJLcom/davils/kortex/addon/job/Exclusivity;Ljava/lang/String;JJLjava/lang/String;Ljava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;IIIJJLcom/davils/kortex/addon/job/Exclusivity;Ljava/lang/String;JJLjava/lang/String;Ljava/lang/String;Ljava/util/Map;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getClaimRetention-UwyO8pc ()J
+	public final fun getDefaultTimeout-UwyO8pc ()J
+	public final fun getDirectory ()Ljava/lang/String;
+	public final fun getDrainTimeout-UwyO8pc ()J
+	public final fun getExclusivity ()Lcom/davils/kortex/addon/job/Exclusivity;
+	public final fun getFailureThreshold ()I
+	public final fun getJobs ()Ljava/util/Map;
+	public final fun getLease ()Ljava/lang/String;
+	public final fun getMaxJobs ()I
+	public final fun getMount ()Ljava/lang/String;
+	public final fun getParallelism ()I
+	public final fun getTtl-UwyO8pc ()J
+	public final fun getZone ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kortex/addon/job/JobsModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/davils/kortex/addon/job/JobsSectionKt {
+	public static final fun getJobsSection ()Lcom/davils/kortex/core/configuration/Section;
+}
+
+public final class com/davils/kortex/addon/job/Limits {
+	public static final field DEFAULT_FAILURE_THRESHOLD I
+	public static final field DEFAULT_MAX_JOBS I
+	public static final field DEFAULT_PARALLELISM I
+	public static final field INSTANCE Lcom/davils/kortex/addon/job/Limits;
+	public static final field MAX_FAILURE_THRESHOLD I
+	public static final field MAX_JOBS I
+	public static final field MAX_PARALLELISM I
+	public final fun getDEFAULT_DRAIN-UwyO8pc ()J
+	public final fun getDEFAULT_RETENTION-UwyO8pc ()J
+	public final fun getDEFAULT_TIMEOUT-UwyO8pc ()J
+	public final fun getDEFAULT_TTL-UwyO8pc ()J
+	public final fun getDEFAULT_WAIT-UwyO8pc ()J
+	public final fun getDrains ()Lkotlin/ranges/ClosedRange;
+	public final fun getMAX_JITTER-UwyO8pc ()J
+	public final fun getMAX_WAITING_TIMEOUT-UwyO8pc ()J
+	public final fun getMIN_INTERVAL-UwyO8pc ()J
+	public final fun getRetentions ()Lkotlin/ranges/ClosedRange;
+	public final fun getTimeouts ()Lkotlin/ranges/ClosedRange;
+	public final fun getTtls ()Lkotlin/ranges/ClosedRange;
+	public final fun getWaits ()Lkotlin/ranges/ClosedRange;
+}
+
+public final class com/davils/kortex/addon/job/ViolationCodes {
+	public static final field INSTANCE Lcom/davils/kortex/addon/job/ViolationCodes;
+	public final fun getDUPLICATE_JOB-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_CRON-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_DURATION-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_ID-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_NAME-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_SIZE-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_ZONE-J_S2PC0 ()Ljava/lang/String;
+	public final fun getMISSING_ACTION-J_S2PC0 ()Ljava/lang/String;
+	public final fun getMOUNT_MISMATCH-J_S2PC0 ()Ljava/lang/String;
+	public final fun getTOO_MANY_JOBS-J_S2PC0 ()Ljava/lang/String;
+}
+
