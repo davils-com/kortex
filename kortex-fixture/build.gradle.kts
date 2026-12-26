@@ -38,5 +38,6 @@ dependencies {
     api(project(":kortex-control-plane"))
     api(project(":kortex-core"))
     implementation(project(":kortex-network"))
+    implementation(project(":kortex-testing"))
     api(libs.kvant.testing)
 }

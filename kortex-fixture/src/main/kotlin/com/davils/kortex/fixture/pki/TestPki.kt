@@ -78,6 +78,12 @@ public class TestPki internal constructor(
         )
     }
 
+    public suspend fun client(name: String): Identity = issued(
+        profile = CertificateProfile.TlsClient,
+        subject = distinguishedName { commonName(name) },
+        names = listOf(GeneralName.Dns(name)),
+    )
+
     public fun context(
         role: TlsRole,
         identity: Identity? = null,

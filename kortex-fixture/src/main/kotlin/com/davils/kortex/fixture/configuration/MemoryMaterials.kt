@@ -43,6 +43,10 @@ public class MemoryMaterials(private val crypto: Crypto = Crypto()) : MaterialSo
         stored -= name
     }
 
+    public fun secret(name: String, text: String) {
+        stored[name] = text.encodeToByteString()
+    }
+
     public suspend fun identity(certificates: String, key: String, identity: Identity) {
         val writer = MaterialWriter(crypto) { ref, bytes, _ -> stored[ref.name] = bytes }
         writer.writePem(certificates = MaterialRef(certificates), key = MaterialRef(key), identity = identity)
