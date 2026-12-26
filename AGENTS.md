@@ -46,7 +46,8 @@ reaches kontext only through the addon `Kontext` of the core: no `GlobalContaine
 of Kortex resolves with the blocking `get` of a container. The state of a mesh lives in etcd alone, reached only
 through the addon `Etcd`, and only the control plane and the authority require it; every other service reaches that
 state through the API of the control plane. A database is reached only through the addon `Postgres` and Redis only
-through the addon `Redis`; the policy denies their libraries to every other published module. The dependency policy of
+through the addon `Redis`; the policy denies their libraries to every other published module but `kortex-addon-auth`,
+which builds on `Postgres`. The dependency policy of
 the build denies kvant and gRPC to every published module but `kortex-control-plane`. The control plane never starts or
 stops a process: it says what is missing, and the platform acts.
 
@@ -175,9 +176,17 @@ the answers of other services. Kortex is built so that a mistake of a caller fai
   mesh requires client certificates and authorizes every peer by its SPIFFE identity; a public listener verifies what
   its configuration asks for. Turning TLS off needs an explicit opt-in, is refused for the mesh and the bootstrap
   listener, and is refused together with any client authentication.
-- **Every peer is a principal.** The mesh and IPC listeners run every call as the principal of its peer, a mesh peer
-  by the SPIFFE id of its certificate and an IPC peer as `ipc:<user>`, found by `currentPrincipal()` of Kore; a public
-  listener leaves identifying its callers to the authorizers of kapi.
+- **Every peer is known, and a user comes before it.** The mesh and IPC listeners find the peer of every call with
+  `currentPeer()`, a mesh peer by the SPIFFE id of its certificate and an IPC peer as `ipc:<user>`. It is also the
+  `currentPrincipal()` of Kore, unless the operation demands credentials: then that is whoever the authorizer of kapi
+  let in, such as the user of a token. Access policies always look at the peer. An operation demands credentials with
+  `security` in its document; an addon brings the authorizer of a scheme with a `CallAuthorizers` contribution, and two
+  for one scheme refuse the start.
+- **Users are checked everywhere, asked for once.** A password, a second factor and a session are seen by the addon
+  `Auth` only; an agent sees a token that is meant for it and never passes it on. A tenant comes from the token or the
+  path and is part of every key, and row security separates it once more. Whatever cannot be decided is refused.
+- **Nobody gives what they do not have.** A change of roles is checked against the roles of whoever makes it, in the
+  transaction that stores it, never against the own account, and leaves an entry in the audit trail.
 - **Internal APIs stay internal.** Every API declares the listeners it may be served on. The APIs of the control plane
   and the authority are never served on a public listener, and the mesh denies every operation a
   role binding does not allow. With the agent, the mesh listener of a service lets a caller through only when an

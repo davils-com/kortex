@@ -123,6 +123,32 @@ Kortex guarantees:
   sockets run on the dispatcher the application hands in, never on an event loop. That dispatcher must grow with
   blocking work, as `Dispatchers.IO` does: on one with a fixed number of threads, open IPC connections can take every
   thread and stop the service.
+- **People sign in at one service only.** Passwords, second factors, sessions and signing keys exist in the service
+  with the addon `Auth`. A password is hashed with PBKDF2 over an HMAC with a key that is not in the database; TOTP
+  secrets, sealed fields, waiting messages and signing keys are encrypted with keys from the directory of the secrets;
+  tokens, codes and sessions are stored as digests only. Every key of the database holds the tenant, and row security
+  separates the tenants once more: the start is refused when the role of the service could bypass it.
+- **An unknown account answers like a known one**, in what a login says and in the work it does. Wrong attempts slow
+  down an account and a network on every instance, with growing pauses instead of a lock, so that nobody can lock
+  another person out. A code, a passkey challenge, an authorization code and a refresh token work once; a second use of
+  a refresh token ends the session.
+- **A browser is only trusted from a known page.** The session is a `__Host-` cookie that is `HttpOnly`, `Secure` and
+  `SameSite=Strict`, and a call that changes something needs the origin of a frontend of the configuration. Redirects
+  are compared letter by letter, PKCE with S256 is required, and neither the implicit nor the password grant exists.
+  A statement an application signs counts once and only for the issuer of its tenant.
+- **An agent accepts only a token that is meant for it.** `AuthGuard` checks the signature, the algorithm, the type,
+  the issuer of the tenant, the audience and the times with keys it got over mutual TLS. A token is never passed on: a
+  call to another agent carries one of its own, which the auth service issues only to an agent it knows, for an agent
+  it may call and never for longer than the first. Sessions that end, a tenant that is closed and rights that change
+  count within seconds.
+- **What cannot be decided is refused.** A permission the agent did not declare, a value a condition needs and does
+  not get, and an auth service that is away for longer than the configured time refuse the call. A rule that forbids
+  beats every rule that allows.
+- **Nobody raises their own rights.** A role is given only by somebody who holds all it allows, with a second factor,
+  never to the own account and never against the roles that exclude each other; every change of a role, a user or a
+  setting is stored in one transaction with its entry in the audit trail. The role of the service can only extend that
+  trail; what is older than the configured time, and never younger than 90 days, a function of the owner of the schema
+  removes. An emergency role needs a reason and raises an event. There is no default account and no default password.
 - **Bounded input.** Every request, value in etcd, list, record and watch buffer is checked against limits before work
   that grows with it. An instance takes at most 64 KiB and a service registers at most `maxInstances` of them; lists are
   read from etcd and handed to agents in pages that fit an answer, and the history of a cache is bounded in bytes.
@@ -141,6 +167,8 @@ The following are **in scope**:
 - a way to make Kortex read or write a file, a system property or an environment variable,
 - an answer of etcd or a request that makes Kortex write without the fence it needs, run a claimed piece of work twice,
   use unbounded memory or CPU or crash with an unexpected exception,
+- a way to act as another user or in another tenant, to get past a second factor, to use a code, a refresh token or a
+  passkey challenge twice, to learn whether an account exists, or to get a permission no role gives,
 - a secret, a payload or an unescaped peer message in an event, span, meter, failure or `toString`.
 
 The following are **not** vulnerabilities in Kortex:
@@ -150,9 +178,10 @@ The following are **not** vulnerabilities in Kortex:
 - the operation of etcd: its members, peer TLS, backups, defragmentation, quota, users and roles are run by the
   operator,
 - the code of the addons and services an application writes itself, and the role bindings it grants,
+- the pages of the frontend in front of `Auth`, and the roles the administrators of a tenant give,
 - `kortex-fixture` and `kortex-benchmark`, which are never published,
-- `kortex-example`, a demonstration whose operator keeps the key of its root in a volume. Do not run it in production;
-  keep the key of an authority in an HSM behind a `Signer`.
+- `kortex-example`, a demonstration whose operator keeps the key of its root and the passwords of the people it plays in
+  a volume. Do not run it in production; keep the key of an authority in an HSM behind a `Signer`.
 
 ## Known Limitations
 
@@ -184,6 +213,19 @@ The following are **not** vulnerabilities in Kortex:
   connection fails; a service that sends nothing may stay `Up` for a while.
 - **Two clients of one kind share a registry only partly.** With kostgres 2.0.0 and kredis 2.0.0 the gauges of the
   connections show the first database or the first Redis of a service only.
+- **PBKDF2 resists graphics cards less than Argon2id.** The key outside of the database makes a stolen database
+  useless on its own, and the stored form names its parameters, so that a later login can move to another function. Keep
+  `auth/keys` apart from the backups of the database.
+- **An access token is a bearer token.** Whoever steals one can use it until it expires, five minutes by default, or
+  until its session ends. It is not bound to a key of the application.
+- **An end and a change of rights take seconds.** The agents ask for them every two seconds by default, and rights an
+  agent holds count until then. Mark a permission as critical where an outage must not stretch that.
+- **An operation with a resource or a value decides in the code.** Its `security` lets in whoever has the permission for
+  anything; the agent has to call `Permissions.check` with the resource and the values of the call.
+- **The codes of an authenticator app use HMAC-SHA-1 by default**, as most apps know nothing else. `login.totp` switches
+  to SHA-256. The attacks on SHA-1 do not concern its use in an HMAC.
+- **A code of an authenticator app can be phished.** Only a passkey is bound to the page. Offer passkeys, and ask for
+  one in the conditions of the roles that matter.
 - **The permissions of files are not checked on Windows.** The file system of katalog does not read the access list of a
   file there, so `launch` cannot refuse a secret file or a private key that others may read. It warns once `--secrets`
   is given; restrict that directory to the account of the service.

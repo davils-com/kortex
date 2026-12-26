@@ -9,10 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Nine modules.** `kortex-core`, `kortex-network`, `kortex-control-plane` and `kortex-agent`, the addons
-  `kortex-addon-filesystem`, `kortex-addon-config`, `kortex-addon-postgres`, `kortex-addon-redis` and
-  `kortex-addon-job`, with `kortex-testing` and `kortex-bom`. A service on the mesh carries neither kvant nor gRPC; only
-  `kortex-control-plane` does. A database driver comes only with its addon.
+- **Eleven modules.** `kortex-core`, `kortex-network`, `kortex-control-plane` and `kortex-agent`, the addons
+  `kortex-addon-filesystem`, `kortex-addon-config`, `kortex-addon-postgres`, `kortex-addon-redis`, `kortex-addon-job`,
+  `kortex-addon-auth` and `kortex-addon-auth-guard`, with `kortex-testing` and `kortex-bom`. A service on the mesh
+  carries neither kvant nor gRPC; only `kortex-control-plane` does. A database driver comes only with its addon.
 - **`kortex-addon-filesystem`.** The addon `FileSystem` opens directories as mounts of katalog: confined, bounded,
   read-only by default, with health, meters and events. The start is refused for a directory that is missing, writable
   by too many accounts, left by a link or shared with `--secrets`.
@@ -31,6 +31,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   retries and a timeout for every run. An exclusive job runs on one instance, elected through the coordination of the
   agent, of `Postgres` or a lock on a file, and claims each run before it begins. `JobBoard` operates the jobs, and the
   section changes them while the service runs.
+- **`kortex-addon-auth`.** The addon `Auth` makes a service the place where people sign in: tenants with registration
+  forms of their own, passwords, TOTP, passkeys and recovery codes, sessions, mails over SMTP or a `MessageSender`,
+  OAuth 2.1 and OpenID Connect with signing keys that rotate while the service runs, and `auth-admin.yaml` for users,
+  roles, groups, units, settings and the audit trail. `throttle` sets how many wrong attempts are free and how long the
+  pauses after them are, and `AuthSession.suspendTenant` closes a tenant everywhere within seconds. Accounts and state
+  live in Postgres, so any number of instances serves the same users.
+- **`kortex-addon-auth-guard`.** The addon `AuthGuard` checks tokens in every agent without a call to the auth service,
+  follows what ended or changed, and decides with `Permissions` by the roles of the tenant: with inheritance, rules that
+  forbid, conditions, units, resources, terms, approvals and emergencies. `AuthGuardSession.api` calls another agent for
+  the same user. Where a role wants a stronger or more recent login, the agent answers 401 with
+  `insufficient_user_authentication` of RFC 9470 instead of 403.
+- **`kortex-network`, users next to peers.** An addon brings the authorizer of a security scheme with
+  `CallAuthorizers`. An operation with `security` runs as the user of its credentials, and `currentPeer()` returns the
+  peer of the mesh or IPC, whom the access policies keep checking.
+- **`kortex-core`, keys that rotate.** `KeyRing` and `KeyRingRotation` read symmetric keys with ids from the directory
+  of the secrets and hand over new ones while the service runs.
+- **`kortex-addon-postgres`, tables of other addons.** `PostgresSession.migrate` brings the `SchemaPart` of an addon to
+  its version as the owner of the schema and grants the role of the service only the rights the part names.
 - **The platform.** Kotlin 2.5 at language and API version 2.5 on JDK 25, so an application needs Kotlin 2.5 or newer;
   Kaddon 1.1.0, Kore 3.4.1, konfetti 2.1.1, kollect 3.0.0, kontinuity 3.0.0, Konnect 2.1.0, Knot 4.0.0, katalog 2.0.1,
   konfig 2.1.0, kheck 3.0.0, kontext 2.0.0, krypt 2.0.0, kapi 2.1.0, kvant 2.0.0, Ktor 3.6.3 and Netty 4.2.22.
@@ -53,7 +71,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   of the W3C within its limits and carries the trace in the coroutine context; `CallDeadline` carries the time a call
   has left in `kortex-deadline`, cut to an hour.
 - **`kortex-testing`.** `withTestService { }` starts a service for one test on `Dispatchers.IO` and stops it
-  afterwards.
+  afterwards. `withTestIssuer(tls) { }` starts an auth service in memory next to it: it signs tokens of users nobody had
+  to register, gives and takes their roles, ends their sessions and can fail, so that an agent is tested with the addon
+  `AuthGuard` as it runs in production.
 - **`kortex-network`, the listeners.** The addon `Server` binds a public listener on Netty, with TLS 1.3 of krypt and
   h2 or http/1.1 by ALPN or, by explicit opt-in, plain text, and an IPC listener of Konnect, once every addon started.
   Each listener serves the routes contributed under `Routes` for its `Exposure` with kapi, `TlsPeers` and `IpcPeers`
@@ -373,9 +393,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Frozen interfaces.** `openapi.yaml`, `authority.yaml` and `control-plane.yaml` are the compatibility baselines of
   `kapiCompatibility` from 1.0.0 on.
 - **`kortex-example`.** A mesh to run and to copy from, never published: three control planes on etcd of three
-  members, three agents that assess payments and three that book them once per idempotency key, an operator, a
-  `compose.yaml` whose containers run without root on a read-only file system, and end-to-end tests that kill and
-  drain its processes.
+  members, three agents that assess payments and three that book them once per idempotency key, two auth services whose
+  users pay through a public checkout as long as a role allows it, an operator, a `compose.yaml` whose containers run
+  without root on a read-only file system, and end-to-end tests that kill and drain its processes.
 - **`kortex-control-plane`, a failing leader is visible.** `ControlPlaneEvent.LeaderWorkFailed` names the work and the
   resource that failed, and `ControlPlaneEvent.LeadershipFailed` the reason why etcd lets an instance neither lead nor
   wait for the leadership; both are published once until it works again. The readiness indicator

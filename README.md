@@ -515,8 +515,8 @@ Outside of a mesh the addon `Postgres` brings a coordination in its database, an
 
 ## Files, databases and jobs
 
-Five addons connect a service to what it needs besides other services. Each is an artifact of its own, has a section for
-`launch` and contributes its health, its meters and its log. Add what the service uses:
+These addons connect a service to what it needs besides other services. Each is an artifact of its own, has a section
+for `launch` and contributes its health, its meters and its log. Add what the service uses:
 
 ```kotlin
 dependencies {
@@ -606,6 +606,158 @@ every run before it begins, so a run happens at most once; when the instance die
 lost, and the next one takes place on another instance. A service with exclusive jobs and nothing to agree through does
 not start. `JobBoard` lists, schedules, pauses, resumes, starts and cancels jobs, and a tuning of the section `jobs`
 switches a job off or changes its cron expression and its timeout on every instance without a restart.
+
+## Users and permissions
+
+People sign in at one service, and every agent checks for itself who calls and what they may do. The service with the
+addon `Auth` keeps the accounts in Postgres; every other agent installs `AuthGuard`, which needs no database. The pages
+people see are yours: `Auth` offers the API behind them.
+
+### The auth service
+
+```kotlin
+kaddon {
+    install(Server, settings[ServerSection]) { meshTls = credentials.server }
+    install(Postgres, settings[PostgresSection])
+    install(Jobs, settings[JobsSection])
+    install(Auth, settings[AuthSection])
+}
+```
+
+```yaml
+auth:
+  party: { id: example.org, name: Example, origins: ["https://login.example.org"] }
+  tenants: { acme: Acme }
+  registration:
+    mode: Open
+    fields:
+      - { name: company, required: true }
+      - { name: terms, kind: Consent, required: true, version: "2026-12" }
+  login: { requireSecondFactor: true }
+  clients:
+    acme:
+      - id: shop
+        name: The shop
+        redirects: ["https://shop.example.org/callback"]
+        scopes: [openid, email, permissions]
+        audiences: [orders, payment]
+        trusted: true
+  agents:
+    - { peer: "spiffe://example.org/service/orders", audience: orders, targets: [payment] }
+  administration: { exposures: [Public], owners: { acme: auth/owner } }
+  mail:
+    host: smtp.example.org
+    sender: login@example.org
+    links:
+      verify: "https://login.example.org/verify?tenant={tenant}#{token}"
+      reset: "https://login.example.org/reset?tenant={tenant}#{token}"
+      invite: "https://login.example.org/join?tenant={tenant}#{token}"
+```
+
+The directory `--secrets` holds two files with a line `<id> <32 bytes in base64url>` for every key: `auth/keys`, newest
+first, protects the passwords, the personal data and the keys that sign the tokens, and `auth/index` finds unique
+values again. **Keep a copy of both apart from the backups of the database.** Without `auth/keys` no password and no
+token works any more, and `auth/index` can never be changed.
+
+- **Registration** is open, by invitation, with an approval or closed. A tenant asks for a user name, a mail address
+  or a phone number and for any field of its own; `GET /auth/{tenant}/registration` describes them to the frontend.
+- **Login** takes a password and then an authenticator app, a passkey or a recovery code, or a passkey alone. Who needs
+  a second factor and has none sets it up while signing in. Wrong attempts slow an account and a network down on every
+  instance. A device its user signed in with before counts for itself, so nobody can lock another person out.
+- **Applications** use OAuth 2.1 and OpenID Connect at `https://login.example.org/auth/{tenant}`: the code flow with
+  PKCE, pushed requests, client credentials, refresh tokens that work once, token exchange, introspection, revocation
+  and discovery. Access tokens are JWTs signed with ES384 and valid for five minutes.
+- **The first owner** of a tenant signs in and sends the code from `owners` to `POST /auth/{tenant}/admin/ownership`.
+  There is no default password.
+- **A tenant** comes from the configuration or from `AuthSession.createTenant` while the service runs. `suspendTenant`
+  closes one without losing anything, within seconds on every instance and in every agent, and `resumeTenant` opens it
+  again.
+
+`login`, `passwords`, `registration`, `throttle`, `tokens` and `administration` set the limits of the installation, such
+as how long a session lasts or how many wrong attempts are free. The owner of a tenant can make the registration, the
+second factor, the length of passwords and the sessions stricter while the service runs, never looser.
+
+An instance keeps no state, so add as many as the logins need. A password check is meant to be expensive, for an
+attacker who stole the database as well: `login.parallelism` bounds how many run at once, four by default, and more than
+`login.queue` waiting ones are answered with 503. Measured with the images of `kortex-example` over TLS 1.3 on an AMD
+Ryzen 9 7950X3D:
+
+| What | One core does |
+|---|---|
+| A login with a password | about 3 a second, each 0.35 s |
+| A call of an agent with its token, role and condition checked | about 4,000 a second |
+
+So an auth service that has to sign in 100 people a second needs some 35 cores for a while; a session that lasts and a
+passkey, which needs no such check, take the peak away. One agent answered 38,000 calls a second on 16 connections, 99
+of 100 within 1.5 ms, because it asks the auth service for none of them. An attempt that is slowed down costs 3 ms.
+
+### In every agent
+
+```kotlin
+install(AuthGuard, settings[AuthGuardSection]) {
+    permissions {
+        permission("payment.refund") {
+            title = "Refund a payment"
+            resource = "account"
+            attribute("amount", AttributeKind.Number)
+        }
+    }
+}
+```
+
+An operation asks for a permission in its OpenAPI document, on the public listener for a browser or an app and on the
+mesh for another agent:
+
+```yaml
+paths:
+  /payments/{key}/refund:
+    post:
+      security:
+        - auth: [payment.refund]
+components:
+  securitySchemes:
+    auth: { type: http, scheme: bearer, bearerFormat: JWT }
+```
+
+What depends on the call is checked in the code:
+
+```kotlin
+val decision = guard.permissions.check("payment.refund", Resource("account", account, owner = holder)) {
+    attribute("amount", amount)
+}
+if (!decision.isAllowed) return PaymentRefundResponse.Forbidden(refused)
+```
+
+`guard.caller()` tells who the call acts for, `permissions.filter` keeps what the caller may see of a list, and
+`guard.api("ledger")` calls another agent for the same user with a token of its own; the token of the caller never
+leaves the agent. A session that ends and a role that changes count in every agent within seconds. While the auth
+service is away the agents go on for `outageTime`, five minutes by default, and then refuse every token.
+
+A role may ask for a strong or a recent login. If only that is missing, the agent answers 401 with
+`insufficient_user_authentication` instead of 403, and the app sends its user to `authorize` with `acr_values` or
+`max_age`. In the code of an operation the decision has the reason `Unproven`.
+
+A test of an agent needs no auth service and no account. `withTestIssuer` of `kortex-testing` signs the tokens and
+tells the agent the roles:
+
+```kotlin
+withTestIssuer(tls = issuerTls) { issuer ->
+    issuer.role("clerk", permissions = setOf("payment.refund"))
+    issuer.give(user = "ada", role = "clerk")
+    val token = issuer.token(user = "ada", audience = "payment")
+}
+```
+
+### Roles
+
+The permissions come from the agents, the roles from each tenant, through `auth-admin.yaml` and without a restart. A
+role allows and forbids permissions, includes other roles and may carry conditions, such as an amount, the owner of a
+resource, the time, the network or how the user signed in; a rule that forbids beats every rule that allows. A role is
+given to a user, a group, an application or an agent, for the whole tenant, a unit of its organisation, a kind of
+resource or a single one, and for as long as needed. A policy names roles that exclude each other, roles a second
+person has to approve and roles that somebody may take in an emergency, with a reason and an alarm. Nobody gives or
+takes a role that can do more than they can themselves. Every change is a version that can be restored, and a new
+policy can first run as a trial that only counts what it would refuse.
 
 ## Configuration
 
@@ -697,7 +849,8 @@ of a service has one resource at most; the control plane refuses a second one wi
 ## The example
 
 `kortex-example` runs three control planes on etcd of three members, three agents that assess payments and answer
-questions, and three that book payments, each kind with its own identity, rights and fleet. With Docker:
+questions, three that book payments and two where people sign in, each kind with its own identity, rights and fleet.
+With Docker:
 
 ```bash
 ./gradlew :kortex-example:installDist
@@ -724,6 +877,18 @@ to a publisher that keeps the receipt in Redis, where a later question finds it.
 every minute, on one payment agent at a time. `docker compose kill redis` shows that the bookings go on without the
 receipts. A changed `deploy/config/payment/application.yaml`, such as another `cron` of `payment.closing`, takes effect
 within seconds.
+
+People pay through the public listener of the same agents. The operator plays the browser, the authenticator app and
+the shop of each of them:
+
+```bash
+docker compose -f kortex-example/deploy/compose.yaml run --rm operator join ada
+```
+
+`join miriam` signs up a second person, and `own ada` makes the first one the owner of the tenant, who describes what
+a customer may do. `pay miriam shop-0001 12000` is refused until `trust ada miriam` makes them a customer, needs no new
+login after that, and is refused again seconds after `distrust ada miriam`. A customer may pay up to 500 euros at once.
+`docker compose kill auth-1` shows that every instance knows the same people.
 
 The model of the ai agents is a rule: `ModelProvider` and `Ledger` are the interfaces a real one implements. A `Ledger`
 refuses a key it booked before, finds the entry of a key it booked,
