@@ -18,6 +18,8 @@ package com.davils.kortex.example.operator
 
 import com.davils.kortex.core.launch.LaunchExit
 import com.davils.kortex.example.RoleExit
+import com.davils.kortex.example.people.visit
+import com.davils.kortex.example.people.visits
 
 private const val OPTION: String = "--"
 private const val USAGE: String = """usage: kortex-example operator <command> [options]
@@ -31,6 +33,12 @@ private const val USAGE: String = """usage: kortex-example operator <command> [o
   drain <host>       lets an instance finish its calls and stop
   book <key> <cents> books a payment
   ask <question>     asks the model
+
+  join <name>              signs a person up, or in again
+  own <name>               makes them the owner of the tenant, who describes the customers
+  trust <owner> <name>     makes a person a customer
+  distrust <owner> <name>  takes that back
+  pay <name> <key> <cents> pays as this person
 """
 
 private val lone: Map<String, suspend (List<String>) -> RoleExit> = mapOf("prepare" to ::prepare, "guard" to ::guard)
@@ -51,5 +59,6 @@ internal suspend fun operator(arguments: List<String>, report: (RoleExit) -> Uni
     if (command == "tokens") tokens(options, report)
     val alone = lone[command]?.let { run -> run(options) }
     val done = alone ?: meshed[command]?.let { work -> onMesh(options) { mesh -> work(mesh, words.drop(1)) } }
-    return done ?: RoleExit(code = LaunchExit.USAGE, errors = USAGE)
+    val visited = done ?: command.takeIf(visits::containsKey)?.let { visit(it, words.drop(1), options) }
+    return visited ?: RoleExit(code = LaunchExit.USAGE, errors = USAGE)
 }

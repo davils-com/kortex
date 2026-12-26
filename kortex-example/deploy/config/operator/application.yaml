@@ -28,6 +28,17 @@ operator:
       minReady: 2
       instances: [payment-1, payment-2, payment-3]
       callers: [operator]
+    auth:
+      replicas: 2
+      minReady: 1
+      instances: [auth-1, auth-2]
+      callers: [payment]
+people:
+  login: https://login.example.internal:8443
+  payment: https://payment.example.internal:8443
+  origin: https://login.example.internal:8443
+  callback: https://shop.example.internal/callback
+  tls: { anchors: [pages-ca.pem] }
 etcd:
   endpoints: ["https://etcd-1:2379", "https://etcd-2:2379", "https://etcd-3:2379"]
   tls:

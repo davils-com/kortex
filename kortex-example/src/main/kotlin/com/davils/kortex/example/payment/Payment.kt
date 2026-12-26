@@ -21,6 +21,9 @@ import com.davils.kaddon.core.addon.Unconfigured
 import com.davils.kaddon.core.addon.UnconfiguredBuilder
 import com.davils.kaddon.core.addon.createAddon
 import com.davils.kollect.core.health.Impact
+import com.davils.kortex.addon.authguard.AuthGuard
+import com.davils.kortex.addon.authguard.AuthGuardSection
+import com.davils.kortex.addon.authguard.permission.AttributeKind
 import com.davils.kortex.addon.config.Config
 import com.davils.kortex.addon.config.ConfigSection
 import com.davils.kortex.addon.filesystem.FileSystem
@@ -42,6 +45,7 @@ import com.davils.kortex.example.agent.AgentRole
 import com.davils.kortex.example.ai.api.client.AiAssessmentsClient
 import com.davils.kortex.example.payment.api.model.PaymentBooking
 import com.davils.kortex.example.payment.api.server.PaymentPaymentsRoutes
+import com.davils.kortex.example.payment.checkout.api.server.CheckoutCheckoutRoutes
 import com.davils.kortex.network.client.Clients
 import com.davils.kortex.network.enrollment.EnrollmentSection
 import com.davils.kortex.network.server.Exposure
@@ -55,7 +59,7 @@ import kotlinx.serialization.json.Json
 
 internal fun paymentRole(): AgentRole = AgentRole(
     name = PAYMENT,
-    sections = listOf(FileSystemSection, ConfigSection, PostgresSection, RedisSection, JobsSection),
+    sections = listOf(FileSystemSection, ConfigSection, PostgresSection, RedisSection, JobsSection, AuthGuardSection),
 ) { settings ->
     install(FileSystem, settings[FileSystemSection])
     install(Config, settings[ConfigSection]) {
@@ -63,6 +67,15 @@ internal fun paymentRole(): AgentRole = AgentRole(
     }
     install(Postgres, settings[PostgresSection])
     install(Redis, settings[RedisSection]) { impact = Impact.Degrading }
+    install(AuthGuard, settings[AuthGuardSection]) {
+        impact = Impact.Degrading
+        permissions {
+            permission(PAY) {
+                title = "Pay from the own account"
+                attribute(AMOUNT, AttributeKind.Number)
+            }
+        }
+    }
     install(payment)
     install(Jobs, settings[JobsSection]) { uses(Postgres) }
 }
@@ -74,12 +87,15 @@ internal val payment: Addon<UnconfiguredBuilder, Unconfigured, Bookings> =
         val clients = requires(Clients)
         val postgres = requires(Postgres)
         val redis = requires(Redis)
+        val guard = requires(AuthGuard)
         val extensions = serviceExtensions()
         val instance = host.instance.toString()
         val opened = CompletableDeferred<Bookings>()
         val receipts = CompletableDeferred<Receipts>()
         val routes = PaymentPaymentsRoutes(PaymentsApi { opened.await() })
         extend(Routes, RouteContribution(setOf(Exposure.Mesh), listOf(routes)))
+        val checkout = CheckoutCheckoutRoutes(CheckoutApi(guard = { guard.get() }, bookings = { opened.await() }))
+        extend(Routes, RouteContribution(setOf(Exposure.Public), listOf(checkout)))
         extend(OutboxPublishers, Publisher { delivery -> receipts.await().keep(bookingOf(delivery)) })
         extend(JobDefinitions, closing)
         stop { bookings -> bookings.finish() }

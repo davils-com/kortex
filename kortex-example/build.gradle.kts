@@ -45,6 +45,15 @@ kapi {
             server = true
         }
     }
+    openApi("checkout") {
+        packageName = "com.davils.kortex.example.payment.checkout.api"
+        apiName = "Checkout"
+        visibility = Visibility.Internal
+        artifacts {
+            client = false
+            server = true
+        }
+    }
     openApi("payment") {
         packageName = "com.davils.kortex.example.payment.api"
         apiName = "Payment"
@@ -57,6 +66,8 @@ kapi {
 }
 
 dependencies {
+    implementation(project(":kortex-addon:kortex-addon-auth"))
+    implementation(project(":kortex-addon:kortex-addon-auth-guard"))
     implementation(project(":kortex-addon:kortex-addon-config"))
     implementation(project(":kortex-addon:kortex-addon-filesystem"))
     implementation(project(":kortex-addon:kortex-addon-job"))
@@ -68,6 +79,7 @@ dependencies {
     implementation(project(":kortex-network"))
     implementation(libs.katalog.files)
     implementation(libs.krypt.authority)
+    implementation(libs.ktor.client.java)
     implementation(libs.kvant.core)
 }
 

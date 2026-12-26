@@ -21,6 +21,7 @@ import com.davils.katalog.files.DiskDirectory
 import com.davils.katalog.files.readText
 import com.davils.katalog.files.withTempDirectory
 import com.davils.kortex.example.AI
+import com.davils.kortex.example.AUTH
 import com.davils.kortex.example.CONTROL_PLANE
 import com.davils.kortex.example.OPERATOR
 import com.davils.kortex.example.PAYMENT
@@ -101,9 +102,9 @@ internal class Example private constructor(
         }
     }
 
-    suspend fun eventually(what: String, condition: suspend () -> Boolean) {
+    suspend fun eventually(what: String, every: Duration = pause, condition: suspend () -> Boolean) {
         try {
-            withTimeout(patience) { while (!condition()) delay(pause) }
+            withTimeout(patience) { while (!condition()) delay(every) }
         } catch (failure: TimeoutCancellationException) {
             throw AssertionError("not in time: $what\n${report()}", failure)
         }
@@ -135,9 +136,10 @@ internal class Example private constructor(
 
     private fun optionsOf(shipped: String, name: String): List<String> {
         val material = CONTROL_PLANE.takeIf { found -> found == shipped } ?: name
-        val isPayment = name.startsWith(PAYMENT)
-        val documents = listOf(shipped) + listOf(PAYMENT).filter { isPayment }
-        val own = listOf(name) + listOf("$name-stores").filter { isPayment }
+        val service = name.substringBeforeLast('-')
+        val isStoring = service in stored
+        val documents = listOf(shipped) + listOf(service).filter { isStoring }
+        val own = listOf(name) + listOf("$name-stores").filter { isStoring }
         return layout.options(shipped = documents, own = own, material = material)
     }
 
@@ -165,7 +167,7 @@ internal class Example private constructor(
     }
 
     companion object {
-        val payments: List<String> = List(Layout.REPLICAS) { index -> "$PAYMENT-${index + 1}" }
+        private val stored: Set<String> = setOf(PAYMENT, AUTH)
 
         val controlPlanes: List<String> = List(Layout.REPLICAS) { index -> "$CONTROL_PLANE-${index + 1}" }
 
@@ -180,10 +182,11 @@ internal class Example private constructor(
                 )
                 val prepared = run(listOf(OPERATOR, "prepare") + options.dropSecrets()) { }
                 check(prepared.code == 0) { "The material was not prepared: ${prepared.errors}" }
-                StoreServers.start(root.directory(Layout.MATERIAL), payments).use { stores ->
+                StoreServers.start(root.directory(Layout.MATERIAL), layout.stored).use { stores ->
                     val ledger = Disk(dispatcher).file("deploy/config/payment/migrations/${Layout.LEDGER}")
                     layout.ledger(ledger.readText())
                     layout.payments(stores)
+                    layout.accounts(stores)
                     EtcdMembers.start(filesOf(root)).use { etcd ->
                         layout.operator(etcd.endpoints)
                         layout.nodes(etcd.endpoints)

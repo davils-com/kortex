@@ -1,0 +1,148 @@
+#
+# Copyright 2026 Davils
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+openapi: 3.2.0
+info:
+  title: Example Checkout API
+  version: 1.0.0
+  summary: What the agents of the topic payment do for the people who signed in.
+  description: >-
+    An app sends the access token of its user. The user needs a role with the permission `payment.pay`, and the role
+    may limit the amount. The payment leaves the account of the user, whoever that is; nobody names another one.
+  license:
+    name: Apache License 2.0
+    identifier: Apache-2.0
+security:
+  - auth: [payment.pay]
+tags:
+  - name: checkout
+    summary: Checkout
+    description: The payments of people.
+paths:
+  /checkout/{key}:
+    parameters:
+      - name: key
+        in: path
+        required: true
+        description: The key the app chose for the payment; repeating it never pays twice.
+        schema:
+          type: string
+          pattern: '^[a-z0-9][a-z0-9-]{6,61}[a-z0-9]$'
+    put:
+      operationId: pay
+      x-kapi-criticality: critical-plus
+      tags: [checkout]
+      summary: Pays once from the account of the user.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Purchase'
+      responses:
+        '200':
+          description: The payment is booked.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '403':
+          description: No role of the user allows it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: The key belongs to another payment, or an earlier attempt ended without an answer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: The payment was assessed as too risky.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Nobody knows yet whether it is booked; repeat it under the same key.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    auth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: An access token of the auth service for the audience `payment`.
+  schemas:
+    Purchase:
+      type: object
+      description: What to pay.
+      additionalProperties: false
+      required: [amount, currency, creditor]
+      properties:
+        amount:
+          type: integer
+          format: int64
+          description: The amount in the smallest unit of the currency.
+          minimum: 1
+          maximum: 1000000000000
+        currency:
+          type: string
+          description: The currency by its code of three capital letters, such as EUR.
+          pattern: '^[A-Z]{3}$'
+        creditor:
+          type: string
+          description: The account that is paid.
+          pattern: '^[A-Z0-9]{8,34}$'
+    Receipt:
+      type: object
+      description: A payment that was booked.
+      additionalProperties: false
+      required: [key, entry, bookedAt]
+      properties:
+        key:
+          type: string
+          description: The key of the payment.
+          minLength: 1
+          maxLength: 63
+        entry:
+          type: string
+          description: The entry of the ledger.
+          minLength: 1
+          maxLength: 64
+        bookedAt:
+          type: string
+          format: date-time
+          description: When the ledger booked it.
+    Error:
+      type: object
+      description: Why nothing was paid.
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: A stable code.
+          minLength: 1
+          maxLength: 64
+        message:
+          type: string
+          description: What went wrong, without anything the caller sent.
+          minLength: 1
+          maxLength: 256

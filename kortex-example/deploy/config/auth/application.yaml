@@ -1,0 +1,44 @@
+#
+# Copyright 2026 Davils
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+server:
+  http:
+    port: 8443
+    tls: { identity: { certificates: pages.pem, key: pages-key.pem } }
+postgres:
+  applicationName: auth
+  endpoint: { host: postgres, database: auth }
+  credentials: { user: auth, passwordFile: postgres }
+  owner: { user: auth_owner, passwordFile: postgres-owner }
+  tls: { anchors: [store-ca.pem] }
+auth:
+  party:
+    id: example.internal
+    name: Kortex example
+    origins: ["https://login.example.internal:8443"]
+  tenants: { acme: Acme }
+  registration: { username: Required, email: Off }
+  login: { requireSecondFactor: true, totp: Sha256, parallelism: 2 }
+  clients:
+    acme:
+      - id: shop
+        name: The shop
+        redirects: ["https://shop.example.internal/callback"]
+        scopes: [openid, permissions]
+        audiences: [payment]
+        trusted: true
+  administration:
+    exposures: [Public]
+    owners: { acme: auth/owner }

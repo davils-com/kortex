@@ -18,6 +18,8 @@ package com.davils.kortex.example.operator
 
 import com.davils.katalog.files.DiskDirectory
 import com.davils.katalog.files.ensureExists
+import com.davils.kortex.example.AUTH
+import com.davils.kortex.example.PAYMENT
 import com.davils.krypt.authority.profile.CertificateProfile
 import com.davils.krypt.core.RandomSource
 import com.davils.krypt.primitive.Crypto
@@ -29,7 +31,7 @@ private const val AUTHORITY: String = "store-ca.pem"
 private const val PHRASE_BYTES: Int = 32
 
 internal class Stores(private val crypto: Crypto, private val material: Material, private val data: DiskDirectory) {
-    suspend fun prepare(instances: List<String>) {
+    suspend fun prepare(fleets: Map<String, FleetPlan>) {
         val root = Root.create(crypto = crypto, name = "kortex example stores")
         listOf(POSTGRES, REDIS).forEach { store ->
             val hosts = listOf(GeneralName.Dns(store), GeneralName.Dns("localhost"))
@@ -37,30 +39,42 @@ internal class Stores(private val crypto: Crypto, private val material: Material
             material.issued(directory = store, name = "server", issued = issued)
         }
         data.directory(POSTGRES).ensureExists { ownerOnly() }
-        val phrases = listOf(POSTGRES, "postgres-owner", REDIS).associateWith { phrase() }
-        accounts(phrases)
-        instances.forEach { instance ->
-            material.certificate("$instance/$AUTHORITY", root.certificate)
-            phrases.forEach { (name, phrase) -> material.text(path = "$instance/$name", text = phrase) }
+        val statements = listOf(PAYMENT, AUTH).flatMap { service ->
+            val instances = fleets[service]?.instances.orEmpty()
+            instances.forEach { instance -> material.certificate("$instance/$AUTHORITY", root.certificate) }
+            database(service, instances)
         }
+        material.text(path = "$POSTGRES/admin", text = phrase())
+        material.text(path = "$POSTGRES/init/accounts.sql", text = statements.joinToString("") { line -> "$line;\n" })
+        receipts(fleets[PAYMENT]?.instances.orEmpty())
     }
 
     override fun toString(): String = "Stores"
 
-    private suspend fun accounts(phrases: Map<String, String>) {
-        val statements = listOf(
-            "create role payment_owner login password '${phrases["postgres-owner"]}'",
-            "create role payment login password '${phrases[POSTGRES]}'",
-            "create database payment owner payment_owner",
+    private suspend fun database(service: String, instances: List<String>): List<String> {
+        val phrases = mapOf(POSTGRES to phrase(), "postgres-owner" to phrase())
+        shared(instances, phrases)
+        return listOf(
+            "create role ${service}_owner login password '${phrases["postgres-owner"]}'",
+            "create role $service login password '${phrases[POSTGRES]}'",
+            "create database $service owner ${service}_owner",
         )
-        material.text(path = "$POSTGRES/admin", text = phrase())
-        val script = statements.joinToString(separator = "") { statement -> "$statement;\n" }
-        material.text(path = "$POSTGRES/init/accounts.sql", text = script)
+    }
+
+    private suspend fun receipts(instances: List<String>) {
+        val phrase = phrase()
+        shared(instances, mapOf(REDIS to phrase))
         val users = listOf(
             "user default off",
-            "user payment on >${phrases[REDIS]} ~* &* +@all -@admin -@dangerous",
+            "user payment on >$phrase ~* &* +@all -@admin -@dangerous",
         )
         material.text(path = "$REDIS/users.acl", text = users.joinToString(separator = "\n", postfix = "\n"))
+    }
+
+    private suspend fun shared(instances: List<String>, phrases: Map<String, String>) {
+        instances.forEach { instance ->
+            phrases.forEach { (name, phrase) -> material.text(path = "$instance/$name", text = phrase) }
+        }
     }
 
     private fun phrase(): String = RandomSource.Secure.bytes(PHRASE_BYTES).toHexString()

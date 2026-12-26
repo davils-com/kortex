@@ -43,6 +43,9 @@ private const val MET: String = "met"
 private const val LOST: String = "payment-2"
 private const val FIRST: String = "order-0001"
 private const val OPEN: String = "select count(*) from booking where closed_with is null"
+private const val OWNER: String = "ada"
+private const val CUSTOMER: String = "miriam"
+private const val FORBIDDEN_REPLY: String = "403"
 private const val PERIODS: String = "select count(*) from closing"
 private val quiet: Duration = 3.seconds
 private val bookers: List<String> = listOf("payment-1", LOST, "payment-3")
@@ -56,6 +59,18 @@ private suspend fun Example.booked(key: String): String {
 private suspend fun Example.areMet() {
     eventuallyIs(service = AI, condition = MET, ready = 3)
     eventuallyIs(service = PAYMENT, condition = MET, ready = 3)
+    eventuallyIs(service = AUTH, condition = MET, ready = 2)
+}
+
+private suspend fun Example.done(vararg words: String): String {
+    val exit = operator(*words)
+    exit.errors shouldBe ""
+    return exit.output
+}
+
+private suspend fun Example.isPaying(key: String, cents: String = CENTS): Boolean {
+    val exit = operator("pay", CUSTOMER, key, cents)
+    return exit.errors.isEmpty()
 }
 
 class MeshIntegrationTest : FunSpec({
@@ -113,6 +128,51 @@ class MeshIntegrationTest : FunSpec({
                 example.eventually("a closed period") { example.stores.count(OPEN) == 0L }
             }
 
+            test("refuse an agent whose join token was used before") {
+                example.startUnwatched("ai-1").code shouldBe LaunchExit.CONFIGURATION
+            }
+
+            test("let a person join with a second factor, but not pay without a role") {
+                example.done("join", OWNER) shouldContain "signed in"
+                example.done("join", CUSTOMER) shouldContain "signed in"
+                example.operator("pay", CUSTOMER, "shop-0001", CENTS).errors shouldContain FORBIDDEN_REPLY
+            }
+
+            test("let a person pay as soon as the owner made them a customer, and no more than a customer may") {
+                example.eventually("the permissions of the agents") {
+                    val owned = example.operator("own", OWNER)
+                    "a customer may pay" in owned.output
+                }
+                example.done("trust", OWNER, CUSTOMER)
+                example.eventually("a payment of a customer") { example.isPaying("shop-0002") }
+                example.operator("pay", CUSTOMER, "shop-0003", "50001").errors shouldContain "403, refused"
+                example.stores.count("select count(*) from booking where key like 'shop-%'") shouldBe 1L
+            }
+
+            test("know the people on every instance, also without the first one") {
+                example.nodeOf("auth-1").kill()
+                example.operatorTo("auth-2", "pay", CUSTOMER, "shop-0004", CENTS).errors shouldBe ""
+                example.handOutTokens()
+                example.start("auth-1")
+                example.areMet()
+            }
+
+            test("let a person sign in again with the next code of their app") {
+                example.eventually(what = "a code that was not used yet", every = 10.seconds) {
+                    val exit = example.operator("join", CUSTOMER)
+                    "signed in again" in exit.output
+                }
+                example.eventually("the first instance") { example.isPaying("shop-0005") }
+            }
+
+            test("refuse a person within seconds after the owner took the role back") {
+                example.done("distrust", OWNER, CUSTOMER)
+                example.eventually("a refusal") {
+                    val exit = example.operator("pay", CUSTOMER, "shop-0006", CENTS)
+                    FORBIDDEN_REPLY in exit.errors
+                }
+            }
+
             test("deny a call that no policy allows") {
                 val answered = CompletableDeferred<PaymentFindResult>()
                 example.asService(AI) { mesh ->
@@ -120,10 +180,6 @@ class MeshIntegrationTest : FunSpec({
                     answered.complete(payments.find(FIRST))
                 }
                 answered.await().shouldBeInstanceOf<PaymentFindResult.Unexpected>().status shouldBe FORBIDDEN
-            }
-
-            test("refuse an agent whose join token was used before") {
-                example.startUnwatched("ai-1").code shouldBe LaunchExit.CONFIGURATION
             }
 
             test("take a fourth agent, report it as surplus and let it go in an orderly way") {

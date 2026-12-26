@@ -19,6 +19,7 @@ package com.davils.kortex.example
 import com.davils.kortex.core.launch.LaunchExit
 import com.davils.kortex.example.agent.agent
 import com.davils.kortex.example.ai.aiRole
+import com.davils.kortex.example.auth.authRole
 import com.davils.kortex.example.controlplane.controlPlane
 import com.davils.kortex.example.operator.operator
 import com.davils.kortex.example.payment.paymentRole
@@ -27,8 +28,10 @@ private const val USAGE: String = """usage: kortex-example <role> [options]
 
   control-plane      looks after the life of the mesh, on etcd
   ai                 assesses payments and answers questions
-  payment            books payments
-  operator <command> prepare, guard, apply, tokens, fleets, instances, drain, book or ask
+  payment            books payments, for other services and for people
+  auth               knows the people, how they sign in and what they may do
+  operator <command> prepare, guard, apply, tokens, fleets, instances, drain, book, ask, join, own, trust,
+                     distrust or pay
 
 Every role takes the options of a launch; <role> --help shows them.
 """
@@ -37,6 +40,7 @@ private val roles: Map<String, suspend (List<String>, (RoleExit) -> Unit) -> Rol
     "control-plane" to { arguments, _ -> controlPlane(arguments) },
     "ai" to { arguments, _ -> agent(aiRole(), arguments) },
     "payment" to { arguments, _ -> agent(paymentRole(), arguments) },
+    "auth" to { arguments, _ -> agent(authRole(), arguments) },
     "operator" to ::operator,
 )
 

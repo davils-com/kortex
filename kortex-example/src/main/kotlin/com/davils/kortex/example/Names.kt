@@ -21,6 +21,7 @@ import com.davils.kore.core.version.SemanticVersion
 internal const val CONTROL_PLANE: String = "control-plane"
 internal const val AI: String = "ai"
 internal const val PAYMENT: String = "payment"
+internal const val AUTH: String = "auth"
 internal const val OPERATOR: String = "operator"
 
 internal val release: SemanticVersion = SemanticVersion(major = 1, minor = 0, patch = 0)

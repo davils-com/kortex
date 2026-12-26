@@ -81,7 +81,19 @@ x-agent: &agent
 x-payment: &payment
   <<: *agent
   command: ["payment", "--config", "/etc/kortex", "--config", "/etc/kortex-payment", "--secrets", "/run/kortex", "--profile", "production"]
-  networks: [mesh, stores]
+  networks:
+    mesh: { aliases: [payment.example.internal] }
+    stores: {}
+  depends_on:
+    tokens: { condition: service_started }
+    postgres: { condition: service_healthy }
+
+x-auth: &auth
+  <<: *agent
+  command: ["auth", "--config", "/etc/kortex", "--config", "/etc/kortex-auth", "--secrets", "/run/kortex", "--profile", "production"]
+  networks:
+    mesh: { aliases: [login.example.internal] }
+    stores: {}
   depends_on:
     tokens: { condition: service_started }
     postgres: { condition: service_healthy }
@@ -307,9 +319,33 @@ services:
       - ./config/payment:/etc/kortex-payment:ro
       - { type: volume, source: material, target: /run/kortex, read_only: true, volume: { subpath: payment-3 } }
 
+  auth-1:
+    <<: *auth
+    environment:
+      <<: *environment
+      KORTEX_AGENT_HOST: auth-1
+    volumes:
+      - ./config/agent:/etc/kortex:ro
+      - ./config/auth:/etc/kortex-auth:ro
+      - { type: volume, source: material, target: /run/kortex, read_only: true, volume: { subpath: auth-1 } }
+
+  auth-2:
+    <<: *auth
+    environment:
+      <<: *environment
+      KORTEX_AGENT_HOST: auth-2
+    volumes:
+      - ./config/agent:/etc/kortex:ro
+      - ./config/auth:/etc/kortex-auth:ro
+      - { type: volume, source: material, target: /run/kortex, read_only: true, volume: { subpath: auth-2 } }
+
   operator:
     <<: *operator
     profiles: [tools]
+    volumes:
+      - ./config/operator:/etc/kortex:ro
+      - { type: volume, source: material, target: /run/kortex, read_only: true, volume: { subpath: operator } }
+      - { type: volume, source: data, target: /var/lib/kortex/data/people, volume: { subpath: people } }
     entrypoint: ["/bin/sh", "-c", 'exec /opt/kortex/bin/kortex-example operator "$$@" --config /etc/kortex --secrets /run/kortex --profile production', "operator"]
 
 networks:

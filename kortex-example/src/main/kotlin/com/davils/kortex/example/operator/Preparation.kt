@@ -23,7 +23,6 @@ import com.davils.kortex.core.extension.serviceExtensions
 import com.davils.kortex.core.launch.launch
 import com.davils.kortex.example.CONTROL_PLANE
 import com.davils.kortex.example.OPERATOR
-import com.davils.kortex.example.PAYMENT
 import com.davils.kortex.example.RoleExit
 import com.davils.kortex.example.controlplane.AUTHORITY_CERTIFICATE
 import com.davils.kortex.example.controlplane.AUTHORITY_KEY
@@ -78,8 +77,8 @@ internal class Preparation(
         if (isPrepared) return notes.note("the material exists and stays as it is")
         members()
         mesh()
-        val payments = plan.fleets[PAYMENT]
-        Stores(crypto = crypto, material = material, data = data).prepare(payments?.instances.orEmpty())
+        Stores(crypto = crypto, material = material, data = data).prepare(plan.fleets)
+        Fronts(crypto = crypto, material = material, data = data).prepare(plan.fleets)
         notes.note("prepared ${plan.members.size} members of etcd and ${plan.fleets.size} fleets")
     }
 
