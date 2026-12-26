@@ -156,7 +156,7 @@ internal class Registration(
             refusals.cleared()
             record(version = found.metadata.resourceVersion, isReady = isReady)
             confirmed.store(timeSource.markNow())
-            orders.placed(found.status.locality)
+            if (known == null) orders.placed(found.status.locality)
             if (found.status.draining == true) ordered()
         }
         if (result is ControlPlanePutInstanceResult.Conflict) refresh()
@@ -173,6 +173,7 @@ internal class Registration(
         refusalOf(result)?.let(refusals::noted)
         if (answer != null) refusals.cleared()
         if (answer != null) confirmed.store(timeSource.markNow())
+        answer?.locality?.let(orders.placed)
         if (answer?.draining == true) ordered()
         if (result is ControlPlaneHeartbeatInstanceResult.NotFound) record(version = null, isReady = null)
     }

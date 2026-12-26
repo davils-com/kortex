@@ -30,7 +30,11 @@ import com.davils.kvant.core.etcdClient
 import com.davils.kvant.testing.TestPki
 import com.davils.kvant.testing.testPki
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.toList
+import kotlinx.io.Buffer
 import kotlinx.io.bytestring.encodeToByteString
+import kotlinx.io.readByteArray
+import kotlinx.io.write
 
 public class EtcdServer private constructor(
     private val members: EtcdMembers,
@@ -78,21 +82,35 @@ public class EtcdServer private constructor(
         members.unpause(member)
     }
 
+    public suspend fun backup(): ByteArray = withRoot { client ->
+        val chunks = client.maintenance.snapshot().toList()
+        Buffer().use { buffer ->
+            chunks.forEach { chunk -> buffer.write(chunk) }
+            buffer.readByteArray()
+        }
+    }
+
+    public fun restore(backup: ByteArray, options: List<String> = emptyList()) {
+        members.restore(backup, options)
+    }
+
     override fun close() {
         members.close()
     }
 
     private suspend fun secure() {
-        coroutineScope {
-            val root = tls(ROOT)
-            val reached = endpoints
-            val client = etcdClient(this) {
-                discovery { static(reached.map(Endpoint::parse)) }
-                tls(root)
-                certificate()
-            }
-            client.use { opened -> rolesOf(opened) }
+        withRoot { client -> rolesOf(client) }
+    }
+
+    private suspend fun <R> withRoot(block: suspend (EtcdClient) -> R): R = coroutineScope {
+        val root = tls(ROOT)
+        val reached = endpoints
+        val client = etcdClient(this) {
+            discovery { static(reached.map(Endpoint::parse)) }
+            tls(root)
+            certificate()
         }
+        client.use { opened -> block(opened) }
     }
 
     private suspend fun rolesOf(client: EtcdClient) {
@@ -113,7 +131,12 @@ public class EtcdServer private constructor(
         private const val ROOT: String = "root"
         private const val H2: String = "h2"
 
-        public suspend fun start(members: Int = 3): EtcdServer {
+        public suspend fun start(members: Int = 3): EtcdServer =
+            secured { files -> EtcdMembers.start(List(members) { files }) }
+
+        public suspend fun startRestorable(): EtcdServer = secured(EtcdMembers::startRestorable)
+
+        private suspend fun secured(start: (EtcdFiles) -> EtcdMembers): EtcdServer {
             val pki = testPki()
             val identity = pki.server("localhost", "127.0.0.1")
             val certificates = Certificates(pki.crypto)
@@ -122,7 +145,7 @@ public class EtcdServer private constructor(
                 key = pki.crypto.keys.encodePem(identity.privateKey),
                 authority = certificates.encodePem(identity.chain.last()),
             )
-            val server = EtcdServer(members = EtcdMembers.start(List(members) { files }), pki = pki)
+            val server = EtcdServer(members = start(files), pki = pki)
             server.secure()
             return server
         }

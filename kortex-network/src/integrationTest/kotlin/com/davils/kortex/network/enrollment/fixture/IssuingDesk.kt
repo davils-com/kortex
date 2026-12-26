@@ -28,7 +28,6 @@ import com.davils.kortex.network.api.authority.model.AuthorityRenewalRequest
 import com.davils.kortex.network.api.authority.operation.AuthorityBundleResponse
 import com.davils.kortex.network.api.authority.operation.AuthorityEnrollResponse
 import com.davils.kortex.network.api.authority.operation.AuthorityRenewResponse
-import com.davils.kortex.network.api.authority.operation.AuthorityRevocationsResponse
 import com.davils.kortex.network.api.authority.server.AuthorityCertificatesService
 import com.davils.kortex.network.api.authority.server.AuthorityEnrollmentService
 import com.davils.kortex.network.api.authority.server.AuthorityTrustService
@@ -59,10 +58,6 @@ internal class IssuingDesk(private val pki: TestPki, private val service: String
 
     override suspend fun bundle(): AuthorityBundleResponse = AuthorityBundleResponse.Ok(
         AuthorityBundle(authorities = listOf(textOf(pki.certificate)), sequence = SEQUENCE),
-    )
-
-    override suspend fun revocations(): AuthorityRevocationsResponse = AuthorityRevocationsResponse.NotFound(
-        AuthorityError(code = AuthorityErrorCode.UNPUBLISHED),
     )
 
     private suspend fun issued(text: String): AuthorityIssued {

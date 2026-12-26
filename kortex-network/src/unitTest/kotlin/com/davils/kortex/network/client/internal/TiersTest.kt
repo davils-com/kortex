@@ -51,6 +51,21 @@ class TiersTest : FunSpec({
         }
     }
 
+    context("an endpoint offered again") {
+        test("is another one for the balancer once its zone, its cell or its region changed") {
+            val held = meshOf(zone = ZONE, cell = CELL, region = REGION)
+            val ipc = Endpoint.Ipc(IpcAddress.Named(IpcName("payments")))
+            isSteeredAlike(one = held, other = meshOf(zone = ZONE, cell = CELL, region = REGION)) shouldBe true
+            isSteeredAlike(one = ipc, other = ipc) shouldBe true
+            val moved = listOf(
+                meshOf(zone = "zone-b", cell = CELL, region = REGION),
+                meshOf(zone = ZONE, cell = OTHER_CELL, region = REGION),
+                meshOf(zone = ZONE, cell = CELL, region = "us"),
+            )
+            moved.map { endpoint -> isSteeredAlike(one = endpoint, other = held) }.toSet() shouldBe setOf(false)
+        }
+    }
+
     context("the load of the tiers") {
         test("fills the nearest tiers first, by their healthy share stretched by the overprovisioning") {
             shareOf(healthy = 1, total = 2, overprovisioning = OVERPROVISIONING) shouldBe HALF * OVERPROVISIONING

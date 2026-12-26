@@ -47,6 +47,82 @@ public sealed interface AuthorityEvent : Event {
     }
 
     /**
+     * A service holds as many valid certificates as [AuthorityBuilder.maxCertificates] allows, so the authority issues
+     * no further one for it until one of them expires. Reported once until the service gets a certificate again.
+     * @property subject the identity of the service.
+     * @property limit how many valid certificates it may hold.
+     * @since 1.0.0
+     */
+    public class CertificateLimitReached internal constructor(
+        public val subject: SpiffeId,
+        public val limit: Int,
+    ) : AuthorityEvent {
+        override fun toString(): String = "CertificateLimitReached($subject, limit=$limit)"
+    }
+
+    /**
+     * This instance of the authority published a revocation list.
+     *
+     * @property entries how many certificates the list names.
+     * @property unreadable how many revocations in etcd could not be read. Such a certificate is listed as revoked now
+     *   as long as the key of its entry names it.
+     * @property expiresAt until when the list is valid.
+     * @since 1.0.0
+     */
+    public class RevocationListPublished internal constructor(
+        public val entries: Int,
+        public val unreadable: Int,
+        public val expiresAt: Instant,
+    ) : AuthorityEvent {
+        override fun toString(): String =
+            "RevocationListPublished(entries=$entries, unreadable=$unreadable, expiresAt=$expiresAt)"
+    }
+
+    /**
+     * This instance of the authority could not publish a revocation list. It gives up the leadership, so that another
+     * instance publishes one, and tries again after a pause that grows with [attempt]; until one succeeds the list
+     * published last stays, which misses every later revocation.
+     *
+     * @property reason [TIMEOUT], [NOT_ISSUED] or [NOT_WRITTEN].
+     * @property attempt how many attempts failed since the last list this instance published.
+     * @since 1.0.0
+     */
+    public class RevocationListFailed internal constructor(
+        public val reason: String,
+        public val attempt: Int,
+    ) : AuthorityEvent {
+        override fun toString(): String = "RevocationListFailed($reason, attempt=$attempt)"
+
+        /**
+         * Why a revocation list was not published.
+         *
+         * @since 1.0.0
+         */
+        public companion object {
+            /**
+             * The signer or etcd did not answer in time.
+             *
+             * @since 1.0.0
+             */
+            public const val TIMEOUT: String = "timeout"
+
+            /**
+             * The revocations could not be read, or the list could not be signed or is larger than etcd takes.
+             *
+             * @since 1.0.0
+             */
+            public const val NOT_ISSUED: String = "not-issued"
+
+            /**
+             * Etcd did not take the list.
+             *
+             * @since 1.0.0
+             */
+            public const val NOT_WRITTEN: String = "not-written"
+        }
+    }
+
+    /**
      * The authority renewed the certificate of its own service.
      *
      * @property notAfter when the new certificate expires.

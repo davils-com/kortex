@@ -47,21 +47,21 @@ private fun <T> changeOf(type: ControlPlaneEventType, name: String?, resource: T
     return put ?: deleted ?: Seen.Lost
 }
 
-internal fun <E, T> seenOf(event: StreamEvent<E>, read: (E) -> Seen<T>): Seen<T> {
-    val item = event as? StreamEvent.Item<E>
-    return item?.let { found -> read(found.value) } ?: Seen.Lost
+internal fun <E, T> seenOf(event: StreamEvent<E>, read: (E) -> Seen<T>): Seen<T> = when (event) {
+    is StreamEvent.Item -> read(event.value)
+    is StreamEvent.Malformed -> Seen.Lost
+    is StreamEvent.Ended -> Seen.Ended(retryAfterOf(event.exchange))
 }
 
 internal fun slicesOf(client: ControlPlaneEndpointsClient): Source<ControlPlaneEndpointSlice> = Source(
-    list = {
-        val listed = client.listEndpointSlices() as? ControlPlaneListEndpointSlicesResult.Ok
-        listed?.let { found ->
-            Listing(
-                items = found.body.items.associateBy { slice -> slice.metadata.name },
-                version = found.body.resourceVersion,
-            )
-        }
-    },
+    list = Paging<ControlPlaneListEndpointSlicesResult, ControlPlaneEndpointSlice>(
+        nameOf = { found -> found.metadata.name },
+        pageOf = { answer ->
+            val body = (answer as? ControlPlaneListEndpointSlicesResult.Ok)?.body
+            body?.run { Page(items = items, version = resourceVersion, next = `continue`) }
+        },
+        failureOf = { answer -> (answer as? ControlPlaneListEndpointSlicesResult.Failed)?.failure },
+    ) { limit, token -> client.listEndpointSlices(limit = limit, `continue` = token) }::read,
     watch = { after ->
         client.watchEndpointSlicesStream(resourceVersion = after).map { event ->
             seenOf(event) { change ->
@@ -77,15 +77,14 @@ internal fun slicesOf(client: ControlPlaneEndpointsClient): Source<ControlPlaneE
 )
 
 internal fun policiesOf(client: ControlPlaneAccessClient): Source<ControlPlaneAccessPolicy> = Source(
-    list = {
-        val listed = client.listAccessPolicies() as? ControlPlaneListAccessPoliciesResult.Ok
-        listed?.let { found ->
-            Listing(
-                items = found.body.items.associateBy { policy -> policy.metadata.name },
-                version = found.body.resourceVersion,
-            )
-        }
-    },
+    list = Paging<ControlPlaneListAccessPoliciesResult, ControlPlaneAccessPolicy>(
+        nameOf = { found -> found.metadata.name },
+        pageOf = { answer ->
+            val body = (answer as? ControlPlaneListAccessPoliciesResult.Ok)?.body
+            body?.run { Page(items = items, version = resourceVersion, next = `continue`) }
+        },
+        failureOf = { answer -> (answer as? ControlPlaneListAccessPoliciesResult.Failed)?.failure },
+    ) { limit, token -> client.listAccessPolicies(limit = limit, `continue` = token) }::read,
     watch = { after ->
         client.watchAccessPoliciesStream(resourceVersion = after).map { event ->
             seenOf(event) { change ->
@@ -101,15 +100,14 @@ internal fun policiesOf(client: ControlPlaneAccessClient): Source<ControlPlaneAc
 )
 
 internal fun configsOf(client: ControlPlaneConfigsClient): Source<ControlPlaneConfig> = Source(
-    list = {
-        val listed = client.listConfigs() as? ControlPlaneListConfigsResult.Ok
-        listed?.let { found ->
-            Listing(
-                items = found.body.items.associateBy { config -> config.metadata.name },
-                version = found.body.resourceVersion,
-            )
-        }
-    },
+    list = Paging<ControlPlaneListConfigsResult, ControlPlaneConfig>(
+        nameOf = { found -> found.metadata.name },
+        pageOf = { answer ->
+            val body = (answer as? ControlPlaneListConfigsResult.Ok)?.body
+            body?.run { Page(items = items, version = resourceVersion, next = `continue`) }
+        },
+        failureOf = { answer -> (answer as? ControlPlaneListConfigsResult.Failed)?.failure },
+    ) { limit, token -> client.listConfigs(limit = limit, `continue` = token) }::read,
     watch = { after ->
         client.watchConfigsStream(resourceVersion = after).map { event ->
             seenOf(event) { change ->
@@ -125,15 +123,14 @@ internal fun configsOf(client: ControlPlaneConfigsClient): Source<ControlPlaneCo
 )
 
 internal fun flagsOf(client: ControlPlaneFlagsClient): Source<ControlPlaneFlag> = Source(
-    list = {
-        val listed = client.listFlags() as? ControlPlaneListFlagsResult.Ok
-        listed?.let { found ->
-            Listing(
-                items = found.body.items.associateBy { flag -> flag.metadata.name },
-                version = found.body.resourceVersion,
-            )
-        }
-    },
+    list = Paging<ControlPlaneListFlagsResult, ControlPlaneFlag>(
+        nameOf = { found -> found.metadata.name },
+        pageOf = { answer ->
+            val body = (answer as? ControlPlaneListFlagsResult.Ok)?.body
+            body?.run { Page(items = items, version = resourceVersion, next = `continue`) }
+        },
+        failureOf = { answer -> (answer as? ControlPlaneListFlagsResult.Failed)?.failure },
+    ) { limit, token -> client.listFlags(limit = limit, `continue` = token) }::read,
     watch = { after ->
         client.watchFlagsStream(resourceVersion = after).map { event ->
             seenOf(event) { change ->
@@ -149,15 +146,14 @@ internal fun flagsOf(client: ControlPlaneFlagsClient): Source<ControlPlaneFlag> 
 )
 
 internal fun trustBundlesOf(client: ControlPlaneFederationClient): Source<ControlPlaneTrustBundle> = Source(
-    list = {
-        val listed = client.listTrustBundles() as? ControlPlaneListTrustBundlesResult.Ok
-        listed?.let { found ->
-            Listing(
-                items = found.body.items.associateBy { bundle -> bundle.metadata.name },
-                version = found.body.resourceVersion,
-            )
-        }
-    },
+    list = Paging<ControlPlaneListTrustBundlesResult, ControlPlaneTrustBundle>(
+        nameOf = { found -> found.metadata.name },
+        pageOf = { answer ->
+            val body = (answer as? ControlPlaneListTrustBundlesResult.Ok)?.body
+            body?.run { Page(items = items, version = resourceVersion, next = `continue`) }
+        },
+        failureOf = { answer -> (answer as? ControlPlaneListTrustBundlesResult.Failed)?.failure },
+    ) { limit, token -> client.listTrustBundles(limit = limit, `continue` = token) }::read,
     watch = { after ->
         client.watchTrustBundlesStream(resourceVersion = after).map { event ->
             seenOf(event) { change ->

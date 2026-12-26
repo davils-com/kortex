@@ -27,8 +27,20 @@ internal class Kind<T>(
     val nameOf: (T) -> String,
     val versionOf: (T) -> Long?,
     val versioned: (T, Long?) -> T,
+    private val labelsOf: (T) -> Map<String, String>?,
+    private val maxBytes: Int = RegistryLimits.MAX_VALUE_BYTES,
+    private val ownerOf: (T) -> String? = { _ -> null },
 ) {
     val prefix: ByteString = (ROOT + name.value + "/").encodeToByteString()
+
+    val pageSize: Int = minOf(a = RegistryLimits.PAGE_SIZE, b = RegistryLimits.MAX_PAGE_BYTES / maxBytes)
+
+    fun isFitting(resource: T, encoded: ByteString): Boolean {
+        val keys = labelsOf(resource)?.keys.orEmpty()
+        return encoded.size <= maxBytes && keys.all { key -> key.length <= RegistryLimits.MAX_LABEL_KEY }
+    }
+
+    fun isWithin(resource: T, scope: String?): Boolean = scope == null || ownerOf(resource) == scope
 
     fun keyOf(resource: String): ByteString = (ROOT + name.value + "/" + resource).encodeToByteString()
 

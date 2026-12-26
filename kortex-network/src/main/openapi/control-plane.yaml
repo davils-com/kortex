@@ -24,8 +24,9 @@ info:
     and access policies that say who may do what. Every resource has a resource version, the revision of etcd it
     was last written at; a write names it to replace exactly that version, and a list followed by a watch from its
     revision sees every change. Every call is authorized for the SPIFFE id of the caller: an instance is written only by
-    the service it names, every service of the trust domain reads the endpoints and the access policies, and everything
-    else needs a role binding, so that the control plane denies by default. It is served on the mesh only.
+    the service it names, every service of the trust domain reads the endpoints, the access policies and the trust
+    bundles of other cells, and the configs and flags that name it, and everything else needs a role binding, so that
+    the control plane denies by default. It is served on the mesh only.
   license:
     name: Apache License 2.0
     identifier: Apache-2.0
@@ -102,7 +103,8 @@ paths:
       description: >-
         Sends every change after the revision as server-sent events, from the next change without one. A list followed
         by a watch from its revision sees every change. The stream ends with an event of the type cancelled when the
-        control plane refuses or ends the watch, such as for a compacted revision; the caller lists again then.
+        control plane refuses or ends the watch, such as for a compacted revision or once this instance of it lost etcd;
+        the caller lists again then. An instance that lost etcd answers 503.
       parameters:
         - name: resourceVersion
           in: query
@@ -119,6 +121,8 @@ paths:
           $ref: '#/components/responses/Denied'
         '429':
           $ref: '#/components/responses/TooMany'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /control-plane/instances/{name}:
     parameters:
       - $ref: '#/components/parameters/Name'
@@ -278,7 +282,8 @@ paths:
       description: >-
         Sends every change after the revision as server-sent events, from the next change without one. A list followed
         by a watch from its revision sees every change. The stream ends with an event of the type cancelled when the
-        control plane refuses or ends the watch, such as for a compacted revision; the caller lists again then.
+        control plane refuses or ends the watch, such as for a compacted revision or once this instance of it lost etcd;
+        the caller lists again then. An instance that lost etcd answers 503.
       parameters:
         - name: resourceVersion
           in: query
@@ -295,6 +300,8 @@ paths:
           $ref: '#/components/responses/Denied'
         '429':
           $ref: '#/components/responses/TooMany'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /control-plane/endpointslices/{name}:
     parameters:
       - $ref: '#/components/parameters/Name'
@@ -350,7 +357,8 @@ paths:
       description: >-
         Sends every change after the revision as server-sent events, from the next change without one. A list followed
         by a watch from its revision sees every change. The stream ends with an event of the type cancelled when the
-        control plane refuses or ends the watch, such as for a compacted revision; the caller lists again then.
+        control plane refuses or ends the watch, such as for a compacted revision or once this instance of it lost etcd;
+        the caller lists again then. An instance that lost etcd answers 503.
       parameters:
         - name: resourceVersion
           in: query
@@ -367,6 +375,8 @@ paths:
           $ref: '#/components/responses/Denied'
         '429':
           $ref: '#/components/responses/TooMany'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /control-plane/roles/{name}:
     parameters:
       - $ref: '#/components/parameters/Name'
@@ -472,7 +482,8 @@ paths:
       description: >-
         Sends every change after the revision as server-sent events, from the next change without one. A list followed
         by a watch from its revision sees every change. The stream ends with an event of the type cancelled when the
-        control plane refuses or ends the watch, such as for a compacted revision; the caller lists again then.
+        control plane refuses or ends the watch, such as for a compacted revision or once this instance of it lost etcd;
+        the caller lists again then. An instance that lost etcd answers 503.
       parameters:
         - name: resourceVersion
           in: query
@@ -489,6 +500,8 @@ paths:
           $ref: '#/components/responses/Denied'
         '429':
           $ref: '#/components/responses/TooMany'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /control-plane/rolebindings/{name}:
     parameters:
       - $ref: '#/components/parameters/Name'
@@ -594,7 +607,8 @@ paths:
       description: >-
         Sends every change after the revision as server-sent events, from the next change without one. A list followed
         by a watch from its revision sees every change. The stream ends with an event of the type cancelled when the
-        control plane refuses or ends the watch, such as for a compacted revision; the caller lists again then.
+        control plane refuses or ends the watch, such as for a compacted revision or once this instance of it lost etcd;
+        the caller lists again then. An instance that lost etcd answers 503.
       parameters:
         - name: resourceVersion
           in: query
@@ -611,6 +625,8 @@ paths:
           $ref: '#/components/responses/Denied'
         '429':
           $ref: '#/components/responses/TooMany'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /control-plane/accesspolicies/{name}:
     parameters:
       - $ref: '#/components/parameters/Name'
@@ -858,7 +874,8 @@ paths:
       description: >-
         Sends every change after the revision as server-sent events, from the next change without one. A list followed
         by a watch from its revision sees every change. The stream ends with an event of the type cancelled when the
-        control plane refuses or ends the watch, such as for a compacted revision; the caller lists again then.
+        control plane refuses or ends the watch, such as for a compacted revision or once this instance of it lost etcd;
+        the caller lists again then. An instance that lost etcd answers 503.
       parameters:
         - name: resourceVersion
           in: query
@@ -875,6 +892,8 @@ paths:
           $ref: '#/components/responses/Denied'
         '429':
           $ref: '#/components/responses/TooMany'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /control-plane/fleets/{name}:
     parameters:
       - $ref: '#/components/parameters/Name'
@@ -980,7 +999,8 @@ paths:
       description: >-
         Sends every change after the revision as server-sent events, from the next change without one. A list followed
         by a watch from its revision sees every change. The stream ends with an event of the type cancelled when the
-        control plane refuses or ends the watch, such as for a compacted revision; the caller lists again then.
+        control plane refuses or ends the watch, such as for a compacted revision or once this instance of it lost etcd;
+        the caller lists again then. An instance that lost etcd answers 503.
       parameters:
         - name: resourceVersion
           in: query
@@ -997,6 +1017,8 @@ paths:
           $ref: '#/components/responses/Denied'
         '429':
           $ref: '#/components/responses/TooMany'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /control-plane/rollouts/{name}:
     parameters:
       - $ref: '#/components/parameters/Name'
@@ -1209,7 +1231,8 @@ paths:
       description: >-
         Sends every change after the revision as server-sent events, from the next change without one. A list followed
         by a watch from its revision sees every change. The stream ends with an event of the type cancelled when the
-        control plane refuses or ends the watch, such as for a compacted revision; the caller lists again then.
+        control plane refuses or ends the watch, such as for a compacted revision or once this instance of it lost etcd;
+        the caller lists again then. An instance that lost etcd answers 503.
       parameters:
         - name: resourceVersion
           in: query
@@ -1226,6 +1249,8 @@ paths:
           $ref: '#/components/responses/Denied'
         '429':
           $ref: '#/components/responses/TooMany'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /control-plane/configs/{name}:
     parameters:
       - $ref: '#/components/parameters/Name'
@@ -1333,7 +1358,8 @@ paths:
       description: >-
         Sends every change after the revision as server-sent events, from the next change without one. A list followed
         by a watch from its revision sees every change. The stream ends with an event of the type cancelled when the
-        control plane refuses or ends the watch, such as for a compacted revision; the caller lists again then.
+        control plane refuses or ends the watch, such as for a compacted revision or once this instance of it lost etcd;
+        the caller lists again then. An instance that lost etcd answers 503.
       parameters:
         - name: resourceVersion
           in: query
@@ -1350,6 +1376,8 @@ paths:
           $ref: '#/components/responses/Denied'
         '429':
           $ref: '#/components/responses/TooMany'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /control-plane/flags/{name}:
     parameters:
       - $ref: '#/components/parameters/Name'
@@ -1456,7 +1484,8 @@ paths:
       description: >-
         Sends every change after the revision as server-sent events, from the next change without one. A list followed
         by a watch from its revision sees every change. The stream ends with an event of the type cancelled when the
-        control plane refuses or ends the watch, such as for a compacted revision; the caller lists again then.
+        control plane refuses or ends the watch, such as for a compacted revision or once this instance of it lost etcd;
+        the caller lists again then. An instance that lost etcd answers 503.
       parameters:
         - name: resourceVersion
           in: query
@@ -1473,6 +1502,8 @@ paths:
           $ref: '#/components/responses/Denied'
         '429':
           $ref: '#/components/responses/TooMany'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /control-plane/trustbundles/{name}:
     parameters:
       - $ref: '#/components/parameters/Name'
@@ -1578,7 +1609,8 @@ paths:
       description: >-
         Sends every change after the revision as server-sent events, from the next change without one. A list followed
         by a watch from its revision sees every change. The stream ends with an event of the type cancelled when the
-        control plane refuses or ends the watch, such as for a compacted revision; the caller lists again then.
+        control plane refuses or ends the watch, such as for a compacted revision or once this instance of it lost etcd;
+        the caller lists again then. An instance that lost etcd answers 503.
       parameters:
         - name: resourceVersion
           in: query
@@ -1595,6 +1627,8 @@ paths:
           $ref: '#/components/responses/Denied'
         '429':
           $ref: '#/components/responses/TooMany'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /control-plane/peerings/{name}:
     parameters:
       - $ref: '#/components/parameters/Name'
@@ -1674,7 +1708,9 @@ components:
     Limit:
       name: limit
       in: query
-      description: The most items of one page; every item when it is not given.
+      description: >-
+        The most items of one page; every item when it is not given. A page holds fewer when its items are large, so a
+        caller reads on for as long as an answer holds a token to continue.
       schema:
         type: integer
         format: int32
@@ -1879,6 +1915,7 @@ components:
       description: The revision of etcd a resource was last written at.
     Labels:
       type: object
+      description: The labels of a resource. A key has at most 128 characters; a resource with a longer one is refused.
       maxProperties: 32
       additionalProperties:
         type: string
@@ -2006,11 +2043,15 @@ components:
       type: object
       required: [draining]
       additionalProperties: false
-      description: The answer to a heartbeat.
+      description: >-
+        The answer to a heartbeat. The locality is the place under which the endpoint slices list the instance, so that
+        the instance follows when its control plane gets another cell or region.
       properties:
         draining:
           type: boolean
           description: The instance was ordered to stop in an orderly way.
+        locality:
+          $ref: '#/components/schemas/Locality'
     Conditions:
       type: object
       required: [serving, stale]

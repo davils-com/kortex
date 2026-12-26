@@ -24,7 +24,7 @@ import kotlinx.io.bytestring.encodeToByteString
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-internal suspend fun awaitThat(condition: () -> Boolean) {
+internal suspend fun awaitThat(condition: suspend () -> Boolean) {
     withTimeout(5.seconds) {
         while (!condition()) delay(10.milliseconds)
     }

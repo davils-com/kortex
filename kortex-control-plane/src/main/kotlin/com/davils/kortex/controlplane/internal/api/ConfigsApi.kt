@@ -56,6 +56,7 @@ internal class ConfigsApi(private val parts: suspend () -> Parts) : ControlPlane
         },
         forbidden = ControlPlaneWatchConfigsResponse::Forbidden,
         tooMany = { error -> ControlPlaneWatchConfigsResponse.TooManyRequests(error, RETRY_SECONDS) },
+        unavailable = ControlPlaneWatchConfigsResponse::ServiceUnavailable,
     )
 
     override suspend fun getConfig(name: String, minResourceVersion: Long?): ControlPlaneGetConfigResponse = got(

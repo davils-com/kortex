@@ -17,6 +17,7 @@
 package com.davils.kortex.controlplane.authority.internal
 
 import com.davils.kore.core.annotation.DavilsInternal
+import com.davils.kortex.controlplane.authority.AuthorityConfiguration
 import com.davils.kortex.controlplane.authority.isCellAuthority
 import com.davils.krypt.primitive.Crypto
 import com.davils.krypt.spiffe.TrustDomain
@@ -33,8 +34,26 @@ internal fun isFederatedBy(certificate: Certificate, root: Certificate, trustDom
     return isIssued && isCellAuthority(certificate = certificate, trustDomain = domain)
 }
 
-internal suspend fun isRootedIn(crypto: Crypto, certificate: Certificate, root: Certificate): Boolean {
-    val validator = PathValidator(crypto = crypto, anchors = listOf(TrustAnchor.of(root)))
+internal suspend fun isRootedIn(
+    crypto: Crypto,
+    certificate: Certificate,
+    roots: List<Certificate>,
+    intermediates: List<Certificate> = emptyList(),
+): Boolean {
+    val validator = PathValidator(crypto = crypto, anchors = roots.map(TrustAnchor::of))
     val parameters = ValidationParameters(isRevocationRequired = false)
-    return validator.validate(leaf = certificate, parameters = parameters) is PathValidation.Valid
+    val path = validator.validate(leaf = certificate, intermediates = intermediates, parameters = parameters)
+    return path is PathValidation.Valid
+}
+
+internal suspend fun isAnchored(material: Material, configuration: AuthorityConfiguration): Boolean {
+    val certificate = material.certificate
+    val isAnchor = configuration.anchors.any { anchor -> anchor.encoded == certificate.encoded }
+    return isAnchor ||
+        isRootedIn(
+            crypto = material.crypto,
+            certificate = certificate,
+            roots = configuration.anchors,
+            intermediates = configuration.intermediates,
+        )
 }

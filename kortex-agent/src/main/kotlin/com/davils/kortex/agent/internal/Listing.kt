@@ -16,4 +16,4 @@
 
 package com.davils.kortex.agent.internal
 
-internal class Listing<T>(val items: Map<String, T>, val version: Long)
+internal class Listing<T>(val items: Map<String, T>, val version: Long) : Read<T>

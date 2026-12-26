@@ -46,20 +46,28 @@ class StateTest : FunSpec({
                 invalidAt = at,
             )
             val bare = Revocation(DerInteger.of(2L), at)
-            listOf(full, bare).map { revocation -> revocationOf(encoded(revocation)) } shouldBe listOf(full, bare)
+            val read = listOf(full to at, bare to null).map { (revocation, end) ->
+                revocationOf(
+                    encoded(revocation, end),
+                )
+            }
+            read.map { entry -> entry.revocation to entry.notAfter } shouldBe listOf(full to at, bare to null)
             numberOf(encoded(REVOKED.toLong())) shouldBe REVOKED.toLong()
-            val token = tokenOf(encoded(WireToken(digest = byteArrayOf(1), id = "spiffe://kortex.test/service/a")))
+            val token = tokenOf(
+                encoded(WireToken(digest = byteArrayOf(1), id = "spiffe://kortex.test/service/a", expiresAt = 1L)),
+            )
             token.id shouldBe "spiffe://kortex.test/service/a"
             val complete = Cbor { encodeDefaults = true }
             val wire = WireRevocation(serial = byteArrayOf(1), revokedAt = 1L)
-            revocationOf(ByteString(complete.encodeToByteArray(WireRevocation.serializer(), wire))).reason shouldBe null
+            val plain = revocationOf(ByteString(complete.encodeToByteArray(WireRevocation.serializer(), wire)))
+            plain.revocation.reason shouldBe null
             val unnamed = WireRevocation(serial = byteArrayOf(), revokedAt = 1L)
             shouldThrow<IllegalStateException> {
                 revocationOf(
                     ByteString(complete.encodeToByteArray(WireRevocation.serializer(), unnamed)),
                 )
             }
-            val kept = WireToken(digest = byteArrayOf(1), id = "a")
+            val kept = WireToken(digest = byteArrayOf(1), id = "a", expiresAt = 1L)
             tokenOf(ByteString(complete.encodeToByteArray(WireToken.serializer(), kept))).id shouldBe "a"
         }
 

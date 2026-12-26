@@ -28,6 +28,7 @@ import com.davils.krypt.x509.Certificate
 import com.davils.krypt.x509.extension.NameConstraints
 import com.davils.krypt.x509.name.GeneralName
 import com.davils.krypt.x509.name.distinguishedName
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 
 internal const val TRUST_DOMAIN: String = "kortex.test"
@@ -39,8 +40,7 @@ private const val INTERMEDIATE_DAYS: Int = ROOT_DAYS - 1
 
 internal class Root(val crypto: Crypto, val certificate: Certificate, val signer: Signer)
 
-internal suspend fun rootOf(name: String = "kortex-unit-authority"): Root {
-    val crypto = Crypto()
+internal suspend fun rootOf(name: String = "kortex-unit-authority", crypto: Crypto = Crypto()): Root {
     val pair = crypto.keys.generate(KeyType.P256)
     val signer = crypto.signatures.signer(pair.privateKey)
     val certificate = CertificateAuthority.createRoot(
@@ -57,13 +57,14 @@ internal suspend fun Root.intermediateOf(
     permitted: List<GeneralName> = listOf(GeneralName.Uri(trustDomain)),
     excluded: List<GeneralName> = emptyList(),
     pathLength: Int? = 0,
+    validity: Duration = INTERMEDIATE_DAYS.days,
 ): Root {
     val pair = crypto.keys.generate(KeyType.P256)
     val request = IssuanceRequest(
         subject = distinguishedName { commonName(trustDomain) },
         publicKey = pair.publicKey,
         profile = CertificateProfile.intermediate(pathLength),
-        validity = INTERMEDIATE_DAYS.days,
+        validity = validity,
         nameConstraints = NameConstraints(permitted = permitted, excluded = excluded),
     )
     val root = CertificateAuthority(

@@ -16,6 +16,7 @@
 
 package com.davils.kortex.controlplane.internal.api
 
+import com.davils.kortex.controlplane.ControlPlaneBuilder
 import com.davils.kortex.controlplane.ControlPlaneEvent
 import com.davils.kortex.controlplane.internal.access.Authorizer
 import com.davils.kortex.controlplane.internal.cache.Cache
@@ -55,8 +56,10 @@ internal class Parts(
     val federation: BundleCheck? = null,
     timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
     val report: (ControlPlaneEvent) -> Unit = {},
+    maxInstances: Int = ControlPlaneBuilder.DEFAULT_MAX_INSTANCES,
+    maxWatches: Int = ControlPlaneBuilder.DEFAULT_MAX_WATCHES,
 ) {
-    val watchers: Watchers = Watchers(timeSource = timeSource)
+    val watchers: Watchers = Watchers(maxWatches = maxWatches, timeSource = timeSource, report = report)
     private val fallbacks: Semaphore = Semaphore(FALLBACKS)
 
     val instances: Resources<ControlPlaneInstance> = Resources(client, Kinds.instances)
@@ -74,6 +77,7 @@ internal class Parts(
     val drains: Drains = Drains(client = client, instances = instances, fleets = fleets, report = report)
     val coordinator: Coordinator = Coordinator(client)
     val instanceCache: Cache<ControlPlaneInstance> = Cache(client, Kinds.instances, report = report)
+    val quota: InstanceQuota = InstanceQuota(cache = instanceCache, maxPerService = maxInstances, report = report)
     val sampling: Sampling = Sampling(instanceCache)
     val sliceCache: Cache<ControlPlaneEndpointSlice> = Cache(client, Kinds.endpointSlices, report = report)
     val roleCache: Cache<ControlPlaneRole> = Cache(client, Kinds.roles, report = report)

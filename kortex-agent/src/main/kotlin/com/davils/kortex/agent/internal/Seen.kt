@@ -16,12 +16,16 @@
 
 package com.davils.kortex.agent.internal
 
+import kotlin.time.Duration
+
 internal sealed interface Seen<out T> {
     class Put<out T>(val name: String, val resource: T, val revision: Long = 0L) : Seen<T>
 
     class Deleted(val name: String, val revision: Long = 0L) : Seen<Nothing>
 
     class Bookmark(val revision: Long) : Seen<Nothing>
+
+    class Ended(val retryAfter: Duration) : Seen<Nothing>
 
     object Lost : Seen<Nothing>
 }

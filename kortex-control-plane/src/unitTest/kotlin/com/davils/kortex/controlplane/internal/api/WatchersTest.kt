@@ -16,6 +16,7 @@
 
 package com.davils.kortex.controlplane.internal.api
 
+import com.davils.kortex.controlplane.ControlPlaneEvent
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -25,6 +26,11 @@ import kotlin.time.TestTimeSource
 
 private const val PAYMENTS: String = "spiffe://kortex.test/service/payments"
 private const val AI: String = "spiffe://kortex.test/service/ai"
+private const val ORDERS: String = "spiffe://kortex.test/service/orders"
+private const val REPORTS: String = "spiffe://kortex.test/service/reports"
+private const val MOST: Int = 8
+private const val HALF: Int = 4
+private const val QUARTER: Int = 2
 private const val INSTANCES: Int = 3
 private const val PER_INSTANCE: Int = 2
 private const val FIRST: String = "1"
@@ -48,11 +54,22 @@ class WatchersTest : FunSpec({
             watchers.heldBy(PAYMENTS) shouldBe INSTANCES * PER_INSTANCE
         }
 
-        test("are bounded for a whole service, without a limit on another one") {
-            val watchers = Watchers(maxPerService = INSTANCES)
-            names.forEach { name -> watchers.started(service = PAYMENTS, instance = name).shouldNotBeNull() }
-            watchers.started(service = PAYMENTS, instance = "another").shouldBeNull()
-            watchers.started(service = AI, instance = FIRST).shouldNotBeNull()
+        test("are half of them for one service, a quarter for each other one and none past the limit") {
+            val time = TestTimeSource()
+            val reported = mutableListOf<ControlPlaneEvent>()
+            val watchers = Watchers(maxWatches = MOST, timeSource = time, report = reported::add)
+            val heldOf = { service: String ->
+                val slots = List(MOST) { index -> watchers.started(service = service, instance = "instance-$index") }
+                slots.count { slot -> slot != null }
+            }
+            heldOf(PAYMENTS) shouldBe HALF
+            heldOf(AI) shouldBe QUARTER
+            heldOf(ORDERS) shouldBe QUARTER
+            heldOf(REPORTS) shouldBe 0
+            reported.map(ControlPlaneEvent::toString) shouldBe listOf("WatchLimitReached($PAYMENTS, limit=$MOST)")
+            time += Watchers.REPORT_INTERVAL
+            watchers.started(service = REPORTS, instance = FIRST).shouldBeNull()
+            reported.size shouldBe 2
         }
 
         test("are refused altogether with a limit of zero") {

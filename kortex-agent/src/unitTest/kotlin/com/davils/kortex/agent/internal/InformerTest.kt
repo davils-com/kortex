@@ -17,6 +17,9 @@
 package com.davils.kortex.agent.internal
 
 import com.davils.kapi.runtime.client.stream.StreamEvent
+import com.davils.kapi.runtime.core.response.headersOf
+import com.davils.kollect.core.meterRegistry
+import com.davils.kollect.core.snapshot.GaugePoint
 import com.davils.kortex.agent.fixture.FakeAccess
 import com.davils.kortex.agent.fixture.FakeEndpoints
 import com.davils.kortex.agent.fixture.FakeFlags
@@ -43,8 +46,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.DurationUnit
+import kotlin.time.TestTimeSource
 
 private const val ORDERS: String = "orders"
 private const val PAYMENTS: String = "payments"
@@ -59,6 +66,9 @@ private const val LISTED: String = "listed"
 private const val CHANGED: String = "changed"
 private const val LISTED_REVISION: Long = 7L
 private const val CHANGED_REVISION: Long = 9L
+private const val WATCHED_REVISION: Long = 8L
+
+private val old: Duration = 5.seconds
 
 class InformerTest : FunSpec({
     timeout = SPEC_TIMEOUT
@@ -93,6 +103,33 @@ class InformerTest : FunSpec({
                     while (seen.size < SEEN_AFTER_RUN) delay(20.milliseconds)
                 }
                 running.cancel()
+            }
+        }
+
+        test("reads a list in pages and follows it from the revision of the first") {
+            val slices = listOf(sliceOf(ORDERS), sliceOf(PAYMENTS), sliceOf(BILLING))
+            val fake = FakeEndpoints(slices = slices, changes = emptyList())
+            fake.isPaged = true
+            withFakes(endpoints = fake) { api ->
+                val seen = mutableListOf<Set<String>>()
+                val source = slicesOf(ControlPlaneEndpointsClient(api))
+                val informer = Informer(source = source, pause = 50.milliseconds) { items -> seen += items.keys }
+                informer.follow()
+                seen shouldBe listOf(setOf(ORDERS, PAYMENTS, BILLING))
+                fake.watchedAfter shouldBe FakeEndpoints.LISTED_VERSION
+            }
+        }
+
+        test("tells once why a list failed, until it was read") {
+            val fake = FakeEndpoints(slices = listOf(sliceOf(ORDERS)), changes = emptyList())
+            fake.refusals = 2
+            withFakes(endpoints = fake) { api ->
+                val told = mutableListOf<String>()
+                val source = slicesOf(ControlPlaneEndpointsClient(api))
+                val informer = Informer(source = source, pause = 50.milliseconds, unread = told::add) { }
+                repeat(times = 3) { informer.follow() }
+                told shouldBe listOf("ServiceUnavailable")
+                informer.isSynced shouldBe true
             }
         }
 
@@ -146,6 +183,74 @@ class InformerTest : FunSpec({
             revisionOf(bookmark) shouldBe CHANGED_REVISION
             appliedOf(mapOf(ORDERS to LISTED), bookmark) shouldBe mapOf(ORDERS to LISTED)
             revisionOf(Seen.Lost) shouldBe null
+        }
+    }
+
+    context("an informer of the client whose watch ends without a cancellation") {
+        test("resumes after the last change once the connection broke, and reads no list again") {
+            val changes = listOf(eventOf(ControlPlaneEventType.PUT, BILLING, sliceOf(BILLING, "b1")))
+            val fake = FakeEndpoints(slices = listOf(sliceOf(ORDERS, "o1")), changes = changes)
+            fake.isBreaking = true
+            withFakes(endpoints = fake) { api ->
+                val informer = Informer(slicesOf(ControlPlaneEndpointsClient(api)), 50.milliseconds) { }
+                informer.follow()
+                fake.watchedAfter shouldBe FakeEndpoints.LISTED_VERSION
+                informer.follow()
+                fake.watchedAfter shouldBe WATCHED_REVISION
+                fake.lists shouldBe 1
+            }
+        }
+
+        test("waits as long as a refusal asks before it resumes, and reads no list again") {
+            val fake = FakeEndpoints(slices = listOf(sliceOf(ORDERS, "o1")), changes = emptyList())
+            fake.watchesToRefuse = 1
+            withFakes(endpoints = fake) { api ->
+                val pause = 50.milliseconds
+                val informer = Informer(slicesOf(ControlPlaneEndpointsClient(api)), pause) { }
+                informer.follow()
+                (informer.rest() >= FakeEndpoints.RETRY_AFTER_SECONDS.seconds) shouldBe true
+                (informer.rest() < FakeEndpoints.RETRY_AFTER_SECONDS.seconds) shouldBe true
+                informer.follow()
+                fake.watchedAfter shouldBe FakeEndpoints.LISTED_VERSION
+                fake.lists shouldBe 1
+            }
+        }
+
+        test("spreads its pauses and bounds what a refusal may ask") {
+            val informer = Informer<String>(Source(list = { Unread("") }, watch = { flow { } }), old) { }
+            val pauses = List(size = 50) { informer.rest() }
+            (pauses.distinct().size > 1) shouldBe true
+            pauses.forEach { pause ->
+                (pause >= old / 2) shouldBe true
+                (pause <= old * 2) shouldBe true
+            }
+            retryAfterOf(headersOf(mapOf("Retry-After" to listOf("100000")))) shouldBe 5.minutes
+            retryAfterOf(headersOf(mapOf("Retry-After" to listOf("tomorrow")))) shouldBe Duration.ZERO
+        }
+    }
+
+    context("the age of what an informer knows") {
+        test("grows from the last answer of the control plane, also while no list can be read, and is a meter") {
+            val time = TestTimeSource()
+            val answers = ArrayDeque<Read<String>>()
+            answers += Listing(items = mapOf(ORDERS to LISTED), version = LISTED_REVISION)
+            answers += Unread("unreachable")
+            val informer = Informer(
+                source = Source(list = { answers.removeFirst() }, watch = { flow { emit(Seen.Lost) } }),
+                pause = 1.milliseconds,
+                timeSource = time,
+            ) { }
+            val meters = meterRegistry()
+            meters.observeAges(mapOf(ORDERS to informer))
+            informer.age shouldBe null
+            informer.follow()
+            time += old
+            informer.follow()
+            informer.age shouldBe old
+            val families = meters.snapshot().families
+            val family = families.first { found -> found.descriptor.name.value == "kortex.agent.state.age" }
+            family.points.map { point -> (point as GaugePoint).value } shouldBe
+                listOf(old.toDouble(DurationUnit.SECONDS))
         }
     }
 

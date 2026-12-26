@@ -72,7 +72,7 @@ internal class Resources<T>(
         guard: Guard? = null,
     ): Outcome<T, ControlPlaneFailure> {
         val written = isolated { kind.encoded(resource) }
-        val encoded = written.getOrNull()?.takeIf { value -> value.size <= RegistryLimits.MAX_VALUE_BYTES }
+        val encoded = written.getOrNull()?.takeIf { value -> kind.isFitting(resource, value) }
         return encoded?.let { value ->
             stored(resource = resource, encoded = value, lease = lease, fence = fence, guard = guard)
         } ?: Outcome.Failure(ControlPlaneFailure.Invalid)
@@ -143,7 +143,7 @@ internal class Resources<T>(
         val revision = counted.header.revision
         val values = client.kv.list(kind.prefix) {
             this.revision = revision
-            pageSize = RegistryLimits.PAGE_SIZE
+            pageSize = kind.pageSize
         }
         val bounded = values.take(maxListed + 1).toList()
         return Listed(items = bounded.mapNotNull(::resourceOf), revision = revision)

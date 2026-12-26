@@ -30,14 +30,29 @@ import com.davils.kortex.network.api.controlplane.model.ControlPlaneStagingStatu
  */
 public sealed interface ControlPlaneEvent : Event {
     /**
-     * The watch cache of a kind holds what etcd held at [revision] for the first time and serves from now on.
+     * What happens to the watch cache of a kind.
+     *
+     * @since 1.0.0
+     */
+    public sealed interface OfCache : ControlPlaneEvent {
+        /**
+         * The name of the kind, such as `instances`.
+         *
+         * @since 1.0.0
+         */
+        public val kind: String
+    }
+
+    /**
+     * The watch cache of a kind holds what etcd held at [revision] for the first time, or again after
+     * [CacheOutdated] or [CacheRewound], and serves from now on.
      *
      * @property kind the name of the kind, such as `instances`.
      * @property revision the revision of etcd the cache reached.
      * @since 1.0.0
      */
-    public class CacheSynced internal constructor(public val kind: String, public val revision: Long) :
-        ControlPlaneEvent {
+    public class CacheSynced internal constructor(override val kind: String, public val revision: Long) :
+        OfCache {
         override fun toString(): String = "CacheSynced($kind@$revision)"
     }
 
@@ -49,8 +64,8 @@ public sealed interface ControlPlaneEvent : Event {
      * @property revision the revision of etcd the cache reached again.
      * @since 1.0.0
      */
-    public class CacheResynced internal constructor(public val kind: String, public val revision: Long) :
-        ControlPlaneEvent {
+    public class CacheResynced internal constructor(override val kind: String, public val revision: Long) :
+        OfCache {
         override fun toString(): String = "CacheResynced($kind@$revision)"
     }
 
@@ -64,10 +79,10 @@ public sealed interface ControlPlaneEvent : Event {
      * @since 1.0.0
      */
     public class EntryUnreadable internal constructor(
-        public val kind: String,
+        override val kind: String,
         public val name: String,
         public val revision: Long,
-    ) : ControlPlaneEvent {
+    ) : OfCache {
         override fun toString(): String = "EntryUnreadable($kind/$name@$revision)"
     }
 
@@ -85,14 +100,74 @@ public sealed interface ControlPlaneEvent : Event {
     }
 
     /**
+     * This instance of the control plane could not confirm with etcd that the cache of a kind is current, such as
+     * because it lost the connection. It ends the watches of the kind, takes no new ones and is not ready until etcd
+     * confirms the cache again, which is reported as [CacheSynced].
+     *
+     * @property kind the name of the kind.
+     * @property revision the revision of etcd the cache saw last, zero when it never synced.
+     * @since 1.0.0
+     */
+    public class CacheOutdated internal constructor(override val kind: String, public val revision: Long) :
+        OfCache {
+        override fun toString(): String = "CacheOutdated($kind@$revision)"
+    }
+
+    /**
+     * Etcd answered with a smaller revision than the cache of a kind has seen or as another cluster, such as after a
+     * restore from a backup. The cache forgets what it held, cancels every watch of the kind and is not ready until it
+     * read etcd again, which is reported as [CacheSynced].
+     *
+     * @property kind the name of the kind.
+     * @property from the revision the cache had seen.
+     * @property revision the revision etcd went back to.
+     * @since 1.0.0
+     */
+    public class CacheRewound internal constructor(
+        override val kind: String,
+        public val from: Long,
+        public val revision: Long,
+    ) : OfCache {
+        override fun toString(): String = "CacheRewound($kind@$from->$revision)"
+    }
+
+    /**
      * A watcher fell behind the changes of a kind and was cancelled, so that it lists again; the others were not held
      * up.
      *
      * @property kind the name of the kind.
      * @since 1.0.0
      */
-    public class WatcherEvicted internal constructor(public val kind: String) : ControlPlaneEvent {
+    public class WatcherEvicted internal constructor(override val kind: String) : OfCache {
         override fun toString(): String = "WatcherEvicted($kind)"
+    }
+
+    /**
+     * A service registered as many instances as [ControlPlaneBuilder.maxInstances] allows, or the registry holds as
+     * many as it can, so a further instance of the service is refused. Reported once until the service registers one
+     * again.
+     *
+     * @property service the name of the service.
+     * @property limit how many instances a service may register.
+     * @since 1.0.0
+     */
+    public class InstanceLimitReached internal constructor(public val service: String, public val limit: Int) :
+        ControlPlaneEvent {
+        override fun toString(): String = "InstanceLimitReached($service, limit=$limit)"
+    }
+
+    /**
+     * An instance of the control plane refused a watch, since it serves as many as [ControlPlaneBuilder.maxWatches]
+     * allows or the service holds its share of them; the agent of that service lists again and again instead. Reported
+     * at most once a minute.
+     *
+     * @property service the SPIFFE id of the service whose watch was refused.
+     * @property limit how many watches the instance serves.
+     * @since 1.0.0
+     */
+    public class WatchLimitReached internal constructor(public val service: String, public val limit: Int) :
+        ControlPlaneEvent {
+        override fun toString(): String = "WatchLimitReached($service, limit=$limit)"
     }
 
     /**

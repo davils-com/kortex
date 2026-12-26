@@ -52,7 +52,7 @@ internal class BundleRefresh(
 
     suspend fun refresh() {
         val fetched = attempted { fetch() }.getOrNull() ?: Outcome.Failure(EnrollmentFailure.Unreachable)
-        val isTaken = fetched.getOrNull()?.let(apply)
+        val isTaken = fetched.getOrNull()?.let { anchors -> attempted { apply(anchors) }.getOrNull() == true }
         val refused = EnrollmentFailure.Unusable.takeIf { isTaken == false }
         val failure = fetched.failureOrNull() ?: refused
         failure?.let(failures::noted) ?: failures.cleared()

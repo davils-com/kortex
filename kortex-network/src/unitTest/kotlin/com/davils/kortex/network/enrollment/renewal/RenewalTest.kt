@@ -28,6 +28,7 @@ import com.davils.kore.core.random.Entropy
 import com.davils.kortex.network.enrollment.EnrollmentFailure
 import com.davils.kortex.network.enrollment.renewal.fixture.Attempts
 import com.davils.kortex.network.enrollment.renewal.fixture.RENEWED
+import com.davils.kortex.network.enrollment.renewal.fixture.Suspended
 import com.davils.kortex.network.enrollment.renewal.fixture.fixed
 import com.davils.kortex.network.enrollment.renewal.fixture.now
 import io.kotest.core.spec.style.FunSpec
@@ -157,6 +158,21 @@ class RenewalTest : FunSpec({
                 attempts.rotated.size shouldBe 2
                 currentTime shouldBe 59.seconds.inWholeMilliseconds
                 running.cancel()
+            }
+        }
+    }
+
+    context("a machine that was suspended") {
+        test("renews within a minute of going on when the planned moment passed meanwhile") {
+            runTest {
+                val clock = Suspended { currentTime.milliseconds }
+                val attempts = Attempts(young, renewing, clock = clock)
+                val renewal = launch { attempts.renewal().run() }
+                advanceTimeBy(1.hours)
+                clock.asleep = 7.hours
+                advanceTimeBy(1.minutes + 1.seconds)
+                attempts.rotated shouldBe listOf(RENEWED)
+                renewal.cancel()
             }
         }
     }

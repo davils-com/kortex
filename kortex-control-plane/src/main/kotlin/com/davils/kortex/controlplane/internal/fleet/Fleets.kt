@@ -16,8 +16,8 @@
 
 package com.davils.kortex.controlplane.internal.fleet
 
-import com.davils.kore.core.outcome.getOrNull
-import com.davils.kortex.controlplane.internal.api.Parts
+import com.davils.kore.core.outcome.Outcome
+import com.davils.kortex.controlplane.ControlPlaneFailure
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneFleet
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneFleetCondition
@@ -26,9 +26,12 @@ import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstance
 
 internal fun isConsistent(fleet: ControlPlaneFleet): Boolean = fleet.minReady <= fleet.replicas
 
-internal suspend fun governed(parts: Parts, fleet: ControlPlaneFleet): ControlPlaneFleet {
-    val found = parts.fleets.get(fleet.metadata.name)
-    return fleet.copy(status = found.getOrNull()?.run { resource.status })
+internal fun governed(
+    fleet: ControlPlaneFleet,
+    stored: ControlPlaneFleet?,
+): Outcome<ControlPlaneFleet, ControlPlaneFailure> {
+    if (!isConsistent(fleet)) return Outcome.Failure(ControlPlaneFailure.Invalid)
+    return Outcome.Success(fleet.copy(status = stored?.status))
 }
 
 internal fun isLeaving(instance: ControlPlaneInstance): Boolean =

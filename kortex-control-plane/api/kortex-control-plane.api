@@ -5,7 +5,11 @@ public final class com/davils/kortex/controlplane/AccessIndex {
 
 public final class com/davils/kortex/controlplane/ControlPlaneBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
 	public static final field Companion Lcom/davils/kortex/controlplane/ControlPlaneBuilder$Companion;
+	public static final field DEFAULT_MAX_INSTANCES I
+	public static final field DEFAULT_MAX_WATCHES I
 	public static final field MAX_FEDERATION_ROOTS I
+	public static final field MAX_INSTANCES I
+	public static final field MAX_WATCHES I
 	public final fun admin ([Ljava/lang/String;)V
 	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
 	protected fun assemble ()Lcom/davils/kortex/controlplane/ControlPlaneConfiguration;
@@ -14,6 +18,8 @@ public final class com/davils/kortex/controlplane/ControlPlaneBuilder : com/davi
 	public final fun getFederationRoots ()Ljava/util/List;
 	public final fun getInstanceTtl-UwyO8pc ()J
 	public final fun getLeadership-UwyO8pc ()J
+	public final fun getMaxInstances ()I
+	public final fun getMaxWatches ()I
 	public final fun getRegion ()Ljava/lang/String;
 	protected fun getSubject ()Ljava/lang/String;
 	public final fun getTrustDomain ()Ljava/lang/String;
@@ -22,6 +28,8 @@ public final class com/davils/kortex/controlplane/ControlPlaneBuilder : com/davi
 	public final fun setFederationRoots (Ljava/util/List;)V
 	public final fun setInstanceTtl-LRDsOJo (J)V
 	public final fun setLeadership-LRDsOJo (J)V
+	public final fun setMaxInstances (I)V
+	public final fun setMaxWatches (I)V
 	public final fun setRegion (Ljava/lang/String;)V
 	public final fun setTrustDomain (Ljava/lang/String;)V
 	public final fun zone ([Ljava/lang/String;)V
@@ -37,13 +45,15 @@ public final class com/davils/kortex/controlplane/ControlPlaneBuilder$Companion 
 }
 
 public final class com/davils/kortex/controlplane/ControlPlaneConfiguration : com/davils/kore/core/validation/Validatable {
-	public synthetic fun <init> (Lcom/davils/krypt/spiffe/TrustDomain;Ljava/util/Set;JJLjava/lang/String;Ljava/lang/String;Ljava/util/Set;Ljava/util/List;Lcom/davils/krypt/primitive/Crypto;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lcom/davils/krypt/spiffe/TrustDomain;Ljava/util/Set;JJLjava/lang/String;Ljava/lang/String;Ljava/util/Set;Ljava/util/List;Lcom/davils/krypt/primitive/Crypto;IIILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAdmins ()Ljava/util/Set;
 	public final fun getCell ()Ljava/lang/String;
 	public final fun getCrypto ()Lcom/davils/krypt/primitive/Crypto;
 	public final fun getFederationRoots ()Ljava/util/List;
 	public final fun getInstanceTtl-UwyO8pc ()J
 	public final fun getLeadership-UwyO8pc ()J
+	public final fun getMaxInstances ()I
+	public final fun getMaxWatches ()I
 	public final fun getRegion ()Ljava/lang/String;
 	public final fun getTrustDomain ()Lcom/davils/krypt/spiffe/TrustDomain;
 	public final fun getZones ()Ljava/util/Set;
@@ -55,14 +65,27 @@ public abstract interface class com/davils/kortex/controlplane/ControlPlaneEvent
 	public static final field Companion Lcom/davils/kortex/controlplane/ControlPlaneEvent$Companion;
 }
 
-public final class com/davils/kortex/controlplane/ControlPlaneEvent$CacheResynced : com/davils/kortex/controlplane/ControlPlaneEvent {
-	public final fun getKind ()Ljava/lang/String;
+public final class com/davils/kortex/controlplane/ControlPlaneEvent$CacheOutdated : com/davils/kortex/controlplane/ControlPlaneEvent$OfCache {
+	public fun getKind ()Ljava/lang/String;
 	public final fun getRevision ()J
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class com/davils/kortex/controlplane/ControlPlaneEvent$CacheSynced : com/davils/kortex/controlplane/ControlPlaneEvent {
-	public final fun getKind ()Ljava/lang/String;
+public final class com/davils/kortex/controlplane/ControlPlaneEvent$CacheResynced : com/davils/kortex/controlplane/ControlPlaneEvent$OfCache {
+	public fun getKind ()Ljava/lang/String;
+	public final fun getRevision ()J
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/ControlPlaneEvent$CacheRewound : com/davils/kortex/controlplane/ControlPlaneEvent$OfCache {
+	public final fun getFrom ()J
+	public fun getKind ()Ljava/lang/String;
+	public final fun getRevision ()J
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/ControlPlaneEvent$CacheSynced : com/davils/kortex/controlplane/ControlPlaneEvent$OfCache {
+	public fun getKind ()Ljava/lang/String;
 	public final fun getRevision ()J
 	public fun toString ()Ljava/lang/String;
 }
@@ -84,8 +107,8 @@ public final class com/davils/kortex/controlplane/ControlPlaneEvent$EndpointsOmi
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class com/davils/kortex/controlplane/ControlPlaneEvent$EntryUnreadable : com/davils/kortex/controlplane/ControlPlaneEvent {
-	public final fun getKind ()Ljava/lang/String;
+public final class com/davils/kortex/controlplane/ControlPlaneEvent$EntryUnreadable : com/davils/kortex/controlplane/ControlPlaneEvent$OfCache {
+	public fun getKind ()Ljava/lang/String;
 	public final fun getName ()Ljava/lang/String;
 	public final fun getRevision ()J
 	public fun toString ()Ljava/lang/String;
@@ -94,6 +117,12 @@ public final class com/davils/kortex/controlplane/ControlPlaneEvent$EntryUnreada
 public final class com/davils/kortex/controlplane/ControlPlaneEvent$FleetTransitioned : com/davils/kortex/controlplane/ControlPlaneEvent {
 	public final fun getCondition-8X_oPtI ()Ljava/lang/String;
 	public final fun getFleet ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/ControlPlaneEvent$InstanceLimitReached : com/davils/kortex/controlplane/ControlPlaneEvent {
+	public final fun getLimit ()I
+	public final fun getService ()Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -106,6 +135,10 @@ public final class com/davils/kortex/controlplane/ControlPlaneEvent$LeaderWorkFa
 public final class com/davils/kortex/controlplane/ControlPlaneEvent$LeadershipFailed : com/davils/kortex/controlplane/ControlPlaneEvent {
 	public final fun getCode ()Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/davils/kortex/controlplane/ControlPlaneEvent$OfCache : com/davils/kortex/controlplane/ControlPlaneEvent {
+	public abstract fun getKind ()Ljava/lang/String;
 }
 
 public final class com/davils/kortex/controlplane/ControlPlaneEvent$PanicEntered : com/davils/kortex/controlplane/ControlPlaneEvent {
@@ -152,8 +185,14 @@ public final class com/davils/kortex/controlplane/ControlPlaneEvent$TrustBundleR
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class com/davils/kortex/controlplane/ControlPlaneEvent$WatcherEvicted : com/davils/kortex/controlplane/ControlPlaneEvent {
-	public final fun getKind ()Ljava/lang/String;
+public final class com/davils/kortex/controlplane/ControlPlaneEvent$WatchLimitReached : com/davils/kortex/controlplane/ControlPlaneEvent {
+	public final fun getLimit ()I
+	public final fun getService ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/ControlPlaneEvent$WatcherEvicted : com/davils/kortex/controlplane/ControlPlaneEvent$OfCache {
+	public fun getKind ()Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -212,14 +251,16 @@ public final class com/davils/kortex/controlplane/ControlPlaneKt {
 public final class com/davils/kortex/controlplane/ControlPlaneModel : com/davils/kore/core/validation/Validatable {
 	public static final field Companion Lcom/davils/kortex/controlplane/ControlPlaneModel$Companion;
 	public fun <init> ()V
-	public synthetic fun <init> (Ljava/lang/String;JJLjava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/lang/String;JJLjava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;JJLjava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;IIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;JJLjava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAdmins ()Ljava/util/List;
 	public final fun getCell ()Ljava/lang/String;
 	public final fun getFederationRoots ()Ljava/util/List;
 	public final fun getInstanceTtl-UwyO8pc ()J
 	public final fun getLeadership-UwyO8pc ()J
+	public final fun getMaxInstances ()I
+	public final fun getMaxWatches ()I
 	public final fun getRegion ()Ljava/lang/String;
 	public final fun getTrustDomain ()Ljava/lang/String;
 	public final fun getZones ()Ljava/util/List;
@@ -282,6 +323,8 @@ public final class com/davils/kortex/controlplane/ViolationCodes {
 
 public final class com/davils/kortex/controlplane/authority/AuthorityBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
 	public static final field Companion Lcom/davils/kortex/controlplane/authority/AuthorityBuilder$Companion;
+	public static final field DEFAULT_MAX_CERTIFICATES I
+	public static final field MAX_ANCHORS I
 	public final fun admin ([Ljava/lang/String;)V
 	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
 	protected fun assemble ()Lcom/davils/kortex/controlplane/authority/AuthorityConfiguration;
@@ -294,6 +337,7 @@ public final class com/davils/kortex/controlplane/authority/AuthorityBuilder : c
 	public final fun getFederationRoot ()Lcom/davils/krypt/x509/Certificate;
 	public final fun getIntermediates ()Ljava/util/List;
 	public final fun getLeadership-UwyO8pc ()J
+	public final fun getMaxCertificates ()I
 	public final fun getOwn ()Lcom/davils/kortex/controlplane/authority/OwnCredentials;
 	public final fun getSigner ()Lcom/davils/krypt/primitive/signature/Signer;
 	protected fun getSubject ()Ljava/lang/String;
@@ -310,6 +354,7 @@ public final class com/davils/kortex/controlplane/authority/AuthorityBuilder : c
 	public final fun setFederationRoot (Lcom/davils/krypt/x509/Certificate;)V
 	public final fun setIntermediates (Ljava/util/List;)V
 	public final fun setLeadership-LRDsOJo (J)V
+	public final fun setMaxCertificates (I)V
 	public final fun setOwn (Lcom/davils/kortex/controlplane/authority/OwnCredentials;)V
 	public final fun setSigner (Lcom/davils/krypt/primitive/signature/Signer;)V
 	public final fun setTokenTtl-LRDsOJo (J)V
@@ -324,6 +369,7 @@ public final class com/davils/kortex/controlplane/authority/AuthorityBuilder$Com
 	public final fun getDEFAULT_TOKEN_TTL-UwyO8pc ()J
 	public final fun getDEFAULT_VALIDITY-UwyO8pc ()J
 	public final fun getMAX_CRL_INTERVAL-UwyO8pc ()J
+	public final fun getMAX_CRL_VALIDITY-UwyO8pc ()J
 	public final fun getMAX_LEADERSHIP-UwyO8pc ()J
 	public final fun getMAX_TOKEN_TTL-UwyO8pc ()J
 	public final fun getMAX_VALIDITY-UwyO8pc ()J
@@ -333,7 +379,7 @@ public final class com/davils/kortex/controlplane/authority/AuthorityBuilder$Com
 }
 
 public final class com/davils/kortex/controlplane/authority/AuthorityConfiguration : com/davils/kore/core/validation/Validatable {
-	public synthetic fun <init> (Lcom/davils/krypt/primitive/Crypto;Lcom/davils/krypt/x509/Certificate;Lcom/davils/krypt/primitive/signature/Signer;Lcom/davils/krypt/spiffe/TrustDomain;Ljava/util/List;Ljava/util/List;JJJJJJLcom/davils/krypt/x509/Certificate;Ljava/util/List;Ljava/util/Set;Lcom/davils/kortex/controlplane/authority/OwnCredentials;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lcom/davils/krypt/primitive/Crypto;Lcom/davils/krypt/x509/Certificate;Lcom/davils/krypt/primitive/signature/Signer;Lcom/davils/krypt/spiffe/TrustDomain;Ljava/util/List;Ljava/util/List;JJJJJJLcom/davils/krypt/x509/Certificate;Ljava/util/List;Ljava/util/Set;Lcom/davils/kortex/controlplane/authority/OwnCredentials;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAdmins ()Ljava/util/Set;
 	public final fun getAnchors ()Ljava/util/List;
 	public final fun getBundleSequence ()J
@@ -342,6 +388,7 @@ public final class com/davils/kortex/controlplane/authority/AuthorityConfigurati
 	public final fun getFederationRoot ()Lcom/davils/krypt/x509/Certificate;
 	public final fun getIntermediates ()Ljava/util/List;
 	public final fun getLeadership-UwyO8pc ()J
+	public final fun getMaxCertificates ()I
 	public final fun getOwn ()Lcom/davils/kortex/controlplane/authority/OwnCredentials;
 	public final fun getRecorded ()Ljava/util/List;
 	public final fun getTokenTtl-UwyO8pc ()J
@@ -353,6 +400,12 @@ public final class com/davils/kortex/controlplane/authority/AuthorityConfigurati
 
 public abstract interface class com/davils/kortex/controlplane/authority/AuthorityEvent : com/davils/konfetti/core/Event {
 	public static final field Companion Lcom/davils/kortex/controlplane/authority/AuthorityEvent$Companion;
+}
+
+public final class com/davils/kortex/controlplane/authority/AuthorityEvent$CertificateLimitReached : com/davils/kortex/controlplane/authority/AuthorityEvent {
+	public final fun getLimit ()I
+	public final fun getSubject ()Lcom/davils/krypt/spiffe/SpiffeId;
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/davils/kortex/controlplane/authority/AuthorityEvent$Companion {
@@ -379,6 +432,26 @@ public final class com/davils/kortex/controlplane/authority/AuthorityEvent$OwnCe
 
 public final class com/davils/kortex/controlplane/authority/AuthorityEvent$OwnCertificateRenewed : com/davils/kortex/controlplane/authority/AuthorityEvent {
 	public final fun getNotAfter ()Lkotlin/time/Instant;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/authority/AuthorityEvent$RevocationListFailed : com/davils/kortex/controlplane/authority/AuthorityEvent {
+	public static final field Companion Lcom/davils/kortex/controlplane/authority/AuthorityEvent$RevocationListFailed$Companion;
+	public static final field NOT_ISSUED Ljava/lang/String;
+	public static final field NOT_WRITTEN Ljava/lang/String;
+	public static final field TIMEOUT Ljava/lang/String;
+	public final fun getAttempt ()I
+	public final fun getReason ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/authority/AuthorityEvent$RevocationListFailed$Companion {
+}
+
+public final class com/davils/kortex/controlplane/authority/AuthorityEvent$RevocationListPublished : com/davils/kortex/controlplane/authority/AuthorityEvent {
+	public final fun getEntries ()I
+	public final fun getExpiresAt ()Lkotlin/time/Instant;
+	public final fun getUnreadable ()I
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -422,8 +495,8 @@ public final class com/davils/kortex/controlplane/authority/AuthorityKt {
 public final class com/davils/kortex/controlplane/authority/AuthorityModel : com/davils/kore/core/validation/Validatable {
 	public static final field Companion Lcom/davils/kortex/controlplane/authority/AuthorityModel$Companion;
 	public fun <init> ()V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;JJJJJJLjava/util/List;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;JJJJJJLjava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;JJJJJJLjava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAdmins ()Ljava/util/List;
 	public final fun getAnchors ()Ljava/util/List;
@@ -433,6 +506,7 @@ public final class com/davils/kortex/controlplane/authority/AuthorityModel : com
 	public final fun getCrlValidity-UwyO8pc ()J
 	public final fun getIntermediates ()Ljava/util/List;
 	public final fun getLeadership-UwyO8pc ()J
+	public final fun getMaxCertificates ()I
 	public final fun getTokenTtl-UwyO8pc ()J
 	public final fun getTrustDomain ()Ljava/lang/String;
 	public final fun getValidity-UwyO8pc ()J
@@ -454,14 +528,16 @@ public final class com/davils/kortex/controlplane/authority/CellAuthoritiesKt {
 }
 
 public final class com/davils/kortex/controlplane/authority/IssuingAuthority {
-	public synthetic fun <init> (Lcom/davils/kortex/controlplane/authority/AuthorityConfiguration;Lcom/davils/krypt/spiffe/TrustDomain;Lcom/davils/krypt/authority/CertificateAuthority;Lcom/davils/kortex/controlplane/authority/internal/issuance/Issuer;Lcom/davils/kortex/controlplane/authority/internal/state/Tokens;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lcom/davils/kortex/controlplane/authority/AuthorityConfiguration;Lcom/davils/krypt/spiffe/TrustDomain;Lcom/davils/krypt/authority/CertificateAuthority;Lcom/davils/kortex/controlplane/authority/internal/issuance/Issuer;Lcom/davils/kortex/controlplane/authority/internal/state/Tokens;Lcom/davils/kortex/controlplane/authority/internal/issuance/Presented;Lcom/davils/kortex/controlplane/authority/internal/state/IssuedQuota;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAnchors ()Ljava/util/List;
 	public final fun getBundleSequence ()J
 	public final fun getConfiguration ()Lcom/davils/kortex/controlplane/authority/AuthorityConfiguration;
 	public final fun getTrustDomain ()Lcom/davils/krypt/spiffe/TrustDomain;
 	public final fun issue (Lcom/davils/krypt/x509/request/CertificationRequest;Lcom/davils/krypt/spiffe/SpiffeId;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun revoke (Lcom/davils/krypt/asn1/DerInteger;Lcom/davils/krypt/x509/RevocationReason;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun revoke (Lcom/davils/krypt/x509/Certificate;Lcom/davils/krypt/x509/RevocationReason;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun revoke$default (Lcom/davils/kortex/controlplane/authority/IssuingAuthority;Lcom/davils/krypt/asn1/DerInteger;Lcom/davils/krypt/x509/RevocationReason;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun revoke$default (Lcom/davils/kortex/controlplane/authority/IssuingAuthority;Lcom/davils/krypt/x509/Certificate;Lcom/davils/krypt/x509/RevocationReason;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun toString ()Ljava/lang/String;
 	public final fun token-8Mi8wO0 (Lcom/davils/krypt/spiffe/SpiffeId;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun token-8Mi8wO0 (Ljava/lang/String;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -490,8 +566,8 @@ public final class com/davils/kortex/controlplane/authority/OwnCredentialsOfKt {
 }
 
 public final class com/davils/kortex/controlplane/authority/OwnIdentitiesKt {
-	public static final fun ownIdentity-TUY-ock (Lcom/davils/krypt/primitive/Crypto;Lcom/davils/krypt/x509/Certificate;Lcom/davils/krypt/primitive/signature/Signer;Lcom/davils/krypt/spiffe/SpiffeId;JLcom/davils/krypt/core/algorithm/KeyType;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun ownIdentity-TUY-ock$default (Lcom/davils/krypt/primitive/Crypto;Lcom/davils/krypt/x509/Certificate;Lcom/davils/krypt/primitive/signature/Signer;Lcom/davils/krypt/spiffe/SpiffeId;JLcom/davils/krypt/core/algorithm/KeyType;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static final fun ownIdentity-Zb7fWow (Lcom/davils/krypt/primitive/Crypto;Lcom/davils/krypt/x509/Certificate;Lcom/davils/krypt/primitive/signature/Signer;Lcom/davils/krypt/spiffe/SpiffeId;JLcom/davils/krypt/core/algorithm/KeyType;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun ownIdentity-Zb7fWow$default (Lcom/davils/krypt/primitive/Crypto;Lcom/davils/krypt/x509/Certificate;Lcom/davils/krypt/primitive/signature/Signer;Lcom/davils/krypt/spiffe/SpiffeId;JLcom/davils/krypt/core/algorithm/KeyType;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
 public final class com/davils/kortex/controlplane/authority/ViolationCodes {
@@ -545,6 +621,19 @@ public abstract interface class com/davils/kortex/controlplane/etcd/EtcdConnecto
 
 public final class com/davils/kortex/controlplane/etcd/EtcdConnector$Companion {
 	public final fun getNetwork ()Lcom/davils/kortex/controlplane/etcd/EtcdConnector;
+}
+
+public abstract interface class com/davils/kortex/controlplane/etcd/EtcdEvent : com/davils/konfetti/core/Event {
+	public static final field Companion Lcom/davils/kortex/controlplane/etcd/EtcdEvent$Companion;
+}
+
+public final class com/davils/kortex/controlplane/etcd/EtcdEvent$AlarmRaised : com/davils/kortex/controlplane/etcd/EtcdEvent {
+	public final fun getReasons ()Ljava/util/List;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/controlplane/etcd/EtcdEvent$Companion {
+	public final fun getTOPIC ()Lcom/davils/konfetti/core/TopicKey;
 }
 
 public final class com/davils/kortex/controlplane/etcd/EtcdKt {

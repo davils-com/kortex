@@ -58,6 +58,8 @@ private const val SECOND: String = "second"
 private const val JOB: String = "job"
 private const val GRANT: String = "grant"
 private const val TXN: String = "txn"
+private const val OTHER_JOB: String = "second-job"
+private const val OTHER_SERVICE: String = "payments"
 private const val RANGE: String = "range"
 private const val VALUE: String = "value"
 private const val LATER: Long = 100L
@@ -335,7 +337,7 @@ class CoordinatorTest : FunSpec({
                     key = JOB,
                 ) shouldBe Outcome.Success(null)
                 coordinator.load(
-                    scope = Scope(service = "payments", lease = LEASE),
+                    scope = Scope(service = OTHER_SERVICE, lease = LEASE),
                     key = JOB,
                 ) shouldBe Outcome.Success(null)
                 broken.failing = setOf(RANGE)
@@ -348,6 +350,23 @@ class CoordinatorTest : FunSpec({
                     value = VALUE,
                 ) shouldBe Outcome.Failure(CoordinationFailure.Unavailable)
                 broken.failing = emptySet()
+            }
+        }
+
+        test("are limited in number for every service, while those it has can still be written") {
+            withParts { _, broken ->
+                val coordinator = Coordinator(client = broken, maxRecords = 1)
+                val scope = Scope(service = ORDERS, lease = LEASE)
+                val fence = coordinator.acquire(scope = scope, holder = FIRST, ttl = ttl).fence()
+                val written = listOf(JOB to FIRST, JOB to SECOND, OTHER_JOB to FIRST).map { (key, value) ->
+                    coordinator.save(scope = scope, fence = fence, key = key, value = value)
+                }
+                val refused = Outcome.Failure(CoordinationFailure.Invalid)
+                written shouldBe listOf(Outcome.Success(Unit), Outcome.Success(Unit), refused)
+                coordinator.load(scope = scope, key = OTHER_JOB) shouldBe Outcome.Success(null)
+                val other = Scope(service = OTHER_SERVICE, lease = LEASE)
+                val held = coordinator.acquire(scope = other, holder = FIRST, ttl = ttl).fence()
+                coordinator.save(scope = other, fence = held, key = JOB, value = FIRST) shouldBe Outcome.Success(Unit)
             }
         }
 

@@ -8,6 +8,11 @@ public final class com/davils/kortex/network/api/authority/client/AuthorityEnrol
 	public final fun enroll (Lcom/davils/kortex/network/api/authority/model/AuthorityEnrollmentRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
+public final class com/davils/kortex/network/api/authority/client/AuthorityRevocationsClient {
+	public fun <init> (Lcom/davils/kapi/runtime/client/ApiClient;)V
+	public final fun revocations (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public final class com/davils/kortex/network/api/authority/client/AuthorityTokensClient {
 	public fun <init> (Lcom/davils/kapi/runtime/client/ApiClient;)V
 	public final fun createJoinToken (Lcom/davils/kortex/network/api/authority/model/AuthorityJoinTokenRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -16,7 +21,6 @@ public final class com/davils/kortex/network/api/authority/client/AuthorityToken
 public final class com/davils/kortex/network/api/authority/client/AuthorityTrustClient {
 	public fun <init> (Lcom/davils/kapi/runtime/client/ApiClient;)V
 	public final fun bundle (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun revocations (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class com/davils/kortex/network/api/authority/model/AuthorityBundle : com/davils/kore/core/validation/Validatable {
@@ -792,6 +796,15 @@ public abstract interface class com/davils/kortex/network/api/authority/server/A
 	public abstract fun enroll (Lcom/davils/kortex/network/api/authority/model/AuthorityEnrollmentRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
+public final class com/davils/kortex/network/api/authority/server/AuthorityRevocationsRoutes : com/davils/kapi/runtime/server/operation/Routes {
+	public fun <init> (Lcom/davils/kortex/network/api/authority/server/AuthorityRevocationsService;)V
+	public fun getOperations ()Ljava/util/List;
+}
+
+public abstract interface class com/davils/kortex/network/api/authority/server/AuthorityRevocationsService {
+	public abstract fun revocations (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public final class com/davils/kortex/network/api/authority/server/AuthorityTokensRoutes : com/davils/kapi/runtime/server/operation/Routes {
 	public fun <init> (Lcom/davils/kortex/network/api/authority/server/AuthorityTokensService;)V
 	public fun getOperations ()Ljava/util/List;
@@ -808,7 +821,6 @@ public final class com/davils/kortex/network/api/authority/server/AuthorityTrust
 
 public abstract interface class com/davils/kortex/network/api/authority/server/AuthorityTrustService {
 	public abstract fun bundle (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun revocations (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class com/davils/kortex/network/api/controlplane/client/ControlPlaneAccessClient {
@@ -1519,11 +1531,13 @@ public final class com/davils/kortex/network/api/controlplane/model/ControlPlane
 
 public final class com/davils/kortex/network/api/controlplane/model/ControlPlaneHeartbeat : com/davils/kore/core/validation/Validatable {
 	public static final field Companion Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneHeartbeat$Companion;
-	public fun <init> (Z)V
-	public final fun copy (Z)Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneHeartbeat;
-	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneHeartbeat;ZILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneHeartbeat;
+	public fun <init> (ZLcom/davils/kortex/network/api/controlplane/model/ControlPlaneLocality;)V
+	public synthetic fun <init> (ZLcom/davils/kortex/network/api/controlplane/model/ControlPlaneLocality;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy (ZLcom/davils/kortex/network/api/controlplane/model/ControlPlaneLocality;)Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneHeartbeat;
+	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneHeartbeat;ZLcom/davils/kortex/network/api/controlplane/model/ControlPlaneLocality;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneHeartbeat;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getDraining ()Z
+	public final fun getLocality ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneLocality;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
@@ -10726,6 +10740,17 @@ public final class com/davils/kortex/network/api/controlplane/operation/ControlP
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchAccessPoliciesResponse$ServiceUnavailable : com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchAccessPoliciesResponse {
+	public fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;)V
+	public final fun component1 ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
+	public final fun copy (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchAccessPoliciesResponse$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchAccessPoliciesResponse$ServiceUnavailable;Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchAccessPoliciesResponse$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchAccessPoliciesResponse$TooManyRequests : com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchAccessPoliciesResponse {
 	public fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Ljava/lang/Long;)V
 	public final fun component1 ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
@@ -10792,6 +10817,19 @@ public final class com/davils/kortex/network/api/controlplane/operation/ControlP
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchAccessPoliciesResult$ServiceUnavailable : com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchAccessPoliciesResult {
+	public fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchAccessPoliciesResult$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchAccessPoliciesResult$ServiceUnavailable;Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchAccessPoliciesResult$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchAccessPoliciesResult$TooManyRequests : com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchAccessPoliciesResult {
 	public fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Ljava/lang/Long;Lcom/davils/kapi/runtime/core/response/Headers;)V
 	public final fun component1 ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
@@ -10843,6 +10881,17 @@ public final class com/davils/kortex/network/api/controlplane/operation/ControlP
 	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchConfigsResponse$Ok;Lkotlinx/coroutines/flow/Flow;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchConfigsResponse$Ok;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getItems ()Lkotlinx/coroutines/flow/Flow;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchConfigsResponse$ServiceUnavailable : com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchConfigsResponse {
+	public fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;)V
+	public final fun component1 ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
+	public final fun copy (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchConfigsResponse$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchConfigsResponse$ServiceUnavailable;Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchConfigsResponse$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -10913,6 +10962,19 @@ public final class com/davils/kortex/network/api/controlplane/operation/ControlP
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchConfigsResult$ServiceUnavailable : com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchConfigsResult {
+	public fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchConfigsResult$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchConfigsResult$ServiceUnavailable;Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchConfigsResult$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchConfigsResult$TooManyRequests : com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchConfigsResult {
 	public fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Ljava/lang/Long;Lcom/davils/kapi/runtime/core/response/Headers;)V
 	public final fun component1 ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
@@ -10964,6 +11026,17 @@ public final class com/davils/kortex/network/api/controlplane/operation/ControlP
 	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchEndpointSlicesResponse$Ok;Lkotlinx/coroutines/flow/Flow;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchEndpointSlicesResponse$Ok;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getItems ()Lkotlinx/coroutines/flow/Flow;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchEndpointSlicesResponse$ServiceUnavailable : com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchEndpointSlicesResponse {
+	public fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;)V
+	public final fun component1 ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
+	public final fun copy (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchEndpointSlicesResponse$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchEndpointSlicesResponse$ServiceUnavailable;Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchEndpointSlicesResponse$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -11034,6 +11107,19 @@ public final class com/davils/kortex/network/api/controlplane/operation/ControlP
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchEndpointSlicesResult$ServiceUnavailable : com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchEndpointSlicesResult {
+	public fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchEndpointSlicesResult$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchEndpointSlicesResult$ServiceUnavailable;Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchEndpointSlicesResult$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchEndpointSlicesResult$TooManyRequests : com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchEndpointSlicesResult {
 	public fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Ljava/lang/Long;Lcom/davils/kapi/runtime/core/response/Headers;)V
 	public final fun component1 ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
@@ -11085,6 +11171,17 @@ public final class com/davils/kortex/network/api/controlplane/operation/ControlP
 	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchFlagsResponse$Ok;Lkotlinx/coroutines/flow/Flow;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchFlagsResponse$Ok;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getItems ()Lkotlinx/coroutines/flow/Flow;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchFlagsResponse$ServiceUnavailable : com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchFlagsResponse {
+	public fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;)V
+	public final fun component1 ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
+	public final fun copy (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchFlagsResponse$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchFlagsResponse$ServiceUnavailable;Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchFlagsResponse$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -11155,6 +11252,19 @@ public final class com/davils/kortex/network/api/controlplane/operation/ControlP
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchFlagsResult$ServiceUnavailable : com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchFlagsResult {
+	public fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchFlagsResult$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchFlagsResult$ServiceUnavailable;Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchFlagsResult$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchFlagsResult$TooManyRequests : com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchFlagsResult {
 	public fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Ljava/lang/Long;Lcom/davils/kapi/runtime/core/response/Headers;)V
 	public final fun component1 ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
@@ -11206,6 +11316,17 @@ public final class com/davils/kortex/network/api/controlplane/operation/ControlP
 	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchFleetsResponse$Ok;Lkotlinx/coroutines/flow/Flow;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchFleetsResponse$Ok;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getItems ()Lkotlinx/coroutines/flow/Flow;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchFleetsResponse$ServiceUnavailable : com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchFleetsResponse {
+	public fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;)V
+	public final fun component1 ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
+	public final fun copy (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchFleetsResponse$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchFleetsResponse$ServiceUnavailable;Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchFleetsResponse$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -11276,6 +11397,19 @@ public final class com/davils/kortex/network/api/controlplane/operation/ControlP
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchFleetsResult$ServiceUnavailable : com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchFleetsResult {
+	public fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchFleetsResult$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchFleetsResult$ServiceUnavailable;Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchFleetsResult$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchFleetsResult$TooManyRequests : com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchFleetsResult {
 	public fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Ljava/lang/Long;Lcom/davils/kapi/runtime/core/response/Headers;)V
 	public final fun component1 ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
@@ -11327,6 +11461,17 @@ public final class com/davils/kortex/network/api/controlplane/operation/ControlP
 	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchInstancesResponse$Ok;Lkotlinx/coroutines/flow/Flow;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchInstancesResponse$Ok;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getItems ()Lkotlinx/coroutines/flow/Flow;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchInstancesResponse$ServiceUnavailable : com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchInstancesResponse {
+	public fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;)V
+	public final fun component1 ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
+	public final fun copy (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchInstancesResponse$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchInstancesResponse$ServiceUnavailable;Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchInstancesResponse$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -11397,6 +11542,19 @@ public final class com/davils/kortex/network/api/controlplane/operation/ControlP
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchInstancesResult$ServiceUnavailable : com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchInstancesResult {
+	public fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchInstancesResult$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchInstancesResult$ServiceUnavailable;Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchInstancesResult$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchInstancesResult$TooManyRequests : com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchInstancesResult {
 	public fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Ljava/lang/Long;Lcom/davils/kapi/runtime/core/response/Headers;)V
 	public final fun component1 ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
@@ -11448,6 +11606,17 @@ public final class com/davils/kortex/network/api/controlplane/operation/ControlP
 	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchPeeringsResponse$Ok;Lkotlinx/coroutines/flow/Flow;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchPeeringsResponse$Ok;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getItems ()Lkotlinx/coroutines/flow/Flow;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchPeeringsResponse$ServiceUnavailable : com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchPeeringsResponse {
+	public fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;)V
+	public final fun component1 ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
+	public final fun copy (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchPeeringsResponse$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchPeeringsResponse$ServiceUnavailable;Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchPeeringsResponse$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -11518,6 +11687,19 @@ public final class com/davils/kortex/network/api/controlplane/operation/ControlP
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchPeeringsResult$ServiceUnavailable : com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchPeeringsResult {
+	public fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchPeeringsResult$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchPeeringsResult$ServiceUnavailable;Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchPeeringsResult$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchPeeringsResult$TooManyRequests : com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchPeeringsResult {
 	public fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Ljava/lang/Long;Lcom/davils/kapi/runtime/core/response/Headers;)V
 	public final fun component1 ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
@@ -11569,6 +11751,17 @@ public final class com/davils/kortex/network/api/controlplane/operation/ControlP
 	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRoleBindingsResponse$Ok;Lkotlinx/coroutines/flow/Flow;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRoleBindingsResponse$Ok;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getItems ()Lkotlinx/coroutines/flow/Flow;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRoleBindingsResponse$ServiceUnavailable : com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRoleBindingsResponse {
+	public fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;)V
+	public final fun component1 ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
+	public final fun copy (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRoleBindingsResponse$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRoleBindingsResponse$ServiceUnavailable;Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRoleBindingsResponse$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -11639,6 +11832,19 @@ public final class com/davils/kortex/network/api/controlplane/operation/ControlP
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRoleBindingsResult$ServiceUnavailable : com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRoleBindingsResult {
+	public fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRoleBindingsResult$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRoleBindingsResult$ServiceUnavailable;Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRoleBindingsResult$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRoleBindingsResult$TooManyRequests : com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRoleBindingsResult {
 	public fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Ljava/lang/Long;Lcom/davils/kapi/runtime/core/response/Headers;)V
 	public final fun component1 ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
@@ -11690,6 +11896,17 @@ public final class com/davils/kortex/network/api/controlplane/operation/ControlP
 	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRolesResponse$Ok;Lkotlinx/coroutines/flow/Flow;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRolesResponse$Ok;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getItems ()Lkotlinx/coroutines/flow/Flow;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRolesResponse$ServiceUnavailable : com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRolesResponse {
+	public fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;)V
+	public final fun component1 ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
+	public final fun copy (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRolesResponse$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRolesResponse$ServiceUnavailable;Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRolesResponse$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -11760,6 +11977,19 @@ public final class com/davils/kortex/network/api/controlplane/operation/ControlP
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRolesResult$ServiceUnavailable : com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRolesResult {
+	public fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRolesResult$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRolesResult$ServiceUnavailable;Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRolesResult$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRolesResult$TooManyRequests : com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRolesResult {
 	public fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Ljava/lang/Long;Lcom/davils/kapi/runtime/core/response/Headers;)V
 	public final fun component1 ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
@@ -11811,6 +12041,17 @@ public final class com/davils/kortex/network/api/controlplane/operation/ControlP
 	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRolloutsResponse$Ok;Lkotlinx/coroutines/flow/Flow;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRolloutsResponse$Ok;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getItems ()Lkotlinx/coroutines/flow/Flow;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRolloutsResponse$ServiceUnavailable : com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRolloutsResponse {
+	public fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;)V
+	public final fun component1 ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
+	public final fun copy (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRolloutsResponse$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRolloutsResponse$ServiceUnavailable;Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRolloutsResponse$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -11881,6 +12122,19 @@ public final class com/davils/kortex/network/api/controlplane/operation/ControlP
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRolloutsResult$ServiceUnavailable : com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRolloutsResult {
+	public fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRolloutsResult$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRolloutsResult$ServiceUnavailable;Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRolloutsResult$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRolloutsResult$TooManyRequests : com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchRolloutsResult {
 	public fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Ljava/lang/Long;Lcom/davils/kapi/runtime/core/response/Headers;)V
 	public final fun component1 ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
@@ -11932,6 +12186,17 @@ public final class com/davils/kortex/network/api/controlplane/operation/ControlP
 	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchTrustBundlesResponse$Ok;Lkotlinx/coroutines/flow/Flow;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchTrustBundlesResponse$Ok;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getItems ()Lkotlinx/coroutines/flow/Flow;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchTrustBundlesResponse$ServiceUnavailable : com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchTrustBundlesResponse {
+	public fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;)V
+	public final fun component1 ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
+	public final fun copy (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchTrustBundlesResponse$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchTrustBundlesResponse$ServiceUnavailable;Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchTrustBundlesResponse$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -11997,6 +12262,19 @@ public final class com/davils/kortex/network/api/controlplane/operation/ControlP
 	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchTrustBundlesResult$Ok;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchTrustBundlesResult$Ok;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getContent ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchTrustBundlesResult$ServiceUnavailable : com/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchTrustBundlesResult {
+	public fun <init> (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)V
+	public final fun component1 ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
+	public final fun component2 ()Lcom/davils/kapi/runtime/core/response/Headers;
+	public final fun copy (Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchTrustBundlesResult$ServiceUnavailable;
+	public static synthetic fun copy$default (Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchTrustBundlesResult$ServiceUnavailable;Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;Lcom/davils/kapi/runtime/core/response/Headers;ILjava/lang/Object;)Lcom/davils/kortex/network/api/controlplane/operation/ControlPlaneWatchTrustBundlesResult$ServiceUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Lcom/davils/kortex/network/api/controlplane/model/ControlPlaneError;
 	public final fun getHeaders ()Lcom/davils/kapi/runtime/core/response/Headers;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;

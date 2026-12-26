@@ -16,46 +16,49 @@
 
 package com.davils.kortex.controlplane.internal.cache
 
-import com.davils.kortex.controlplane.internal.registry.Change
-import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentHashMapOf
-import kotlinx.collections.immutable.persistentListOf
 
 internal class Snapshot<T>(
     val revision: Long,
     val items: PersistentMap<String, T>,
-    val history: PersistentList<Change<T>>,
-    val oldest: Long,
-    val isSynced: Boolean,
+    val history: History<T>,
+    val isLoaded: Boolean,
+    val isOutdated: Boolean = false,
     val leases: PersistentMap<String, Long> = persistentHashMapOf(),
     val unreadable: PersistentMap<String, Long> = persistentHashMapOf(),
+    val cluster: Long = NO_CLUSTER,
 ) {
+    val isSynced: Boolean get() = isLoaded && !isOutdated
+
     fun changed(
         revision: Long = this.revision,
         items: PersistentMap<String, T> = this.items,
-        history: PersistentList<Change<T>> = this.history,
-        oldest: Long = this.oldest,
-        isSynced: Boolean = this.isSynced,
+        history: History<T> = this.history,
+        isLoaded: Boolean = this.isLoaded,
+        isOutdated: Boolean = this.isOutdated,
         leases: PersistentMap<String, Long> = this.leases,
         unreadable: PersistentMap<String, Long> = this.unreadable,
     ): Snapshot<T> = Snapshot(
         revision = revision,
         items = items,
         history = history,
-        oldest = oldest,
-        isSynced = isSynced,
+        isLoaded = isLoaded,
+        isOutdated = isOutdated,
         leases = leases,
         unreadable = unreadable,
+        cluster = cluster,
     )
 
     companion object {
-        fun <T> empty(): Snapshot<T> = Snapshot(
+        const val NO_CLUSTER: Long = 0L
+
+        fun <T> empty(cluster: Long = NO_CLUSTER): Snapshot<T> = Snapshot(
             revision = 0L,
             items = persistentHashMapOf(),
-            history = persistentListOf(),
-            oldest = 0L,
-            isSynced = false,
+            history = History(),
+            isLoaded = false,
+            cluster = cluster,
         )
     }
 }

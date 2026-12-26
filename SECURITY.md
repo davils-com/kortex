@@ -72,14 +72,18 @@ Kortex guarantees:
   records of the service its SPIFFE id names; a claim is taken at most once.
 - **Enrollment trusts only the authority it is handed.** A service enrolls over TLS verified against the certificates
   that come with its join token, to the SPIFFE id of the authority only. The authority keeps a join token only as a
-  digest under a lease of etcd, compares it in constant time, consumes it in the same transaction that checks it and
+  digest with the time it expires at, which no change in etcd extends, compares it in constant time, consumes it in the same transaction that checks it and
   never tells which part of a token failed; a token whose consumption etcd may or may not have applied counts as used.
   It issues only for a certification request whose signature verifies, for a SPIFFE id of its trust domain that the
   token or the caller names, never one the request names; renewals are served only on the mesh and enrollment only on
   the bootstrap listener. One instance publishes the revocation lists, fenced by the revision of its mutex of etcd.
+  A SPIFFE id holds at most as many valid certificates as `maxCertificates` allows, and what the authority keeps of a
+  certificate leaves etcd after it expired, so that no service can use up the quota of etcd by renewing.
 - **The control plane denies by default.** Every call is authorized for the SPIFFE id of its caller: an instance is
-  written, renewed and removed only by the service it names, every service of the trust domain may read the endpoints
-  and the access policies, and every other operation needs an admin of the configuration or a role binding. A write
+  written, renewed and removed only by the service it names, every service of the trust domain may read the endpoints,
+  the access policies and the trust bundles of other cells, and the configs and flags that name it, though it may learn
+  the names of the others; every other operation needs an admin of the configuration or a role binding. A watch ends
+  as soon as the right to it is withdrawn, and one service holds at most half of the watches of a control plane. A write
   replaces a resource only at the resource version it names, and the endpoint controller writes only while it holds
   its mutex of etcd.
 - **A service is called only by the services its access policies name.** With the agent, the mesh listener lets a
@@ -118,7 +122,8 @@ Kortex guarantees:
   blocking work, as `Dispatchers.IO` does: on one with a fixed number of threads, open IPC connections can take every
   thread and stop the service.
 - **Bounded input.** Every request, value in etcd, list, record and watch buffer is checked against limits before work
-  that grows with it.
+  that grows with it. An instance takes at most 64 KiB and a service registers at most `maxInstances` of them; lists are
+  read from etcd and handed to agents in pages that fit an answer, and the history of a cache is bounded in bytes.
 - **No secret in telemetry.** Tokens, passwords and keys are `SecretText`s or `SecretBytes` of krypt; events, spans,
   meters and failures carry neither secrets nor payloads nor the text a peer sent, unless the application switches the
   diagnostics on, and then only escaped through `SafeText`.
@@ -184,6 +189,12 @@ The following are **not** vulnerabilities in Kortex:
   takes effect at once: a listener checks the certificate of a caller with every call, also on an open connection and in
   a resumed TLS session, answers 401 from its expiry on and closes the connection, and ends a call or a stream that
   still runs then. A client opens new connections as soon as its own certificate was renewed.
+- **Revocations end with the key of the authority.** The authority revokes only certificates of the key it has now. After
+  a change of the key, certificates of the old key are trusted until they expire or its anchor is taken away, also those
+  that were revoked before.
+- **A certificate issued during an outage of etcd may have no record.** The authority records it once etcd is back. When
+  the authority ends before that, the certificate can only be revoked with the certificate itself, not with its serial
+  number.
 - **Netty reads one setting of the operating system.** When it loads, Netty reads the limit of the backlog of
   listening sockets from the operating system, on Linux from `/proc/sys/net/core/somaxconn`. Kortex itself reads
   nothing, excludes the native transports of Netty so that no native library is loaded, and never uses its blocking

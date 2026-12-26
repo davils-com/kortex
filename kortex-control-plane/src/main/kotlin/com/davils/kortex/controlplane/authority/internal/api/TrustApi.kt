@@ -16,45 +16,15 @@
 
 package com.davils.kortex.controlplane.authority.internal.api
 
-import com.davils.kore.core.outcome.Outcome
-import com.davils.kortex.controlplane.authority.AuthorityFailure
 import com.davils.kortex.controlplane.authority.IssuingAuthority
-import com.davils.kortex.controlplane.authority.internal.state.Paths
 import com.davils.kortex.network.api.authority.model.AuthorityBundle
-import com.davils.kortex.network.api.authority.model.AuthorityError
-import com.davils.kortex.network.api.authority.model.AuthorityErrorCode
 import com.davils.kortex.network.api.authority.operation.AuthorityBundleResponse
-import com.davils.kortex.network.api.authority.operation.AuthorityRevocationsResponse
 import com.davils.kortex.network.api.authority.server.AuthorityTrustService
-import com.davils.kvant.core.EtcdClient
-import com.davils.kvant.core.failure.attempt
 
-internal class TrustApi(
-    private val authority: suspend () -> IssuingAuthority,
-    private val etcd: suspend () -> EtcdClient,
-) : AuthorityTrustService {
+internal class TrustApi(private val authority: suspend () -> IssuingAuthority) : AuthorityTrustService {
     override suspend fun bundle(): AuthorityBundleResponse {
         val issuing = authority()
         val bundle = AuthorityBundle(authorities = issuing.anchors.map(::textOf), sequence = issuing.bundleSequence)
         return AuthorityBundleResponse.Ok(bundle)
-    }
-
-    override suspend fun revocations(): AuthorityRevocationsResponse {
-        val client = etcd()
-        val found = attempt { client.kv.get(Paths.crl) }
-        return when (found) {
-            is Outcome.Success -> {
-                found.value.kvs.firstOrNull()?.let { list ->
-                    AuthorityRevocationsResponse.Ok(
-                        list.value,
-                    )
-                }
-                    ?: AuthorityRevocationsResponse.NotFound(AuthorityError(code = AuthorityErrorCode.UNPUBLISHED))
-            }
-
-            is Outcome.Failure -> {
-                AuthorityRevocationsResponse.ServiceUnavailable(errorOf(AuthorityFailure.Unavailable))
-            }
-        }
     }
 }

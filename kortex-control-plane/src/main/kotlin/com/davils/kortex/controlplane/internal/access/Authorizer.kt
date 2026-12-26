@@ -40,10 +40,9 @@ private val readable: Set<ControlPlaneKind> =
     setOf(
         ControlPlaneKind.ENDPOINTSLICES,
         ControlPlaneKind.ACCESSPOLICIES,
-        ControlPlaneKind.CONFIGS,
-        ControlPlaneKind.FLAGS,
         ControlPlaneKind.TRUSTBUNDLES,
     )
+private val owned: Set<ControlPlaneKind> = setOf(ControlPlaneKind.CONFIGS, ControlPlaneKind.FLAGS)
 private val reads: Set<ControlPlaneVerb> = setOf(ControlPlaneVerb.GET, ControlPlaneVerb.LIST, ControlPlaneVerb.WATCH)
 
 internal class Authorizer(
@@ -59,6 +58,25 @@ internal class Authorizer(
     fun callerOf(principal: String?): Caller? {
         val id = principal?.let { text -> SpiffeId.parse(text).getOrNull() }
         return id?.takeIf { found -> found.memberOf(trustDomain) }?.let(::Caller)
+    }
+
+    suspend fun accessOf(
+        caller: Caller?,
+        kind: ControlPlaneKind,
+        verb: ControlPlaneVerb,
+    ): Outcome<Access, ControlPlaneFailure> {
+        val refusal = refusalOf(caller, kind, verb)
+        val isOwn = refusal == ControlPlaneFailure.Denied && kind in owned && verb in reads
+        val own = caller?.service?.takeIf { isOwn }
+        val access = caller?.takeIf { refusal == null || own != null }?.let { known -> Access(known, scope = own) }
+        return access?.let { found -> Outcome.Success(found) }
+            ?: Outcome.Failure(refusal ?: ControlPlaneFailure.Denied)
+    }
+
+    suspend fun isStanding(access: Access, kind: ControlPlaneKind, verb: ControlPlaneVerb): Boolean {
+        val isKnown = roleCache.isSynced && bindingCache.isSynced
+        val current = access.takeUnless { isKnown } ?: accessOf(access.caller, kind, verb).getOrNull()
+        return current != null && current.scope == access.scope
     }
 
     suspend fun refusalOf(caller: Caller?, kind: ControlPlaneKind, verb: ControlPlaneVerb): ControlPlaneFailure? {

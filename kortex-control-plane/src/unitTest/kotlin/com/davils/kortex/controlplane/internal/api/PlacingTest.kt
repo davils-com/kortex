@@ -18,12 +18,35 @@ package com.davils.kortex.controlplane.internal.api
 
 import com.davils.kortex.controlplane.fixture.FIRST
 import com.davils.kortex.controlplane.fixture.instanceOf
+import com.davils.kortex.controlplane.internal.controller.Slicing
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneConditions
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstanceStatus
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneOrigin
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneSliceEndpoint
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
 private const val ZONE: String = "zone-a"
 private const val CELL: String = "cell"
 private const val REGION: String = "region"
+
+private const val RENAMED: String = "eu-1"
+
+private val readyStatus: ControlPlaneInstanceStatus = ControlPlaneInstanceStatus(ready = true)
+
+private fun sliceIn(cell: String, region: String): Pair<String, ControlPlaneEndpointSlice> {
+    val service = instanceOf(FIRST).spec.service
+    val name = Slicing.nameOf(cell = cell, service = service, index = 0)
+    val conditions = ControlPlaneConditions(serving = true, stale = false)
+    return name to ControlPlaneEndpointSlice(
+        metadata = ControlPlaneMetadata(name = name),
+        service = service,
+        origin = ControlPlaneOrigin(cell = cell, region = region),
+        endpoints = listOf(ControlPlaneSliceEndpoint(instance = FIRST, conditions = conditions)),
+    )
+}
 
 class PlacingTest : FunSpec({
     context("the zones of a cell") {
@@ -45,6 +68,23 @@ class PlacingTest : FunSpec({
             locality?.cell shouldBe CELL
             locality?.region shouldBe REGION
             locality?.zone shouldBe ZONE
+        }
+    }
+
+    context("the place of an instance while its control plane gets another cell") {
+        test("is the one its slices name, and the new one once the leader wrote slices of the new cell") {
+            val placing = Placing(cell = RENAMED, region = RENAMED, zones = emptySet())
+            val instance = Placing(cell = CELL, region = REGION, zones = emptySet()).placed(instanceOf(FIRST))
+            val former = sliceIn(cell = CELL, region = REGION)
+            placing.seenIn(slices = emptyMap(), instance = instance)?.cell shouldBe CELL
+            val before = placing.seenIn(slices = mapOf(former), instance = instance.copy(status = readyStatus))
+            before?.region shouldBe REGION
+            val after = placing.seenIn(
+                slices = mapOf(former, sliceIn(cell = RENAMED, region = RENAMED)),
+                instance = instance,
+            )
+            after?.cell shouldBe RENAMED
+            after?.region shouldBe RENAMED
         }
     }
 })

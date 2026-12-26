@@ -24,6 +24,7 @@ internal class WireRevocation(
     val revokedAt: Long,
     val reason: Int = NO_REASON,
     val invalidAt: Long? = null,
+    val notAfter: Long? = null,
 ) {
     companion object {
         const val NO_REASON: Int = -1

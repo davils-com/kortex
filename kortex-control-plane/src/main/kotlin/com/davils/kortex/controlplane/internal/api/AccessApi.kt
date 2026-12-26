@@ -70,6 +70,7 @@ internal class AccessApi(private val parts: suspend () -> Parts) : ControlPlaneA
         },
         forbidden = ControlPlaneWatchRolesResponse::Forbidden,
         tooMany = { error -> ControlPlaneWatchRolesResponse.TooManyRequests(error, RETRY_SECONDS) },
+        unavailable = ControlPlaneWatchRolesResponse::ServiceUnavailable,
     )
 
     override suspend fun getRole(name: String, minResourceVersion: Long?): ControlPlaneGetRoleResponse = got(
@@ -131,6 +132,7 @@ internal class AccessApi(private val parts: suspend () -> Parts) : ControlPlaneA
         },
         forbidden = ControlPlaneWatchRoleBindingsResponse::Forbidden,
         tooMany = { error -> ControlPlaneWatchRoleBindingsResponse.TooManyRequests(error, RETRY_SECONDS) },
+        unavailable = ControlPlaneWatchRoleBindingsResponse::ServiceUnavailable,
     )
 
     override suspend fun getRoleBinding(name: String, minResourceVersion: Long?): ControlPlaneGetRoleBindingResponse =
@@ -199,6 +201,7 @@ internal class AccessApi(private val parts: suspend () -> Parts) : ControlPlaneA
         },
         forbidden = ControlPlaneWatchAccessPoliciesResponse::Forbidden,
         tooMany = { error -> ControlPlaneWatchAccessPoliciesResponse.TooManyRequests(error, RETRY_SECONDS) },
+        unavailable = ControlPlaneWatchAccessPoliciesResponse::ServiceUnavailable,
     )
 
     override suspend fun getAccessPolicy(name: String, minResourceVersion: Long?): ControlPlaneGetAccessPolicyResponse =

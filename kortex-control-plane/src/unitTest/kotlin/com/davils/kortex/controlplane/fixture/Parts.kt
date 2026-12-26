@@ -16,6 +16,7 @@
 
 package com.davils.kortex.controlplane.fixture
 
+import com.davils.kortex.controlplane.ControlPlaneBuilder
 import com.davils.kortex.controlplane.ControlPlaneEvent
 import com.davils.kortex.controlplane.internal.api.Parts
 import com.davils.kortex.controlplane.internal.api.Placing
@@ -32,6 +33,7 @@ internal suspend fun <R> withParts(block: suspend (Parts, BrokenEtcd) -> R): R =
 
 internal suspend fun <R> withEtcdParts(
     report: (ControlPlaneEvent) -> Unit = {},
+    maxInstances: Int = ControlPlaneBuilder.DEFAULT_MAX_INSTANCES,
     block: suspend (Parts, BrokenEtcd, MemoryEtcd) -> R,
 ): R = withMemoryEtcd { etcd ->
     etcd.withClient { broken ->
@@ -42,6 +44,7 @@ internal suspend fun <R> withEtcdParts(
             instanceTtl = 10.seconds,
             locality = Placing(cell = "default", region = "default", zones = setOf("zone-a", "zone-b")),
             report = report,
+            maxInstances = maxInstances,
         )
         block(parts, broken, etcd)
     }

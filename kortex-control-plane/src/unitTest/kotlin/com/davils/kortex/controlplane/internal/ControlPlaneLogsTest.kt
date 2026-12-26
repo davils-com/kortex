@@ -38,6 +38,8 @@ class ControlPlaneLogsTest : FunSpec({
                 ControlPlaneEvent.CacheResynced(kind = ROLES, revision = REVISION),
                 ControlPlaneEvent.EntryUnreadable(kind = ROLES, name = "reader", revision = REVISION),
                 ControlPlaneEvent.EndpointsOmitted(service = ORDERS, count = 1),
+                ControlPlaneEvent.CacheOutdated(kind = ROLES, revision = REVISION),
+                ControlPlaneEvent.CacheRewound(kind = ROLES, from = REVISION, revision = 1L),
                 ControlPlaneEvent.WatcherEvicted(kind = ROLES),
                 ControlPlaneEvent.PanicEntered(ready = 1, previous = 4),
                 ControlPlaneEvent.PanicExited,
@@ -61,6 +63,8 @@ class ControlPlaneLogsTest : FunSpec({
                 ControlPlaneEvent.LeadershipFailed(code = "PERMISSION_DENIED"),
                 ControlPlaneEvent.LeaderWorkFailed(work = "rollouts", subject = "orders-2"),
                 ControlPlaneEvent.LeaderWorkFailed(work = "federation", subject = null),
+                ControlPlaneEvent.InstanceLimitReached(service = ORDERS, limit = 1),
+                ControlPlaneEvent.WatchLimitReached(service = ORDERS, limit = 1),
             )
             val logs = Logs()
             events.forEach { event -> logs.log(event) }
@@ -70,6 +74,8 @@ class ControlPlaneLogsTest : FunSpec({
                 LogLevel.Error,
                 LogLevel.Error,
                 LogLevel.Warn,
+                LogLevel.Error,
+                LogLevel.Warn,
                 LogLevel.Warn,
                 LogLevel.Info,
                 LogLevel.Info,
@@ -86,12 +92,16 @@ class ControlPlaneLogsTest : FunSpec({
                 LogLevel.Error,
                 LogLevel.Error,
                 LogLevel.Error,
+                LogLevel.Warn,
+                LogLevel.Warn,
             )
             events.map { event -> event.toString() } shouldBe listOf(
                 "CacheSynced(roles@7)",
                 "CacheResynced(roles@7)",
                 "EntryUnreadable(roles/reader@7)",
                 "EndpointsOmitted(orders, count=1)",
+                "CacheOutdated(roles@7)",
+                "CacheRewound(roles@7->1)",
                 "WatcherEvicted(roles)",
                 "PanicEntered(ready=1, previous=4)",
                 "PanicExited",
@@ -109,6 +119,8 @@ class ControlPlaneLogsTest : FunSpec({
                 "LeadershipFailed(PERMISSION_DENIED)",
                 "LeaderWorkFailed(rollouts, orders-2)",
                 "LeaderWorkFailed(federation)",
+                "InstanceLimitReached(orders, limit=1)",
+                "WatchLimitReached(orders, limit=1)",
             )
         }
     }

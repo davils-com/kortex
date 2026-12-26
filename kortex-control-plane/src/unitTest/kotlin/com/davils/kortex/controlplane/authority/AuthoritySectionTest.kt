@@ -43,6 +43,7 @@ private const val CERTIFICATE: String = "authority/ca.pem"
 private const val ANCHOR: String = "authority/root.pem"
 private const val DOMAIN_LINE: String = "trustDomain: $TRUST_DOMAIN"
 private const val CERTIFICATE_LINE: String = "certificate: $CERTIFICATE"
+private const val MOST_CERTIFICATES: Int = 3
 private const val SHORT_DURATIONS: Int = 4
 
 class AuthoritySectionTest : FunSpec({
@@ -62,6 +63,7 @@ class AuthoritySectionTest : FunSpec({
                 "crlValidity: 2h",
                 "leadership: 5s",
                 "admins: [$OPERATOR]",
+                "maxCertificates: $MOST_CERTIFICATES",
             )
             val model = AuthoritySection.definition.valueOf(text)
             val prepared = AuthoritySection.prepare(model, source.materials())
@@ -79,6 +81,7 @@ class AuthoritySectionTest : FunSpec({
             configuration.crlValidity shouldBe 2.hours
             configuration.leadership shouldBe 5.seconds
             configuration.admins shouldBe setOf(OPERATOR)
+            configuration.maxCertificates shouldBe MOST_CERTIFICATES
         }
 
         test("reports every certificate it cannot load at its place") {

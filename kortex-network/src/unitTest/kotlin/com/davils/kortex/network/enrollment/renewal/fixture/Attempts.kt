@@ -24,10 +24,15 @@ import com.davils.kore.core.random.Entropy
 import com.davils.kortex.network.enrollment.EnrollmentFailure
 import com.davils.kortex.network.enrollment.renewal.Renewal
 import com.davils.kortex.network.enrollment.renewal.Validity
+import kotlin.time.Clock
 
 private val lowest: Entropy = Entropy { 0L }
 
-internal class Attempts(private val validity: Validity, vararg answers: () -> Outcome<String, EnrollmentFailure>) {
+internal class Attempts(
+    private val validity: Validity,
+    vararg answers: () -> Outcome<String, EnrollmentFailure>,
+    private val clock: Clock = fixed,
+) {
     private val queue: ArrayDeque<() -> Outcome<String, EnrollmentFailure>> = ArrayDeque(answers.toList())
     val rotated: MutableList<String> = mutableListOf()
     val report: RecordedReport = RecordedReport()
@@ -41,7 +46,7 @@ internal class Attempts(private val validity: Validity, vararg answers: () -> Ou
         validity = { validity },
         rotate = rotate,
         recovering = recovering,
-        clock = fixed,
+        clock = clock,
         entropy = entropy,
         report = report,
     )

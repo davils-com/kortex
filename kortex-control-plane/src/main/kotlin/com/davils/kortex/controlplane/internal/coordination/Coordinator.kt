@@ -35,8 +35,9 @@ import kotlinx.io.bytestring.encodeToByteString
 import kotlin.time.Duration
 
 private const val ABSENT: Long = 0L
+private const val MAX_RECORDS: Int = 1_000
 
-internal class Coordinator(private val client: EtcdClient) {
+internal class Coordinator(private val client: EtcdClient, private val maxRecords: Int = MAX_RECORDS) {
     suspend fun acquire(scope: Scope, holder: String, ttl: Duration): Outcome<Tenure, CoordinationFailure> {
         if (!Coordinates.isValid(scope, holder = holder, ttl = ttl)) return Outcome.Failure(CoordinationFailure.Invalid)
         val key = scope.leaseKey
@@ -86,14 +87,10 @@ internal class Coordinator(private val client: EtcdClient) {
     suspend fun save(scope: Scope, fence: Fence, key: String, value: String): Outcome<Unit, CoordinationFailure> {
         val isValid = Coordinates.isValid(scope, key = key) && value.length <= Coordinates.MAX_VALUE_LENGTH
         if (!isValid) return Outcome.Failure(CoordinationFailure.Invalid)
-        val encoded = value.encodeToByteString()
-        val written = attempt {
-            client.kv.txn {
-                whenever { createRevision(scope.leaseKey) eq fence.token }
-                then { put(key = scope.recordKey(key), value = encoded) }
-            }
+        return attempt { isRoomFor(scope, key) }.coordinated { hasRoom ->
+            val written = attempt { savedOf(scope = scope, fence = fence, key = key, value = value, hasRoom = hasRoom) }
+            written.coordinated(::savedOrRefused)
         }
-        return written.coordinated(::fenced)
     }
 
     suspend fun remove(scope: Scope, fence: Fence, key: String): Outcome<Unit, CoordinationFailure> {
@@ -105,6 +102,29 @@ internal class Coordinator(private val client: EtcdClient) {
             }
         }
         return removed.coordinated(::fenced)
+    }
+
+    private suspend fun isRoomFor(scope: Scope, key: String): Boolean {
+        val kept = client.kv.get(scope.recordKey(key)) { isCountOnly = true }
+        val counted = client.kv.get(scope.serviceRecords) {
+            prefix()
+            isCountOnly = true
+        }
+        return kept.count > 0L || counted.count < maxRecords
+    }
+
+    private suspend fun savedOf(scope: Scope, fence: Fence, key: String, value: String, hasRoom: Boolean): TxnResult =
+        client.kv.txn {
+            whenever { createRevision(scope.leaseKey) eq fence.token }
+            then {
+                if (hasRoom) put(key = scope.recordKey(key), value = value.encodeToByteString())
+            }
+        }
+
+    private fun savedOrRefused(done: TxnResult): Outcome<Unit, CoordinationFailure> {
+        val isRefused = done.isSucceeded && done.results.isEmpty()
+        if (isRefused) return Outcome.Failure(CoordinationFailure.Invalid)
+        return fenced(done)
     }
 
     private suspend fun renewed(kept: KeyValue, holder: String): Outcome<Tenure, CoordinationFailure> {

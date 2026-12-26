@@ -66,8 +66,9 @@ internal fun Planning.planOf(
 }
 
 private fun isWritten(desired: ControlPlaneEndpointSlice, existing: ControlPlaneEndpointSlice?): Boolean {
+    val isMoved = existing != null && existing.origin != desired.origin
     val isChanged = existing == null || existing.endpoints != desired.endpoints || existing.split != desired.split
-    return desired.endpoints.isNotEmpty() && isChanged
+    return desired.endpoints.isNotEmpty() && (isMoved || isChanged)
 }
 
 private fun Planning.sliceOf(

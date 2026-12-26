@@ -14,36 +14,36 @@
  * limitations under the License.
  */
 
-@file:OptIn(ExperimentalAtomicApi::class)
+@file:OptIn(ExperimentalAtomicApi::class, ExperimentalCoroutinesApi::class)
 
 package com.davils.kortex.controlplane.internal.cache
 
 import com.davils.kore.core.failure.attempted
-import com.davils.kore.core.outcome.Outcome
 import com.davils.kortex.controlplane.ControlPlaneEvent
 import com.davils.kortex.controlplane.internal.registry.Change
 import com.davils.kortex.controlplane.internal.registry.Kind
 import com.davils.kortex.controlplane.internal.registry.Stored
 import com.davils.kortex.controlplane.internal.registry.changeOf
-import com.davils.kortex.controlplane.internal.registry.decode
 import com.davils.kortex.controlplane.internal.registry.isUnreadable
-import com.davils.kvant.core.failure.attempt
-import com.davils.kvant.core.kv.KeyValue
 import com.davils.kvant.core.namespace.Namespace
 import com.davils.kvant.sync.MirrorEvent
 import com.davils.kvant.sync.mirror
-import kotlinx.collections.immutable.PersistentList
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ChannelResult
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.onTimeout
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -51,6 +51,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.plusAssign
+
+private fun Kind<*>.unreadable(name: String, revision: Long): ControlPlaneEvent =
+    ControlPlaneEvent.EntryUnreadable(kind = this.name.value, name = name, revision = revision)
 
 internal class Cache<T>(
     private val namespace: Namespace,
@@ -62,6 +65,7 @@ internal class Cache<T>(
     private val state: MutableStateFlow<Snapshot<T>> = MutableStateFlow(Snapshot.empty())
     private val subscribers: MutableSet<Subscriber<T>> = linkedSetOf()
     private val nudges: Channel<Unit> = Channel(Channel.CONFLATED)
+    private val rewinds: MutableStateFlow<Head?> = MutableStateFlow(null)
     private val resynced: AtomicInt = AtomicInt(0)
     private val evicted: AtomicInt = AtomicInt(0)
     private val watching: AtomicInt = AtomicInt(0)
@@ -70,11 +74,15 @@ internal class Cache<T>(
 
     val isSynced: Boolean get() = state.value.isSynced
 
+    val isOutdated: Boolean get() = state.value.isOutdated
+
     val resyncs: Int get() = resynced.load()
 
     val evictions: Int get() = evicted.load()
 
     val watchers: Int get() = watching.load()
+
+    val isFull: Boolean get() = watchers >= limits.maxSubscribers
 
     val kindName: String get() = kind.name.value
 
@@ -84,12 +92,77 @@ internal class Cache<T>(
         return Stored(resource = resource, lease = current.leases[name])
     }
 
-    suspend fun run(): Nothing {
+    suspend fun run(): Nothing = coroutineScope {
+        launch { confirm() }
+        followAgain()
+    }
+
+    private suspend fun followAgain(): Nothing {
+        rewinds.collectLatest { head ->
+            head?.let { found -> rewound(found) }
+            following()
+        }
+    }
+
+    private suspend fun following(): Nothing {
         while (true) {
             attempted { follow() }
-            lock.withLock { state.value = state.value.changed(isSynced = false) }
+            lock.withLock { state.value = state.value.changed(isLoaded = false) }
             delay(limits.resyncDelay)
         }
+    }
+
+    private suspend fun confirm(): Nothing {
+        var unconfirmed = 0
+        while (true) {
+            delay(limits.confirmInterval)
+            val confirmed = attempted { withTimeoutOrNull(limits.confirmWait) { caughtUp() } }
+            val isConfirmed = confirmed.getOrNull() == true
+            unconfirmed = (unconfirmed + 1).takeUnless { isConfirmed } ?: 0
+            if (isConfirmed) lock.withLock { recovered() }
+            if (unconfirmed >= limits.maxUnconfirmed) lock.withLock { outdated() }
+        }
+    }
+
+    private suspend fun caughtUp(): Boolean {
+        val before = state.value
+        val head = namespace.headOf(kind.prefix)
+        if (head.isRewoundFrom(before)) {
+            rewinds.value = head
+            return false
+        }
+        nudges.trySend(Unit)
+        state.first { found -> found.isLoaded && found.revision >= head.revision }
+        return true
+    }
+
+    private suspend fun rewound(head: Head) = lock.withLock {
+        val from = state.value.revision
+        state.value = Snapshot.empty(cluster = head.cluster)
+        report(ControlPlaneEvent.CacheRewound(kind = kindName, from = from, revision = head.revision))
+        everyoneLeft().forEach { subscriber -> subscriber.evict() }
+    }
+
+    private fun everyoneLeft(): List<Subscriber<T>> {
+        val gone = subscribers.toList()
+        subscribers.clear()
+        watching.store(0)
+        return gone
+    }
+
+    private fun recovered() {
+        val current = state.value
+        if (!current.isOutdated) return
+        state.value = current.changed(isOutdated = false)
+        report(ControlPlaneEvent.CacheSynced(kind = kindName, revision = current.revision))
+    }
+
+    private fun outdated() {
+        val current = state.value
+        if (current.isOutdated) return
+        state.value = current.changed(isOutdated = true)
+        report(ControlPlaneEvent.CacheOutdated(kind = kindName, revision = current.revision))
+        everyoneLeft().forEach { subscriber -> subscriber.end() }
     }
 
     suspend fun reached(revision: Long): Snapshot<T>? {
@@ -102,10 +175,11 @@ internal class Cache<T>(
     }
 
     fun watch(after: Long?): Flow<Change<T>> = flow {
-        val subscriber = Subscriber<T>(limits.subscriberBuffer)
-        val replay = lock.withLock { joined(subscriber, after) }
+        val start = after ?: snapshot.revision
+        val subscriber = Subscriber<T>(capacity = limits.subscriberBuffer, start = start)
+        val replay = lock.withLock { joined(subscriber, start) }
         replay?.let { changes -> followed(subscriber, changes) }
-        emit(Change.Cancelled(revision = EXPIRED))
+        if (!subscriber.isEnded) emit(Change.Cancelled(revision = EXPIRED))
     }
 
     private suspend fun FlowCollector<Change<T>>.followed(subscriber: Subscriber<T>, replay: List<Change<T>>) {
@@ -113,9 +187,11 @@ internal class Cache<T>(
             replay.forEach { change -> emit(change) }
             var isOpen = true
             while (isOpen) {
-                val next = withTimeoutOrNull(limits.bookmarkInterval) { subscriber.changes.receiveCatching() }
-                val bookmark = Change.Bookmark(revision = state.value.revision).takeIf { next == null }
-                val change = next?.getOrNull() ?: bookmark
+                val next = select<ChannelResult<Change<T>>?> {
+                    subscriber.changes.onReceiveCatching { result -> result }
+                    onTimeout(limits.bookmarkInterval) { null }
+                }
+                val change = next?.getOrNull() ?: bookmarkOf(subscriber).takeIf { next == null }
                 change?.let { found -> emit(found) }
                 isOpen = next?.isClosed != true
             }
@@ -124,33 +200,36 @@ internal class Cache<T>(
         }
     }
 
+    private suspend fun bookmarkOf(subscriber: Subscriber<T>): Change<T>? = lock.withLock {
+        val current = state.value
+        val bookmark = Change.Bookmark(revision = current.revision)
+        val isCurrent = current.isSynced && !subscriber.isBehind(current.revision)
+        bookmark.takeIf { isCurrent && subscriber.changes.isEmpty }
+    }
+
     private suspend fun follow() {
-        val revision = latestRevision()
-        val isFirst = state.value.revision == 0L
+        val before = state.value
+        val head = namespace.headOf(kind.prefix)
+        if (head.isRewoundFrom(before)) rewound(head)
+        val revision = head.revision
+        val isFirst = before.cluster == Snapshot.NO_CLUSTER
         val warmStart = maxOf(a = 1L, b = revision - limits.warmRevisions)
-        val loading = Loading<T>(revision = revision, historyFrom = warmStart.takeIf { isFirst } ?: 0L)
+        val loading = Loading<T>(head = head, historyFrom = warmStart.takeIf { isFirst } ?: 0L)
         val events = namespace.mirror(kind.prefix) {
             isIsolated = true
             isProgressNotified = true
             maxKeys = limits.maxKeys
             progressRequests = nudges.receiveAsFlow()
+            pageSize = kind.pageSize
             this.revision = revision
             historyFrom = loading.historyFrom
         }
         events.collect { event -> on(event, loading) }
     }
 
-    private suspend fun latestRevision(): Long {
-        val counted = namespace.kv.get(kind.prefix) {
-            prefix()
-            isCountOnly = true
-        }
-        return counted.header.revision
-    }
-
     private suspend fun on(event: MirrorEvent, loading: Loading<T>) {
         when (event) {
-            is MirrorEvent.Loaded -> loaded(event.kv, loading)
+            is MirrorEvent.Loaded -> loading.load(event.kv, kind)
             is MirrorEvent.History -> loading.history += kind.changeOf(event.event)
             is MirrorEvent.Synced -> synced(loading, event.revision)
             is MirrorEvent.Changed -> changed(event)
@@ -163,39 +242,14 @@ internal class Cache<T>(
         val change = kind.changeOf(watched)
         val isBroken = isUnreadable(watched, change)
         applied(change = change, lease = watched.kv.lease, isBroken = isBroken)
-        if (isBroken) unreadable(name = kind.resourceOf(watched.kv.key), revision = change.revision)
+        if (isBroken) report(kind.unreadable(name = kind.resourceOf(watched.kv.key), revision = change.revision))
     }
 
-    private fun unreadable(name: String, revision: Long) {
-        report(ControlPlaneEvent.EntryUnreadable(kind = kindName, name = name, revision = revision))
-    }
-
-    private fun loaded(found: KeyValue, loading: Loading<T>) {
-        val resource = kind.decode(found)
-        if (resource == null) loading.unreadable[kind.resourceOf(found.key)] = found.modRevision
-        resource?.let { read ->
-            val name = kind.nameOf(read)
-            loading.items[name] = read
-            if (found.lease != NO_LEASE) loading.leases[name] = found.lease
-        }
-    }
-
-    private suspend fun warmOf(loading: Loading<T>, revision: Long): Pair<PersistentList<Change<T>>, Long> {
+    private suspend fun warmOf(loading: Loading<T>, revision: Long): History<T> {
         val start = loading.historyFrom
-        val isWarm = start > 0L && isKept(start + 1L)
-        if (!isWarm) return persistentListOf<Change<T>>() to revision
-        return trimmed(loading.history.toPersistentList(), start)
-    }
-
-    private suspend fun isKept(revision: Long): Boolean {
-        val read = attempt {
-            namespace.kv.get(kind.prefix) {
-                prefix()
-                isCountOnly = true
-                this.revision = revision
-            }
-        }
-        return read is Outcome.Success
+        val isWarm = start > 0L && namespace.isKept(kind.prefix, revision = start + 1L)
+        if (!isWarm) return History(oldest = revision)
+        return History<T>(oldest = start).adding(loading.history, limits)
     }
 
     private suspend fun synced(loading: Loading<T>, revision: Long) {
@@ -203,29 +257,28 @@ internal class Cache<T>(
         lock.withLock { stored(loading = loading, revision = revision, warm = warm) }
     }
 
-    private fun stored(loading: Loading<T>, revision: Long, warm: Pair<PersistentList<Change<T>>, Long>) {
+    private fun stored(loading: Loading<T>, revision: Long, warm: History<T>) {
         val items = loading.items.build()
         val current = state.value
-        val changes = differences(before = current.items, after = items, revision = revision)
+        val changes = loading.changesFrom(before = current.items, revision = revision)
         val isResync = current.revision > 0L
         if (isResync) resynced += 1
         val synced = ControlPlaneEvent.CacheSynced(kind = kindName, revision = revision)
         report(ControlPlaneEvent.CacheResynced(kind = kindName, revision = revision).takeIf { isResync } ?: synced)
-        val oldest = current.oldest.takeIf { isResync } ?: warm.second
-        val kept = current.history.takeIf { isResync } ?: warm.first
-        val history = trimmed(kept.addingAll(changes), oldest)
+        val kept = current.history.takeIf { isResync } ?: warm
         state.value = Snapshot(
             revision = revision,
             items = items,
-            history = history.first,
-            oldest = history.second,
-            isSynced = true,
+            history = kept.adding(changes, limits),
+            isLoaded = true,
+            isOutdated = current.isOutdated,
             leases = loading.leases.build(),
             unreadable = loading.unreadable.build(),
+            cluster = loading.head.cluster,
         )
         changes.forEach(::fannedOut)
         val broken = loading.unreadable.filter { (name, seen) -> current.unreadable[name] != seen }
-        broken.forEach { (name, seen) -> unreadable(name = name, revision = seen) }
+        broken.forEach { (name, seen) -> report(kind.unreadable(name = name, revision = seen)) }
     }
 
     private suspend fun applied(change: Change.Mutation<T>, lease: Long, isBroken: Boolean) = lock.withLock {
@@ -242,12 +295,10 @@ internal class Cache<T>(
         val leases = current.leases.putting(name, lease).takeIf { isLeased } ?: current.leases.removing(name)
         val others = current.unreadable.removing(name)
         val unreadable = others.putting(name, change.revision).takeIf { isBroken } ?: others
-        val history = trimmed(current.history.adding(change), current.oldest)
         state.value = current.changed(
             revision = change.revision,
             items = items,
-            history = history.first,
-            oldest = history.second,
+            history = current.history.adding(listOf(change), limits),
             leases = leases,
             unreadable = unreadable,
         )
@@ -259,27 +310,13 @@ internal class Cache<T>(
         state.value = current.changed(revision = maxOf(a = revision, b = current.revision))
     }
 
-    private fun differences(before: Map<String, T>, after: Map<String, T>, revision: Long): List<Change<T>> {
-        val removed = before.keys.filter { name -> name !in after }.map { name -> Change.Deleted(revision, name) }
-        val changed = after.filter { (name, resource) -> before[name] != resource }.values
-        return removed + changed.map { resource -> Change.Put(revision = revision, resource = resource) }
-    }
-
-    private fun trimmed(history: PersistentList<Change<T>>, oldest: Long): Pair<PersistentList<Change<T>>, Long> {
-        val excess = history.size - limits.maxHistory
-        if (excess <= 0) return history to oldest
-        val kept = history.subList(fromIndex = excess, toIndex = history.size).toPersistentList()
-        return kept to history[excess - 1].revision
-    }
-
-    private fun joined(subscriber: Subscriber<T>, after: Long?): List<Change<T>>? {
+    private fun joined(subscriber: Subscriber<T>, start: Long): List<Change<T>>? {
         val current = state.value
-        val start = after ?: current.revision
-        val isKnown = current.isSynced && start >= current.oldest && subscribers.size < limits.maxSubscribers
+        val isKnown = current.isSynced && start >= current.history.oldest && subscribers.size < limits.maxSubscribers
         if (!isKnown) return null
         subscribers += subscriber
         watching.store(subscribers.size)
-        return current.history.filter { change -> change.revision > start }
+        return current.history.changes.filter { change -> change.revision > start }
     }
 
     private fun fannedOut(change: Change<T>) {

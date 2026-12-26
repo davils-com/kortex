@@ -19,4 +19,9 @@ package com.davils.kortex.controlplane.authority.internal.state
 import kotlinx.serialization.Serializable
 
 @Serializable
-internal class WireToken(val digest: ByteArray, val id: String, val by: String? = null)
+internal class WireToken(
+    val digest: ByteArray,
+    val id: String,
+    val expiresAt: Long,
+    val by: String? = null,
+)

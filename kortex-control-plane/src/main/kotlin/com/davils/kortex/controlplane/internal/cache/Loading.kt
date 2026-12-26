@@ -16,12 +16,43 @@
 package com.davils.kortex.controlplane.internal.cache
 
 import com.davils.kortex.controlplane.internal.registry.Change
+import com.davils.kortex.controlplane.internal.registry.Kind
+import com.davils.kortex.controlplane.internal.registry.decode
+import com.davils.kvant.core.kv.KeyValue
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentHashMapOf
 
-internal data class Loading<T>(val revision: Long, val historyFrom: Long) {
+internal class Loading<T>(val head: Head, val historyFrom: Long) {
     val items: PersistentMap.Builder<String, T> = persistentHashMapOf<String, T>().builder()
     val leases: PersistentMap.Builder<String, Long> = persistentHashMapOf<String, Long>().builder()
     val unreadable: PersistentMap.Builder<String, Long> = persistentHashMapOf<String, Long>().builder()
+    val sizes: MutableMap<String, Int> = mutableMapOf()
     val history: MutableList<Change<T>> = mutableListOf()
+
+    fun load(found: KeyValue, kind: Kind<T>) {
+        val resource = kind.decode(found)
+        if (resource == null) unreadable[kind.resourceOf(found.key)] = found.modRevision
+        resource?.let { read -> loaded(found, read, kind) }
+    }
+
+    private fun loaded(found: KeyValue, resource: T, kind: Kind<T>) {
+        val name = kind.nameOf(resource)
+        items[name] = resource
+        sizes[name] = found.value.size
+        if (found.lease != NO_LEASE) leases[name] = found.lease
+    }
+
+    fun changesFrom(before: Map<String, T>, revision: Long): List<Change<T>> {
+        val after = items.build()
+        val removed = before.keys.filter { name -> name !in after }.map { name -> Change.Deleted(revision, name) }
+        val changed = after.filter { (name, resource) -> before[name] != resource }
+        val put = changed.map { (name, resource) ->
+            Change.Put(revision = revision, resource = resource, bytes = sizes[name] ?: 0)
+        }
+        return removed + put
+    }
+
+    private companion object {
+        private const val NO_LEASE: Long = 0L
+    }
 }

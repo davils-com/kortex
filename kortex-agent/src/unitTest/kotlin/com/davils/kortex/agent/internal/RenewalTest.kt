@@ -217,7 +217,8 @@ class RenewalTest : FunSpec({
             val logs = Logs()
             logs.log(AgentEvent.RegistrationLost(INSTANCE))
             logs.log(AgentEvent.RegistrationRestored(INSTANCE))
-            logs.entries.map { entry -> entry.first } shouldBe listOf(LogLevel.Warn, LogLevel.Info)
+            logs.log(AgentEvent.ListFailed(resource = "endpointslices", reason = "ServiceUnavailable"))
+            logs.entries.map { entry -> entry.first } shouldBe listOf(LogLevel.Warn, LogLevel.Info, LogLevel.Warn)
         }
     }
 })

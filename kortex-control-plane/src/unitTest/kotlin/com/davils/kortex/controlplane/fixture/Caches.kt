@@ -16,6 +16,7 @@
 
 package com.davils.kortex.controlplane.fixture
 
+import com.davils.kortex.controlplane.ControlPlaneBuilder
 import com.davils.kortex.controlplane.ControlPlaneEvent
 import com.davils.kortex.controlplane.internal.api.Parts
 import kotlinx.coroutines.CoroutineScope
@@ -27,8 +28,9 @@ import kotlinx.coroutines.withContext
 
 internal suspend fun withCaches(
     report: (ControlPlaneEvent) -> Unit = {},
+    maxInstances: Int = ControlPlaneBuilder.DEFAULT_MAX_INSTANCES,
     block: suspend CoroutineScope.(Parts) -> Unit,
-) = withEtcdParts(report) { parts, _, _ ->
+) = withEtcdParts(report, maxInstances) { parts, _, _ ->
     coroutineScope {
         val running = parts.caches.map { cache -> launch { cache.run() } }
         try {

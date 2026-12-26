@@ -20,6 +20,8 @@ import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.principal.currentPrincipal
 import com.davils.kortex.controlplane.authority.internal.issuance.Issuer
+import com.davils.kortex.controlplane.authority.internal.issuance.Presented
+import com.davils.kortex.controlplane.authority.internal.state.IssuedQuota
 import com.davils.kortex.controlplane.authority.internal.state.Tokens
 import com.davils.krypt.asn1.DerInteger
 import com.davils.krypt.authority.CertificateAuthority
@@ -48,6 +50,8 @@ public class IssuingAuthority internal constructor(
     private val authority: CertificateAuthority,
     private val issuer: Issuer,
     private val tokens: Tokens,
+    private val presented: Presented,
+    private val quota: IssuedQuota? = null,
     private val report: (AuthorityEvent) -> Unit = {},
 ) {
     /**
@@ -99,6 +103,8 @@ public class IssuingAuthority internal constructor(
 
     /**
      * Issues an X.509-SVID for [subject] to the holder of the key of [request]; the names of the request are ignored.
+     * A service holds at most [AuthorityBuilder.maxCertificates] valid certificates; one more is refused with
+     * [AuthorityFailure.Unavailable] and published as [AuthorityEvent.CertificateLimitReached].
      *
      * @param request the certification request, whose signature proves the key.
      * @param subject the identity, of the trust domain of the authority.
@@ -110,12 +116,16 @@ public class IssuingAuthority internal constructor(
         subject: SpiffeId,
     ): Outcome<List<Certificate>, AuthorityFailure> {
         val isMember = subject.memberOf(trustDomain) && !subject.isTrustDomainId
-        if (!isMember) return Outcome.Failure(AuthorityFailure.Denied)
-        return issuer.issue(request = request, subject = subject)
+        val isExhausted = isMember && quota?.isExhausted(subject) == true
+        val refusal = AuthorityFailure.Denied.takeUnless { isMember }
+            ?: AuthorityFailure.Unavailable.takeIf { isExhausted }
+        return refusal?.let { found -> Outcome.Failure(found) } ?: issuer.issue(request = request, subject = subject)
     }
 
     /**
-     * Revokes a certificate this authority issued; a revocation is final and shows in the next revocation list.
+     * Revokes a certificate this authority issued; a revocation is final and shows in the next revocation list. A
+     * certificate that was issued while etcd took no writes is unknown when the authority ended before etcd took them
+     * again; revoke it with the certificate itself.
      *
      * @param serialNumber the serial number of the certificate.
      * @param reason why, or null.
@@ -131,13 +141,31 @@ public class IssuingAuthority internal constructor(
             is Outcome.Failure -> Outcome.Failure(failureOf(revoked.failure))
         }
 
+    /**
+     * Revokes a certificate this authority issued, also one it kept no record of, such as one it issued during an
+     * outage of etcd that it did not outlive: the signature of the certificate proves where it comes from.
+     *
+     * @param certificate the certificate.
+     * @param reason why, or null.
+     * @return nothing, or [AuthorityFailure.NotRevocable], also for a certificate that expired without a record, or
+     *   [AuthorityFailure.Unavailable].
+     * @since 1.0.0
+     */
+    public suspend fun revoke(
+        certificate: Certificate,
+        reason: RevocationReason? = null,
+    ): Outcome<Unit, AuthorityFailure> {
+        val isIssuedHere = presented.isIssuedHere(certificate)
+        val refusal = AuthorityFailure.NotRevocable.takeUnless { isIssuedHere }
+            ?: AuthorityFailure.Unavailable.takeUnless { presented.isRecorded(certificate) }
+        return refusal?.let { found -> Outcome.Failure(found) }
+            ?: revoke(serialNumber = certificate.serialNumber, reason = reason)
+    }
+
     internal suspend fun enrolled(token: String, request: ByteString): Outcome<List<Certificate>, AuthorityFailure> {
         val read = issuer.requestOf(request)?.takeIf { found -> issuer.isProven(found) }
             ?: return Outcome.Failure(AuthorityFailure.InvalidRequest)
-        return when (val consumed = tokens.consume(token)) {
-            is Outcome.Success -> issue(request = read, subject = consumed.value)
-            is Outcome.Failure -> consumed
-        }
+        return tokens.consume(token) { subject -> issue(request = read, subject = subject) }
     }
 
     internal suspend fun renewed(request: ByteString, subject: SpiffeId): Outcome<List<Certificate>, AuthorityFailure> {

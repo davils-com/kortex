@@ -60,7 +60,8 @@ public sealed interface AuthorityFailure {
     }
 
     /**
-     * The authority did not issue the certificate to revoke, or revoked it already.
+     * The authority did not issue the certificate to revoke with the key it has now, does not know its serial number,
+     * or revoked it already. Certificates of a former key of the authority can no longer be revoked.
      *
      * @since 1.0.0
      */

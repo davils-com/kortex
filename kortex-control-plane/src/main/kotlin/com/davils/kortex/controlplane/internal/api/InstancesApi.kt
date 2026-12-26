@@ -25,6 +25,7 @@ import com.davils.kortex.controlplane.internal.access.Caller
 import com.davils.kortex.controlplane.internal.registry.Kinds
 import com.davils.kortex.controlplane.internal.registry.Stored
 import com.davils.kortex.controlplane.internal.registry.then
+import com.davils.kortex.controlplane.internal.registry.unreadOf
 import com.davils.kortex.controlplane.internal.rollout.runningOf
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneHeartbeat
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstance
@@ -76,6 +77,7 @@ internal class InstancesApi(private val parts: suspend () -> Parts) : ControlPla
         },
         forbidden = ControlPlaneWatchInstancesResponse::Forbidden,
         tooMany = { error -> ControlPlaneWatchInstancesResponse.TooManyRequests(error, RETRY_SECONDS) },
+        unavailable = ControlPlaneWatchInstancesResponse::ServiceUnavailable,
     )
 
     override suspend fun getInstance(name: String, minResourceVersion: Long?): ControlPlaneGetInstanceResponse = got(
@@ -120,7 +122,11 @@ internal class InstancesApi(private val parts: suspend () -> Parts) : ControlPla
         outcome = owned(name = name, verb = ControlPlaneVerb.PUT, isMissingShown = true, isCached = true) { stored ->
             val kept = renewed(stored)
             body?.let { signals -> sampled(stored, signals) }
-            kept.map { _ -> ControlPlaneHeartbeat(draining = stored.resource.status.draining == true) }
+            val found = parts()
+            val locality = found.locality.seenIn(slices = found.sliceCache.snapshot.items, instance = stored.resource)
+            kept.map { _ ->
+                ControlPlaneHeartbeat(draining = stored.resource.status.draining == true, locality = locality)
+            }
         },
         ok = ControlPlaneHeartbeatInstanceResponse::Ok,
         forbidden = ControlPlaneHeartbeatInstanceResponse::Forbidden,
@@ -173,11 +179,16 @@ internal class InstancesApi(private val parts: suspend () -> Parts) : ControlPla
         val isNamed = instance.metadata.name == name &&
             instance.spec.endpoint.instance == name &&
             found.locality.isKnown(instance.spec.zone)
-        val existing = found.instances.get(name).getOrNull()
+        val held = found.instances.get(name)
+        val existing = held.getOrNull()
         val refusal =
             ControlPlaneFailure.Invalid.takeUnless { isNamed }
                 ?: refusalOf(caller, instance.spec.service, ControlPlaneVerb.PUT)
                 ?: existing?.let { kept -> refusalOf(caller, kept.resource.spec.service, ControlPlaneVerb.PUT) }
+                ?: unreadOf(held)
+                ?: ControlPlaneFailure.Unavailable.takeIf {
+                    existing == null && found.quota.isExhausted(instance.spec.service)
+                }
         if (refusal != null) return Outcome.Failure(refusal)
         val isDraining = existing?.run { resource.status.draining }
         val placed = found.locality.placed(instance.copy(status = instance.status.copy(draining = isDraining)))
@@ -189,7 +200,11 @@ internal class InstancesApi(private val parts: suspend () -> Parts) : ControlPla
         val found = parts()
         val ttl = instance.ttlSeconds?.seconds ?: found.instanceTtl
         val granted = attempt { found.client.leases.grant(ttl) }
-        return granted.then { lease -> found.instances.put(resource = instance, lease = lease.id) }
+        return granted.then { lease ->
+            val written = found.instances.put(resource = instance, lease = lease.id)
+            if (written is Outcome.Failure) attempt { found.client.leases.revoke(lease.id) }
+            written
+        }
     }
 
     private suspend fun renewed(stored: Stored<ControlPlaneInstance>): Outcome<Unit, ControlPlaneFailure> {

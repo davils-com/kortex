@@ -18,12 +18,16 @@
 
 package com.davils.kortex.controlplane.authority.internal.state
 
+import com.davils.kore.core.failure.attempted
 import com.davils.krypt.asn1.DerInteger
 import kotlinx.io.bytestring.ByteString
+import kotlinx.io.bytestring.decodeToString
 import kotlinx.io.bytestring.encodeToByteString
 
 private const val ROOT: String = "/kortex/authority/"
 private const val REVOKED: String = ROOT + "revoked/"
+private const val SCHEME: String = "spiffe://"
+private const val END: Char = ':'
 
 internal object Paths {
     const val LEADER: String = ROOT + "leader"
@@ -34,9 +38,22 @@ internal object Paths {
 
     val crl: ByteString = (ROOT + "crl/current").encodeToByteString()
 
+    val crlExpiry: ByteString = (ROOT + "crl/expiry").encodeToByteString()
+
     fun certificate(serial: DerInteger): ByteString = keyOf(ROOT + "certificates/", serial)
 
     fun revocation(serial: DerInteger): ByteString = keyOf(REVOKED, serial)
+
+    suspend fun revokedOf(key: ByteString): DerInteger? {
+        val text = key.decodeToString()
+        val bytes = attempted { text.removePrefix(REVOKED).hexToByteArray() }
+        return bytes.getOrNull()?.let { found -> DerInteger.decodeOrNull(ByteString(found)) }
+    }
+
+    fun issued(id: String): ByteString = (ROOT + "issued/" + id.removePrefix(SCHEME) + END).encodeToByteString()
+
+    fun issued(id: String, serial: DerInteger): ByteString =
+        keyOf(ROOT + "issued/" + id.removePrefix(SCHEME) + END, serial)
 
     fun token(id: String): ByteString = (ROOT + "tokens/" + id).encodeToByteString()
 

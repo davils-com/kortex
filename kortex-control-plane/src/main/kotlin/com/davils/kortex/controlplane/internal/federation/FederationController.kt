@@ -24,7 +24,6 @@ import com.davils.kore.core.outcome.getOrNull
 import com.davils.kortex.controlplane.internal.api.Parts
 import com.davils.kortex.controlplane.internal.controller.Faults
 import com.davils.kortex.controlplane.internal.registry.Fence
-import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
 import com.davils.kortex.network.api.controlplane.model.ControlPlanePeering
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -94,7 +93,7 @@ internal class FederationController(
             }
         }
         if (parts.peeringCache.isSynced) {
-            started(scope, work = CLEANUP, cell = null) { forgotten(cells.takeIf { isFederated }.orEmpty(), fence) }
+            started(scope, work = CLEANUP, cell = null) { forgotten(cells, fence) }
         }
         ticked.store(timeSource.markNow())
     }
@@ -111,15 +110,15 @@ internal class FederationController(
         if (!isBusy) running[key] = scope.launch { faults.contained(work = work, subject = cell, block = block) }
     }
 
-    private suspend fun forgotten(cells: Set<String>, fence: Fence) {
-        val slices = parts.cachedSlices()?.asFlow() ?: parts.endpointSlices.all()
-        val isForgotten = { slice: ControlPlaneEndpointSlice ->
-            slice.origin.cell != parts.locality.cell && slice.origin.cell !in cells
-        }
-        slices.filter { slice -> isForgotten(slice) }.collect { slice -> val _ = parts.removed(slice, fence) }
+    private suspend fun forgotten(peered: Set<String>, fence: Fence) {
+        val cells = peered.takeIf { isFederated }.orEmpty()
         val bundles = parts.trustBundles.list().getOrNull()
-        val untrusted = bundles?.items.orEmpty().filter { bundle -> bundle.cell !in cells }
-        untrusted.forEach { bundle ->
+        val gone = bundles?.items.orEmpty().filter { bundle -> bundle.cell !in cells }
+        val former = peered + gone.map { bundle -> bundle.cell } - cells - parts.locality.cell
+        if (former.isEmpty() && gone.isEmpty()) return
+        val slices = parts.cachedSlices()?.asFlow() ?: parts.endpointSlices.all()
+        slices.filter { slice -> slice.origin.cell in former }.collect { slice -> val _ = parts.removed(slice, fence) }
+        gone.forEach { bundle ->
             val version = bundle.metadata.resourceVersion
             parts.trustBundles.delete(name = bundle.metadata.name, version = version, fence = fence)
         }

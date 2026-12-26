@@ -27,8 +27,10 @@ import com.davils.kortex.controlplane.authority.fixture.rootOf
 import com.davils.kortex.controlplane.authority.fixture.value
 import com.davils.kortex.controlplane.authority.internal.api.CertificatesApi
 import com.davils.kortex.controlplane.authority.internal.api.EnrollmentApi
-import com.davils.kortex.controlplane.authority.internal.api.TrustApi
+import com.davils.kortex.controlplane.authority.internal.api.RevocationsApi
+import com.davils.kortex.controlplane.authority.internal.issuance.CachedList
 import com.davils.kortex.controlplane.authority.internal.issuance.Issuer
+import com.davils.kortex.controlplane.authority.internal.issuance.Presented
 import com.davils.kortex.controlplane.authority.internal.issuance.Publisher
 import com.davils.kortex.controlplane.authority.internal.state.EtcdRepository
 import com.davils.kortex.controlplane.authority.internal.state.Paths
@@ -66,6 +68,7 @@ import kotlin.io.encoding.Base64
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlin.time.TestTimeSource
 import kotlin.time.TimeSource
 
 private const val SPEC_TIMEOUT: Long = 60_000L
@@ -103,6 +106,10 @@ private suspend fun <R> partsOf(root: Root, broken: BrokenEtcd, block: suspend (
         authority = ca,
         issuer = Issuer(crypto = root.crypto, authority = ca, chain = emptyList(), validity = 1.seconds * 60),
         tokens = Tokens(client = broken, crypto = root.crypto, entropy = { System.nanoTime() }),
+        presented = Presented(
+            authority = ca,
+            repository = EtcdRepository(client = broken, crypto = root.crypto),
+        ),
     )
     return block(Parts(root = root, broken = broken, authority = authority, ca = ca))
 }
@@ -169,13 +176,19 @@ class FailuresTest : FunSpec({
             }
         }
 
-        test("serves no revocation list before one is published and none while etcd fails") {
+        test(
+            "serves no revocation list before one is published, a read one for a few seconds and none while etcd fails",
+        ) {
             withParts { parts ->
-                val trust = TrustApi(authority = { parts.authority }, etcd = { parts.broken })
+                val time = TestTimeSource()
+                val list = CachedList(client = parts.broken, timeSource = time)
+                val trust = RevocationsApi { list }
                 trust.revocations().shouldBeInstanceOf<AuthorityRevocationsResponse.NotFound>()
                 parts.broken.kv.put(key = Paths.crl, value = "list".encodeToByteString())
                 trust.revocations().shouldBeInstanceOf<AuthorityRevocationsResponse.Ok>()
                 parts.broken.isBroken = true
+                trust.revocations().shouldBeInstanceOf<AuthorityRevocationsResponse.Ok>()
+                time += CachedList.LIFETIME
                 trust.revocations().shouldBeInstanceOf<AuthorityRevocationsResponse.ServiceUnavailable>()
                 parts.broken.isBroken = false
             }

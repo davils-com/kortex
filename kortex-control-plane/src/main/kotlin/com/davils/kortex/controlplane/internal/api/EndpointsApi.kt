@@ -60,6 +60,7 @@ internal class EndpointsApi(private val parts: suspend () -> Parts) : ControlPla
         },
         forbidden = ControlPlaneWatchEndpointSlicesResponse::Forbidden,
         tooMany = { error -> ControlPlaneWatchEndpointSlicesResponse.TooManyRequests(error, RETRY_SECONDS) },
+        unavailable = ControlPlaneWatchEndpointSlicesResponse::ServiceUnavailable,
     )
 
     override suspend fun getEndpointSlice(

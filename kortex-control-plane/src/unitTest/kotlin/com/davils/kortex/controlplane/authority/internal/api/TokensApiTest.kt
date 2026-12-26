@@ -25,8 +25,10 @@ import com.davils.kortex.controlplane.authority.AuthorityEvent
 import com.davils.kortex.controlplane.authority.AuthorityFailure
 import com.davils.kortex.controlplane.authority.IssuingAuthority
 import com.davils.kortex.controlplane.authority.fixture.rootOf
+import com.davils.kortex.controlplane.authority.fixture.taken
 import com.davils.kortex.controlplane.authority.fixture.value
 import com.davils.kortex.controlplane.authority.internal.issuance.Issuer
+import com.davils.kortex.controlplane.authority.internal.issuance.Presented
 import com.davils.kortex.controlplane.authority.internal.log
 import com.davils.kortex.controlplane.authority.internal.state.EtcdRepository
 import com.davils.kortex.controlplane.authority.internal.state.Paths
@@ -65,11 +67,12 @@ private suspend fun withTokens(
     builder.admin(OPERATOR)
     withMemoryEtcd { etcd ->
         etcd.withClient { broken ->
+            val repository = EtcdRepository(client = broken, crypto = root.crypto)
             val ca = CertificateAuthority(
                 crypto = root.crypto,
                 certificate = root.certificate,
                 signer = root.signer,
-                repository = EtcdRepository(client = broken, crypto = root.crypto),
+                repository = repository,
             )
             val tokens = Tokens(client = broken, crypto = root.crypto, entropy = { System.nanoTime() })
             val authority = IssuingAuthority(
@@ -78,6 +81,7 @@ private suspend fun withTokens(
                 authority = ca,
                 issuer = Issuer(crypto = root.crypto, authority = ca, chain = emptyList(), validity = 1.minutes),
                 tokens = tokens,
+                presented = Presented(authority = ca, repository = repository),
                 report = { event -> seen += event },
             )
             block(TokensApi { authority }, tokens, broken)
@@ -103,8 +107,8 @@ class TokensApiTest : FunSpec({
                 val event = seen.single()
                 event.toString() shouldBe "JoinTokenCreated(${created.id}, $ORDERS_ID, by=$OPERATOR)"
                 event.toString() shouldNotContain created.token
-                tokens.consume(created.token).value().text shouldBe ORDERS_ID
-                tokens.consume(created.token).failureOrNull() shouldBe AuthorityFailure.InvalidToken
+                tokens.taken(created.token).value().text shouldBe ORDERS_ID
+                tokens.taken(created.token).failureOrNull() shouldBe AuthorityFailure.InvalidToken
                 val limited = api.askedBy(OPERATOR, ttlSeconds = DAY_SECONDS)
                 limited.shouldBeInstanceOf<AuthorityCreateJoinTokenResponse.Ok>()
             }
@@ -119,9 +123,9 @@ class TokensApiTest : FunSpec({
                 val names = listOf("/", ":", "`", "g", "A").map { char -> char.repeat(id.length) }
                 val broken = names.map { name -> "$name.$secret" } + listOf(id, "$id.", "$id.${secret.drop(1)}")
                 broken.forEach { made ->
-                    tokens.consume(made).failureOrNull() shouldBe AuthorityFailure.InvalidToken
+                    tokens.taken(made).failureOrNull() shouldBe AuthorityFailure.InvalidToken
                 }
-                tokens.consume(token).value().text shouldBe ORDERS_ID
+                tokens.taken(token).value().text shouldBe ORDERS_ID
             }
         }
 
@@ -149,6 +153,8 @@ class TokensApiTest : FunSpec({
                 logs.log(AuthorityEvent.JoinTokenCreated(id = "0011", subject = subject, by = by))
             }
             logs.entries shouldBe List(2) { LogLevel.Info to "A join token was handed out" }
+            logs.log(AuthorityEvent.CertificateLimitReached(subject = subject, limit = 1))
+            logs.entries.last().first shouldBe LogLevel.Warn
         }
     }
 })

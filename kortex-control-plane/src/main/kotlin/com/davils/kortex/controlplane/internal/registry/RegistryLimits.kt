@@ -20,4 +20,8 @@ internal object RegistryLimits {
     const val MAX_VALUE_BYTES: Int = 1024 * 1024
     const val MAX_LISTED: Int = 100_000
     const val PAGE_SIZE: Int = 1_000
+    const val MAX_PAGE_BYTES: Int = 8 * 1024 * 1024
+    const val MAX_INSTANCE_BYTES: Int = 64 * 1024
+    const val MAX_INSTANCES: Int = 90_000
+    const val MAX_LABEL_KEY: Int = 128
 }

@@ -19,10 +19,12 @@ package com.davils.kortex.controlplane.internal.controller
 import com.davils.kortex.controlplane.internal.cache.Cache
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneEndpointSlice
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstance
+import com.davils.kortex.network.api.controlplane.model.ControlPlanePeering
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneRollout
 
 internal class ControllerCaches(
     val instances: Cache<ControlPlaneInstance>? = null,
     val slices: Cache<ControlPlaneEndpointSlice>? = null,
     val rollouts: Cache<ControlPlaneRollout>? = null,
+    val peerings: Cache<ControlPlanePeering>? = null,
 )

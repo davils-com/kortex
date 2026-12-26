@@ -29,6 +29,8 @@ private const val ATTEMPT: String = "attempt"
 private const val REMAINING: String = "remaining"
 private const val STATUS: String = "status"
 private const val CODE: String = "code"
+private const val RESOURCE: String = "resource"
+private const val REASON: String = "reason"
 
 internal fun Logger.log(event: AgentEvent) {
     when (event) {
@@ -40,6 +42,7 @@ internal fun Logger.log(event: AgentEvent) {
         is AgentEvent.RegistrationLost -> logLost(event)
         is AgentEvent.RegistrationRestored -> logRestored(event)
         is AgentEvent.DrainOrdered -> logDrain(event)
+        is AgentEvent.ListFailed -> logUnlisted(event)
         is AgentEvent.CertificateExpired -> logExpired(event)
     }
 }
@@ -101,6 +104,14 @@ private fun Logger.logDrain(event: AgentEvent.DrainOrdered) {
     info {
         field(name = INSTANCE, value = event.instance)
         "The control plane ordered the instance to stop in an orderly way"
+    }
+}
+
+private fun Logger.logUnlisted(event: AgentEvent.ListFailed) {
+    warn {
+        field(name = RESOURCE, value = event.resource)
+        field(name = REASON, value = event.reason)
+        "The agent could not read a list of the control plane"
     }
 }
 
