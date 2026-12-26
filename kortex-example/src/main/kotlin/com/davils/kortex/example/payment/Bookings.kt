@@ -42,6 +42,7 @@ private val patience: Duration = 5.seconds
 internal class Bookings(
     private val instance: String,
     private val ledger: Ledger,
+    private val receipts: Receipts,
     private val risks: Risks,
     private val scope: CoroutineScope,
     private val coordination: () -> Coordination?,
@@ -49,6 +50,11 @@ internal class Bookings(
     private val open: CompletableJob = SupervisorJob(scope.coroutineContext.job)
 
     suspend fun find(key: String): Outcome<PaymentBooking?, BookingFailure> {
+        val receipt = receipts.find(key)
+        return receipt?.let { booking -> Outcome.Success(booking) } ?: recalled(key)
+    }
+
+    private suspend fun recalled(key: String): Outcome<PaymentBooking?, BookingFailure> {
         val shared = coordination() ?: return Outcome.Failure(BookingFailure.Undecided)
         return when (val standing = Journal(shared, key).standing()) {
             Standing.Free -> Outcome.Success(null)

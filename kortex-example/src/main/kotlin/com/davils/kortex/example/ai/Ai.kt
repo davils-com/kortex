@@ -29,7 +29,7 @@ import com.davils.kortex.network.server.RouteContribution
 import com.davils.kortex.network.server.Routes
 import com.davils.kortex.network.server.Server
 
-internal fun aiRole(model: ModelProvider = LocalModel): AgentRole = AgentRole(AI) { install(ai(model)) }
+internal fun aiRole(model: ModelProvider = LocalModel): AgentRole = AgentRole(name = AI) { install(ai(model)) }
 
 internal fun ai(model: ModelProvider): Addon<UnconfiguredBuilder, Unconfigured, ModelProvider> =
     createAddon(id = "com.davils.kortex.example.ai") {

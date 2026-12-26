@@ -20,6 +20,7 @@ import com.davils.katalog.files.DiskDirectory
 import com.davils.katalog.files.write
 import com.davils.kortex.example.AI
 import com.davils.kortex.example.PAYMENT
+import com.davils.kortex.fixture.pki.TestPki
 
 private const val SHIPPED: String = "deploy/config"
 private const val LOGGING: String = "logging: { level: Error }"
@@ -27,6 +28,7 @@ private const val DOCUMENT: String = "application.yaml"
 
 internal class Layout(private val root: DiskDirectory) {
     private val materials: DiskDirectory = root.directory(MATERIAL)
+    private val migrations: DiskDirectory = root.directory("migrations")
     private val ports: Iterator<Int> = freePorts(PORTS).iterator()
     val controlPlanes: List<Int> = List(REPLICAS) { ports.next() }
     val bootstraps: List<Int> = List(REPLICAS) { ports.next() }
@@ -74,11 +76,32 @@ internal class Layout(private val root: DiskDirectory) {
         }
     }
 
-    fun options(shipped: String, own: String, material: String): List<String> = listOf(
-        "--config",
-        "$SHIPPED/$shipped",
-        "--config",
-        "${root.directory(own).path}",
+    suspend fun ledger(script: String) {
+        migrations.file(LEDGER).write(script) { createParents() }
+    }
+
+    suspend fun payments(stores: StoreServers, isPaused: Boolean = false) {
+        val job = "{ cron: '* * * * * *', paused: $isPaused }"
+        agents.filterKeys { name -> name.startsWith(PAYMENT) }.keys.forEach { name ->
+            document(
+                directory = "$name-stores",
+                lines = listOf(
+                    "filesystem: { mounts: { migrations: { directory: '${migrations.path}' } } }",
+                    "postgres: { endpoint: { host: ${TestPki.HOST}, port: ${stores.postgres.port} } }",
+                    "redis: { addresses: ['${TestPki.HOST}:${stores.redis.port}'] }",
+                    "config: { interval: 1s }",
+                    "jobs: { ttl: 3s, jobs: { payment.closing: $job } }",
+                ),
+            )
+        }
+    }
+
+    fun options(shipped: List<String>, own: List<String>, material: String): List<String> {
+        val documents = shipped.map { name -> "$SHIPPED/$name" } + own.map { name -> "${root.directory(name).path}" }
+        return documents.flatMap { document -> listOf("--config", document) } + secured(material)
+    }
+
+    private fun secured(material: String): List<String> = listOf(
         "--secrets",
         "${materials.directory(material).path}",
         "--profile",
@@ -118,6 +141,7 @@ internal class Layout(private val root: DiskDirectory) {
         const val MATERIAL: String = "material"
         const val SURPLUS: String = "ai-4"
         const val REPLICAS: Int = 3
+        const val LEDGER: String = "V1__create_the_ledger.sql"
         private const val PORTS: Int = 13
     }
 }

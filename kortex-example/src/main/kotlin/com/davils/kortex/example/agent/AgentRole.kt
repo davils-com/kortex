@@ -17,7 +17,13 @@
 package com.davils.kortex.example.agent
 
 import com.davils.kaddon.core.HostBuilder
+import com.davils.kortex.core.configuration.Section
+import com.davils.kortex.core.launch.Settings
 
-internal class AgentRole(val name: String, val topic: HostBuilder.() -> Unit) {
+internal class AgentRole(
+    val name: String,
+    val sections: List<Section<*, *>> = emptyList(),
+    val topic: HostBuilder.(Settings) -> Unit,
+) {
     override fun toString(): String = "AgentRole($name)"
 }

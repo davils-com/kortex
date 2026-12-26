@@ -26,6 +26,7 @@ import com.davils.kortex.core.coordination.Leadership
 import com.davils.kortex.example.payment.api.model.PaymentOrder
 import com.davils.kortex.example.payment.fixture.CountingLedger
 import com.davils.kortex.example.payment.fixture.MemoryCoordination
+import com.davils.kortex.example.payment.fixture.MemoryReceipts
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
@@ -52,9 +53,11 @@ private fun TestScope.bookingsOf(
     coordination: Coordination?,
     ledger: Ledger = CountingLedger(),
     risk: Risk = Risk.Accepted,
+    receipts: Receipts = MemoryReceipts(),
 ): Bookings = Bookings(
     instance = "payment-1",
     ledger = ledger,
+    receipts = receipts,
     risks = { risk },
     scope = backgroundScope,
     coordination = { coordination },
@@ -88,6 +91,18 @@ class BookingsTest : FunSpec({
                 val booked = bookings.book(KEY, order).getOrNull()
                 bookings.find(KEY) shouldBe Outcome.Success(booked)
                 bookings.find("order-0002") shouldBe Outcome.Success(null)
+            }
+        }
+
+        test("is found in the receipts even when the coordination is away") {
+            runTest {
+                val receipts = MemoryReceipts()
+                val outcome = bookingsOf(MemoryCoordination()).book(KEY, order)
+                val booked = checkNotNull(outcome.getOrNull())
+                val bookings = bookingsOf(coordination = null, receipts = receipts)
+                bookings.find(KEY) shouldBe Outcome.Failure(BookingFailure.Undecided)
+                receipts.keep(booked)
+                bookings.find(KEY) shouldBe Outcome.Success(booked)
             }
         }
 

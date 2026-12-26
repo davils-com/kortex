@@ -23,6 +23,7 @@ import com.davils.kortex.core.extension.serviceExtensions
 import com.davils.kortex.core.launch.launch
 import com.davils.kortex.example.CONTROL_PLANE
 import com.davils.kortex.example.OPERATOR
+import com.davils.kortex.example.PAYMENT
 import com.davils.kortex.example.RoleExit
 import com.davils.kortex.example.controlplane.AUTHORITY_CERTIFICATE
 import com.davils.kortex.example.controlplane.AUTHORITY_KEY
@@ -77,6 +78,8 @@ internal class Preparation(
         if (isPrepared) return notes.note("the material exists and stays as it is")
         members()
         mesh()
+        val payments = plan.fleets[PAYMENT]
+        Stores(crypto = crypto, material = material, data = data).prepare(payments?.instances.orEmpty())
         notes.note("prepared ${plan.members.size} members of etcd and ${plan.fleets.size} fleets")
     }
 
@@ -88,7 +91,7 @@ internal class Preparation(
             val hosts = listOf(GeneralName.Dns(member), GeneralName.Dns(LOOPBACK))
             val issued = etcd.issue(name = member, profile = CertificateProfile.Mtls, hosts = hosts)
             material.certificate("$member/$ETCD_AUTHORITY", etcd.certificate)
-            written(directory = member, name = "member", issued = issued)
+            material.issued(directory = member, name = "member", issued = issued)
             data.directory(member).ensureExists { ownerOnly() }
         }
         users(etcd)
@@ -98,7 +101,7 @@ internal class Preparation(
         mapOf(OPERATOR to ETCD_ROOT, CONTROL_PLANE to CONTROL_PLANE).forEach { (directory, user) ->
             val issued = etcd.issue(name = user, profile = CertificateProfile.TlsClient, hosts = emptyList())
             material.certificate("$directory/$ETCD_AUTHORITY", etcd.certificate)
-            written(directory = directory, name = "etcd", issued = issued)
+            material.issued(directory = directory, name = "etcd", issued = issued)
         }
     }
 
@@ -110,10 +113,5 @@ internal class Preparation(
             material.key("$directory/$AUTHORITY_KEY", mesh.key)
             material.certificate("$directory/$AUTHORITY_CERTIFICATE", mesh.certificate)
         }
-    }
-
-    private suspend fun written(directory: String, name: String, issued: Issued) {
-        material.certificate("$directory/$name.pem", issued.certificate)
-        material.key("$directory/$name-key.pem", issued.key)
     }
 }

@@ -78,6 +78,14 @@ x-agent: &agent
   depends_on:
     tokens: { condition: service_started }
 
+x-payment: &payment
+  <<: *agent
+  command: ["payment", "--config", "/etc/kortex", "--config", "/etc/kortex-payment", "--secrets", "/run/kortex", "--profile", "production"]
+  networks: [mesh, stores]
+  depends_on:
+    tokens: { condition: service_started }
+    postgres: { condition: service_healthy }
+
 x-operator: &operator
   <<: *role
   healthcheck: { disable: true }
@@ -168,6 +176,66 @@ services:
       control-plane-2: { condition: service_healthy }
       control-plane-3: { condition: service_healthy }
 
+  postgres:
+    <<: *confined
+    image: postgres:18.6-trixie@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42
+    restart: unless-stopped
+    mem_limit: 512m
+    shm_size: 128m
+    networks: [stores]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,uid=10001,gid=10001,mode=0700
+      - /var/run/postgresql:rw,noexec,nosuid,nodev,size=1m,uid=10001,gid=10001,mode=0700
+    environment:
+      PGDATA: /var/lib/postgresql/data
+      POSTGRES_PASSWORD_FILE: /etc/material/admin
+    command:
+      - postgres
+      - --ssl=on
+      - --ssl_cert_file=/etc/material/server.pem
+      - --ssl_key_file=/etc/material/server-key.pem
+      - --ssl_min_protocol_version=TLSv1.3
+      - --ssl_groups=X25519MLKEM768:X25519
+      - --hba_file=/etc/postgres/hba.conf
+    healthcheck:
+      test: ["CMD", "pg_isready", "--host=localhost", "--dbname=payment", "--username=payment"]
+      interval: 5s
+      timeout: 3s
+      start_period: 60s
+      start_interval: 1s
+    volumes:
+      - ./config/postgres:/etc/postgres:ro
+      - { type: volume, source: material, target: /etc/material, read_only: true, volume: { subpath: postgres } }
+      - { type: volume, source: material, target: /docker-entrypoint-initdb.d, read_only: true, volume: { subpath: postgres/init } }
+      - { type: volume, source: data, target: /var/lib/postgresql/data, volume: { subpath: postgres } }
+    depends_on:
+      prepare: { condition: service_completed_successfully }
+
+  redis:
+    <<: *confined
+    image: redis:8.10.5-trixie@sha256:94196287a8473df14770b5445be82d24b6ae204cdf0212d09c4339b18b8bf847
+    restart: unless-stopped
+    mem_limit: 256m
+    networks: [stores]
+    tmpfs: ["/data:rw,noexec,nosuid,nodev,size=16m,uid=10001,gid=10001,mode=0700"]
+    command:
+      - redis-server
+      - --port 0
+      - --tls-port 6379
+      - --tls-cert-file /etc/material/server.pem
+      - --tls-key-file /etc/material/server-key.pem
+      - --tls-auth-clients no
+      - --tls-protocols TLSv1.3
+      - --aclfile /etc/material/users.acl
+      - --save ""
+      - --appendonly no
+      - --maxmemory 128mb
+      - --maxmemory-policy allkeys-lru
+    volumes:
+      - { type: volume, source: material, target: /etc/material, read_only: true, volume: { subpath: redis } }
+    depends_on:
+      prepare: { condition: service_completed_successfully }
+
   ai-1:
     <<: *agent
     command: ["ai", "--config", "/etc/kortex", "--secrets", "/run/kortex", "--profile", "production"]
@@ -210,33 +278,33 @@ services:
       - { type: volume, source: material, target: /run/kortex, read_only: true, volume: { subpath: ai-4 } }
 
   payment-1:
-    <<: *agent
-    command: ["payment", "--config", "/etc/kortex", "--secrets", "/run/kortex", "--profile", "production"]
+    <<: *payment
     environment:
       <<: *environment
       KORTEX_AGENT_HOST: payment-1
     volumes:
       - ./config/agent:/etc/kortex:ro
+      - ./config/payment:/etc/kortex-payment:ro
       - { type: volume, source: material, target: /run/kortex, read_only: true, volume: { subpath: payment-1 } }
 
   payment-2:
-    <<: *agent
-    command: ["payment", "--config", "/etc/kortex", "--secrets", "/run/kortex", "--profile", "production"]
+    <<: *payment
     environment:
       <<: *environment
       KORTEX_AGENT_HOST: payment-2
     volumes:
       - ./config/agent:/etc/kortex:ro
+      - ./config/payment:/etc/kortex-payment:ro
       - { type: volume, source: material, target: /run/kortex, read_only: true, volume: { subpath: payment-2 } }
 
   payment-3:
-    <<: *agent
-    command: ["payment", "--config", "/etc/kortex", "--secrets", "/run/kortex", "--profile", "production"]
+    <<: *payment
     environment:
       <<: *environment
       KORTEX_AGENT_HOST: payment-3
     volumes:
       - ./config/agent:/etc/kortex:ro
+      - ./config/payment:/etc/kortex-payment:ro
       - { type: volume, source: material, target: /run/kortex, read_only: true, volume: { subpath: payment-3 } }
 
   operator:
@@ -248,6 +316,8 @@ networks:
   state:
     internal: true
   mesh:
+    internal: true
+  stores:
     internal: true
 
 volumes:

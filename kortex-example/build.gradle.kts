@@ -30,8 +30,8 @@ application {
 kreate {
     project {
         description = "A mesh of Kortex to read and to start: three control planes on three members of etcd that " +
-            "look after the life of the mesh, agents that assess and answer, and agents that book payments, each " +
-            "with its own identity and scaled on its own. Never published."
+            "look after the life of the mesh, agents that assess and answer, and agents that book payments in " +
+            "Postgres, each with its own identity and scaled on its own. Never published."
     }
 }
 
@@ -57,6 +57,11 @@ kapi {
 }
 
 dependencies {
+    implementation(project(":kortex-addon-config"))
+    implementation(project(":kortex-addon-filesystem"))
+    implementation(project(":kortex-addon-job"))
+    implementation(project(":kortex-addon-postgres"))
+    implementation(project(":kortex-addon-redis"))
     implementation(project(":kortex-agent"))
     implementation(project(":kortex-control-plane"))
     implementation(project(":kortex-core"))

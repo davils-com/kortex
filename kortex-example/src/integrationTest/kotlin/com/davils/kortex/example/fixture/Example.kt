@@ -23,6 +23,7 @@ import com.davils.katalog.files.withTempDirectory
 import com.davils.kortex.example.AI
 import com.davils.kortex.example.CONTROL_PLANE
 import com.davils.kortex.example.OPERATOR
+import com.davils.kortex.example.PAYMENT
 import com.davils.kortex.example.RoleExit
 import com.davils.kortex.example.fixture.Node.Companion.startNode
 import com.davils.kortex.example.operator.Mesh
@@ -51,6 +52,7 @@ private val pause: Duration = 500.milliseconds
 internal class Example private constructor(
     private val layout: Layout,
     val etcd: EtcdMembers,
+    val stores: StoreServers,
     private val scope: CoroutineScope,
     private val dispatcher: CoroutineDispatcher,
 ) {
@@ -68,6 +70,8 @@ internal class Example private constructor(
     }
 
     fun addressOf(instance: String): String = "$LOOPBACK:${layout.portOf(instance)}"
+
+    suspend fun pauseClosing(isPaused: Boolean): Unit = layout.payments(stores = stores, isPaused = isPaused)
 
     suspend fun operator(vararg words: String): RoleExit = operated(directory = OPERATOR, words = words.toList())
 
@@ -127,11 +131,14 @@ internal class Example private constructor(
         run(arguments = listOf(OPERATOR) + words + operatorOptions(directory)) { }
 
     private fun operatorOptions(directory: String): List<String> =
-        layout.options(shipped = OPERATOR, own = directory, material = OPERATOR)
+        layout.options(shipped = listOf(OPERATOR), own = listOf(directory), material = OPERATOR)
 
     private fun optionsOf(shipped: String, name: String): List<String> {
         val material = CONTROL_PLANE.takeIf { found -> found == shipped } ?: name
-        return layout.options(shipped = shipped, own = name, material = material)
+        val isPayment = name.startsWith(PAYMENT)
+        val documents = listOf(shipped) + listOf(PAYMENT).filter { isPayment }
+        val own = listOf(name) + listOf("$name-stores").filter { isPayment }
+        return layout.options(shipped = documents, own = own, material = material)
     }
 
     private suspend fun used(block: suspend (Example) -> Unit) {
@@ -158,21 +165,38 @@ internal class Example private constructor(
     }
 
     companion object {
+        val payments: List<String> = List(Layout.REPLICAS) { index -> "$PAYMENT-${index + 1}" }
+
         val controlPlanes: List<String> = List(Layout.REPLICAS) { index -> "$CONTROL_PLANE-${index + 1}" }
 
         suspend fun withExample(dispatcher: CoroutineDispatcher = Dispatchers.IO, block: suspend (Example) -> Unit) {
             Disk(dispatcher).withTempDirectory("kortex-example") { root ->
                 val layout = Layout(root)
                 layout.operator()
-                val options = layout.options(shipped = OPERATOR, own = OPERATOR, material = OPERATOR)
+                val options = layout.options(
+                    shipped = listOf(OPERATOR),
+                    own = listOf(OPERATOR),
+                    material = OPERATOR,
+                )
                 val prepared = run(listOf(OPERATOR, "prepare") + options.dropSecrets()) { }
                 check(prepared.code == 0) { "The material was not prepared: ${prepared.errors}" }
-                EtcdMembers.start(filesOf(root)).use { etcd ->
-                    layout.operator(etcd.endpoints)
-                    layout.nodes(etcd.endpoints)
-                    coroutineScope {
-                        val example = Example(layout = layout, etcd = etcd, scope = this, dispatcher = dispatcher)
-                        example.used(block)
+                StoreServers.start(root.directory(Layout.MATERIAL), payments).use { stores ->
+                    val ledger = Disk(dispatcher).file("deploy/config/payment/migrations/${Layout.LEDGER}")
+                    layout.ledger(ledger.readText())
+                    layout.payments(stores)
+                    EtcdMembers.start(filesOf(root)).use { etcd ->
+                        layout.operator(etcd.endpoints)
+                        layout.nodes(etcd.endpoints)
+                        coroutineScope {
+                            val example = Example(
+                                layout = layout,
+                                etcd = etcd,
+                                stores = stores,
+                                scope = this,
+                                dispatcher = dispatcher,
+                            )
+                            example.used(block)
+                        }
                     }
                 }
             }

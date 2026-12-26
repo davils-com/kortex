@@ -32,6 +32,9 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 private const val SPEC_TIMEOUT: Long = 600_000L
 private const val FORBIDDEN: Int = 403
@@ -39,6 +42,9 @@ private const val CENTS: String = "12000"
 private const val MET: String = "met"
 private const val LOST: String = "payment-2"
 private const val FIRST: String = "order-0001"
+private const val OPEN: String = "select count(*) from booking where closed_with is null"
+private const val PERIODS: String = "select count(*) from closing"
+private val quiet: Duration = 3.seconds
 private val bookers: List<String> = listOf("payment-1", LOST, "payment-3")
 
 private suspend fun Example.booked(key: String): String {
@@ -80,6 +86,33 @@ class MeshIntegrationTest : FunSpec({
                 example.operator("ask", "how", "are", "you").output shouldContain "3 words"
             }
 
+            test("keep a payment in Postgres, hand its receipt to Redis and close every period once") {
+                val stores = example.stores
+                stores.count("select count(*) from booking where key = '$FIRST'") shouldBe 1L
+                example.eventually("a receipt") {
+                    val waiting = stores.count("select count(*) from kostgres_outbox.outbox_message")
+                    waiting == 0L && FIRST in stores.redis.execute("--scan")
+                }
+                example.eventually("a closed period") {
+                    stores.count(OPEN) == 0L
+                }
+                val payments = stores.count("select count(*) from booking")
+                stores.count("select sum(payments) from closing") shouldBe payments
+            }
+
+            test("pause a job and let it go on when a file of the configuration changes") {
+                example.pauseClosing(isPaused = true)
+                example.eventually("a paused job") {
+                    val before = example.stores.count(PERIODS)
+                    delay(quiet)
+                    example.stores.count(PERIODS) == before
+                }
+                example.booked("order-0005")
+                example.stores.count(OPEN) shouldBe 1L
+                example.pauseClosing(isPaused = false)
+                example.eventually("a closed period") { example.stores.count(OPEN) == 0L }
+            }
+
             test("deny a call that no policy allows") {
                 val answered = CompletableDeferred<PaymentFindResult>()
                 example.asService(AI) { mesh ->
@@ -109,6 +142,20 @@ class MeshIntegrationTest : FunSpec({
                 example.handOutTokens()
                 example.start(LOST)
                 example.eventuallyIs(service = PAYMENT, condition = MET, ready = 3)
+            }
+
+            test("close every period once although each instance that may close them dies in turn") {
+                bookers.forEach { name ->
+                    example.nodeOf(name).kill()
+                    example.booked("order-$name")
+                    example.eventuallyIs(service = PAYMENT, condition = "degraded", ready = 2)
+                    example.eventually("a period closed without $name") { example.stores.count(OPEN) == 0L }
+                    example.handOutTokens()
+                    example.start(name)
+                    example.areMet()
+                }
+                example.stores.count("select sum(payments) from closing") shouldBe
+                    example.stores.count("select count(*) from booking")
             }
 
             test("go on without a member of etcd and without each control plane in turn") {

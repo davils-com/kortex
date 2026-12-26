@@ -42,5 +42,10 @@ internal class Material(crypto: Crypto, private val root: DiskDirectory) {
         }
     }
 
+    suspend fun issued(directory: String, name: String, issued: Issued) {
+        certificate("$directory/$name.pem", issued.certificate)
+        key("$directory/$name-key.pem", issued.key)
+    }
+
     override fun toString(): String = "Material($root)"
 }

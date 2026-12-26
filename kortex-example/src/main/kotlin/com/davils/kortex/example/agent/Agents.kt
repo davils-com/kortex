@@ -36,6 +36,7 @@ internal suspend fun agent(role: AgentRole, arguments: List<String>): RoleExit {
         name = role.name
         version = release
         sections(LoggingSection, EnrollmentSection, ServerSection, ClientsSection, AgentSection)
+        role.sections.forEach { section -> sections(section) }
         kortex { settings ->
             val enrolled = credentials(settings)
             val found = MeshDiscovery()
@@ -50,7 +51,7 @@ internal suspend fun agent(role: AgentRole, arguments: List<String>): RoleExit {
                     credentials = enrolled
                     discovery = found
                 }
-                role.topic(this)
+                role.topic(this, settings)
             }
         }
     }
