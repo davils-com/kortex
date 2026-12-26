@@ -105,6 +105,13 @@ class PagesTest : FunSpec({
             last.next shouldBe null
         }
 
+        test("hold a list that was asked for twice at one revision only once") {
+            val pages = pagesOf(maxHeld = 2)
+            val older = pages.first(Listed(names, REVISION), limit = PAGE)
+            repeat(2) { pages.first(Listed(names, REVISION + 1), limit = PAGE).items shouldBe listOf("a", "b") }
+            pages.after(older.next)?.items shouldBe listOf("c", "d")
+        }
+
         test("expire after their retention, past the most held lists and for a token that names none") {
             val time = TestTimeSource()
             val pages = pagesOf(time = time, maxHeld = 1)

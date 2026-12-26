@@ -125,6 +125,8 @@ class AuthoritySectionTest : FunSpec({
             )
             val refused = AuthoritySection.definition.resolutionOf(short).shouldBeInstanceOf<Resolution.Rejected>()
             refused.diagnostics.count { diagnostic -> diagnostic.isError } shouldBe SHORT_DURATIONS
+            val barren = yamlOf(DOMAIN_LINE, CERTIFICATE_LINE, "maxCertificates: 0")
+            AuthoritySection.definition.resolutionOf(barren).shouldBeInstanceOf<Resolution.Rejected>()
         }
     }
 

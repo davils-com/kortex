@@ -71,6 +71,17 @@ class PenaltiesTest : FunSpec({
             time += 1.seconds
             state.isEjected shouldBe false
         }
+
+        test("grows when the instance asks for a longer one meanwhile") {
+            val time = TestTimeSource()
+            val state = EndpointState(orders, time)
+            state.penalized(1.seconds)
+            state.penalized(3.seconds)
+            time += 2.seconds
+            state.isEjected shouldBe true
+            time += 1.seconds
+            state.isEjected shouldBe false
+        }
     }
 
     context("an endpoint that fails again after it was left out") {

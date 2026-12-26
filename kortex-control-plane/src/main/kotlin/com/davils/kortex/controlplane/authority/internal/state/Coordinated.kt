@@ -19,27 +19,12 @@ package com.davils.kortex.controlplane.authority.internal.state
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kortex.controlplane.authority.AuthorityFailure
 import com.davils.kvant.concurrency.CoordinationException
-import com.davils.kvant.concurrency.CoordinationFailure
 import com.davils.kvant.core.failure.EtcdException
-import com.davils.kvant.core.failure.EtcdFailure
 
 internal suspend fun <T> coordinated(block: suspend () -> T): Outcome<T, AuthorityFailure> = try {
     Outcome.Success(block())
-} catch (failed: EtcdException) {
-    Outcome.Failure(failureOf(failed.failure))
-} catch (lost: CoordinationException) {
-    Outcome.Failure(failureOf(lost.failure))
-}
-
-private fun failureOf(failure: EtcdFailure): AuthorityFailure = when (failure) {
-    is EtcdFailure.Server, is EtcdFailure.Compacted, is EtcdFailure.OutcomeUnknown, is EtcdFailure.Transport,
-    is EtcdFailure.Refused, EtcdFailure.Unreachable, EtcdFailure.DeadlineExceeded, EtcdFailure.Malformed,
-    EtcdFailure.Closed,
-    -> AuthorityFailure.Unavailable
-}
-
-private fun failureOf(failure: CoordinationFailure): AuthorityFailure = when (failure) {
-    CoordinationFailure.SessionExpired, CoordinationFailure.NotHeld, CoordinationFailure.NotLeader,
-    CoordinationFailure.AttemptsExhausted,
-    -> AuthorityFailure.Unavailable
+} catch (_: EtcdException) {
+    Outcome.Failure(AuthorityFailure.Unavailable)
+} catch (_: CoordinationException) {
+    Outcome.Failure(AuthorityFailure.Unavailable)
 }

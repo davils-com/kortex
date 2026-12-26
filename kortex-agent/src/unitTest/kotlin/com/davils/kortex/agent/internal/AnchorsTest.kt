@@ -80,6 +80,16 @@ class AnchorsTest : FunSpec({
             federated.trusts(TrustDomain.of("stranger.test").idOf(SERVICE, ORDERS)) shouldBe false
             federated.bundles.bundles.size shouldBe Anchored.MAX_PEERS + 1
         }
+
+        test("reach the services of another cell, but only its own control plane") {
+            val current = anchoredOf()
+            val peer = TrustDomain.of("peer.test")
+            val federated = current.federated(mapOf(peer to listOf(rootOf())))
+            federated.reaches(peer.idOf(SERVICE, ORDERS)) shouldBe true
+            federated.reaches(peer.idOf(SERVICE, "control-plane")) shouldBe false
+            federated.reaches(current.trustDomain.idOf(SERVICE, "control-plane")) shouldBe true
+            federated.reaches(TrustDomain.of("stranger.test").idOf(SERVICE, ORDERS)) shouldBe false
+        }
     }
 
     context("the services that decide on the trust of a service") {

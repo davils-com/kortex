@@ -170,6 +170,12 @@ class RequestsTest : FunSpec({
             requests.anchorsOf(failed).failureOrNull() shouldBe EnrollmentFailure.Unreachable
             val odd = AuthorityBundleResult.Malformed(status = 200, reason = "odd")
             requests.anchorsOf(odd).failureOrNull() shouldBe EnrollmentFailure.Malformed
+            val unknown = AuthorityBundleResult.Unexpected(
+                status = 418,
+                headers = Headers.Empty,
+                content = ByteString(),
+            )
+            requests.anchorsOf(unknown).failureOrNull() shouldBe EnrollmentFailure.Malformed
         }
     }
 })

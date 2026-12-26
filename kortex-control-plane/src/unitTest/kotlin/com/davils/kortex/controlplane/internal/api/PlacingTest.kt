@@ -83,6 +83,10 @@ class PlacingTest : FunSpec({
                 slices = mapOf(former, sliceIn(cell = RENAMED, region = RENAMED)),
                 instance = instance,
             )
+            val another = instanceOf("another", service = "payments")
+            placing.seenIn(slices = mapOf(former), instance = another) shouldBe null
+            val unlisted = instanceOf("unlisted")
+            placing.seenIn(slices = mapOf(former), instance = unlisted) shouldBe null
             after?.cell shouldBe RENAMED
             after?.region shouldBe RENAMED
         }

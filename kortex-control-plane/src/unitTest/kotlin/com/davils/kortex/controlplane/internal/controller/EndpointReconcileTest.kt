@@ -130,6 +130,26 @@ class EndpointReconcileTest : FunSpec({
             }
         }
 
+        test("writes the slices again once their cell belongs to another region") {
+            withParts { parts, _ ->
+                val fence = fenceOf(parts)
+                parts.instances.put(instanceOf(name = "a", ttlSeconds = 60))
+                listOf(CELL, "eu", "eu").forEach { region ->
+                    val controller = EndpointController(
+                        client = parts.client,
+                        instances = parts.instances,
+                        slices = parts.endpointSlices,
+                        leadership = 2.seconds,
+                        origin = origin.copy(region = region),
+                        clock = Ticking(Instant.fromEpochSeconds(1_800_000_000L)),
+                    )
+                    controller.reconcile(fence) shouldBe true
+                    val listed = checkNotNull(parts.endpointSlices.list().getOrNull()).items
+                    listed.map { slice -> slice.origin.region } shouldBe listOf(region)
+                }
+            }
+        }
+
         test("tells once that a service has more ready instances than its slices take, and counts them") {
             withParts { parts, _ ->
                 val events = mutableListOf<ControlPlaneEvent>()

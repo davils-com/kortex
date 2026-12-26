@@ -47,6 +47,11 @@ import com.davils.krypt.x509.X509Limits
 import com.davils.krypt.x509.crl.RevocationList
 import com.davils.krypt.x509.crl.RevocationLists
 import com.davils.kvant.core.EtcdClient
+import com.davils.kvant.core.failure.EtcdException
+import com.davils.kvant.core.failure.EtcdFailure
+import com.davils.kvant.core.kv.KeyValueStore
+import com.davils.kvant.core.txn.TxnBuilder
+import com.davils.kvant.core.txn.TxnResult
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -103,6 +108,20 @@ private fun publisherOf(
         limit = limit,
         report = report,
     )
+}
+
+private fun refusingList(inner: EtcdClient): EtcdClient = object : EtcdClient by inner {
+    private var isRefused: Boolean = false
+
+    override val kv: KeyValueStore = object : KeyValueStore by inner.kv {
+        override suspend fun txn(configure: TxnBuilder.() -> Unit): TxnResult {
+            val numbers = inner.kv.get(Paths.crlNumber).kvs
+            val isPassed = isRefused || numbers.isEmpty()
+            if (isPassed) return inner.kv.txn(configure)
+            isRefused = true
+            throw EtcdException(EtcdFailure.Unreachable)
+        }
+    }
 }
 
 private suspend fun BrokenEtcd.revoke(serials: List<DerInteger>, at: Instant, notAfter: Instant) {
@@ -233,6 +252,20 @@ class PublisherTest : FunSpec({
                         awaitThat { client.published(root) != null }
                     }
                     events.first().toString() shouldBe "RevocationListFailed(not-written, attempt=1)"
+                }
+            }
+        }
+
+        test("that cannot be written is told, and published once etcd takes it again") {
+            val root = rootOf()
+            withMemoryEtcd { etcd ->
+                etcd.withClient { client ->
+                    val events = CopyOnWriteArrayList<AuthorityEvent>()
+                    val publisher = publisherOf(root = root, client = refusingList(client), report = events::add)
+                    coroutineScope { running(publisher) { awaitThat { events.size == 2 } } }
+                    events.first().toString() shouldBe "RevocationListFailed(not-written, attempt=1)"
+                    events.last().shouldBeInstanceOf<AuthorityEvent.RevocationListPublished>()
+                    client.published(root)?.run { entries.size } shouldBe 0
                 }
             }
         }

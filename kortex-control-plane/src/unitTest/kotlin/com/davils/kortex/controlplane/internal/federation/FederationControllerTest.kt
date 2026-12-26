@@ -41,6 +41,7 @@ import com.davils.kortex.controlplane.internal.fleet.FleetController
 import com.davils.kortex.controlplane.internal.rollout.RolloutJudge
 import com.davils.kortex.controlplane.internal.staged.StagedController
 import com.davils.kortex.fixture.pki.TestFederation
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -116,6 +117,50 @@ class FederationControllerTest : FunSpec({
                 awaitThat { parts.sliceCache.isSynced }
                 given.controller.tick(fence)
                 parts.importedNames() shouldBe emptyList()
+            }
+        }
+
+        test("drops a bundle under the name of its own cell and keeps its own slices") {
+            val federation = TestFederation.create()
+            val bundle = federation.bundleOf(federation.cell(PEER_DOMAIN), sequence = 1L)
+            withFederatedParts(federation) { parts, _ ->
+                val named = bundle.copy(metadata = ControlPlaneMetadata(name = OWN_CELL), cell = OWN_CELL)
+                parts.trustBundles.put(named)
+                parts.endpointSlices.put(sliceOf(name = FIRST_SLICE, cell = OWN_CELL))
+                val given = Federating(parts, FakePeers(bundle = null, slices = null))
+                given.controller.tick(fenceOf(parts))
+                parts.storedBundle(OWN_CELL).shouldBeNull()
+                parts.importedNames() shouldBe listOf(FIRST_SLICE)
+            }
+        }
+
+        test("judges no peer by bundles it does not know yet, and clears up from etcd without its caches") {
+            withParts { parts, _ ->
+                val given = Federating(parts, FakePeers(bundle = null, slices = null))
+                parts.endpointSlices.put(sliceOf(FIRST_SLICE))
+                coroutineScope {
+                    val running = launch { parts.peeringCache.run() }
+                    parts.peered(peeringOf())
+                    given.controller.health() shouldBe Health.Up
+                    given.controller.tick(fenceOf(parts))
+                    parts.importedNames() shouldBe emptyList()
+                    running.cancelAndJoin()
+                }
+            }
+        }
+
+        test("is degraded by a peer that offers nothing only while this instance leads") {
+            val federation = TestFederation.create()
+            val bundle = federation.bundleOf(federation.cell(PEER_DOMAIN), sequence = 1L)
+            withFederatedParts(federation) { parts, _ ->
+                parts.peered(peeringOf())
+                val given = Federating(parts, FakePeers(bundle = bundle, slices = null))
+                given.controller.tick(fenceOf(parts))
+                awaitThat { parts.bundleCache.snapshot.items.size == 1 }
+                given.controller.health().status shouldBe HealthStatus.Degraded
+                given.clock.now += TTL_SECONDS.seconds
+                given.controller.health() shouldBe Health.Up
+                Federating(parts, given.peers).controller.health() shouldBe Health.Up
             }
         }
 

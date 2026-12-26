@@ -81,7 +81,7 @@ private fun shrunkTo(
 }
 
 private fun importedOf(peering: ControlPlanePeering, slice: ControlPlaneEndpointSlice): ControlPlaneEndpointSlice? {
-    val index = Slicing.indexOf(slice.metadata.name)?.takeIf { found -> found in 0 until Slicing.MAX_SLICES }
+    val index = Slicing.indexOf(slice.metadata.name)?.takeIf { found -> found < Slicing.MAX_SLICES }
     val reachable = slice.endpoints.filter { endpoint -> endpoint.mesh != null }
     val imported = index?.let { found ->
         slice.copy(

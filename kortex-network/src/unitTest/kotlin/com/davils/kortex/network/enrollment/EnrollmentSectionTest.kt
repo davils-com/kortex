@@ -100,6 +100,32 @@ class EnrollmentSectionTest : FunSpec({
             )
         }
 
+        test("refuses a host that is more than a host and a port out of range") {
+            val text = yamlOf("port: 65536", "hosts: ['user@$HOST']", DOMAIN_LINE, ANCHORS_LINE, TOKEN_LINE)
+            val resolution = EnrollmentSection.definition.resolutionOf(text, variables)
+            val rejected = resolution.shouldBeInstanceOf<Resolution.Rejected>()
+            val errors = rejected.diagnostics.filter { diagnostic -> diagnostic.isError }
+            errors.map { diagnostic -> diagnostic.code }.shouldContainExactlyInAnyOrder(
+                ViolationCodes.MISSING,
+                ViolationCodes.INVALID_PORT,
+            )
+        }
+
+        test("leaves a token the model lacks to the check of the enrollment") {
+            val pki = TestPki.create()
+            val materials = MemoryMaterials()
+            materials.anchor(name = ANCHOR, anchor = pki.anchor)
+            val model = EnrollmentModel(
+                hostNames = listOf(HOST),
+                trustDomain = TestPki.TRUST_DOMAIN,
+                anchorNames = listOf(ANCHOR),
+            )
+            val prepared = EnrollmentSection.prepare(model, materials.materials())
+            val builder = EnrollmentBuilder()
+            prepared.shouldBeInstanceOf<Outcome.Success<Configured<EnrollmentBuilder>>>().value.applyTo(builder)
+            builder.validate().errors.map { violation -> violation.path.toString() } shouldBe listOf("token")
+        }
+
         test("refuses more hosts than an enrollment asks") {
             val many = List(EnrollmentBuilder.MAX_HOSTS + 1) { index -> "authority-$index" }
             val text = yamlOf("hosts: $many", DOMAIN_LINE, ANCHORS_LINE, TOKEN_LINE)

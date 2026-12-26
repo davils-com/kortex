@@ -46,6 +46,7 @@ import com.davils.krypt.spiffe.TrustDomain
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.withTimeout
+import kotlinx.io.bytestring.ByteString
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
@@ -105,6 +106,17 @@ class IssuingTest : FunSpec({
             val working = root.issuerWith(root.authorityWith(Unrecorded), signed = state::signed)
             working.issue(request = root.request(), subject = orders).value().size shouldBe 1
             state.health shouldBe Health.Up
+        }
+    }
+
+    context("a request that does not prove its key") {
+        test("is refused as invalid") {
+            val root = rootOf()
+            val issuer = root.issuerWith(root.authorityWith(Unrecorded))
+            val encoded = root.request().encoded.toByteArray()
+            encoded[encoded.lastIndex] = encoded.last().inc()
+            val forged = checkNotNull(issuer.requestOf(ByteString(encoded)))
+            issuer.issue(request = forged, subject = orders).failureOrNull() shouldBe AuthorityFailure.InvalidRequest
         }
     }
 

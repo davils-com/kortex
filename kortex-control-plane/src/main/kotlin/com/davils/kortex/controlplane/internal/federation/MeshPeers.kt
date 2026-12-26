@@ -34,6 +34,12 @@ import com.davils.kortex.network.enrollment.trustBundle
 import com.davils.krypt.primitive.Crypto
 import com.davils.krypt.x509.Certificates
 
+internal fun refusalOf(failure: EnrollmentFailure): TrustBundleRefusal = when (failure) {
+    EnrollmentFailure.Refused, EnrollmentFailure.Denied -> TrustBundleRefusal.Refused
+    EnrollmentFailure.Malformed, EnrollmentFailure.Unusable -> TrustBundleRefusal.Unreadable
+    EnrollmentFailure.Unreachable, EnrollmentFailure.Unavailable -> TrustBundleRefusal.Unreachable
+}
+
 internal class MeshPeers(private val clients: ServiceClients, private val crypto: Crypto) : Peers {
     private val pem: Certificates = Certificates(crypto)
 
@@ -50,12 +56,6 @@ internal class MeshPeers(private val clients: ServiceClients, private val crypto
             )
         }
         return bundle.mapFailure(::refusalOf)
-    }
-
-    private fun refusalOf(failure: EnrollmentFailure): TrustBundleRefusal = when (failure) {
-        EnrollmentFailure.Refused, EnrollmentFailure.Denied -> TrustBundleRefusal.Refused
-        EnrollmentFailure.Malformed, EnrollmentFailure.Unusable -> TrustBundleRefusal.Unreadable
-        EnrollmentFailure.Unreachable, EnrollmentFailure.Unavailable -> TrustBundleRefusal.Unreachable
     }
 
     override suspend fun slicesOf(peering: ControlPlanePeering): List<ControlPlaneEndpointSlice>? {

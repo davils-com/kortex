@@ -72,6 +72,8 @@ class HostAddressTest : FunSpec({
                 "[$LITERAL]:0",
                 "[host/]",
                 "[host]",
+                "[10.0.0.7]",
+                "[10.0.0.7]:9443",
                 "[]:9443",
                 "1:2:3",
                 "fd00::7%",

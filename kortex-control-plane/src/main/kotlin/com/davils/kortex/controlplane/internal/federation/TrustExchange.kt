@@ -30,10 +30,10 @@ import com.davils.kortex.network.api.controlplane.model.ControlPlaneTrustBundle
 import kotlin.time.Duration
 
 internal class TrustExchange(private val parts: Parts, private val peers: Peers?, private val patience: Duration) {
-    private val check: BundleCheck? = parts.federation
+    private val check: BundleCheck? = parts.federation?.takeIf { found -> found.isFederated }
 
     suspend fun exchanged(peering: ControlPlanePeering, status: PeerStatus, fence: Fence) {
-        val asked = peers?.takeIf { check?.isFederated == true }
+        val asked = peers?.takeIf { check != null }
         val answer = asked?.let { found -> offeredWithin(patience) { found.bundleOf(peering) } }
         val offered = answer?.getOrNull()
         val read = parts.trustBundles.get(peering.cell)
@@ -85,17 +85,20 @@ internal class TrustExchange(private val parts: Parts, private val peers: Peers?
         stored: ControlPlaneTrustBundle?,
         told: TrustBundleRefusal?,
     ): TrustBundleRefusal? {
-        val missing = TrustBundleRefusal.MissingRoots.takeIf { check?.isFederated != true }
+        val judged = offered?.let { bundle ->
+            check?.refusalOf(bundle) ?: TrustBundleRefusal.Outdated.takeIf { isOutdated(bundle, stored) }
+        }
+        return TrustBundleRefusal.MissingRoots.takeIf { check == null }
             ?: TrustBundleRefusal.MissingClients.takeIf { peers == null }
             ?: told
             ?: TrustBundleRefusal.Unreachable.takeIf { offered == null }
-        if (missing != null || offered == null) return missing
-        return check?.refusalOf(offered) ?: TrustBundleRefusal.Outdated.takeIf { isOutdated(offered, stored) }
+            ?: judged
     }
 
     private fun isOutdated(offered: ControlPlaneTrustBundle, stored: ControlPlaneTrustBundle?): Boolean {
-        val isSame = stored?.sequence == offered.sequence && stored.certificates == offered.certificates
-        return stored != null && !isSame && offered.sequence <= stored.sequence
+        if (stored == null) return false
+        val isSame = stored.sequence == offered.sequence && stored.certificates == offered.certificates
+        return !isSame && offered.sequence <= stored.sequence
     }
 
     private fun told(peering: ControlPlanePeering, status: PeerStatus, refusal: TrustBundleRefusal?) {

@@ -63,7 +63,7 @@ internal fun tierAt(loads: DoubleArray, draw: Double): Int? {
         reached += load
         point < reached
     }
-    return index.takeIf { found -> found >= 0 && total > 0.0 }
+    return index.takeIf { found -> found >= 0 }
 }
 
 private fun isSame(theirs: String?, mine: String?): Boolean = theirs == null || mine == null || theirs == mine

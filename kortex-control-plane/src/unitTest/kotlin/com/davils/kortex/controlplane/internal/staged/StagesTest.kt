@@ -91,6 +91,14 @@ class StagesTest : FunSpec({
             isCovered(plain, FIRST) shouldBe true
         }
 
+        test("covers every instance without a share and holds a step for a minute without an interval") {
+            val config = canariedOf(share = 0)
+            isCovered(config, SECOND) shouldBe false
+            isCovered(config.copy(status = config.status?.copy(basisPoints = null)), SECOND) shouldBe true
+            intervalOf(configOf()) shouldBe INTERVAL
+            intervalOf(configOf(ControlPlaneStaging(steps = listOf(STEP)))) shouldBe DEFAULT_INTERVAL
+        }
+
         test("picks a canary, waits for its interval and every covered instance, and is promoted after its steps") {
             val ready = listOf(SECOND, FIRST)
             val started = stagedOf(body = configOf(), stored = null, revision = 0L)

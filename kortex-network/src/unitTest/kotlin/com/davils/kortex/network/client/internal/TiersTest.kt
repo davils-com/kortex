@@ -24,6 +24,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
 private const val PORT: Int = 9443
+private const val HOST: String = "10.0.0.1"
 private const val PAYMENTS: String = "payments"
 private const val ZONE: String = "zone-a"
 private const val CELL: String = "cell-a"
@@ -38,7 +39,7 @@ private const val QUARTER: Double = 0.25
 private val here: Place = Place(zone = ZONE, cell = CELL, region = REGION)
 
 private fun meshOf(zone: String? = null, cell: String? = null, region: String? = null): Endpoint =
-    Endpoint.Mesh(host = "10.0.0.1", port = Port(PORT), zone = zone, cell = cell, region = region)
+    Endpoint.Mesh(host = HOST, port = Port(PORT), zone = zone, cell = cell, region = region)
 
 class TiersTest : FunSpec({
     context("the tier of an endpoint") {
@@ -50,6 +51,7 @@ class TiersTest : FunSpec({
             tierOf(meshOf(cell = OTHER_CELL), here) shouldBe REGION_TIER
             tierOf(meshOf(cell = OTHER_CELL, region = OTHER_REGION), here) shouldBe FAR_TIER
             tierOf(meshOf(zone = ZONE), Place(zone = null, cell = null, region = null)) shouldBe CELL_TIER
+            tierOf(meshOf(cell = CELL), Place(zone = null, cell = null, region = null)) shouldBe CELL_TIER
             weightOf(Endpoint.Ipc(IpcAddress.Named(IpcName(PAYMENTS)))) shouldBe 1
         }
     }
@@ -66,6 +68,16 @@ class TiersTest : FunSpec({
                 meshOf(zone = ZONE, cell = CELL, region = OTHER_REGION),
             )
             moved.map { endpoint -> isSteeredAlike(one = endpoint, other = held) }.toSet() shouldBe setOf(false)
+        }
+
+        test("is another one for the balancer once its weight changed or it went stale") {
+            val port = Port(PORT)
+            val held = Endpoint.Mesh(host = HOST, port = port, weight = 1)
+            val heavier = Endpoint.Mesh(host = HOST, port = port, weight = 2)
+            val stale = Endpoint.Mesh(host = HOST, port = port, weight = 1, isStale = true)
+            isSteeredAlike(one = held, other = Endpoint.Mesh(host = HOST, port = port, weight = 1)) shouldBe true
+            isSteeredAlike(one = held, other = heavier) shouldBe false
+            isSteeredAlike(one = held, other = stale) shouldBe false
         }
     }
 

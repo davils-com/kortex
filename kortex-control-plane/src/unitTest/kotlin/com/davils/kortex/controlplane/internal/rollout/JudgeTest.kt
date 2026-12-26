@@ -16,6 +16,9 @@
 
 package com.davils.kortex.controlplane.internal.rollout
 
+import com.davils.kore.core.outcome.Outcome
+import com.davils.kore.core.outcome.getOrNull
+import com.davils.kortex.controlplane.ControlPlaneFailure
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneRollout
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutAnalysis
@@ -244,6 +247,14 @@ class JudgeTest : FunSpec({
                 BOUNDS.last()
             Totals.NONE.latencyAt(HALF_RATE) shouldBe null
         }
+
+        test("stay at the largest number instead of overflowing, and leave out latencies that miss a bucket") {
+            val most = Totals(requests = Long.MAX_VALUE, errors = 0, bounds = BOUNDS, latencies = listOf(1L))
+            val sum = totalOf(listOf(most, Totals(requests = 1, errors = 1)))
+            sum.requests shouldBe Long.MAX_VALUE
+            sum.errors shouldBe 1L
+            sum.latencies shouldBe emptyList()
+        }
     }
 
     context("the statistics") {
@@ -278,6 +289,7 @@ class JudgeTest : FunSpec({
         test("pause, resume, abort and promote only from the phases they apply to") {
             checkNotNull(pausedOf(rollout)).status?.phase shouldBe ControlPlaneRolloutPhase.PAUSED
             resumedOf(rollout) shouldBe null
+            isJudged(rollout) shouldBe true
             val paused = checkNotNull(pausedOf(rollout))
             isJudged(paused) shouldBe false
             isEnded(paused) shouldBe false
@@ -291,6 +303,36 @@ class JudgeTest : FunSpec({
             pausedOf(promoted) shouldBe null
             abortedOf(promoted) shouldBe null
             promotedOf(promoted) shouldBe null
+        }
+    }
+
+    context("a rollout that is written again") {
+        test("keeps its status within its new steps for the same release and starts anew for another one") {
+            val status = startOf(rollout).copy(step = 1, weight = HALF)
+            val stored = rollout.copy(status = status)
+            governedOf(rollout, stored).getOrNull()?.status shouldBe status
+            val short = rollout.copy(steps = rollout.steps.take(1))
+            governedOf(short, stored).getOrNull()?.status shouldBe status.copy(step = 0, weight = TENTH)
+            governedOf(rollout.copy(steps = emptyList()), stored).getOrNull()?.status shouldBe status.copy(step = 0)
+            governedOf(body = rollout, stored = rollout).getOrNull()?.status shouldBe startOf(rollout)
+            val next = rollout.copy(canary = "3.0.0")
+            governedOf(body = next, stored = stored) shouldBe Outcome.Failure(ControlPlaneFailure.Conflict)
+            governedOf(rollout.copy(service = "payments"), stored) shouldBe
+                Outcome.Failure(ControlPlaneFailure.Conflict)
+            val ended = checkNotNull(promotedOf(stored))
+            governedOf(body = next, stored = ended).getOrNull()?.status shouldBe startOf(next)
+            governedOf(body = short, stored = ended).getOrNull()?.status shouldBe ended.status
+        }
+
+        test("clashes only with another one that runs for the same service") {
+            val ended = checkNotNull(abortedOf(rollout))
+            val foreign = rollout.copy(service = "payments")
+            isClashing(rollout = rollout, other = rollout) shouldBe true
+            isClashing(rollout, foreign) shouldBe false
+            isClashing(rollout, ended) shouldBe false
+            isClashing(rollout = ended, other = rollout) shouldBe false
+            runningOf(listOf(foreign, ended), rollout.service) shouldBe null
+            runningOf(listOf(foreign, ended, rollout), rollout.service) shouldBe rollout
         }
     }
 

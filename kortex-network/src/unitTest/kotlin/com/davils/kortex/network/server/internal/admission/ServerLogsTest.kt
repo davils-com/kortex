@@ -24,6 +24,8 @@ import com.davils.kortex.network.server.internal.admission.fixture.Logs
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
+private const val FAILURE: String = "IOException"
+
 class ServerLogsTest : FunSpec({
     context("the logs of the listeners") {
         test("warn when a listener starts shedding and inform when it stops") {
@@ -37,6 +39,27 @@ class ServerLogsTest : FunSpec({
                 LogLevel.Info to "The listener is no longer overloaded",
                 LogLevel.Warn to "The listener refuses TLS handshakes",
             )
+        }
+
+        test("write a trouble of the engine once, also when it names no exception") {
+            val logs = Logs()
+            val repeats = Repeats()
+            val unnamed = ServerEvent.EngineTroubled(exposure = Exposure.Mesh, failureType = null)
+            repeat(times = 2) { logs.log(unnamed, repeats) }
+            logs.entries.size shouldBe 1
+            logs.entries.single().first shouldBe LogLevel.Error
+            logs.log(ServerEvent.EngineTroubled(exposure = Exposure.Mesh, failureType = FAILURE), repeats)
+            logs.entries.size shouldBe 2
+        }
+    }
+
+    context("the events of the listeners") {
+        test("name their listener and the type of a failure and nothing else") {
+            val exposure = Exposure.Mesh
+            ServerEvent.HandshakesRefused(exposure).toString() shouldBe "HandshakesRefused(Mesh)"
+            ServerEvent.CallFailed(exposure, FAILURE).toString() shouldBe "CallFailed(Mesh, $FAILURE)"
+            ServerEvent.EngineTroubled(exposure, FAILURE).toString() shouldBe "EngineTroubled(Mesh, $FAILURE)"
+            ServerEvent.EngineTroubled(exposure, null).toString() shouldBe "EngineTroubled(Mesh, unnamed)"
         }
     }
 })

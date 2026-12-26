@@ -48,6 +48,13 @@ private const val SLOW_BOUND: Double = 1.0
 private const val SERVED: Long = 90L
 private const val FAILED: Long = 10L
 private const val SHED: Long = 4L
+private const val REQUESTS: String = "kapi.server.requests"
+private const val DURATION: String = "kapi.server.request.duration"
+private const val REFUSED: String = "kortex.server.admission.refused"
+private const val MESH: String = "mesh"
+private const val PUBLIC: String = "public"
+private const val EXPOSURE: String = "exposure"
+private const val CROWDED: Int = 25
 private const val HALF: Int = 5_000
 private const val CALLERS: Int = 40
 private const val SEED: String = "orders-2"
@@ -92,6 +99,13 @@ class DestinationsTest : FunSpec({
             outside.cells.single().weight shouldBe 0
             val inside = endpointsOf(mapOf(SERVICE to gated), hostId = null, zone = "zone-a").getValue(SERVICE)
             inside.cells.single().weight shouldBe ALL
+            val nowhere = endpointsOf(mapOf(SERVICE to gated), hostId = null).getValue(SERVICE)
+            nowhere.cells.single().weight shouldBe 0
+            val ungated = versioned.copy(
+                split = ControlPlaneSplit(canary = CANARY_VERSION, weight = ALL, zones = emptyList()),
+            )
+            val everywhere = endpointsOf(mapOf(SERVICE to ungated), hostId = null).getValue(SERVICE)
+            everywhere.cells.single().weight shouldBe ALL
         }
     }
 
@@ -123,6 +137,15 @@ class DestinationsTest : FunSpec({
                 weight shouldBe (ALL.takeIf { isInside } ?: 0)
             }
             weights.values.toSet() shouldBe setOf(0, ALL)
+            val unnamed = versioned.copy(
+                split = ControlPlaneSplit(
+                    canary = CANARY_VERSION,
+                    weight = bucketOf(salt = "", key = "") + 1,
+                    splitBy = ControlPlaneSplitBy.CALLERS,
+                ),
+            )
+            val found = endpointsOf(mapOf(SERVICE to unnamed), hostId = null).getValue(SERVICE)
+            found.cells.single().weight shouldBe ALL
         }
     }
 
@@ -135,28 +158,46 @@ class DestinationsTest : FunSpec({
             val meters = meterRegistry()
             val requests = meters
                 .counter(
-                    "kapi.server.requests",
-                ) { labelKeys("operation", "outcome", "exposure") }
+                    REQUESTS,
+                ) { labelKeys("operation", "outcome", EXPOSURE) }
                 .family
-            requests.with("pay", "success", "mesh").add(SERVED)
-            requests.with("pay", "server_error", "mesh").add(FAILED)
-            requests.with("pay", "server_error", "public").add(FAILED)
-            val refused = meters.counter("kortex.server.admission.refused") { labelKeys("listener", "reason") }.family
-            refused.with("mesh", "overload").add(SHED)
-            refused.with("mesh", "deadline").add(SHED)
-            val timer = meters.timer("kapi.server.request.duration") {
-                labelKeys("operation", "exposure")
+            requests.with("pay", "success", MESH).add(SERVED)
+            requests.with("pay", "server_error", MESH).add(FAILED)
+            requests.with("pay", "server_error", PUBLIC).add(FAILED)
+            val refused = meters.counter(REFUSED) { labelKeys("listener", "reason") }.family
+            refused.with(MESH, "overload").add(SHED)
+            refused.with(MESH, "deadline").add(SHED)
+            val timer = meters.timer(DURATION) {
+                labelKeys("operation", EXPOSURE)
                 bounds = ExplicitBounds.of(FAST_BOUND, SLOW_BOUND)
             }
             val durations = timer.family
-            durations.with("pay", "mesh").record(50.milliseconds)
+            durations.with("pay", MESH).record(50.milliseconds)
             durations.with("pay", "ipc").record(500.milliseconds)
-            durations.with("pay", "public").record(SLOWEST)
+            durations.with("pay", PUBLIC).record(SLOWEST)
             val signals = signalsOf(meters)
             signals.requests shouldBe SERVED + FAILED - SHED
             signals.errors shouldBe FAILED - SHED
             signals.latencyBounds shouldBe listOf(FAST_BOUND, SLOW_BOUND)
             signals.latencyCounts shouldBe listOf(1L, 1L, 0L)
+        }
+
+        test("subtract only what the mesh refused, and carry no latency with more buckets than a report may have") {
+            val meters = meterRegistry()
+            val requests = meters.counter(REQUESTS) { labelKeys("outcome", EXPOSURE) }.family
+            requests.with("success", MESH).add(SERVED)
+            val refused = meters.counter(REFUSED) { labelKeys("listener", "reason") }.family
+            refused.with(PUBLIC, "overload").add(SHED)
+            signalsOf(meters).latencyBounds shouldBe null
+            val timer = meters.timer(DURATION) {
+                labelKeys(EXPOSURE)
+                bounds = ExplicitBounds.of(*DoubleArray(CROWDED) { index -> index + SLOW_BOUND })
+            }
+            timer.family.with(MESH).record(SLOWEST)
+            val signals = signalsOf(meters)
+            signals.requests shouldBe SERVED
+            signals.latencyBounds shouldBe null
+            signals.latencyCounts shouldBe null
         }
     }
 })

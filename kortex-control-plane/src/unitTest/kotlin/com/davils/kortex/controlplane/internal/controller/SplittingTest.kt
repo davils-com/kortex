@@ -108,6 +108,17 @@ class SplittingTest : FunSpec({
             }
         }
 
+        test("names the zones of its step only while it runs") {
+            withCaches { parts ->
+                val zones = listOf("zone-a")
+                val rollout = rolloutTo(SECOND_VERSION)
+                val zoned = rollout.copy(steps = rollout.steps.map { step -> step.copy(zones = zones) })
+                val running = parts.started(zoned)
+                parts.splitAt(running)?.zones shouldBe zones
+                parts.splitAt(parts.written(checkNotNull(abortedOf(running))))?.zones shouldBe null
+            }
+        }
+
         test("frees a version once a later rollout to it was promoted") {
             withCaches { parts ->
                 parts.written(checkNotNull(abortedOf(parts.started(rolloutTo(SECOND_VERSION)))))

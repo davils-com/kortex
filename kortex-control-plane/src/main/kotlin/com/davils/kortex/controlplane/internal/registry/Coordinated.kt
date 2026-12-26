@@ -19,7 +19,6 @@ package com.davils.kortex.controlplane.internal.registry
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kortex.controlplane.ControlPlaneFailure
 import com.davils.kvant.concurrency.CoordinationException
-import com.davils.kvant.concurrency.CoordinationFailure
 import com.davils.kvant.core.failure.EtcdException
 import com.davils.kvant.core.failure.EtcdFailure
 
@@ -29,14 +28,8 @@ internal suspend fun <T> coordinated(block: suspend () -> T): Outcome<T, Control
     Outcome.Success(block())
 } catch (failed: EtcdException) {
     Outcome.Failure(failureOf(failed.failure))
-} catch (lost: CoordinationException) {
-    Outcome.Failure(failureOf(lost.failure))
-}
-
-private fun failureOf(failure: CoordinationFailure): ControlPlaneFailure = when (failure) {
-    CoordinationFailure.SessionExpired, CoordinationFailure.NotHeld, CoordinationFailure.NotLeader,
-    CoordinationFailure.AttemptsExhausted,
-    -> ControlPlaneFailure.Unavailable
+} catch (_: CoordinationException) {
+    Outcome.Failure(ControlPlaneFailure.Unavailable)
 }
 
 internal fun codeOf(failure: Throwable): String {

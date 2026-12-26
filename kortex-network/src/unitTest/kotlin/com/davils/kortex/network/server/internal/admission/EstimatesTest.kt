@@ -64,6 +64,15 @@ class EstimatesTest : FunSpec({
             estimates.isLate(OPERATION, 10.milliseconds) shouldBe true
         }
 
+        test("holds up no call before the operation was measured often enough") {
+            val estimates = Estimates(TestTimeSource(), minimumSamples = 2)
+            estimates.isLate(OPERATION, 1.milliseconds) shouldBe false
+            estimates.record(OPERATION, 1.seconds)
+            estimates.isLate(OPERATION, 1.milliseconds) shouldBe false
+            estimates.record(OPERATION, 1.seconds)
+            estimates.isLate(OPERATION, 1.milliseconds) shouldBe true
+        }
+
         test("ignores a handler that never ran or took no measurable time") {
             val estimates = Estimates(TestTimeSource(), minimumSamples = 1)
             estimates.record(OPERATION, Duration.ZERO)

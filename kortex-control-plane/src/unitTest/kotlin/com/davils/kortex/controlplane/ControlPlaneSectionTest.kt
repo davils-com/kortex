@@ -129,6 +129,13 @@ class ControlPlaneSectionTest : FunSpec({
             quick.shouldBeInstanceOf<Resolution.Rejected>()
             val empty = yamlOf(DOMAIN_LINE, "maxInstances: 0", "maxWatches: 0")
             ControlPlaneSection.definition.resolutionOf(empty).shouldBeInstanceOf<Resolution.Rejected>()
+            val crowded = yamlOf(
+                DOMAIN_LINE,
+                "maxInstances: ${ControlPlaneBuilder.MAX_INSTANCES + 1}",
+                "maxWatches: ${ControlPlaneBuilder.MAX_WATCHES + 1}",
+            )
+            val refused = ControlPlaneSection.definition.resolutionOf(crowded).shouldBeInstanceOf<Resolution.Rejected>()
+            refused.diagnostics.count { diagnostic -> diagnostic.isError } shouldBe 2
         }
     }
 

@@ -189,6 +189,52 @@ class TrustExchangeTest : FunSpec({
             }
         }
 
+        test("is told as work that failed while etcd refuses to write or to remove it, and follows later") {
+            val federation = TestFederation.create()
+            val bundle = federation.bundleOf(federation.cell(PEER_DOMAIN), sequence = 1L)
+            val events = mutableListOf<ControlPlaneEvent>()
+            withFederatedParts(federation, report = { event -> events += event }) { parts, broken ->
+                parts.peered(peeringOf())
+                val given = Federating(parts, FakePeers(bundle = bundle, slices = emptyList()))
+                val fence = fenceOf(parts)
+                val failures = { events.filterIsInstance<ControlPlaneEvent.LeaderWorkFailed>().size }
+                broken.failing = setOf("txn")
+                given.controller.tick(fence)
+                failures() shouldBe 1
+                parts.storedBundle().shouldBeNull()
+                broken.failing = emptySet()
+                given.controller.tick(fence)
+                parts.storedBundle()?.sequence shouldBe 1L
+                val stored = parts.peeringCache.snapshot.items
+                    .getValue(PEER_CELL)
+                parts.peered(stored.copy(trustDomain = REBUILT_DOMAIN))
+                broken.failing = setOf("txn")
+                given.controller.tick(fence)
+                failures() shouldBe 2
+                parts.storedBundle()?.sequence shouldBe 1L
+                broken.failing = emptySet()
+                given.peers.bundle = null
+                given.controller.tick(fence)
+                parts.storedBundle().shouldBeNull()
+            }
+        }
+
+        test("is refused as outdated when it changes its certificates under the same sequence") {
+            val federation = TestFederation.create()
+            val events = mutableListOf<ControlPlaneEvent>()
+            withFederatedParts(federation, report = { event -> events += event }) { parts, _ ->
+                parts.peered(peeringOf())
+                val taken = federation.bundleOf(federation.cell(PEER_DOMAIN), sequence = 1L)
+                val given = Federating(parts, FakePeers(bundle = taken, slices = emptyList()))
+                val fence = fenceOf(parts)
+                given.controller.tick(fence)
+                given.peers.bundle = federation.bundleOf(federation.cell(PEER_DOMAIN), sequence = 1L)
+                given.controller.tick(fence)
+                parts.storedBundle()?.certificates shouldBe taken.certificates
+                reasonsOf(events) shouldBe listOf(TrustBundleRefusal.Outdated)
+            }
+        }
+
         test("is told missing without clients") {
             val events = mutableListOf<ControlPlaneEvent>()
             withFederatedParts(TestFederation.create(), report = { event -> events += event }) { parts, _ ->

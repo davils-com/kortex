@@ -340,7 +340,10 @@ class InformerTest : FunSpec({
             seenOf<ControlPlaneEndpointSlice>(ControlPlaneEventType.PUT, ORDERS, null) shouldBe Seen.Lost
             seenOf(ControlPlaneEventType.CANCELLED, ORDERS, slice) shouldBe Seen.Lost
             seenOf(ControlPlaneEventType.PUT, null, slice) shouldBe Seen.Lost
-            appliedOf(mapOf(ORDERS to 1), Seen.Lost) shouldBe mapOf(ORDERS to 1)
+            listOf(Seen.Lost, Seen.Ended(old)).forEach { ending ->
+                appliedOf(mapOf(ORDERS to 1), ending) shouldBe mapOf(ORDERS to 1)
+                revisionOf(ending) shouldBe null
+            }
             seenOf<String, String>(
                 StreamEvent.Malformed("broken"),
             ) { value -> Seen.Put(name = ORDERS, resource = value) } shouldBe Seen.Lost

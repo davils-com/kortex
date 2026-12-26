@@ -38,14 +38,20 @@ import com.davils.kortex.controlplane.fixture.policyOf
 import com.davils.kortex.controlplane.fixture.roleOf
 import com.davils.kortex.controlplane.fixture.withCaches
 import com.davils.kortex.controlplane.fixture.withParts
+import com.davils.kortex.controlplane.internal.staged.stagedOf
 import com.davils.kortex.fixture.etcd.BrokenEtcd
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneConfig
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneEventType
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneKind
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneSignals
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneStaging
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneVerb
 import com.davils.kortex.network.api.controlplane.operation.ControlPlaneDeleteAccessPolicyResponse
 import com.davils.kortex.network.api.controlplane.operation.ControlPlaneDeleteInstanceResponse
 import com.davils.kortex.network.api.controlplane.operation.ControlPlaneDeleteRoleBindingResponse
 import com.davils.kortex.network.api.controlplane.operation.ControlPlaneDeleteRoleResponse
+import com.davils.kortex.network.api.controlplane.operation.ControlPlaneDrainInstanceResponse
 import com.davils.kortex.network.api.controlplane.operation.ControlPlaneGetAccessPolicyResponse
 import com.davils.kortex.network.api.controlplane.operation.ControlPlaneGetEndpointSliceResponse
 import com.davils.kortex.network.api.controlplane.operation.ControlPlaneGetInstanceResponse
@@ -77,6 +83,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 private const val OBSERVER: String = "observer"
 private const val WRITER: String = "writer"
 private const val LEASELESS: String = "leaseless"
+private const val STAGED: Int = 3
 
 private suspend fun <R> asOperator(block: suspend () -> R): R = withPrincipal(principal(OPERATOR)) { block() }
 
@@ -324,6 +331,51 @@ class ApiTest : FunSpec({
                         null,
                     )
                 }.shouldBeInstanceOf<ControlPlaneDeleteInstanceResponse.ServiceUnavailable>()
+            }
+        }
+    }
+
+    context("the signals of an instance") {
+        test("are kept only while its own service stages a config") {
+            withCaches { parts ->
+                val api = InstancesApi { parts }
+                val signals = ControlPlaneSignals(requests = 1L, errors = 0L)
+                asOrders { api.putInstance(FIRST, instanceOf(FIRST)) }
+                val staged = ControlPlaneConfig(
+                    metadata = ControlPlaneMetadata(name = "clients"),
+                    service = PAYMENTS,
+                    section = "clients",
+                    patch = emptyMap(),
+                    staged = ControlPlaneStaging(steps = listOf(1)),
+                )
+                val foreign = stagedOf(body = staged, stored = null, revision = 0L)
+                val plain = staged.copy(metadata = ControlPlaneMetadata(name = "plain"), service = ORDERS)
+                parts.configs.put(foreign)
+                parts.configs.put(plain.copy(staged = null))
+                awaitThat { parts.configCache.snapshot.items.size == 2 && parts.instanceCache.storedOf(FIRST) != null }
+                asOrders { api.heartbeatInstance(FIRST, signals) }
+                    .shouldBeInstanceOf<ControlPlaneHeartbeatInstanceResponse.Ok>()
+                parts.signals.all().getOrNull() shouldBe emptyMap()
+                parts.configs.put(foreign.copy(metadata = ControlPlaneMetadata(name = "own"), service = ORDERS))
+                awaitThat { parts.configCache.snapshot.items.size == STAGED }
+                asOrders { api.heartbeatInstance(FIRST, signals) }
+                    .shouldBeInstanceOf<ControlPlaneHeartbeatInstanceResponse.Ok>()
+                parts.signals.all().getOrNull() shouldBe mapOf(FIRST to signals)
+            }
+        }
+    }
+
+    context("an instance that is asked for by nobody") {
+        test("is not drained, and one whose endpoint names another instance is not registered") {
+            withParts { parts, _ ->
+                val api = InstancesApi { parts }
+                asOrders { api.putInstance(FIRST, instanceOf(FIRST)) }
+                api.drainInstance(FIRST).shouldBeInstanceOf<ControlPlaneDrainInstanceResponse.Forbidden>()
+                val kept = parts.instances.get(FIRST).getOrNull()
+                kept?.run { resource.status.draining } shouldBe null
+                val renamed = instanceOf(FIRST).copy(metadata = ControlPlaneMetadata(name = SECOND))
+                asOrders { api.putInstance(SECOND, renamed) }
+                    .shouldBeInstanceOf<ControlPlanePutInstanceResponse.BadRequest>()
             }
         }
     }

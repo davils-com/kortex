@@ -281,4 +281,14 @@ class ConfigurationTest : FunSpec({
                 listOf("InvalidRequest", "InvalidToken", "Denied", "InvalidTtl", "NotRevocable", "Unavailable")
         }
     }
+
+    context("the events of the certificates") {
+        test("name the service and what happened, also without a caller") {
+            val subject = TrustDomain.of(TRUST_DOMAIN).idOf("service", ORDERS)
+            AuthorityEvent.JoinTokenCreated(id = "0011", subject = subject, by = null).toString() shouldBe
+                "JoinTokenCreated(0011, $subject, by=)"
+            AuthorityEvent.CertificateLimitReached(subject = subject, limit = 2).toString() shouldBe
+                "CertificateLimitReached($subject, limit=2)"
+        }
+    }
 })

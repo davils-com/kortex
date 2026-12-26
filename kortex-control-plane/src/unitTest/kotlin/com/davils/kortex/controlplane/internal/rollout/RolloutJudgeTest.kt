@@ -18,23 +18,30 @@ package com.davils.kortex.controlplane.internal.rollout
 
 import com.davils.kollect.core.meterRegistry
 import com.davils.kollect.core.snapshot.GaugePoint
+import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kortex.controlplane.ControlPlaneEvent
+import com.davils.kortex.controlplane.ControlPlaneFailure
 import com.davils.kortex.controlplane.fixture.CALLS
 import com.davils.kortex.controlplane.fixture.HALF
 import com.davils.kortex.controlplane.fixture.INTERVAL_SECONDS
 import com.davils.kortex.controlplane.fixture.Judged
+import com.davils.kortex.controlplane.fixture.ORDERS
 import com.davils.kortex.controlplane.fixture.Ticking
 import com.davils.kortex.controlplane.fixture.awaitThat
+import com.davils.kortex.controlplane.fixture.fenceOf
 import com.davils.kortex.controlplane.fixture.judged
+import com.davils.kortex.controlplane.fixture.withStoppedCaches
 import com.davils.kortex.controlplane.internal.registry.Fence
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneMetadata
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneRollout
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutPhase
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneRolloutStep
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.io.bytestring.encodeToByteString
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 
@@ -50,6 +57,37 @@ private suspend fun Judged.stored(name: String): ControlPlaneRollout {
 }
 
 class RolloutJudgeTest : FunSpec({
+    context("a rollout that was deleted while the cache of the leader still holds it") {
+        test("is not written again") {
+            val events = mutableListOf<ControlPlaneEvent>()
+            val deleted = ControlPlaneRollout(
+                metadata = ControlPlaneMetadata(name = "deleted"),
+                service = ORDERS,
+                canary = "2.0.0",
+                steps = listOf(ControlPlaneRolloutStep(weight = HALF)),
+            )
+            withStoppedCaches(
+                seen = { parts ->
+                    parts.rollouts.put(deleted)
+                    awaitThat { parts.rolloutCache.snapshot.items.size == 1 && parts.instanceCache.isSynced }
+                },
+            ) { parts ->
+                parts.rollouts.delete(name = deleted.metadata.name, version = null)
+                val judge = RolloutJudge(
+                    rollouts = parts.rollouts,
+                    rolloutCache = parts.rolloutCache,
+                    instanceCache = parts.instanceCache,
+                    signals = parts.signals,
+                    clock = Clock.System,
+                    report = { event -> events += event },
+                )
+                judge.tick(fenceOf(parts))
+                parts.rollouts.get(deleted.metadata.name) shouldBe Outcome.Failure(ControlPlaneFailure.Missing)
+            }
+            events shouldBe emptyList()
+        }
+    }
+
     context("a rollout whose canary answers as well as the old version") {
         test("advances step by step once each interval had enough calls") {
             judged { given ->

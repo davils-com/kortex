@@ -27,6 +27,7 @@ import com.davils.kortex.controlplane.internal.registry.Fence
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneConfig
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneInstance
 import com.davils.kortex.network.api.controlplane.model.ControlPlaneSignals
+import com.davils.kortex.network.api.controlplane.model.ControlPlaneStagingStatusPhase
 import kotlin.time.Clock
 import kotlin.time.TimeSource
 
@@ -76,19 +77,21 @@ internal class StagedController(
             grace = intervalOf(fresh).coerceAtLeast(parts.instanceTtl * GRACE_TTLS),
             at = clock.now().toEpochMilliseconds(),
         )
-        val next = fresh.copy(status = nextOf(fresh, view) ?: return)
+        val status = nextOf(fresh, view) ?: return
+        val next = fresh.copy(status = status)
         val written = parts.configs.put(resource = next, fence = fence)
         check(written.failureOrNull() != ControlPlaneFailure.Invalid) { "The registry refuses the status of a config" }
-        if (written is Outcome.Success) moved(from = fresh, to = next, instances = instances)
+        if (written is Outcome.Success) moved(to = next, phase = status.phase, instances = instances)
     }
 
-    private fun moved(from: ControlPlaneConfig, to: ControlPlaneConfig, instances: List<ControlPlaneInstance>) {
-        val phase = to.status?.phase
-        val isMovedOn = phase != from.status?.phase
+    private fun moved(
+        to: ControlPlaneConfig,
+        phase: ControlPlaneStagingStatusPhase,
+        instances: List<ControlPlaneInstance>,
+    ) {
         watched(to, instances)
-        phase?.takeIf { isMovedOn }?.let { reached ->
-            parts.report(ControlPlaneEvent.StagingTransitioned(config = to.metadata.name, phase = reached))
-        }
+        if (phase == ControlPlaneStagingStatusPhase.PROGRESSING) return
+        parts.report(ControlPlaneEvent.StagingTransitioned(config = to.metadata.name, phase = phase))
     }
 
     private fun watched(config: ControlPlaneConfig, instances: List<ControlPlaneInstance>): StageWatch {

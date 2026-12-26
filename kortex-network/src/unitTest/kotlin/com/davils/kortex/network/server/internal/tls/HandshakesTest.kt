@@ -54,5 +54,12 @@ class HandshakesTest : FunSpec({
             handshakes.take(peer("2001:db8::2")) shouldBe HandshakeRefusal.Source
             handshakes.take(peer("2001:db8:0:1::1")) shouldBe null
         }
+
+        test("count every peer without an address as one source") {
+            val handshakes = Handshakes(limit = 2)
+            handshakes.take(InetSocketAddress.createUnresolved("peer", PORT)) shouldBe null
+            handshakes.take(null) shouldBe HandshakeRefusal.Source
+            handshakes.take(peer(FIRST)) shouldBe null
+        }
     }
 })

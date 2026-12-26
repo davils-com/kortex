@@ -43,6 +43,7 @@ import io.kotest.property.arbitrary.map
 import io.kotest.property.arbitrary.string
 import io.kotest.property.checkAll
 
+private const val TAKEN_CERTIFICATES: Int = 8
 private const val OTHER_DOMAIN: String = "cell-c.test"
 private const val MOST_TEXT: Int = 400
 private const val BEGIN: String = "-----BEGIN CERTIFICATE-----"
@@ -124,6 +125,9 @@ class BundleCheckTest : FunSpec({
             val unreadable = bundle.copy(certificates = bundle.certificates + "unreadable")
             check.isAccepted(bundle = unreadable, stored = null) shouldBe false
             check.isAccepted(bundle = bundle.copy(certificates = emptyList()), stored = null) shouldBe false
+            val crowded = List(size = TAKEN_CERTIFICATES + 1) { bundle.certificates.single() }
+            check.isAccepted(bundle = bundle.copy(certificates = crowded.drop(1)), stored = null) shouldBe true
+            check.isAccepted(bundle = bundle.copy(certificates = crowded), stored = null) shouldBe false
             check.authoritiesOf(bundle)?.size shouldBe 1
         }
     }

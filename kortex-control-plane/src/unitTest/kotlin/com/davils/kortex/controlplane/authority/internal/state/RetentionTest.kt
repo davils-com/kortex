@@ -144,6 +144,9 @@ class RetentionTest : FunSpec({
                     quota.isExhausted(orders) shouldBe true
                     quota.isExhausted(orders) shouldBe true
                     quota.isExhausted(payments) shouldBe false
+                    client.failing = setOf("range")
+                    quota.isExhausted(orders) shouldBe false
+                    client.failing = emptySet()
                     events.map(AuthorityEvent::toString) shouldBe
                         listOf("CertificateLimitReached(${orders.text}, limit=1)")
                     time += validity + retention + 1.minutes
