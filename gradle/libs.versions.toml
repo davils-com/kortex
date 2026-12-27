@@ -27,7 +27,7 @@ kourier = "2.0.1"
 coroutines = "1.11.0"
 serialization = "1.13.0"
 collections-immutable = "0.5.2"
-jetbrains-annotations = "23.0.0"
+jetbrains-annotations = "26.1.0"
 
 # aligned across the modules by constraints, because their libraries ask for different releases
 kaml = "1.2.1"
